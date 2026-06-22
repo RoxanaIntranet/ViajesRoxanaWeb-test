@@ -44,6 +44,7 @@ class GrupoSeeder extends Seeder
                     'nombre_encargado_agencia' => json_encode(['Ana Martínez', 'Luis Pérez']),
                     'celular_encargado_agencia' => json_encode(['3201234567', '3209876543']),
                     'activo' => $i <= 2, // Solo los primeros 2 grupos activos
+                    'documentos_links' => [],
                 ]);
             }
         }
