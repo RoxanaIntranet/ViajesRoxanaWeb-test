@@ -85,11 +85,16 @@ class NutricionFichaSeeder extends Seeder
             NutricionFicha::create([
                 'hijo_id' => $hijo->id,
                 'package_id' => null,
-                'restricciones' => $restricciones[array_rand($restricciones)],
-                'preferencias' => $preferencias[array_rand($preferencias)],
-                'alergias_alimentarias' => $alergiasAlimentarias[array_rand($alergiasAlimentarias)],
-                'intolerancias' => $intolerancias[array_rand($intolerancias)],
-                'otras_notas' => $otrasNotas[array_rand($otrasNotas)]
+                // 'restricciones' => $restricciones[array_rand($restricciones)],
+                // 'preferencias' => $preferencias[array_rand($preferencias)],
+                // 'alergias_alimentarias' => $alergiasAlimentarias[array_rand($alergiasAlimentarias)],
+                // 'intolerancias' => $intolerancias[array_rand($intolerancias)],
+                // 'otras_notas' => $otrasNotas[array_rand($otrasNotas)]
+                'alimento_alergia' => $alergiasAlimentarias[array_rand($alergiasAlimentarias)],
+                'reaccion_alergia' => 'Reaccion leve: urticaria y enrojecimiento',
+                'alimento_evitar' => $restricciones[array_rand($restricciones)],
+                'especificar_dieta' => $intolerancias[array_rand($intolerancias)],
+                'detalle_preferencia_alimentaria' => $preferencias[array_rand($preferencias)] . '. ' . $otrasNotas[array_rand($otrasNotas)]
             ]);
             
             // 25% de probabilidad de tener fichas específicas para paquetes
@@ -105,11 +110,16 @@ class NutricionFichaSeeder extends Seeder
                     NutricionFicha::create([
                         'hijo_id' => $hijo->id,
                         'package_id' => $paqueteAleatorio->id,
-                        'restricciones' => $restricciones[array_rand($restricciones)],
-                        'preferencias' => $preferencias[array_rand($preferencias)] . ' Especialmente durante el viaje a ' . $paqueteAleatorio->destino,
-                        'alergias_alimentarias' => $alergiasAlimentarias[array_rand($alergiasAlimentarias)],
-                        'intolerancias' => $intolerancias[array_rand($intolerancias)],
-                        'otras_notas' => 'Notas específicas para el viaje: ' . $otrasNotas[array_rand($otrasNotas)]
+                        // 'restricciones' => $restricciones[array_rand($restricciones)],
+                        // 'preferencias' => $preferencias[array_rand($preferencias)] . ' Especialmente durante el viaje a ' . $paqueteAleatorio->destino,
+                        // 'alergias_alimentarias' => $alergiasAlimentarias[array_rand($alergiasAlimentarias)],
+                        // 'intolerancias' => $intolerancias[array_rand($intolerancias)],
+                        // 'otras_notas' => 'Notas específicas para el viaje: ' . $otrasNotas[array_rand($otrasNotas)]
+                        'alimento_alergia' => $alergiasAlimentarias[array_rand($alergiasAlimentarias)],
+                        'reaccion_alergia' => 'Reaccion moderada: malestar estomacal',
+                        'alimento_evitar' => $restricciones[array_rand($restricciones)],
+                        'especificar_dieta' => $intolerancias[array_rand($intolerancias)],
+                        'detalle_preferencia_alimentaria' => $preferencias[array_rand($preferencias)] . ' Especialmente durante el viaje a ' . $paqueteAleatorio->destino . '. ' . $otrasNotas[array_rand($otrasNotas)]
                     ]);
                 }
             }

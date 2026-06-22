@@ -37,12 +37,12 @@ class GrupoSeeder extends Seeder
                     'fecha_inicio' => $fechaInicio->format('Y-m-d'),
                     'fecha_fin' => $fechaFin->format('Y-m-d'),
                     'capacidad' => rand(15, 30),
-                    'tipo_encargado' => json_encode(['Coordinador', 'Guía Turístico']),
-                    'nombre_encargado' => json_encode(['María González', 'Carlos Rodríguez']),
-                    'celular_encargado' => json_encode(['3101234567', '3109876543']),
-                    'tipo_encargado_agencia' => json_encode(['Supervisor', 'Asistente']),
-                    'nombre_encargado_agencia' => json_encode(['Ana Martínez', 'Luis Pérez']),
-                    'celular_encargado_agencia' => json_encode(['3201234567', '3209876543']),
+                    // 'tipo_encargado' => json_encode(['Coordinador', 'Guía Turístico']),
+                    // 'nombre_encargado' => json_encode(['María González', 'Carlos Rodríguez']),
+                    // 'celular_encargado' => json_encode(['3101234567', '3109876543']),
+                    // 'tipo_encargado_agencia' => json_encode(['Supervisor', 'Asistente']),
+                    // 'nombre_encargado_agencia' => json_encode(['Ana Martínez', 'Luis Pérez']),
+                    // 'celular_encargado_agencia' => json_encode(['3201234567', '3209876543']),
                     'activo' => $i <= 2, // Solo los primeros 2 grupos activos
                     'documentos_links' => [],
                 ]);

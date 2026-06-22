@@ -85,12 +85,51 @@ class SaludFichaSeeder extends Seeder
             SaludFicha::create([
                 'hijo_id' => $hijo->id,
                 'package_id' => null,
-                'alergias' => $alergias[array_rand($alergias)],
-                'medicamentos' => $medicamentos[array_rand($medicamentos)],
-                'seguros' => $seguros[array_rand($seguros)],
-                'emergencia_contacto' => $contactosEmergencia[array_rand($contactosEmergencia)],
-                'emergencia_telefono' => $telefonosEmergencia[array_rand($telefonosEmergencia)],
-                'observaciones' => $observaciones[array_rand($observaciones)]
+                // 'alergias' => $alergias[array_rand($alergias)],
+                // 'medicamentos' => $medicamentos[array_rand($medicamentos)],
+                // 'seguros' => $seguros[array_rand($seguros)],
+                // 'emergencia_contacto' => $contactosEmergencia[array_rand($contactosEmergencia)],
+                // 'emergencia_telefono' => $telefonosEmergencia[array_rand($telefonosEmergencia)],
+                // 'observaciones' => $observaciones[array_rand($observaciones)]
+                'grupo_sanguineo' => ['O', 'A', 'B', 'AB'][array_rand(['O', 'A', 'B', 'AB'])],
+                'factor_rh' => ['+', '-'][array_rand(['+', '-'])],
+                'tratamientos_actuales' => [[
+                    'condicion_medica' => 'Control general',
+                    'medicamento' => $medicamentos[array_rand($medicamentos)],
+                    'frecuencia' => 'Según indicación',
+                    'administrador' => 'Padre/Madre',
+                    'observaciones' => 'Sin novedad médica'
+                ]],
+                'enfermedades_preexistentes' => [[
+                    'enfermedad' => 'Ninguna reportada',
+                    'medicamento' => 'No aplica',
+                    'frecuencia' => 'No aplica',
+                    'administrador' => 'No aplica',
+                    'observaciones' => 'Sin antecedentes relevantes'
+                ]],
+                'alergias_medicas' => [[
+                    'alergia' => $alergias[array_rand($alergias)],
+                    'medicamento_control' => 'No aplica',
+                    'frecuencia' => 'No aplica',
+                    'administrador' => 'No aplica',
+                    'observaciones' => 'Control preventivo'
+                ]],
+                'vacunas_recibidas' => [
+                    'tetano' => (bool) rand(0, 1),
+                    'rubeola' => (bool) rand(0, 1),
+                    'covid' => (bool) rand(0, 1),
+                    'covid_dosis' => (string) rand(0, 3),
+                    'covid_efectos' => 'Sin efectos adversos relevantes'
+                ],
+                'seguros_medicos' => [[
+                    'tipo' => 'particular',
+                    'nombre' => $seguros[array_rand($seguros)],
+                    'administradora' => $seguros[array_rand($seguros)],
+                    'numero_poliza' => 'POL-' . rand(10000, 99999),
+                    'telefono_contacto' => $telefonosEmergencia[array_rand($telefonosEmergencia)]
+                ]],
+                'informacion_adicional' => $observaciones[array_rand($observaciones)],
+                'archivos_adjuntos' => []
             ]);
             
             // 30% de probabilidad de tener fichas específicas para paquetes
@@ -106,12 +145,51 @@ class SaludFichaSeeder extends Seeder
                     SaludFicha::create([
                         'hijo_id' => $hijo->id,
                         'package_id' => $paqueteAleatorio->id,
-                        'alergias' => $alergias[array_rand($alergias)],
-                        'medicamentos' => $medicamentos[array_rand($medicamentos)],
-                        'seguros' => $seguros[array_rand($seguros)],
-                        'emergencia_contacto' => $contactosEmergencia[array_rand($contactosEmergencia)],
-                        'emergencia_telefono' => $telefonosEmergencia[array_rand($telefonosEmergencia)],
-                        'observaciones' => 'Observaciones específicas para el viaje a ' . $paqueteAleatorio->destino . '. ' . $observaciones[array_rand($observaciones)]
+                        // 'alergias' => $alergias[array_rand($alergias)],
+                        // 'medicamentos' => $medicamentos[array_rand($medicamentos)],
+                        // 'seguros' => $seguros[array_rand($seguros)],
+                        // 'emergencia_contacto' => $contactosEmergencia[array_rand($contactosEmergencia)],
+                        // 'emergencia_telefono' => $telefonosEmergencia[array_rand($telefonosEmergencia)],
+                        // 'observaciones' => 'Observaciones específicas para el viaje a ' . $paqueteAleatorio->destino . '. ' . $observaciones[array_rand($observaciones)]
+                        'grupo_sanguineo' => ['O', 'A', 'B', 'AB'][array_rand(['O', 'A', 'B', 'AB'])],
+                        'factor_rh' => ['+', '-'][array_rand(['+', '-'])],
+                        'tratamientos_actuales' => [[
+                            'condicion_medica' => 'Control para viaje',
+                            'medicamento' => $medicamentos[array_rand($medicamentos)],
+                            'frecuencia' => 'Durante el viaje',
+                            'administrador' => 'Personal responsable',
+                            'observaciones' => 'Seguimiento en ruta'
+                        ]],
+                        'enfermedades_preexistentes' => [[
+                            'enfermedad' => 'Ninguna reportada',
+                            'medicamento' => 'No aplica',
+                            'frecuencia' => 'No aplica',
+                            'administrador' => 'No aplica',
+                            'observaciones' => 'Sin antecedentes relevantes'
+                        ]],
+                        'alergias_medicas' => [[
+                            'alergia' => $alergias[array_rand($alergias)],
+                            'medicamento_control' => 'No aplica',
+                            'frecuencia' => 'No aplica',
+                            'administrador' => 'No aplica',
+                            'observaciones' => 'Monitorear durante viaje'
+                        ]],
+                        'vacunas_recibidas' => [
+                            'tetano' => (bool) rand(0, 1),
+                            'rubeola' => (bool) rand(0, 1),
+                            'covid' => (bool) rand(0, 1),
+                            'covid_dosis' => (string) rand(0, 3),
+                            'covid_efectos' => 'Sin efectos adversos relevantes'
+                        ],
+                        'seguros_medicos' => [[
+                            'tipo' => 'particular',
+                            'nombre' => $seguros[array_rand($seguros)],
+                            'administradora' => $seguros[array_rand($seguros)],
+                            'numero_poliza' => 'POL-' . rand(10000, 99999),
+                            'telefono_contacto' => $telefonosEmergencia[array_rand($telefonosEmergencia)]
+                        ]],
+                        'informacion_adicional' => 'Observaciones específicas para el viaje a ' . $paqueteAleatorio->destino . '. ' . $observaciones[array_rand($observaciones)],
+                        'archivos_adjuntos' => []
                     ]);
                 }
             }
