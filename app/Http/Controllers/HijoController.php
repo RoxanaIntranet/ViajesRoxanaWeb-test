@@ -136,6 +136,7 @@ class HijoController extends Controller
             'nums_emergencia' => 'nullable|array|max:5',
             'nums_emergencia.*' => 'nullable|string|max:20',
             'fecha_nacimiento' => 'nullable|date|before:today',
+            'token' => 'nullable|string|max:255',
             'foto' => 'nullable|string',
             'pasatiempos' => 'nullable|string',
             'deportes' => 'nullable|string',

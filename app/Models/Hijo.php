@@ -17,6 +17,7 @@ class Hijo extends Model
         'doc_tipo',
         'doc_numero',
         'password_hijo',
+        'token',
         'nums_emergencia',
         'fecha_nacimiento',
         'foto',

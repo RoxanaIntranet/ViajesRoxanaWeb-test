@@ -2,6 +2,7 @@ import { Link, Head, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import Dropdown from '@/Components/Dropdown';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
+import ModalCreateHijo from '@/Components/ModalCreateHijo';
 import SimpleMap from '@/Components/SimpleMap';
 import LocationModal from '@/Components/LocationModal';
 import { useGeolocation } from '@/hooks/useGeolocation';
@@ -13,6 +14,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const userWithChildren = user_with_children || user;
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
     const [showLocationModal, setShowLocationModal] = useState(false);
+    const [showCreateHijoModal, setShowCreateHijoModal] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [selectedChild, setSelectedChild] = useState(null);
     const [selectedGroup, setSelectedGroup] = useState(null);
@@ -374,6 +376,15 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             </Dropdown.Trigger>
 
                                             <Dropdown.Content>
+                                                {/* boton para crear hijos */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowCreateHijoModal(true)}
+                                                    className="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 transition duration-150 ease-in-out hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
+                                                >
+                                                    registrar hijo
+                                                </button>
+
                                                 <Dropdown.Link href={route('profile.edit')}>
                                                     Perfil
                                                 </Dropdown.Link>
@@ -471,6 +482,13 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                         <ResponsiveNavLink href={route('profile.edit')} className="text-white hover:bg-red-500">
                                             Perfil
                                         </ResponsiveNavLink>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowCreateHijoModal(true)}
+                                            className="block w-full px-4 py-2 text-start text-sm leading-5 text-white transition duration-150 ease-in-out hover:bg-red-500 focus:bg-red-500 focus:outline-none"
+                                        >
+                                            Crear hijos
+                                        </button>
                                         <ResponsiveNavLink method="post" href={route('logout')} as="button" className="text-white hover:bg-red-500">
                                             Cerrar sesión
                                         </ResponsiveNavLink>
@@ -753,6 +771,15 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                     setLocationLoading={setLocationLoading}
                     locationError={locationError}
                     setLocationError={setLocationError}
+                />
+
+                {/* Create Hijo Modal */}
+                <ModalCreateHijo
+                    show={showCreateHijoModal}
+                    onClose={() => setShowCreateHijoModal(false)}
+                    onHijoCreated={() => {}}
+                    currentUserId={user?.id ?? auth?.user?.id}
+                    simpleMode={true}
                 />
 
              
