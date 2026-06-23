@@ -4,7 +4,11 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-
+        <!-- evitar que los motores de búsqueda indexen la aplicación en entornos de desarrollo -->
+        @if (app()->environment('production'))
+            <meta name="robots" content="noindex, nofollow">
+        @endif
+        <!--  -->
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Fonts -->
