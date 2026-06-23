@@ -6,6 +6,7 @@ export default function Register() {
         name: '',
         email: '',
         phone: '',
+        dni: '',
         password: '',
         password_confirmation: '',
     });
@@ -121,6 +122,33 @@ export default function Register() {
                                     />
                                 </div>
                                 {errors.phone && <div className="text-sm text-red-600 mt-1">{errors.phone}</div>}
+                            </div>
+
+                             {/* DNI */}
+                            <div className="mb-6">
+                                <label htmlFor="dni" className="block text-sm font-medium text-gray-700 mb-2">
+                                    DNI
+                                </label>
+                                <div className="relative">
+                                    <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-gray-400">
+                                            <path d="M3.75 4.5A2.25 2.25 0 0 1 6 2.25h12A2.25 2.25 0 0 1 20.25 4.5v15A2.25 2.25 0 0 1 18 21.75H6a2.25 2.25 0 0 1-2.25-2.25v-15Zm2.25-.75a.75.75 0 0 0-.75.75v15c0 .414.336.75.75.75h12a.75.75 0 0 0 .75-.75v-15a.75.75 0 0 0-.75-.75H6Z" />
+                                            <path d="M8.25 7.5a.75.75 0 0 1 .75-.75h6a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Zm0 3a.75.75 0 0 1 .75-.75h6a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Zm0 3a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Z" />
+                                        </svg>
+                                    </div>
+                                    <input
+                                        id="dni"
+                                        name="dni"
+                                        type="text"
+                                        autoComplete="off"
+                                        required
+                                        placeholder="Documento de identidad"
+                                        value={data.dni}
+                                        onChange={(e) => setData('dni', e.target.value)}
+                                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500"
+                                    />
+                                </div>
+                                {errors.dni && <div className="text-sm text-red-600 mt-1">{errors.dni}</div>}
                             </div>
 
                             {/* Contraseña */}

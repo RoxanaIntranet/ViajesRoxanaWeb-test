@@ -24,7 +24,8 @@ class User extends Authenticatable
         'phone',
         'dni',
         'password', 
-        'is_admin'
+        'is_admin',
+        'rol'
     ];
 
     /**
@@ -48,6 +49,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'rol' => 'integer',
         ];
     }
 
