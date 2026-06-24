@@ -71,6 +71,8 @@ export default function FichaNutricional({ nutricionFicha, hijo, onSubmitSuccess
     const [tienePreferenciaAlimentaria, setTienePreferenciaAlimentaria] = useState('');
 
     const { data, setData, post, processing, errors } = useForm({
+        peso: nutricionFicha?.peso || '',
+        talla: nutricionFicha?.talla || '',
         tiene_alergia_alimentaria: nutricionFicha?.tiene_alergia_alimentaria || '',
         alimento_alergia: nutricionFicha?.alimento_alergia || '',
         reaccion_alergia: nutricionFicha?.reaccion_alergia || '',
@@ -143,8 +145,11 @@ export default function FichaNutricional({ nutricionFicha, hijo, onSubmitSuccess
 
     // Calculate completion percentage based on visible fields only - Memoizado para evitar re-renders
     const completionPercentage = useMemo(() => {
-        let totalFields = 4; // Las 4 preguntas principales siempre cuentan
+        let totalFields = 6; // Peso, talla y las 4 preguntas principales siempre cuentan
         let completedFields = 0;
+
+        if (data.peso && String(data.peso).trim() !== '') completedFields++;
+        if (data.talla && String(data.talla).trim() !== '') completedFields++;
 
         // Contar preguntas principales respondidas (tanto "Sí" como "No" cuentan como completado)
         if (tieneAlergiaAlimentaria && (tieneAlergiaAlimentaria === 'Sí' || tieneAlergiaAlimentaria === 'No')) completedFields++;
@@ -176,6 +181,8 @@ export default function FichaNutricional({ nutricionFicha, hijo, onSubmitSuccess
 
         return totalFields > 0 ? Math.round((completedFields / totalFields) * 100) : 0;
     }, [
+        data.peso,
+        data.talla,
         tieneAlergiaAlimentaria,
         evitaAlimentos,
         tieneDietaEspecial,
@@ -194,8 +201,8 @@ export default function FichaNutricional({ nutricionFicha, hijo, onSubmitSuccess
                     <AppleIcon className="w-4 h-4 text-orange-600" />
                 </div>
                 <div>
-                    <h3 className="text-xl font-bold text-gray-900">Información Alimentaria</h3>
-                    <p className="text-gray-600 text-sm">Responde las preguntas para personalizar la información nutricional</p>
+                    <h3 className="text-xl font-bold text-gray-900">Ficha Nutricional</h3>
+                    <p className="text-gray-600 text-sm">Esta información ayudará al médico a comprender su perfil metabólico, digestivo y de salud.</p>
                 </div>
             </div>
 
@@ -214,6 +221,39 @@ export default function FichaNutricional({ nutricionFicha, hijo, onSubmitSuccess
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-8">
+                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <InputLabel htmlFor="peso" value="Peso (kg)" className="text-gray-700 font-semibold" />
+                            <input
+                                id="peso"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                className="mt-2 block w-full rounded-xl border-gray-300 shadow-sm focus:ring-orange-500 focus:border-orange-500"
+                                value={data.peso}
+                                onChange={(e) => setData('peso', e.target.value)}
+                                placeholder="Ej. 35.50"
+                            />
+                            <InputError message={errors.peso} className="mt-2" />
+                        </div>
+                        <div>
+                            <InputLabel htmlFor="talla" value="Talla (cm)" className="text-gray-700 font-semibold" />
+                            <input
+                                id="talla"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                className="mt-2 block w-full rounded-xl border-gray-300 shadow-sm focus:ring-orange-500 focus:border-orange-500"
+                                value={data.talla}
+                                onChange={(e) => setData('talla', e.target.value)}
+                                placeholder="Ej. 140.00"
+                            />
+                            <InputError message={errors.talla} className="mt-2" />
+                        </div>
+                    </div>
+                </div>
+
                 {/* Pregunta 1: Alergias Alimentarias */}
                 <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
                     <RadioQuestion

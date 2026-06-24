@@ -295,6 +295,8 @@ class PerfilHijoController extends Controller
         }
 
         $validated = $request->validate([
+            'peso' => 'nullable|numeric|min:0',
+            'talla' => 'nullable|numeric|min:0',
             'tiene_alergia_alimentaria' => 'required|in:Sí,No',
             'alimento_alergia' => 'nullable|string|max:500',
             'reaccion_alergia' => 'nullable|string|max:500',
@@ -308,7 +310,9 @@ class PerfilHijoController extends Controller
 
         // Preparar datos para guardar usando convención especial para respuestas "No"
         $dataToSave = [
-            'hijo_id' => $hijo->id
+            'hijo_id' => $hijo->id,
+            'peso' => $validated['peso'] ?? null,
+            'talla' => $validated['talla'] ?? null
         ];
 
         // Manejar alergia alimentaria

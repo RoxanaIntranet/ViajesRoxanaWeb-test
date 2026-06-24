@@ -85,6 +85,8 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
 
         // Campos nutricionales (nuevos campos según la migración)
         const nutricionFieldsData = nutricionFicha ? {
+            'Peso': nutricionFicha.peso,
+            'Talla': nutricionFicha.talla,
             'Alimentos que causan alergia': nutricionFicha.alimento_alergia,
             'Reacciones alérgicas': nutricionFicha.reaccion_alergia,
             'Alimentos que debe evitar': nutricionFicha.alimento_evitar,

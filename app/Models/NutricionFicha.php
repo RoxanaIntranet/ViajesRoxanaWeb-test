@@ -12,6 +12,8 @@ class NutricionFicha extends Model
     protected $fillable = [
         'hijo_id',
         'package_id',
+        'peso',
+        'talla',
         'alimento_alergia',
         'reaccion_alergia',
         'alimento_evitar',

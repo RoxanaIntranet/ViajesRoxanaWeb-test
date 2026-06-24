@@ -570,6 +570,8 @@ class HijoController extends Controller
         }
 
         $validated = $request->validate([
+            'peso' => 'nullable|numeric|min:0',
+            'talla' => 'nullable|numeric|min:0',
             'restricciones' => 'nullable|string',
             'preferencias' => 'nullable|string',
             'alergias_alimentarias' => 'nullable|string',
@@ -623,6 +625,8 @@ class HijoController extends Controller
         $nutricionFicha = NutricionFicha::where('hijo_id', $hijo->id)->firstOrFail();
 
         $validated = $request->validate([
+            'peso' => 'nullable|numeric|min:0',
+            'talla' => 'nullable|numeric|min:0',
             'restricciones' => 'nullable|string',
             'preferencias' => 'nullable|string',
             'alergias_alimentarias' => 'nullable|string',
