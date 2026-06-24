@@ -18,6 +18,7 @@ export default function ModalCreateHijo({
         nombres: '',
         doc_tipo: 'DNI',
         doc_numero: '',
+        codigo_grupo: '',
         nums_emergencia: [''],
         fecha_nacimiento: '',
         foto: '',
@@ -93,6 +94,7 @@ export default function ModalCreateHijo({
             nombres: '',
             doc_tipo: 'DNI',
             doc_numero: '',
+            codigo_grupo: '',
             nums_emergencia: [''],
             fecha_nacimiento: '',
             foto: '',
@@ -167,6 +169,19 @@ export default function ModalCreateHijo({
                             />
                             <InputError message={errors.doc_numero} className="mt-2" />
                         </div>
+                    </div>
+
+                    <div>
+                        <InputLabel htmlFor="codigo_grupo" value="Código de grupos *" />
+                        <TextInput
+                            id="codigo_grupo"
+                            name="codigo_grupo"
+                            value={data.codigo_grupo}
+                            onChange={(e) => setData({...data, codigo_grupo: e.target.value})}
+                            className="mt-1 block w-full"
+                            required
+                        />
+                        <InputError message={errors.codigo_grupo} className="mt-2" />
                     </div>
 
                     <div className="flex items-center justify-end gap-3 pt-4 border-t">

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Hijo;
+use App\Models\Grupo;
+use App\Models\Inscripcion;
 use App\Models\User;
 use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
@@ -142,7 +144,8 @@ class HijoController extends Controller
             'plato_favorito' => 'nullable|string|max:255',
             'color_favorito' => 'nullable|string|max:100',
             'informacion_adicional' => 'nullable|string',
-            'ver_fichas' => 'nullable|boolean'
+            'ver_fichas' => 'nullable|boolean',
+            'codigo_grupo' => 'nullable|string|exists:grupos,codigo'
         ];
 
         $requestData = $request->all();
@@ -165,8 +168,25 @@ class HijoController extends Controller
             $validated['user_id'] = Auth::id();
         }
 
+        // para inscripciones, si se proporciona un código de grupo, buscar el grupo y crear la inscripción
         try {
+            $codigoGrupo = $validated['codigo_grupo'] ?? null;
+            unset($validated['codigo_grupo']);
+
             $hijo = Hijo::create($validated);
+            
+            if (!empty($codigoGrupo)) {
+                $grupo = Grupo::where('codigo', $codigoGrupo)->first();
+
+                if ($grupo) {
+                    Inscripcion::create([
+                        'hijo_id' => $hijo->id,
+                        'paquete_id' => $grupo->paquete_id,
+                        'grupo_id' => $grupo->id,
+                        'usuario_id' => $hijo->user_id,
+                    ]);
+                }
+            }
 
             if ($request->wantsJson()) {
                 return response()->json([
