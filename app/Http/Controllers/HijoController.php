@@ -168,7 +168,6 @@ class HijoController extends Controller
             $validated['user_id'] = Auth::id();
         }
 
-        // para inscripciones, si se proporciona un código de grupo, buscar el grupo y crear la inscripción
         try {
             $codigoGrupo = $validated['codigo_grupo'] ?? null;
             unset($validated['codigo_grupo']);

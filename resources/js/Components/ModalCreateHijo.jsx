@@ -13,6 +13,8 @@ export default function ModalCreateHijo({
     onHijoCreated = () => {},
     currentUserId = null
 }) {
+    const today = new Date().toISOString().split('T')[0];
+
     const [data, setData] = useState({
         user_id: currentUserId || null,
         nombres: '',
@@ -170,9 +172,22 @@ export default function ModalCreateHijo({
                             <InputError message={errors.doc_numero} className="mt-2" />
                         </div>
                     </div>
+                    <div>
+                        <InputLabel htmlFor="fecha_nacimiento" value="Fecha de nacimiento" />
+                        <TextInput
+                            id="fecha_nacimiento"
+                            name="fecha_nacimiento"
+                            type="date"
+                            value={data.fecha_nacimiento}
+                            onChange={(e) => setData({...data, fecha_nacimiento: e.target.value})}
+                            className="mt-1 block w-full"
+                            max={today}
+                        />
+                        <InputError message={errors.fecha_nacimiento} className="mt-2" />
+                    </div>
 
                     <div>
-                        <InputLabel htmlFor="codigo_grupo" value="Código de grupos *" />
+                        <InputLabel htmlFor="codigo_grupo" value="Código de grupo *" />
                         <TextInput
                             id="codigo_grupo"
                             name="codigo_grupo"
@@ -183,6 +198,8 @@ export default function ModalCreateHijo({
                         />
                         <InputError message={errors.codigo_grupo} className="mt-2" />
                     </div>
+
+                    
 
                     <div className="flex items-center justify-end gap-3 pt-4 border-t">
                         <SecondaryButton type="button" onClick={handleClose}>

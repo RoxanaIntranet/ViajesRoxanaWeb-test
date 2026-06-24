@@ -47,13 +47,25 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
         nums_emergencia: Array.isArray(hijo?.nums_emergencia) ? hijo.nums_emergencia : [],
     });
 
+    const maskDocumentNumber = (documentNumber) => {
+        if (!documentNumber) return '';
+        const value = String(documentNumber).trim();
+
+        if (value.length <= 4) {
+            return value;
+        }
+
+        const firstTwo = value.slice(0, 2);
+        const lastTwo = value.slice(-2);
+        return `${firstTwo}${'x'.repeat(Math.max(value.length - 4, 1))}${lastTwo}`;
+    };
+
     const profileCompletion = useMemo(() => {
         // Campos del perfil personal
         const perfilFieldsData = {
             'Nombres Completos': perfilData.nombres,
             'Número de Documento': perfilData.doc_numero,
             'Fecha de Nacimiento': perfilData.fecha_nacimiento,
-            'Información Adicional': perfilData.informacion_adicional,
         };
 
         // Números de emergencia (hasta 2)
@@ -99,41 +111,12 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
 
     // NUEVO: Porcentaje de avance por sección (perfil, salud, nutrición)
     const sectionCompletion = useMemo(() => {
-        const isFilled = (v) => v !== null && v !== undefined && String(v).trim() !== '';
-        const getPct = (fields) => {
-            const total = fields.length;
-            const filled = fields.filter(isFilled).length;
-            return total > 0 ? Math.round((filled / total) * 100) : 0;
+        return {
+            perfil: Number(hijo?.porcentaje_perfil ?? 0),
+            salud: Number(saludFicha?.porcentaje_salud ?? 0),
+            nutricion: Number(nutricionFicha?.porcentaje_nutricion ?? 0),
         };
-
-        // Perfil: nombres, doc_numero, fecha_nacimiento, informacion_adicional y hasta 2 contactos
-        const perfilPct = getPct([
-            perfilData?.nombres ?? '',
-            perfilData?.doc_numero ?? '',
-            perfilData?.fecha_nacimiento ?? '',
-            perfilData?.informacion_adicional ?? '',
-            Array.isArray(perfilData?.nums_emergencia) ? (perfilData.nums_emergencia[0] ?? '') : '',
-            Array.isArray(perfilData?.nums_emergencia) ? (perfilData.nums_emergencia[1] ?? '') : ''
-        ]);
-
-        // Salud: grupo_sanguineo, factor_rh, informacion_adicional (nuevos campos)
-        const saludPct = getPct([
-            saludFicha?.grupo_sanguineo ?? '',
-            saludFicha?.factor_rh ?? '',
-            saludFicha?.informacion_adicional ?? ''
-        ]);
-
-        // Nutrición: nuevos campos según la migración
-        const nutricionPct = getPct([
-            nutricionFicha?.alimento_alergia ?? '',
-            nutricionFicha?.reaccion_alergia ?? '',
-            nutricionFicha?.alimento_evitar ?? '',
-            nutricionFicha?.especificar_dieta ?? '',
-            nutricionFicha?.detalle_preferencia_alimentaria ?? ''
-        ]);
-
-        return { perfil: perfilPct, salud: saludPct, nutricion: nutricionPct };
-    }, [perfilData, saludFicha, nutricionFicha]);
+    }, [hijo?.porcentaje_perfil, saludFicha?.porcentaje_salud, nutricionFicha?.porcentaje_nutricion]);
 
     const [showMissingFields, setShowMissingFields] = useState(false);
 
@@ -141,7 +124,7 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
         e.preventDefault();
         postPerfil(route('perfil.hijo.update', hijo.doc_numero), {
             transform: (data) => {
-                const { doc_tipo, ...updateData } = data;
+                const { doc_tipo, nombres, doc_numero, fecha_nacimiento, ...updateData } = data;
                 return updateData;
             },
             onSuccess: (response) => {
@@ -345,7 +328,7 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V4a2 2 0 114 0v2m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
                                             </svg>
-                                            <span>{hijo?.doc_tipo} {hijo?.doc_numero}</span>
+                                            <span>{hijo?.doc_tipo} {maskDocumentNumber(hijo?.doc_numero)}</span>
                                         </div>
                                         {hijo?.fecha_nacimiento && (
                                             <div className="flex items-center gap-2">
@@ -590,10 +573,9 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
                                             <TextInput
                                                 id="nombres"
                                                 type="text"
-                                                className="mt-2 block w-full rounded-xl border-gray-300 shadow-sm focus:ring-red-500 focus:border-red-500"
+                                                className="mt-2 block w-full rounded-xl border-gray-300 shadow-sm bg-gray-100 text-gray-700 cursor-not-allowed"
                                                 value={perfilData.nombres}
-                                                onChange={(e) => setPerfilData('nombres', e.target.value)}
-                                                required
+                                                disabled
                                             />
                                             <InputError message={erroresPerfil.nombres} className="mt-2" />
                                         </div>
@@ -603,9 +585,9 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
                                             <TextInput
                                                 id="fecha_nacimiento"
                                                 type="date"
-                                                className="mt-2 block w-full rounded-xl border-gray-300 shadow-sm focus:ring-red-500 focus:border-red-500"
+                                                className="mt-2 block w-full rounded-xl border-gray-300 shadow-sm bg-gray-100 text-gray-700 cursor-not-allowed"
                                                 value={perfilData.fecha_nacimiento}
-                                                onChange={(e) => setPerfilData('fecha_nacimiento', e.target.value)}
+                                                disabled
                                             />
                                             <InputError message={erroresPerfil.fecha_nacimiento} className="mt-2" />
                                         </div>
@@ -627,10 +609,9 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
                                             <TextInput
                                                 id="doc_numero"
                                                 type="text"
-                                                className="mt-2 block w-full rounded-xl border-gray-300 shadow-sm focus:ring-red-500 focus:border-red-500"
-                                                value={perfilData.doc_numero}
-                                                onChange={(e) => setPerfilData('doc_numero', e.target.value)}
-                                                required
+                                                className="mt-2 block w-full rounded-xl border-gray-300 shadow-sm bg-gray-100 text-gray-700 cursor-not-allowed"
+                                                value={maskDocumentNumber(perfilData.doc_numero)}
+                                                disabled
                                             />
                                             <InputError message={erroresPerfil.doc_numero} className="mt-2" />
                                         </div>
