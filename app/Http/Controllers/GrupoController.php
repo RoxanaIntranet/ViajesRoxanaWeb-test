@@ -95,6 +95,12 @@ class GrupoController extends Controller
             $subgruposData = $validated['subgrupos'] ?? [];
             unset($validated['subgrupos']);
 
+            $nombreGrupo = strtolower(str_replace(' ', '', $validated['nombre']));
+            $anio = date('Y');
+            $correlativoGlobal = str_pad((string) (Grupo::count() + 1), 5, '0', STR_PAD_LEFT);
+            $validated['codigo'] = "{$nombreGrupo}{$anio}{$correlativoGlobal}";
+
+
             // Create the group
             $grupo = Grupo::create($validated);
 

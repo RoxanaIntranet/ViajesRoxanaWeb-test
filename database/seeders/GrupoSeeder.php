@@ -30,10 +30,15 @@ class GrupoSeeder extends Seeder
                     $fechaInicio = now()->addDays(rand(30, 180));
                 }
                 $fechaFin = $fechaInicio->copy()->addDays(rand(3, 7));
+                $nombreGrupo = strtolower(str_replace(' ', '', $paquete->nombre . ' - Grupo ' . $i));
+                $anio = date('Y');
+                $correlativoGlobal = str_pad((string) (Grupo::count() + 1), 5, '0', STR_PAD_LEFT);
+                
                 
                 Grupo::create([
                     'paquete_id' => $paquete->id,
                     'nombre' => $paquete->nombre . ' - Grupo ' . $i,
+                    'codigo' => "{$nombreGrupo}{$anio}{$correlativoGlobal}",
                     'fecha_inicio' => $fechaInicio->format('Y-m-d'),
                     'fecha_fin' => $fechaFin->format('Y-m-d'),
                     'capacidad' => rand(15, 30),

@@ -11,6 +11,7 @@ class Grupo extends Model
     protected $fillable = [
         'paquete_id',
         'nombre',
+        'codigo',
         'fecha_inicio',
         'fecha_fin',
         'capacidad',
