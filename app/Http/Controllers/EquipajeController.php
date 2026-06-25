@@ -110,9 +110,9 @@ class EquipajeController extends Controller
             'color' => 'nullable|string|max:50',
             'caracteristicas' => 'nullable|string',
             'marca' => 'nullable|string|max:100',
-            'images' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'images2' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'images' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'images2' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'lugar_regis' => 'nullable|string|max:255',
         ];
 
@@ -301,9 +301,9 @@ class EquipajeController extends Controller
             'color' => 'nullable|string|max:50',
             'caracteristicas' => 'nullable|string',
             'marca' => 'nullable|string|max:100',
-            'images' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'images2' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'images' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'images2' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'lugar_regis' => 'nullable|string|max:255',
         ]);
 

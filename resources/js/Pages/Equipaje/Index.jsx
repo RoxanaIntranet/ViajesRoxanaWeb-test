@@ -11,6 +11,119 @@ import InputError from '@/Components/InputError';
 import SelectInput from '@/Components/SelectInput';
 import { showConfirm, showDelete, showSuccess, showError } from '@/utils/swal';
 
+const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_DIMENSION = 2200;
+const IMAGE_QUALITY_STEPS = [0.82, 0.75, 0.68, 0.6, 0.52, 0.45, 0.38, 0.3];
+
+const loadImageFromFile = (file) =>
+    new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const image = new Image();
+
+        image.onload = () => {
+            URL.revokeObjectURL(objectUrl);
+            resolve(image);
+        };
+
+        image.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error('No se pudo leer la imagen seleccionada.'));
+        };
+
+        image.src = objectUrl;
+    });
+
+const canvasToBlob = (canvas, type, quality) =>
+    new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+            if (blob) {
+                resolve(blob);
+                return;
+            }
+
+            reject(new Error('No se pudo optimizar la imagen.'));
+        }, type, quality);
+    });
+
+const readFileAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = (event) => resolve(event.target.result);
+        reader.onerror = () => reject(new Error('No se pudo generar la vista previa.'));
+        reader.readAsDataURL(file);
+    });
+
+const compressImageToMaxSize = async (file) => {
+    if (!(file instanceof File)) {
+        return file;
+    }
+
+    if (file.size <= MAX_IMAGE_SIZE_BYTES) {
+        return file;
+    }
+
+    const image = await loadImageFromFile(file);
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+        throw new Error('Tu navegador no pudo optimizar la imagen.');
+    }
+
+    let currentWidth = image.naturalWidth || image.width;
+    let currentHeight = image.naturalHeight || image.height;
+
+    if (currentWidth > MAX_IMAGE_DIMENSION || currentHeight > MAX_IMAGE_DIMENSION) {
+        const scale = Math.min(MAX_IMAGE_DIMENSION / currentWidth, MAX_IMAGE_DIMENSION / currentHeight);
+        currentWidth = Math.max(1, Math.round(currentWidth * scale));
+        currentHeight = Math.max(1, Math.round(currentHeight * scale));
+    }
+
+    let lastBlob = null;
+    const baseName = file.name.replace(/\.[^/.]+$/, '') || 'equipaje';
+
+    while (true) {
+        canvas.width = currentWidth;
+        canvas.height = currentHeight;
+
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, currentWidth, currentHeight);
+        context.drawImage(image, 0, 0, currentWidth, currentHeight);
+
+        for (const quality of IMAGE_QUALITY_STEPS) {
+            const blob = await canvasToBlob(canvas, 'image/jpeg', quality);
+            lastBlob = blob;
+
+            if (blob.size <= MAX_IMAGE_SIZE_BYTES) {
+                return new File([blob], `${baseName}.jpg`, {
+                    type: 'image/jpeg',
+                    lastModified: Date.now(),
+                });
+            }
+        }
+
+        const nextWidth = Math.max(1, Math.round(currentWidth * 0.85));
+        const nextHeight = Math.max(1, Math.round(currentHeight * 0.85));
+
+        if ((currentWidth <= 400 && currentHeight <= 400) || (nextWidth === currentWidth && nextHeight === currentHeight)) {
+            break;
+        }
+
+        currentWidth = nextWidth;
+        currentHeight = nextHeight;
+    }
+
+    if (lastBlob && lastBlob.size <= MAX_IMAGE_SIZE_BYTES) {
+        return new File([lastBlob], `${baseName}.jpg`, {
+            type: 'image/jpeg',
+            lastModified: Date.now(),
+        });
+    }
+
+    throw new Error('No se pudo reducir la imagen hasta 2MB. Prueba con una foto más liviana.');
+};
+
 export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
     const [showEditModal, setShowEditModal] = useState(false);
     const [selectedEquipaje, setSelectedEquipaje] = useState(null);
@@ -19,6 +132,11 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
         images: null,
         images1: null,
         images2: null
+    });
+    const [compressingImages, setCompressingImages] = useState({
+        images: false,
+        images1: false,
+        images2: false
     });
 
     const { data, setData, post, put, delete: destroy, processing, errors, reset } = useForm({
@@ -39,6 +157,11 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
             images: null,
             images1: null,
             images2: null
+        });
+        setCompressingImages({
+            images: false,
+            images1: false,
+            images2: false
         });
     };
 
@@ -78,6 +201,8 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
         });
     };
 
+    const isCompressingAnyImage = Object.values(compressingImages).some(Boolean);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -90,6 +215,11 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
         );
 
         if (!result.isConfirmed) {
+            return;
+        }
+
+        if (isCompressingAnyImage) {
+            showError('Imagen en proceso', 'Espera a que termine la optimización de las imágenes antes de registrar.');
             return;
         }
 
@@ -184,22 +314,45 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
         return t ? t.label : tipo;
     };
 
-    const handleImageChange = (field, file) => {
-        setData(field, file);
-
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                setImagePreviews(prev => ({
-                    ...prev,
-                    [field]: e.target.result
-                }));
-            };
-            reader.readAsDataURL(file);
-        } else {
+    const handleImageChange = async (field, file) => {
+        if (!file) {
+            setData(field, null);
             setImagePreviews(prev => ({
                 ...prev,
                 [field]: null
+            }));
+            setCompressingImages(prev => ({
+                ...prev,
+                [field]: false
+            }));
+            return;
+        }
+
+        setCompressingImages(prev => ({
+            ...prev,
+            [field]: true
+        }));
+
+        try {
+            const optimizedFile = await compressImageToMaxSize(file);
+            const previewUrl = await readFileAsDataUrl(optimizedFile);
+
+            setData(field, optimizedFile);
+            setImagePreviews(prev => ({
+                ...prev,
+                [field]: previewUrl
+            }));
+        } catch (error) {
+            setData(field, null);
+            setImagePreviews(prev => ({
+                ...prev,
+                [field]: null
+            }));
+            showError('Error con la imagen', error.message || 'No se pudo procesar la imagen seleccionada.');
+        } finally {
+            setCompressingImages(prev => ({
+                ...prev,
+                [field]: false
             }));
         }
     };
@@ -432,7 +585,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                              onChange={(e) => handleImageChange('images', e.target.files[0])}
                                               className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
                                          />
-                                         <p className="mt-1 text-xs text-gray-500">Formatos: JPG, PNG, GIF. Máx: 2MB</p>
+                                         <p className="mt-1 text-xs text-gray-500">Formatos: JPG, PNG, GIF, WEBP. </p>
+                                         {compressingImages.images && (
+                                             <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                                         )}
                                          {imagePreviews.images && (
                                              <div className="mt-2">
                                                  <img
@@ -455,7 +611,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                              onChange={(e) => handleImageChange('images1', e.target.files[0])}
                                              className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
                                          />
-                                         <p className="mt-1 text-xs text-gray-500">Formatos: JPG, PNG, GIF. Máx: 2MB</p>
+                                         <p className="mt-1 text-xs text-gray-500">Formatos: JPG, PNG, GIF, WEBP. </p>
+                                         {compressingImages.images1 && (
+                                             <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                                         )}
                                          {imagePreviews.images1 && (
                                              <div className="mt-2">
                                                  <img
@@ -478,7 +637,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                              onChange={(e) => handleImageChange('images2', e.target.files[0])}
                                             className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
                                          />
-                                         <p className="mt-1 text-xs text-gray-500">Formatos: JPG, PNG, GIF. Máx: 2MB</p>
+                                         <p className="mt-1 text-xs text-gray-500">Formatos: JPG, PNG, GIF, WEBP. </p>
+                                         {compressingImages.images2 && (
+                                             <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                                         )}
                                          {imagePreviews.images2 && (
                                              <div className="mt-2">
                                                  <img
@@ -493,7 +655,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                  </div>
 
                                  <div className="flex justify-end">
-                                     <PrimaryButton disabled={processing} type="submit">
+                                     <PrimaryButton disabled={processing || isCompressingAnyImage} type="submit">
                                          {processing ? (
                                              <>
                                                  <svg className="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
@@ -502,6 +664,8 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                                  </svg>
                                                  Registrando...
                                              </>
+                                         ) : isCompressingAnyImage ? (
+                                             'Optimizando imágenes...'
                                          ) : (
                                              <>
                                                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -720,6 +884,11 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                         return;
                     }
 
+                    if (isCompressingAnyImage) {
+                        showError('Imagen en proceso', 'Espera a que termine la optimización de las imágenes antes de actualizar.');
+                        return;
+                    }
+
                      const formData = new FormData();
                      formData.append('_method', 'PUT');
                      formData.append('tip_maleta', data.tip_maleta);
@@ -841,7 +1010,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                  onChange={(e) => handleImageChange('images', e.target.files[0] || null)}
                                  className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
                              />
-                             <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual</p>
+                             <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual. Si subes una nueva, se optimiza y se guarda hasta 2MB.</p>
+                             {compressingImages.images && (
+                                 <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                             )}
                              {imagePreviews.images && (
                                  <div className="mt-2">
                                      <p className="text-sm text-gray-600 mb-1">Nueva imagen:</p>
@@ -871,7 +1043,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                  onChange={(e) => handleImageChange('images1', e.target.files[0] || null)}
                                  className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
                              />
-                             <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual</p>
+                             <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual. Si subes una nueva, se optimiza y se guarda hasta 2MB.</p>
+                             {compressingImages.images1 && (
+                                 <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                             )}
                              {imagePreviews.images1 && (
                                  <div className="mt-2">
                                      <p className="text-sm text-gray-600 mb-1">Nueva imagen:</p>
@@ -901,7 +1076,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                  onChange={(e) => handleImageChange('images2', e.target.files[0] || null)}
                                  className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
                              />
-                             <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual</p>
+                             <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual. Si subes una nueva, se optimiza y se guarda hasta 2MB.</p>
+                             {compressingImages.images2 && (
+                                 <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                             )}
                              {imagePreviews.images2 && (
                                  <div className="mt-2">
                                      <p className="text-sm text-gray-600 mb-1">Nueva imagen:</p>
@@ -917,10 +1095,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                     </div>
 
                      <div className="mt-6 flex justify-end space-x-3">
-                         <SecondaryButton onClick={closeModals} disabled={processing}>
+                         <SecondaryButton onClick={closeModals} disabled={processing || isCompressingAnyImage}>
                              Cancelar
                          </SecondaryButton>
-                         <PrimaryButton disabled={processing}>
+                         <PrimaryButton disabled={processing || isCompressingAnyImage}>
                              {processing ? (
                                  <>
                                      <svg className="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
@@ -929,6 +1107,8 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                      </svg>
                                      Actualizando...
                                  </>
+                             ) : isCompressingAnyImage ? (
+                                 'Optimizando imágenes...'
                              ) : (
                                  'Actualizar Equipaje'
                              )}
