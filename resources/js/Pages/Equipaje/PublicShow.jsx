@@ -212,9 +212,9 @@ export default function PublicShow({ hijo, equipajes }) {
                                                     <div className="relative group">
                                                         <img
                                                             src={`/${equipaje.images}`}
-                                                            alt="Imagen 1"
+                                                            alt="Vista frontal completa"
                                                             className="w-full h-28 object-cover rounded-xl border-2 border-red-100 cursor-pointer hover:border-red-300 transition-all duration-300 shadow-md hover:shadow-xl transform hover:scale-105"
-                                                            onClick={() => openImageModal(`/${equipaje.images}`, 'Imagen 1')}
+                                                            onClick={() => openImageModal(`/${equipaje.images}`, 'Vista frontal completa')}
                                                         />
                                                         <div className="pointer-events-none absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 rounded-xl flex items-center justify-center">
                                                             <svg className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -227,9 +227,9 @@ export default function PublicShow({ hijo, equipajes }) {
                                                     <div className="relative group">
                                                         <img
                                                             src={`/${equipaje.images1}`}
-                                                            alt="Imagen 2"
+                                                            alt="Vista Lateral completa"
                                                             className="w-full h-28 object-cover rounded-xl border-2 border-red-100 cursor-pointer hover:border-red-300 transition-all duration-300 shadow-md hover:shadow-xl transform hover:scale-105"
-                                                            onClick={() => openImageModal(`/${equipaje.images1}`, 'Imagen 2')}
+                                                            onClick={() => openImageModal(`/${equipaje.images1}`, 'Vista Lateral completa')}
                                                         />
                                                         <div className="pointer-events-none absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 rounded-xl flex items-center justify-center">
                                                             <svg className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -242,9 +242,9 @@ export default function PublicShow({ hijo, equipajes }) {
                                                     <div className="relative group">
                                                         <img
                                                             src={`/${equipaje.images2}`}
-                                                            alt="Imagen 3"
+                                                            alt="Vista de cierres / candado"
                                                             className="w-full h-28 object-cover rounded-xl border-2 border-red-100 cursor-pointer hover:border-red-300 transition-all duration-300 shadow-md hover:shadow-xl transform hover:scale-105"
-                                                            onClick={() => openImageModal(`/${equipaje.images2}`, 'Imagen 3')}
+                                                            onClick={() => openImageModal(`/${equipaje.images2}`, 'Vista de cierres / candado')}
                                                         />
                                                         <div className="pointer-events-none absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 rounded-xl flex items-center justify-center">
                                                             <svg className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">

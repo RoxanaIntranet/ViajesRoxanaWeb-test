@@ -233,10 +233,14 @@ class WhatsAppService
             if (!empty($equipajeData['color'])) {
                 $mensaje .= "🎨 Color: {$equipajeData['color']}\n";
             }
-
-            if (!empty($equipajeData['peso'])) {
-                $mensaje .= "⚖️ Peso: {$equipajeData['peso']} kg\n";
+        // el peso se remplozo por la marca
+            // if (!empty($equipajeData['peso'])) {
+            //     $mensaje .= "⚖️ Peso: {$equipajeData['peso']} kg\n";
+            // }
+            if (!empty($equipajeData['marca'])) {
+                $mensaje .= "🏷️ Marca: {$equipajeData['marca']} kg\n";
             }
+
 
             if (!empty($equipajeData['lugar_regis'])) {
                 $mensaje .= "📍 Lugar: {$equipajeData['lugar_regis']}\n";

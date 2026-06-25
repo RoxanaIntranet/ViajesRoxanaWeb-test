@@ -26,7 +26,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
         tip_maleta: 'Maleta de 8 kg',
         color: '',
         caracteristicas: '',
-        peso: '',
+        marca: '',
         images: null,
         images1: null,
         images2: null,
@@ -43,8 +43,8 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
     };
 
     const tiposMaleta = [
-        { value: 'Maleta de 8 kg', label: 'Maleta de 8 kg' },
-        { value: 'Maleta de 23 kg', label: 'Maleta de 23 kg' }
+        { value: 'Maleta de 8 kg', label: 'Equipaje de Mano / Cabina (Hasta 8 kg)' },
+        { value: 'Maleta de 23 kg', label: 'Equipaje de Bodega / Maletero (Hasta 23 kg)' }
     ];
 
     const lugaresRegistro = [
@@ -59,7 +59,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
             tip_maleta: equipaje.tip_maleta || 'Maleta de 8 kg',
             color: equipaje.color || '',
             caracteristicas: equipaje.caracteristicas || '',
-            peso: equipaje.peso || '',
+            marca: equipaje.marca || '',
             images: equipaje.images || '',
             images1: equipaje.images1 || '',
             images2: equipaje.images2 || '',
@@ -102,7 +102,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
         formData.append('tip_maleta', data.tip_maleta);
         formData.append('color', data.color || '');
         formData.append('caracteristicas', data.caracteristicas || '');
-        formData.append('peso', data.peso || '');
+        formData.append('marca', data.marca || '');
         formData.append('lugar_regis', data.lugar_regis || '');
 
         // Enviar el número de documento del hijo al backend
@@ -308,12 +308,12 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                 </div>
                                 <div className="ml-3">
                                     <h3 className="text-lg font-medium text-gray-900">
-                                        {selectedHijo ? `Registrar Equipaje para ${selectedHijo.nombres}` : 'Registrar Nuevo Equipaje'}
+                                        {selectedHijo ? `Registrar Equipaje para ${selectedHijo.nombres}` : 'REGISTRO DE EQUIPAJE'}
                                     </h3>
                                     <p className="text-sm text-gray-500">
                                         {selectedHijo
-                                            ? `Complete los datos del equipaje para ${selectedHijo.nombres}`
-                                            : 'Complete los datos del equipaje para registrarlo en el sistema'
+                                            ? `Registre su equipaje antes de viajar ${selectedHijo.nombres}. Las fotos y datos ingresados servirán como evidencia ante cualquier incidente durante el traslado.`
+                                            : 'Registre su equipaje antes de viajar. Las fotos y datos ingresados servirán como evidencia ante cualquier incidente durante el traslado.'
                                         }
                                     </p>
                                 </div>
@@ -377,22 +377,20 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
 
                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                      <div>
-                                         <InputLabel htmlFor="peso" value="Peso (kg)" />
+                                        <InputLabel htmlFor="marca" value="Marca" />
                                          <TextInput
-                                             id="peso"
-                                             type="number"
-                                             step="0.01"
-                                             min="0"
-                                             value={data.peso}
-                                             onChange={(e) => setData('peso', e.target.value)}
+                                            id="marca"
+                                            value={data.marca}
+                                            onChange={(e) => setData('marca', e.target.value)}
                                              className="mt-1 block w-full"
-                                             placeholder="0.00"
+                                            maxLength="100"
+                                            placeholder="Ej. Samsonite, American"
                                          />
-                                         <InputError message={errors.peso} className="mt-2" />
+                                        <InputError message={errors.marca} className="mt-2" />
                                      </div>
 
                                      <div>
-                                         <InputLabel htmlFor="lugar_regis" value="Lugar de Registro" />
+                                         <InputLabel htmlFor="lugar_regis" value="¿Desde dónde estás registrando el equipaje?" />
                                          <SelectInput
                                              id="lugar_regis"
                                              value={data.lugar_regis}
@@ -425,7 +423,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
 
                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                      <div>
-                                         <InputLabel htmlFor="images" value="Imagen 1" />
+                                         <InputLabel htmlFor="images" value="Vista frontal completa" />
                                          <input
                                              id="images"
                                              type="file"
@@ -448,7 +446,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                      </div>
 
                                      <div>
-                                         <InputLabel htmlFor="images1" value="Imagen 2" />
+                                         <InputLabel htmlFor="images1" value="Vista Lateral completa" />
                                          <input
                                              id="images1"
                                              type="file"
@@ -471,7 +469,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                      </div>
 
                                      <div>
-                                         <InputLabel htmlFor="images2" value="Imagen 3" />
+                                         <InputLabel htmlFor="images2" value="Vista de cierres / candado" />
                                          <input
                                              id="images2"
                                              type="file"
@@ -576,12 +574,12 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                                         <span className="text-gray-600"><strong>Color:</strong> {equipaje.color}</span>
                                                     </div>
                                                 )}
-                                                {equipaje.peso && (
+                                                {equipaje.marca && (
                                                     <div className="flex items-center">
                                                         <svg className="w-4 h-4 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
                                                         </svg>
-                                                        <span className="text-gray-600"><strong>Peso:</strong> {equipaje.peso} kg</span>
+                                                        <span className="text-gray-600"><strong>Marca:</strong> {equipaje.marca}</span>
                                                     </div>
                                                 )}
                                                 {equipaje.lugar_regis && (
@@ -651,13 +649,13 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                                     </p>
                                                     <div className="flex space-x-2 overflow-x-auto">
                                                         {equipaje.images && (
-                                                            <img src={`/${equipaje.images}`} alt="Imagen 1" className="w-16 h-16 object-cover rounded-md border border-gray-200 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.open(`/${equipaje.images}`, '_blank')} />
+                                                            <img src={`/${equipaje.images}`} alt="Vista frontal completa" className="w-16 h-16 object-cover rounded-md border border-gray-200 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.open(`/${equipaje.images}`, '_blank')} />
                                                         )}
                                                         {equipaje.images1 && (
-                                                            <img src={`/${equipaje.images1}`} alt="Imagen 2" className="w-16 h-16 object-cover rounded-md border border-gray-200 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.open(`/${equipaje.images1}`, '_blank')} />
+                                                            <img src={`/${equipaje.images1}`} alt="Vista Lateral completa" className="w-16 h-16 object-cover rounded-md border border-gray-200 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.open(`/${equipaje.images1}`, '_blank')} />
                                                         )}
                                                         {equipaje.images2 && (
-                                                            <img src={`/${equipaje.images2}`} alt="Imagen 3" className="w-16 h-16 object-cover rounded-md border border-gray-200 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.open(`/${equipaje.images2}`, '_blank')} />
+                                                            <img src={`/${equipaje.images2}`} alt="Vista de cierres / candado" className="w-16 h-16 object-cover rounded-md border border-gray-200 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.open(`/${equipaje.images2}`, '_blank')} />
                                                         )}
                                                     </div>
                                                 </div>
@@ -727,7 +725,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                      formData.append('tip_maleta', data.tip_maleta);
                      formData.append('color', data.color || '');
                      formData.append('caracteristicas', data.caracteristicas || '');
-                     formData.append('peso', data.peso || '');
+                     formData.append('marca', data.marca || '');
                      formData.append('lugar_regis', data.lugar_regis || '');
 
                     // Agregar archivos si existen
@@ -783,21 +781,20 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
 
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                          <div>
-                             <InputLabel htmlFor="peso" value="Peso (kg)" />
+                            <InputLabel htmlFor="marca" value="Marca" />
                              <TextInput
-                                 id="peso"
-                                 type="number"
-                                 step="0.01"
-                                 min="0"
-                                 value={data.peso}
-                                 onChange={(e) => setData('peso', e.target.value)}
+                                id="marca"
+                                value={data.marca}
+                                onChange={(e) => setData('marca', e.target.value)}
                                  className="mt-1 block w-full"
+                                maxLength="100"
+                                placeholder="Ej. Samsonite, American"
                              />
-                             <InputError message={errors.peso} className="mt-2" />
+                            <InputError message={errors.marca} className="mt-2" />
                          </div>
 
                          <div>
-                             <InputLabel htmlFor="lugar_regis" value="Lugar de Registro" />
+                             <InputLabel htmlFor="lugar_regis" value="¿Desde dónde estás registrando el equipaje?" />
                              <SelectInput
                                  id="lugar_regis"
                                  value={data.lugar_regis}
@@ -829,7 +826,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
 
                     <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                            <InputLabel htmlFor="images" value="Imagen 1" />
+                            <InputLabel htmlFor="images" value="Vista frontal completa" />
                             {selectedEquipaje?.images && (
                                 <div className="mb-2">
                                     <p className="text-sm text-gray-600 mb-1">Imagen actual:</p>
@@ -859,7 +856,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                         </div>
 
                         <div>
-                            <InputLabel htmlFor="images1" value="Imagen 2" />
+                            <InputLabel htmlFor="images1" value="Vista Lateral completa" />
                             {selectedEquipaje?.images1 && (
                                 <div className="mb-2">
                                     <p className="text-sm text-gray-600 mb-1">Imagen actual:</p>
@@ -889,7 +886,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                         </div>
 
                         <div>
-                            <InputLabel htmlFor="images2" value="Imagen 3" />
+                            <InputLabel htmlFor="images2" value="Vista de cierres / candado" />
                             {selectedEquipaje?.images2 && (
                                 <div className="mb-2">
                                     <p className="text-sm text-gray-600 mb-1">Imagen actual:</p>

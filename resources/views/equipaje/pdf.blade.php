@@ -243,8 +243,8 @@
                                 @php
                                     $images = [];
                                     if($equipaje->images) $images[] = ['path' => $equipaje->images, 'label' => 'Imagen Principal'];
-                                    if($equipaje->images1) $images[] = ['path' => $equipaje->images1, 'label' => 'Imagen 2'];
-                                    if($equipaje->images2) $images[] = ['path' => $equipaje->images2, 'label' => 'Imagen 3'];
+                                    if($equipaje->images1) $images[] = ['path' => $equipaje->images1, 'label' => 'Vista Lateral completa'];
+                                    if($equipaje->images2) $images[] = ['path' => $equipaje->images2, 'label' => 'Vista de cierres / candado'];
                                 @endphp
 
                                 @if(count($images) > 0)

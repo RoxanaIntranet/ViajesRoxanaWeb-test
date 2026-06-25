@@ -18,7 +18,7 @@ class Equipaje extends Model
         'num_etiqueta',
         'color',
         'caracteristicas',
-        'peso',
+        'marca',
         'images',
         'images1',
         'images2',
@@ -26,7 +26,6 @@ class Equipaje extends Model
     ];
 
     protected $casts = [
-        'peso' => 'decimal:2',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
