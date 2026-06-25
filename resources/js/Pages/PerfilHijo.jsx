@@ -61,55 +61,16 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
     };
 
     const profileCompletion = useMemo(() => {
-        // Campos del perfil personal
-        const perfilFieldsData = {
-            'Nombres Completos': perfilData.nombres,
-            'Número de Documento': perfilData.doc_numero,
-            'Fecha de Nacimiento': perfilData.fecha_nacimiento,
-        };
-
-        // Números de emergencia (hasta 2)
         const emergencyNumbers = Array.isArray(perfilData.nums_emergencia) ? perfilData.nums_emergencia : [];
-        if (emergencyNumbers.length > 0) {
-            emergencyNumbers.forEach((num, index) => {
-                perfilFieldsData[`Contacto de Emergencia ${index + 1}`] = num;
-            });
-        }
+        const hasEmergencyContact = emergencyNumbers.some(number => number && String(number).trim() !== '');
+        const percentage = hasEmergencyContact ? 100 : 0;
 
-        // Campos de salud (nuevos campos según la migración)
-        const saludFieldsData = saludFicha ? {
-            'Grupo Sanguíneo': saludFicha.grupo_sanguineo,
-            'Factor RH': saludFicha.factor_rh,
-            'Información Médica Adicional': saludFicha.informacion_adicional,
-        } : {};
-
-        // Campos nutricionales (nuevos campos según la migración)
-        const nutricionFieldsData = nutricionFicha ? {
-            'Peso': nutricionFicha.peso,
-            'Talla': nutricionFicha.talla,
-            'Alimentos que causan alergia': nutricionFicha.alimento_alergia,
-            'Reacciones alérgicas': nutricionFicha.reaccion_alergia,
-            'Alimentos que debe evitar': nutricionFicha.alimento_evitar,
-            'Tipo de dieta especial': nutricionFicha.especificar_dieta,
-            'Preferencias alimentarias detalladas': nutricionFicha.detalle_preferencia_alimentaria,
-        } : {};
-
-        // Combinar todos los campos
-        const allFieldsData = { ...perfilFieldsData, ...saludFieldsData, ...nutricionFieldsData };
-        
-        // Calcular campos completados
-        const totalFields = Object.keys(allFieldsData).length;
-        const filledFields = Object.values(allFieldsData).filter(field => field && String(field).trim() !== '').length;
-        
         return {
-            percentage: totalFields > 0 ? (filledFields / totalFields) * 100 : 0,
-            totalFields,
-            filledFields,
-            missingFields: Object.entries(allFieldsData)
-                .filter(([key, value]) => !value || String(value).trim() === '')
-                .map(([key]) => key)
+            percentage,
+            totalFields: 1,
+            filledFields: hasEmergencyContact ? 1 : 0,
         };
-    }, [perfilData, saludFicha, nutricionFicha]);
+    }, [perfilData.nombres, perfilData.doc_numero, perfilData.fecha_nacimiento, perfilData.nums_emergencia]);
 
     // NUEVO: Porcentaje de avance por sección (perfil, salud, nutrición)
     const sectionCompletion = useMemo(() => {
@@ -125,10 +86,6 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
     const handlePerfilSubmit = (e) => {
         e.preventDefault();
         postPerfil(route('perfil.hijo.update', hijo.doc_numero), {
-            transform: (data) => {
-                const { doc_tipo, nombres, doc_numero, fecha_nacimiento, ...updateData } = data;
-                return updateData;
-            },
             onSuccess: (response) => {
                 console.log('OnSuccess called:', response);
                 

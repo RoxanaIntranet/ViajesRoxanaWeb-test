@@ -70,14 +70,14 @@ class PerfilHijoController extends Controller
         ]);
 
         $data = $request->except(['doc_tipo']);
-        
+
         // Filtrar números de emergencia vacíos si existen
         if (isset($data['nums_emergencia'])) {
             // Filtrar números vacíos y limpiar espacios
-            $data['nums_emergencia'] = array_filter($data['nums_emergencia'], function($num) {
+            $data['nums_emergencia'] = array_filter($data['nums_emergencia'], function ($num) {
                 return !empty(trim($num));
             });
-            
+
             // Reindexar array para evitar índices faltantes
             $data['nums_emergencia'] = array_values($data['nums_emergencia']);
         } else {
@@ -85,11 +85,13 @@ class PerfilHijoController extends Controller
             $data['nums_emergencia'] = [];
         }
 
+        $data['porcentaje_perfil'] = $this->calculatePerfilPercentage($hijo, $data);
+
         $hijo->update($data);
-        
+
         // Refrescar el modelo para obtener los datos actualizados de la base de datos
         $hijo->refresh();
-        
+
         // El cast automático del modelo ya maneja la conversión a array
         $hijoArray = $hijo->toArray();
 
@@ -150,7 +152,8 @@ class PerfilHijoController extends Controller
             'hijo_id' => $hijo->id,
             'grupo_sanguineo' => $validated['grupo_sanguineo'],
             'factor_rh' => $validated['factor_rh'],
-            'informacion_adicional' => $validated['informacion_adicional']
+            'informacion_adicional' => $validated['informacion_adicional'],
+            'porcentaje_salud' => $this->calculateSaludPercentage($validated),
         ];
 
         // Procesar tratamientos actuales
@@ -312,7 +315,9 @@ class PerfilHijoController extends Controller
         $dataToSave = [
             'hijo_id' => $hijo->id,
             'peso' => $validated['peso'] ?? null,
-            'talla' => $validated['talla'] ?? null
+            'talla' => $validated['talla'] ?? null,
+            'porcentaje_nutricion' => $this->calculateNutricionPercentage($validated),
+
         ];
 
         // Manejar alergia alimentaria
@@ -382,5 +387,162 @@ class PerfilHijoController extends Controller
         }
 
         return Redirect::back()->with('error', 'No se encontró la ficha nutricional.');
+    }
+
+     private function calculatePerfilPercentage(Hijo $hijo, array $data): int
+    {
+        $numsEmergencia = $data['nums_emergencia'] ?? $hijo->nums_emergencia ?? [];
+        $hasEmergencyContact = collect($numsEmergencia)
+            ->contains(fn ($numero) => $this->hasFilledValue($numero));
+
+        return $hasEmergencyContact ? 100 : 0;
+    }
+
+    private function calculateSaludPercentage(array $data): int
+    {
+        $totalFields = 4;
+        $filledFields = $this->countFilledFields([
+            $data['grupo_sanguineo'] ?? null,
+            $data['factor_rh'] ?? null,
+            $data['recibe_tratamientos'] ?? null,
+            $data['tiene_seguro_particular'] ?? null,
+        ]);
+
+        if (($data['recibe_tratamientos'] ?? null) === 'Sí') {
+            $tratamientoFields = [
+                $data['condicion_medica'] ?? null,
+                $data['nombre_medicamento'] ?? null,
+                $data['frecuencia'] ?? null,
+                $data['quien_administra'] ?? null,
+            ];
+
+            $totalFields += count($tratamientoFields);
+            $filledFields += $this->countFilledFields($tratamientoFields);
+        }
+
+        $enfermedadFields = [
+            $data['detalle_enfermedad'] ?? null,
+            $data['medicamento_enfermedad'] ?? null,
+            $data['frecuencia_enfermedad'] ?? null,
+            $data['quien_administra_enfermedad'] ?? null,
+        ];
+
+        if ($this->countFilledFields($enfermedadFields) > 0) {
+            $totalFields += count($enfermedadFields);
+            $filledFields += $this->countFilledFields($enfermedadFields);
+        }
+
+        $alergiaFields = [
+            $data['detalle_alergia'] ?? null,
+            $data['medicamento_control'] ?? null,
+            $data['frecuencia_alergia'] ?? null,
+            $data['quien_administra_alergia'] ?? null,
+        ];
+
+        if ($this->countFilledFields($alergiaFields) > 0) {
+            $totalFields += count($alergiaFields);
+            $filledFields += $this->countFilledFields($alergiaFields);
+        }
+
+        $vacunasChecklist = $data['vacunas_checklist'] ?? [];
+        if (!empty($vacunasChecklist)) {
+            $totalFields += 1;
+            $filledFields += 1;
+
+            if (in_array('COVID-19', $vacunasChecklist, true)) {
+                $totalFields += 1;
+                $filledFields += $this->countFilledFields([
+                    $data['dosis_covid'] ?? null,
+                ]);
+            }
+        }
+
+        if (($data['tiene_seguro_particular'] ?? null) === 'Sí') {
+            $seguroFields = [
+                $data['nombre_seguro'] ?? null,
+                $data['administradora'] ?? null,
+                $data['numero_poliza'] ?? null,
+                $data['telefono_contacto'] ?? null,
+            ];
+
+            $totalFields += count($seguroFields);
+            $filledFields += $this->countFilledFields($seguroFields);
+        }
+
+        return $this->calculatePercentage($filledFields, $totalFields);
+    }
+
+    private function calculateNutricionPercentage(array $data): int
+    {
+        $totalFields = 6;
+        $filledFields = $this->countFilledFields([
+            $data['peso'] ?? null,
+            $data['talla'] ?? null,
+            $data['tiene_alergia_alimentaria'] ?? null,
+            $data['evita_alimentos'] ?? null,
+            $data['tiene_dieta_especial'] ?? null,
+            $data['tiene_preferencia_alimentaria'] ?? null,
+        ]);
+
+        if (($data['tiene_alergia_alimentaria'] ?? null) === 'Sí') {
+            $alergiaFields = [
+                $data['alimento_alergia'] ?? null,
+                $data['reaccion_alergia'] ?? null,
+            ];
+
+            $totalFields += count($alergiaFields);
+            $filledFields += $this->countFilledFields($alergiaFields);
+        }
+
+        if (($data['evita_alimentos'] ?? null) === 'Sí') {
+            $evitaFields = [$data['alimento_evitar'] ?? null];
+            $totalFields += count($evitaFields);
+            $filledFields += $this->countFilledFields($evitaFields);
+        }
+
+        if (($data['tiene_dieta_especial'] ?? null) === 'Sí') {
+            $dietaFields = [$data['especificar_dieta'] ?? null];
+            $totalFields += count($dietaFields);
+            $filledFields += $this->countFilledFields($dietaFields);
+        }
+
+        if (($data['tiene_preferencia_alimentaria'] ?? null) === 'Sí') {
+            $preferenciaFields = [$data['detalle_preferencia_alimentaria'] ?? null];
+            $totalFields += count($preferenciaFields);
+            $filledFields += $this->countFilledFields($preferenciaFields);
+        }
+
+        return $this->calculatePercentage($filledFields, $totalFields);
+    }
+
+    private function calculateFixedPercentage(array $fields): int
+    {
+        return $this->calculatePercentage(
+            $this->countFilledFields($fields),
+            count($fields)
+        );
+    }
+
+    private function calculatePercentage(int $filledFields, int $totalFields): int
+    {
+        if ($totalFields === 0) {
+            return 0;
+        }
+
+        return (int) round(($filledFields / $totalFields) * 100);
+    }
+
+    private function countFilledFields(array $fields): int
+    {
+        return collect($fields)->filter(fn ($field) => $this->hasFilledValue($field))->count();
+    }
+
+    private function hasFilledValue($value): bool
+    {
+        if (is_array($value)) {
+            return count(array_filter($value, fn ($item) => $this->hasFilledValue($item))) > 0;
+        }
+
+        return !is_null($value) && trim((string) $value) !== '';
     }
 }

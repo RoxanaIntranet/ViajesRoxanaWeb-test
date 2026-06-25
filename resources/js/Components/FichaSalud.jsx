@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
- import { useState } from 'react';
+import { useMemo, useState } from 'react';
  import { HeartIcon, CheckIcon, DropletIcon, PillIcon, HospitalIcon, AlertTriangleIcon, SyringeIcon, ShieldIcon, ClipboardIcon } from 'lucide-react';
  import InputError from '@/Components/InputError';
  import InputLabel from '@/Components/InputLabel';
@@ -39,6 +39,78 @@ export default function FichaSalud({ saludFicha, hijo, onSubmitSuccess }) {
     });
 
     const [currentSection, setCurrentSection] = useState(0);
+
+    const completionPercentage = useMemo(() => {
+        let totalFields = 4;
+        let completedFields = 0;
+
+        if (data.grupo_sanguineo && data.grupo_sanguineo.trim() !== '') completedFields++;
+        if (data.factor_rh && data.factor_rh.trim() !== '') completedFields++;
+        if (data.recibe_tratamientos === 'Sí' || data.recibe_tratamientos === 'No') completedFields++;
+        if (data.tiene_seguro_particular === 'Sí' || data.tiene_seguro_particular === 'No') completedFields++;
+
+        if (data.recibe_tratamientos === 'Sí') {
+            const tratamientoFields = [
+                data.condicion_medica,
+                data.nombre_medicamento,
+                data.frecuencia,
+                data.quien_administra,
+            ];
+
+            totalFields += tratamientoFields.length;
+            completedFields += tratamientoFields.filter(field => field && field.trim() !== '').length;
+        }
+
+        const enfermedadFields = [
+            data.detalle_enfermedad,
+            data.medicamento_enfermedad,
+            data.frecuencia_enfermedad,
+            data.quien_administra_enfermedad,
+        ];
+
+        const enfermedadCompletados = enfermedadFields.filter(field => field && field.trim() !== '').length;
+        if (enfermedadCompletados > 0) {
+            totalFields += enfermedadFields.length;
+            completedFields += enfermedadCompletados;
+        }
+
+        const alergiaFields = [
+            data.detalle_alergia,
+            data.medicamento_control,
+            data.frecuencia_alergia,
+            data.quien_administra_alergia,
+        ];
+
+        const alergiaCompletados = alergiaFields.filter(field => field && field.trim() !== '').length;
+        if (alergiaCompletados > 0) {
+            totalFields += alergiaFields.length;
+            completedFields += alergiaCompletados;
+        }
+
+        if (data.vacunas_checklist.length > 0) {
+            totalFields += 1;
+            completedFields += 1;
+
+            if (data.vacunas_checklist.includes('COVID-19')) {
+                totalFields += 1;
+                if (data.dosis_covid && data.dosis_covid.trim() !== '') completedFields++;
+            }
+        }
+
+        if (data.tiene_seguro_particular === 'Sí') {
+            const seguroFields = [
+                data.nombre_seguro,
+                data.administradora,
+                data.numero_poliza,
+                data.telefono_contacto,
+            ];
+
+            totalFields += seguroFields.length;
+            completedFields += seguroFields.filter(field => field && field.trim() !== '').length;
+        }
+
+        return totalFields > 0 ? Math.round((completedFields / totalFields) * 100) : 0;
+    }, [data]);
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -122,12 +194,12 @@ export default function FichaSalud({ saludFicha, hijo, onSubmitSuccess }) {
             <div className="mb-8">
                 <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-medium text-gray-600">Progreso del formulario</span>
-                    <span className="text-sm font-bold text-emerald-600">{Math.round(((currentSection + 1) / sections.length) * 100)}%</span>
+                    <span className="text-sm font-bold text-emerald-600">{completionPercentage}%</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
                     <div
                         className="bg-gradient-to-r from-emerald-500 to-emerald-600 h-2 rounded-full transition-all duration-500"
-                        style={{ width: `${((currentSection + 1) / sections.length) * 100}%` }}
+                        style={{ width: `${completionPercentage}%` }}
                     ></div>
                 </div>
             </div>

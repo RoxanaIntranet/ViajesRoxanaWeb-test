@@ -18,7 +18,12 @@ class NutricionFicha extends Model
         'reaccion_alergia',
         'alimento_evitar',
         'especificar_dieta',
-        'detalle_preferencia_alimentaria'
+        'detalle_preferencia_alimentaria',
+        'porcentaje_nutricion'
+    ];
+
+    protected $casts = [
+        'porcentaje_nutricion' => 'integer'
     ];
 
     public function hijo()

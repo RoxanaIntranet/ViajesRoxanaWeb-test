@@ -20,7 +20,8 @@ class SaludFicha extends Model
         'vacunas_recibidas',
         'seguros_medicos',
         'informacion_adicional',
-        'archivos_adjuntos'
+        'archivos_adjuntos',
+        'porcentaje_salud'
     ];
 
     protected $casts = [
@@ -29,7 +30,8 @@ class SaludFicha extends Model
         'alergias_medicas' => 'array',
         'vacunas_recibidas' => 'array',
         'seguros_medicos' => 'array',
-        'archivos_adjuntos' => 'array'
+        'archivos_adjuntos' => 'array',
+        'porcentaje_salud' => 'integer'
     ];
 
     public function hijo()

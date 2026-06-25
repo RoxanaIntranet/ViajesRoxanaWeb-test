@@ -25,13 +25,15 @@ class Hijo extends Model
         'plato_favorito',
         'color_favorito',
         'informacion_adicional',
-        'ver_fichas'
+        'ver_fichas',
+        'porcentaje_perfil',
     ];
 
     protected $casts = [
         'nums_emergencia' => 'array',
         'fecha_nacimiento' => 'date',
-        'ver_fichas' => 'boolean'
+        'ver_fichas' => 'boolean',
+        'porcentaje_perfil' => 'integer',
     ];
 
     /**
