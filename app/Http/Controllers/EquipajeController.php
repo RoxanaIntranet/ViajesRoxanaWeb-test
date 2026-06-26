@@ -19,9 +19,9 @@ class EquipajeController extends Controller
         $user = auth()->user();
         $selectedHijo = null;
 
-        // Si se pasa el parámetro hijo (doc_numero), filtrar por ese hijo específico
+        // Si se pasa el parámetro hijo (id), filtrar por ese hijo específico
         if ($request->has('hijo')) {
-            $selectedHijo = $user->hijos()->where('doc_numero', $request->hijo)->first();
+            $selectedHijo = $user->hijos()->where('id', $request->hijo)->first();
 
             if (!$selectedHijo) {
                 abort(404, 'Hijo no encontrado o no autorizado');
@@ -73,22 +73,13 @@ class EquipajeController extends Controller
         $user = auth()->user();
         \Log::info('Authenticated user ID: ' . $user->id);
 
-        // Obtener el hijo_id basado en el número de documento enviado desde el frontend
+        // Obtener el hijo_id enviado desde el frontend
         $hijoId = null;
-        if ($request->has('hijo_doc_numero') && $request->hijo_doc_numero) {
-            \Log::info('Processing with hijo_doc_numero from form data: ' . $request->hijo_doc_numero);
-            $hijo = $user->hijos()->where('doc_numero', $request->hijo_doc_numero)->first();
-            if (!$hijo) {
-                \Log::error('Hijo not found with doc_numero: ' . $request->hijo_doc_numero);
-                return back()->withErrors(['hijo_doc_numero' => 'Hijo no encontrado o no autorizado']);
-            }
-            $hijoId = $hijo->id;
-            \Log::info('Found hijo ID: ' . $hijoId);
-        } elseif ($request->has('hijo') && $request->hijo) {
+        if ($request->has('hijo') && $request->hijo) {
             \Log::info('Processing with hijo parameter from URL: ' . $request->hijo);
-            $hijo = $user->hijos()->where('doc_numero', $request->hijo)->first();
+            $hijo = $user->hijos()->where('id', $request->hijo)->first();
             if (!$hijo) {
-                \Log::error('Hijo not found with doc_numero: ' . $request->hijo);
+                \Log::error('Hijo not found with id: ' . $request->hijo);
                 return back()->withErrors(['hijo' => 'Hijo no encontrado o no autorizado']);
             }
             $hijoId = $hijo->id;
@@ -96,6 +87,16 @@ class EquipajeController extends Controller
         } elseif ($request->has('hijo_id') && $request->hijo_id) {
             \Log::info('Processing with hijo_id: ' . $request->hijo_id);
             $hijoId = $request->hijo_id;
+        } elseif ($request->has('hijo_doc_numero') && $request->hijo_doc_numero) {
+            // Compatibilidad temporal con payloads antiguos
+            \Log::info('Processing with legacy hijo_doc_numero from form data: ' . $request->hijo_doc_numero);
+            $hijo = $user->hijos()->where('doc_numero', $request->hijo_doc_numero)->first();
+            if (!$hijo) {
+                \Log::error('Hijo not found with legacy doc_numero: ' . $request->hijo_doc_numero);
+                return back()->withErrors(['hijo_doc_numero' => 'Hijo no encontrado o no autorizado']);
+            }
+            $hijoId = $hijo->id;
+            \Log::info('Found hijo ID from legacy doc_numero: ' . $hijoId);
         } else {
             \Log::error('No hijo information provided');
             return back()->withErrors(['hijo' => 'Debe seleccionar un hijo']);
@@ -234,8 +235,8 @@ class EquipajeController extends Controller
         // Mantener el parámetro hijo en la redirección si existe
         $redirectRoute = 'equipaje.index';
         $redirectParams = [];
-        if ($request->has('hijo_doc_numero')) {
-            $redirectParams['hijo'] = $request->hijo_doc_numero;
+        if ($request->has('hijo')) {
+            $redirectParams['hijo'] = $request->hijo;
         }
 
         \Log::info('Redirecting to: ' . $redirectRoute . ' with params:', $redirectParams);
@@ -425,9 +426,9 @@ class EquipajeController extends Controller
         $user = auth()->user();
         $selectedHijo = null;
 
-        // Si se pasa el parámetro hijo (doc_numero), filtrar por ese hijo específico
+        // Si se pasa el parámetro hijo (id), filtrar por ese hijo específico
         if ($request->has('hijo')) {
-            $selectedHijo = $user->hijos()->where('doc_numero', $request->hijo)->first();
+            $selectedHijo = $user->hijos()->where('id', $request->hijo)->first();
 
             if (!$selectedHijo) {
                 abort(404, 'Hijo no encontrado o no autorizado');

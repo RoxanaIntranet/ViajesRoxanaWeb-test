@@ -65,7 +65,7 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
 
     console.log('Data a enviar:', dataToSend);
 
-    router.patch(route('hijos.update', hijo.doc_numero), dataToSend, {
+    router.patch(route('hijos.update', hijo.id), dataToSend, {
       preserveState: true,
       preserveScroll: true,
       only: ['hijos'],
@@ -91,7 +91,7 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
     );
 
     if (result.isConfirmed) {
-      router.delete(route('hijos.destroy', hijo.doc_numero), {
+      router.delete(route('hijos.destroy', hijo.id), {
         onSuccess: () => {
           showSuccess('¡Eliminado!', 'El hijo ha sido eliminado exitosamente.');
         },
@@ -328,7 +328,7 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div className="flex items-center justify-end gap-2">
                               <Link
-                                href={route('hijos.show', hijo.doc_numero)}
+                                href={route('hijos.show', hijo.id)}
                                 className="inline-flex items-center justify-center w-8 h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-100 rounded-lg transition-colors"
                                 title="Ver detalles"
                               >
@@ -338,7 +338,7 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
                                 </svg>
                               </Link>
                               <Link
-                                href={route('hijos.edit', hijo.doc_numero)}
+                                href={route('hijos.edit', hijo.id)}
                                 className="inline-flex items-center justify-center w-8 h-8 text-green-600 hover:text-green-700 hover:bg-green-100 rounded-lg transition-colors"
                                 title="Editar"
                               >

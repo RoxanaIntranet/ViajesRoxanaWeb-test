@@ -31,11 +31,11 @@ use App\Services\WhatsAppService;
 Route::get('/', function () {
     $user = auth()->user();
     $userData = null;
-    
+
     if ($user) {
         $userData = $user->load(['hijos.inscripciones.grupo.paquete']);
     }
-    
+
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
@@ -81,7 +81,7 @@ Route::get('/tag/{dni_hijo}', [EquipajeController::class, 'showByDni'])
 // Ruta de prueba para WhatsApp
 Route::get('/probarwhatsapp/{numero}', function ($numero) {
     $resultado = WhatsAppService::enviarMensajeTrazabilidad($numero, "🧪 Mensaje de prueba de WhatsApp\n\nEste es un mensaje de prueba para verificar que el servicio de WhatsApp está funcionando correctamente.\n\n✅ Si recibiste este mensaje, el servicio está operativo.");
-    
+
     if ($resultado) {
         return response()->json([
             'success' => true,
@@ -138,15 +138,19 @@ Route::middleware('auth')->group(function () {
     // Ruta específica para equipaje por hijo
     Route::get('/equipaje/hijo/{hijo}', [EquipajeController::class, 'index'])->name('equipaje.index.hijo');
     Route::post('/equipaje/hijo/{hijo}', [EquipajeController::class, 'store'])->name('equipaje.store.hijo');
-    
+
     // Rutas para Mis Viajes
     Route::get('/mis-viajes', [MisViajesController::class, 'index'])->name('mis-viajes.index');
     Route::get('/mis-viajes/{grupo}', [MisViajesController::class, 'show'])->name('mis-viajes.show');
 
+    // Permitir que padres autenticados registren hijos desde Welcome/modal
+    Route::post('/hijos', [HijoController::class, 'store'])->name('hijos.store');
+
+
     Route::middleware('admin')->group(function () {
         // Ruta específica debe ir antes del resource
         Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
-        Route::resource('hijos', HijoController::class);
+        Route::resource('hijos', HijoController::class)->except(['store']);
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
 
         Route::resource('paquetes', PaqueteController::class);
@@ -193,7 +197,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/perfil/hijo/{hijo}/nutricion', [PerfilHijoController::class, 'storeNutricionFicha'])->name('nutricion.ficha.store');
     Route::put('/perfil/hijo/{hijo}/nutricion', [PerfilHijoController::class, 'updateNutricionFicha'])->name('nutricion.ficha.update');
     Route::delete('/perfil/hijo/{hijo}/nutricion', [PerfilHijoController::class, 'destroyNutricionFicha'])->name('nutricion.ficha.destroy');
-    
+
     // Rutas API para Mapbox
     Route::prefix('api/mapbox')->group(function () {
         Route::get('/token', [App\Http\Controllers\MapboxController::class, 'getMapboxTokenPublic'])->name('mapbox.token');
@@ -202,7 +206,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/calculate-distance', [App\Http\Controllers\MapboxController::class, 'calculateDistance'])->name('mapbox.calculate-distance');
         Route::post('/get-route', [App\Http\Controllers\MapboxController::class, 'getRoute'])->name('mapbox.get-route');
     });
-    
+
     // Rutas API para ubicación de hijos
     Route::prefix('api/hijo-location')->group(function () {
         Route::get('/{hijo:id}/last', [App\Http\Controllers\HijoLocationController::class, 'getLastLocation'])->name('hijo.location.last');

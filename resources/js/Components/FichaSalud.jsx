@@ -114,7 +114,7 @@ export default function FichaSalud({ saludFicha, hijo, onSubmitSuccess }) {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        post(route('salud.ficha.store', hijo.doc_numero), {
+        post(route('salud.ficha.store', hijo.id), {
             onSuccess: () => {
                 if (onSubmitSuccess) {
                     onSubmitSuccess('Ficha de salud guardada correctamente');

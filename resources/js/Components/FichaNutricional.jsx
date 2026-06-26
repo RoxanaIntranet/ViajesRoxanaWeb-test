@@ -131,7 +131,7 @@ export default function FichaNutricional({ nutricionFicha, hijo, onSubmitSuccess
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        post(route('nutricion.ficha.store', hijo.doc_numero), {
+        post(route('nutricion.ficha.store', hijo.id), {
             onSuccess: () => {
                 if (onSubmitSuccess) {
                     onSubmitSuccess('Ficha nutricional guardada correctamente');

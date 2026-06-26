@@ -85,7 +85,7 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
 
     const handlePerfilSubmit = (e) => {
         e.preventDefault();
-        postPerfil(route('perfil.hijo.update', hijo.doc_numero), {
+        postPerfil(route('perfil.hijo.update', hijo.id), {
             onSuccess: (response) => {
                 console.log('OnSuccess called:', response);
                 

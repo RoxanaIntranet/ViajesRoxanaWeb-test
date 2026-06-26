@@ -41,7 +41,7 @@ class Hijo extends Model
      */
     public function getRouteKeyName()
     {
-        return 'doc_numero';
+        return 'id';
     }
 
     public function user()

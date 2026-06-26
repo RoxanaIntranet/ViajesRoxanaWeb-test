@@ -672,7 +672,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             icon="/imgs/perfilvr.png"
                             title={selectedChild ? `Perfil` : "Perfil hijo"}
                             description="Gestiona tus datos personales, ficha médica y nutricional de forma segura."
-                            link={selectedChild ? route('perfil.hijo', selectedChild.doc_numero) : "#"}
+                            link={selectedChild ? route('perfil.hijo', selectedChild.id) : "#"}
                             color="red"
                             status="active"
                         />
@@ -707,7 +707,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             title="Equipaje"
                             description="Registra y consulta el equipaje para tus próximos destinos de manera digital."
                             color="green"
-                            link={selectedChild ? route('equipaje.index', { hijo: selectedChild.doc_numero }) : route('equipaje.index')}
+                            link={selectedChild ? route('equipaje.index', { hijo: selectedChild.id }) : route('equipaje.index')}
                         />
 
                         <ServiceCard

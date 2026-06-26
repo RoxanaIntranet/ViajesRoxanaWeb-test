@@ -235,13 +235,13 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
         formData.append('marca', data.marca || '');
         formData.append('lugar_regis', data.lugar_regis || '');
 
-        // Enviar el número de documento del hijo al backend
+        // Enviar el id del hijo al backend
         if (selectedHijo) {
-            formData.append('hijo_doc_numero', selectedHijo.doc_numero);
-            console.log('Adding hijo_doc_numero from selectedHijo:', selectedHijo.doc_numero);
+            formData.append('hijo', selectedHijo.id);
+            console.log('Adding hijo from selectedHijo:', selectedHijo.id);
         } else if (hijoParam) {
-            formData.append('hijo_doc_numero', hijoParam);
-            console.log('Adding hijo_doc_numero from hijoParam:', hijoParam);
+            formData.append('hijo', hijoParam);
+            console.log('Adding hijo from hijoParam:', hijoParam);
         } else if (data.hijo_id) {
             formData.append('hijo_id', data.hijo_id);
             console.log('Adding hijo_id:', data.hijo_id);
