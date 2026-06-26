@@ -10,6 +10,7 @@ use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 
@@ -173,6 +174,7 @@ class HijoController extends Controller
             unset($validated['codigo_grupo']);
 
             $hijo = Hijo::create($validated);
+            $hijo->load('user');
             
             if (!empty($codigoGrupo)) {
                 $grupo = Grupo::where('codigo', $codigoGrupo)->first();
@@ -183,6 +185,25 @@ class HijoController extends Controller
                         'paquete_id' => $grupo->paquete_id,
                         'grupo_id' => $grupo->id,
                         'usuario_id' => $hijo->user_id,
+                    ]);
+                }
+            }
+
+            if ($hijo->user && (int) $hijo->user->rol === 1 && !empty($hijo->user->email)) {
+                try {
+                    Mail::send('emails.hijo-registrado', [
+                        'hijo' => $hijo,
+                        'user' => $hijo->user,
+                    ], function ($message) use ($hijo) {
+                        $message->to($hijo->user->email, $hijo->user->name)
+                            ->subject('Registro de hijo realizado');
+                    });
+                } catch (\Throwable $exception) {
+                    logger()->warning('No se pudo enviar el correo de registro de hijo.', [
+                        'hijo_id' => $hijo->id,
+                        'user_id' => $hijo->user->id,
+                        'email' => $hijo->user->email,
+                        'error' => $exception->getMessage(),
                     ]);
                 }
             }
