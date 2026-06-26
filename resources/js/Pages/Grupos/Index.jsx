@@ -180,7 +180,7 @@ export default function Index({ grupos, filters }) {
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <div className="text-base font-semibold text-gray-900">{grupo.nombre}</div>
-                              <div className="text-xs text-gray-500">ID: {grupo.id}</div>
+                              <div className="text-xs text-gray-500">{grupo.codigo}</div>
                             </div>
                             {getStatusBadge(grupo.activo)}
                           </div>
@@ -326,7 +326,7 @@ export default function Index({ grupos, filters }) {
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div>
                               <div className="text-sm font-medium text-gray-900">{grupo.nombre}</div>
-                              <div className="text-sm text-gray-500">ID: {grupo.id}</div>
+                              <div className="text-sm text-gray-500">{grupo.codigo}</div>
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
