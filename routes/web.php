@@ -99,7 +99,7 @@ Route::get('/probarwhatsapp/{numero}', function ($numero) {
 
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware(['auth', 'verified', 'admin'])->name('dashboard');
 
 
 Route::middleware('guest')->group(function () {
@@ -131,11 +131,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Ruta específica debe ir antes del resource
-    Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
-    Route::resource('hijos', HijoController::class);
-    Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
-    
     // Rutas específicas de equipaje (deben ir antes del resource)
     Route::get('/equipaje/export-pdf', [EquipajeController::class, 'exportPdf'])->name('equipaje.export-pdf');
     Route::resource('equipaje', EquipajeController::class);
@@ -147,36 +142,43 @@ Route::middleware('auth')->group(function () {
     // Rutas para Mis Viajes
     Route::get('/mis-viajes', [MisViajesController::class, 'index'])->name('mis-viajes.index');
     Route::get('/mis-viajes/{grupo}', [MisViajesController::class, 'show'])->name('mis-viajes.show');
-    
-    Route::resource('paquetes', PaqueteController::class);
-    Route::resource('grupos', GrupoController::class);
-    Route::resource('subgrupos', SubgrupoController::class);
 
-    // Rutas específicas de subgrupos
-    Route::get('/subgrupos/grupo/{grupo}', [SubgrupoController::class, 'getByGrupo'])->name('subgrupos.by-grupo');
-    Route::patch('/subgrupos/{subgrupo}/toggle-status', [SubgrupoController::class, 'toggleStatus'])->name('subgrupos.toggle-status');
+    Route::middleware('admin')->group(function () {
+        // Ruta específica debe ir antes del resource
+        Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
+        Route::resource('hijos', HijoController::class);
+        Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
 
-    Route::resource('inscripciones', InscripcionController::class)->parameters(['inscripciones' => 'inscripcion']);
-    Route::patch('recorrido-paquetes/update-order', [RecorridoPaqueteController::class, 'updateOrder'])->name('recorrido-paquetes.update-order');
-    Route::resource('recorrido-paquetes', RecorridoPaqueteController::class);
-    Route::resource('geolocalizacion', GeolocalizacionController::class);
-    Route::get('geolocalizacion/{grupo}/history', [GeolocalizacionController::class, 'getGroupHistory'])->name('geolocalizacion.group.history');
-    
-    Route::resource('trazabilidad', TrazabilidadController::class);
-    
-    // Rutas específicas para interfaces móviles de trazabilidad
-    Route::get('trazabilidad/mensaje/{grupo}', [TrazabilidadController::class, 'mensaje'])->name('trazabilidad.mensaje');
-    Route::post('trazabilidad/mensaje/{grupo}', [TrazabilidadController::class, 'guardarMensaje'])->name('trazabilidad.guardar-mensaje');
-    Route::get('trazabilidad/scanner/{grupo}', [TrazabilidadController::class, 'scanner'])->name('trazabilidad.scanner');
-    Route::post('trazabilidad/procesar-escaneo', [TrazabilidadController::class, 'procesarEscaneo'])->name('trazabilidad.procesar-escaneo');
-    Route::get('trazabilidad/{grupo}/hijos', [TrazabilidadController::class, 'obtenerHijosGrupo'])->name('trazabilidad.hijos-grupo');
-    
-    Route::resource('notificaciones', NotificacionController::class)->parameters(['notificaciones' => 'notificacion']);
+        Route::resource('paquetes', PaqueteController::class);
+        Route::resource('grupos', GrupoController::class);
+        Route::resource('subgrupos', SubgrupoController::class);
 
-    // Rutas para envío masivo de mensajes
-    Route::get('/send-message/bulk', [SendMessageController::class, 'bulkMessage'])->name('send-message.bulk');
-    Route::post('/send-message/bulk/send', [SendMessageController::class, 'sendBulkMessage'])->name('send-message.bulk.send');
-    Route::post('/send-message/bulk/users-by-groups', [SendMessageController::class, 'getUsersByGroups'])->name('send-message.bulk.users-by-groups');
+        // Rutas específicas de subgrupos
+        Route::get('/subgrupos/grupo/{grupo}', [SubgrupoController::class, 'getByGrupo'])->name('subgrupos.by-grupo');
+        Route::patch('/subgrupos/{subgrupo}/toggle-status', [SubgrupoController::class, 'toggleStatus'])->name('subgrupos.toggle-status');
+
+        Route::resource('inscripciones', InscripcionController::class)->parameters(['inscripciones' => 'inscripcion']);
+        Route::patch('recorrido-paquetes/update-order', [RecorridoPaqueteController::class, 'updateOrder'])->name('recorrido-paquetes.update-order');
+        Route::resource('recorrido-paquetes', RecorridoPaqueteController::class);
+        Route::resource('geolocalizacion', GeolocalizacionController::class);
+        Route::get('geolocalizacion/{grupo}/history', [GeolocalizacionController::class, 'getGroupHistory'])->name('geolocalizacion.group.history');
+
+        Route::resource('trazabilidad', TrazabilidadController::class);
+
+        // Rutas específicas para interfaces móviles de trazabilidad
+        Route::get('trazabilidad/mensaje/{grupo}', [TrazabilidadController::class, 'mensaje'])->name('trazabilidad.mensaje');
+        Route::post('trazabilidad/mensaje/{grupo}', [TrazabilidadController::class, 'guardarMensaje'])->name('trazabilidad.guardar-mensaje');
+        Route::get('trazabilidad/scanner/{grupo}', [TrazabilidadController::class, 'scanner'])->name('trazabilidad.scanner');
+        Route::post('trazabilidad/procesar-escaneo', [TrazabilidadController::class, 'procesarEscaneo'])->name('trazabilidad.procesar-escaneo');
+        Route::get('trazabilidad/{grupo}/hijos', [TrazabilidadController::class, 'obtenerHijosGrupo'])->name('trazabilidad.hijos-grupo');
+
+        Route::resource('notificaciones', NotificacionController::class)->parameters(['notificaciones' => 'notificacion']);
+
+        // Rutas para envío masivo de mensajes
+        Route::get('/send-message/bulk', [SendMessageController::class, 'bulkMessage'])->name('send-message.bulk');
+        Route::post('/send-message/bulk/send', [SendMessageController::class, 'sendBulkMessage'])->name('send-message.bulk.send');
+        Route::post('/send-message/bulk/users-by-groups', [SendMessageController::class, 'getUsersByGroups'])->name('send-message.bulk.users-by-groups');
+    });
 
     // Rutas para perfil del hijo
     Route::get('/perfil/hijo/{hijo}', [PerfilHijoController::class, 'show'])->name('perfil.hijo');
