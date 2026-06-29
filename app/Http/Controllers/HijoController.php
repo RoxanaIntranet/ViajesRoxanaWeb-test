@@ -11,6 +11,8 @@ use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 
@@ -23,7 +25,7 @@ class HijoController extends Controller
     {
         // Si no es admin, mostrar solo sus propios datos
         if (!Auth::user()->is_admin) {
-            $user = Auth::user()->load(['hijos' => function($query) use ($request) {
+            $user = User::with(['hijos' => function($query) use ($request) {
                 if ($request->has('search') && $request->search) {
                     $search = $request->search;
                     $query->where(function($q) use ($search) {
@@ -32,7 +34,7 @@ class HijoController extends Controller
                     });
                 }
                 $query->orderBy('nombres');
-            }]);
+            }])->findOrFail(Auth::id());
             
             return Inertia::render('Hijos/Index', [
                 'users' => collect([$user]),
@@ -292,11 +294,11 @@ class HijoController extends Controller
             abort(403, 'No tienes permisos para editar este hijo.');
         }
 
-        \Log::info('=== UPDATE HIJO DEBUG ===');
-        \Log::info('Request all data:', $request->all());
-        \Log::info('ver_fichas value:', ['ver_fichas' => $request->ver_fichas]);
-        \Log::info('ver_fichas has:', ['has' => $request->has('ver_fichas')]);
-        \Log::info('Hijo actual ver_fichas:', ['current' => $hijo->ver_fichas]);
+        Log::info('=== UPDATE HIJO DEBUG ===');
+        Log::info('Request all data:', $request->all());
+        Log::info('ver_fichas value:', ['ver_fichas' => $request->ver_fichas]);
+        Log::info('ver_fichas has:', ['has' => $request->has('ver_fichas')]);
+        Log::info('Hijo actual ver_fichas:', ['current' => $hijo->ver_fichas]);
 
         $validated = $request->validate([
             'user_id' => 'required|exists:users,id',
@@ -308,7 +310,7 @@ class HijoController extends Controller
             'ver_fichas' => 'sometimes|boolean'
         ]);
 
-        \Log::info('Validated data:', $validated);
+        Log::info('Validated data:', $validated);
 
         // El tipo de documento no se puede cambiar, mantener el actual
         $validated['doc_tipo'] = $hijo->doc_tipo;
@@ -321,14 +323,14 @@ class HijoController extends Controller
         // Asegurarse de que ver_fichas se actualice explícitamente
         if ($request->has('ver_fichas')) {
             $validated['ver_fichas'] = filter_var($request->ver_fichas, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
-            \Log::info('ver_fichas after filter_var:', ['value' => $validated['ver_fichas']]);
+            Log::info('ver_fichas after filter_var:', ['value' => $validated['ver_fichas']]);
         }
 
-        \Log::info('Final data to update:', $validated);
+        Log::info('Final data to update:', $validated);
 
         $hijo->update($validated);
 
-        \Log::info('Hijo after update ver_fichas:', ['updated' => $hijo->fresh()->ver_fichas]);
+        Log::info('Hijo after update ver_fichas:', ['updated' => $hijo->fresh()->ver_fichas]);
 
         // Si es una petición Inertia con preserveState, simplemente devolver back
         if ($request->header('X-Inertia')) {
@@ -348,16 +350,23 @@ class HijoController extends Controller
         if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para eliminar este hijo.');
         }
-        
-        if ($hijo->inscripciones()->exists()) {
+
+        try {
+            DB::transaction(function () use ($hijo) {
+                // Eliminar explícitamente fichas dependientes para evitar fallos por FK.
+                SaludFicha::where('hijo_id', $hijo->id)->delete();
+                NutricionFicha::where('hijo_id', $hijo->id)->delete();
+
+                // Mantiene el resto de eliminaciones relacionadas definidas en el modelo Hijo.
+                $hijo->delete();
+            });
+
             return Redirect::route('hijos.index')
-                          ->with('error', 'No se puede eliminar el hijo porque tiene inscripciones asociadas.');
+                ->with('success', 'Hijo eliminado exitosamente.');
+        } catch (\Throwable $exception) {
+            return Redirect::route('hijos.index')
+                ->with('error', 'No se pudo eliminar el hijo. Verifica dependencias relacionadas.');
         }
-        
-        $hijo->delete();
-        
-        return Redirect::route('hijos.index')
-                      ->with('success', 'Hijo eliminado exitosamente.');
     }
 
     public function getHijoByDni($dni)
