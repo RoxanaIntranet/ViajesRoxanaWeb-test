@@ -5,6 +5,75 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import Card from '@/Components/Card';
 
 export default function Show({ hijo }) {
+  const saludFicha = hijo?.salud_ficha || null;
+  const nutricionFicha = hijo?.nutricion_ficha || null;
+
+  const isValueVisible = (value) => {
+    if (value === null || value === undefined) return false;
+    if (typeof value === 'string') return value.trim() !== '';
+    if (Array.isArray(value)) return value.length > 0;
+    return true;
+  };
+
+  const formatFieldValue = (value) => {
+    if (Array.isArray(value)) {
+      return value.join(', ');
+    }
+
+    if (typeof value === 'boolean') {
+      return value ? 'Sí' : 'No';
+    }
+
+    return value;
+  };
+
+  const saludFields = [
+    { key: 'grupo_sanguineo', label: 'Grupo sanguíneo' },
+    { key: 'factor_rh', label: 'Factor RH' },
+    { key: 'recibe_tratamientos', label: 'Recibe tratamientos' },
+    { key: 'condicion_medica', label: 'Condición médica' },
+    { key: 'nombre_medicamento', label: 'Medicamento' },
+    { key: 'frecuencia', label: 'Frecuencia' },
+    { key: 'quien_administra', label: 'Quién administra' },
+    { key: 'observaciones', label: 'Observaciones tratamiento' },
+    { key: 'detalle_enfermedad', label: 'Enfermedad preexistente' },
+    { key: 'medicamento_enfermedad', label: 'Medicamento enfermedad' },
+    { key: 'frecuencia_enfermedad', label: 'Frecuencia enfermedad' },
+    { key: 'quien_administra_enfermedad', label: 'Quién administra enfermedad' },
+    { key: 'observaciones_enfermedad', label: 'Observaciones enfermedad' },
+    { key: 'detalle_alergia', label: 'Alergia médica' },
+    { key: 'medicamento_control', label: 'Medicamento de control' },
+    { key: 'frecuencia_alergia', label: 'Frecuencia alergia' },
+    { key: 'quien_administra_alergia', label: 'Quién administra alergia' },
+    { key: 'observaciones_alergia', label: 'Observaciones alergia' },
+    { key: 'vacunas_checklist', label: 'Vacunas recibidas' },
+    { key: 'dosis_covid', label: 'Dosis COVID' },
+    { key: 'efectos_covid', label: 'Efectos COVID' },
+    { key: 'tiene_seguro_particular', label: 'Seguro particular' },
+    { key: 'nombre_seguro', label: 'Nombre del seguro' },
+    { key: 'administradora', label: 'Administradora' },
+    { key: 'numero_poliza', label: 'Número de póliza' },
+    { key: 'telefono_contacto', label: 'Teléfono de contacto' },
+    { key: 'informacion_adicional', label: 'Información adicional' },
+  ];
+
+  const nutricionFields = [
+    { key: 'peso', label: 'Peso' },
+    { key: 'talla', label: 'Talla' },
+    { key: 'tiene_alergia_alimentaria', label: 'Alergia alimentaria' },
+    { key: 'alimento_alergia', label: 'Alimento que produce alergia' },
+    { key: 'reaccion_alergia', label: 'Reacción a la alergia' },
+    { key: 'evita_alimentos', label: 'Evita alimentos' },
+    { key: 'alimento_evitar', label: 'Alimentos a evitar' },
+    { key: 'tiene_dieta_especial', label: 'Dieta especial' },
+    { key: 'especificar_dieta', label: 'Detalle de dieta' },
+    { key: 'tiene_preferencia_alimentaria', label: 'Preferencia alimentaria' },
+    { key: 'detalle_preferencia_alimentaria', label: 'Detalle de preferencia alimentaria' },
+  ];
+
+  const visibleSaludFields = saludFields.filter(({ key }) => isValueVisible(saludFicha?.[key]));
+  const visibleNutricionFields = nutricionFields.filter(({ key }) => isValueVisible(nutricionFicha?.[key]));
+
   const calculateAge = (fechaNacimiento) => {
     const birth = new Date(fechaNacimiento);
     const today = new Date();
@@ -230,6 +299,50 @@ export default function Show({ hijo }) {
                           </span>
                         </div>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Ficha de Salud */}
+          {visibleSaludFields.length > 0 && (
+            <Card className="mt-6">
+              <div className="px-6 py-5">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                  Ficha de Salud
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {visibleSaludFields.map(({ key, label }) => (
+                    <div key={key}>
+                      <label className="block text-sm font-medium text-gray-700">{label}</label>
+                      <p className="mt-1 text-sm text-gray-900">{formatFieldValue(saludFicha[key])}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Ficha de Nutrición */}
+          {visibleNutricionFields.length > 0 && (
+            <Card className="mt-6">
+              <div className="px-6 py-5">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <svg className="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h18v2H3V3zm0 16h18v2H3v-2zM8 7h8v10H8V7z" />
+                  </svg>
+                  Ficha de Nutrición
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {visibleNutricionFields.map(({ key, label }) => (
+                    <div key={key}>
+                      <label className="block text-sm font-medium text-gray-700">{label}</label>
+                      <p className="mt-1 text-sm text-gray-900">{formatFieldValue(nutricionFicha[key])}</p>
                     </div>
                   ))}
                 </div>

@@ -20,7 +20,7 @@ class HijoController extends Controller
 {
     /**
      * Display a listing of the resource.
-     */
+     */     
     public function index(Request $request)
     {
         // Si no es admin, mostrar solo sus propios datos
@@ -255,7 +255,12 @@ class HijoController extends Controller
         }
         
         return Inertia::render('Hijos/Show', [
-            'hijo' => $hijo->load(['user', 'inscripciones.grupo.paquete'])
+            'hijo' => $hijo->load([
+                'user',
+                'inscripciones.grupo.paquete',
+                'saludFicha',
+                'nutricionFicha',
+            ])
         ]);
     }
 

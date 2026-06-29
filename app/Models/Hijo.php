@@ -59,9 +59,19 @@ class Hijo extends Model
         return $this->hasMany(SaludFicha::class);
     }
 
+    public function saludFicha()
+    {
+        return $this->hasOne(SaludFicha::class);
+    }
+
     public function nutricionFichas()
     {
         return $this->hasMany(NutricionFicha::class);
+    }
+
+    public function nutricionFicha()
+    {
+        return $this->hasOne(NutricionFicha::class);
     }
 
     public function equipajes()
