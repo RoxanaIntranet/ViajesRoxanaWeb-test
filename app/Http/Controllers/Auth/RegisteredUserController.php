@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendWelcomeEmailJob;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -10,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -51,12 +51,9 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         try {
-            Mail::send('emails.welcome', ['user' => $user], function ($message) use ($user) {
-                $message->to($user->email, $user->name)
-                    ->subject('Registro exitoso en Viajes Roxana');
-            });
+            SendWelcomeEmailJob::dispatch($user);
         } catch (\Throwable $exception) {
-            Log::error('No se pudo enviar el correo de bienvenida tras el registro.', [
+            Log::error('No se pudo encolar el correo de bienvenida tras el registro.', [
                 'user_id' => $user->id,
                 'email' => $user->email,
                 'error' => $exception->getMessage(),
