@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendHijoRegistradoEmailJob;
 use App\Models\Hijo;
 use App\Models\Grupo;
 use App\Models\Inscripcion;
@@ -10,7 +11,6 @@ use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 
@@ -191,15 +191,9 @@ class HijoController extends Controller
 
             if ($hijo->user && (int) $hijo->user->rol === 1 && !empty($hijo->user->email)) {
                 try {
-                    Mail::send('emails.hijo-registrado', [
-                        'hijo' => $hijo,
-                        'user' => $hijo->user,
-                    ], function ($message) use ($hijo) {
-                        $message->to($hijo->user->email, $hijo->user->name)
-                            ->subject('Registro de hijo realizado');
-                    });
+                    SendHijoRegistradoEmailJob::dispatch($hijo);
                 } catch (\Throwable $exception) {
-                    logger()->warning('No se pudo enviar el correo de registro de hijo.', [
+                    logger()->warning('No se pudo encolar el correo de registro de hijo.', [
                         'hijo_id' => $hijo->id,
                         'user_id' => $hijo->user->id,
                         'email' => $hijo->user->email,
