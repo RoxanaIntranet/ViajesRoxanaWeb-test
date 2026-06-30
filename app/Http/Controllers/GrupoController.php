@@ -125,7 +125,25 @@ class GrupoController extends Controller
     {
         $grupo->load(['paquete', 'subgrupos']);
 
-        $inscripcionesQuery = $grupo->inscripciones()->with(['hijo', 'user', 'subgrupo']);
+        $inscripcionesQuery = $grupo->inscripciones()->with([
+            'hijo' => function ($query) {
+                $query->select('id', 'nombres', 'porcentaje_perfil')
+                    ->with([
+                        'saludFicha:id,hijo_id,porcentaje_salud',
+                        'nutricionFicha:id,hijo_id,porcentaje_nutricion',
+                    ])
+                    ->withCount([
+                        'equipajes as maletas_pequenas_count' => function ($equipajeQuery) {
+                            $equipajeQuery->where('tip_maleta', 'Maleta de 8 kg');
+                        },
+                        'equipajes as maletas_grandes_count' => function ($equipajeQuery) {
+                            $equipajeQuery->where('tip_maleta', 'Maleta de 23 kg');
+                        },
+                    ]);
+            },
+            'user:id,name',
+            'subgrupo',
+        ]);
         
         if ($request->has('search') && $request->search) {
             $search = $request->search;

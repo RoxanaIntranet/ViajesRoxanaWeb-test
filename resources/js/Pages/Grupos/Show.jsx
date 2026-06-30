@@ -2,13 +2,11 @@ import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
-import DangerButton from '@/Components/DangerButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
-import Modal from '@/Components/Modal';
 import Card from '@/Components/Card';
 import SubgrupoDisplay from '@/Components/SubgrupoDisplay';
-import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
+import { formatDateRange } from '@/utils/dateUtils';
 import { showDelete, showSuccess, showError } from '../../utils/swal';
 
 export default function Show({ grupo, inscripciones, filters, auth }) {
@@ -77,6 +75,45 @@ export default function Show({ grupo, inscripciones, filters, auth }) {
             </span>
           ))}
         </div>
+      </div>
+    );
+  };
+
+  const getSafePercentage = (value) => {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return 0;
+    return Math.max(0, Math.min(100, Math.round(parsed)));
+  };
+
+  const PercentagePill = ({ label, value, colorClass }) => (
+    <span className={`inline-flex items-center px-2 py-1 rounded-full text-[11px] font-medium ${colorClass}`}>
+      {label}: {getSafePercentage(value)}%
+    </span>
+  );
+
+  const LuggageIcons = ({ smallCount = 0, largeCount = 0 }) => {
+    const hasLuggage = smallCount > 0 || largeCount > 0;
+
+    if (!hasLuggage) {
+      return <span className="text-xs text-gray-500">Sin maletas</span>;
+    }
+
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {Array.from({ length: smallCount }).map((_, index) => (
+          <span key={`small-${index}`} className="inline-flex items-center" title="Maleta de 8 kg">
+            <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2zm3-2h4v2h-4V5zM9 11v4m6-4v4" />
+            </svg>
+          </span>
+        ))}
+        {Array.from({ length: largeCount }).map((_, index) => (
+          <span key={`large-${index}`} className="inline-flex items-center" title="Maleta de 23 kg">
+            <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 7h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V9a2 2 0 012-2zm4-3h4v3h-4V4zM9 12v5m6-5v5" />
+            </svg>
+          </span>
+        ))}
       </div>
     );
   };
@@ -214,6 +251,21 @@ export default function Show({ grupo, inscripciones, filters, auth }) {
                               <span className="block text-[11px] uppercase tracking-wide text-gray-500">Usuario</span>
                               <span className="font-medium text-gray-900">{inscripcion.user.name}</span>
                             </div>
+                            <div className="text-sm">
+                              <span className="block text-[11px] uppercase tracking-wide text-gray-500 mb-1">Perfil del hijo</span>
+                              <div className="flex flex-wrap gap-1">
+                                <PercentagePill label="Perfil" value={inscripcion.hijo?.porcentaje_perfil} colorClass="bg-blue-100 text-blue-800" />
+                                <PercentagePill label="Salud" value={inscripcion.hijo?.salud_ficha?.porcentaje_salud} colorClass="bg-emerald-100 text-emerald-800" />
+                                <PercentagePill label="Nutrición" value={inscripcion.hijo?.nutricion_ficha?.porcentaje_nutricion} colorClass="bg-amber-100 text-amber-800" />
+                              </div>
+                            </div>
+                            <div className="text-sm">
+                              <span className="block text-[11px] uppercase tracking-wide text-gray-500 mb-1">Maletas</span>
+                              <LuggageIcons
+                                smallCount={inscripcion.hijo?.maletas_pequenas_count || 0}
+                                largeCount={inscripcion.hijo?.maletas_grandes_count || 0}
+                              />
+                            </div>
                           </div>
 
                           <div className="mt-4 flex items-center justify-end gap-2">
@@ -263,6 +315,8 @@ export default function Show({ grupo, inscripciones, filters, auth }) {
                     <tr>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hijo</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuario</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Perfil del hijo</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Maletas</th>
                       <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
                     </tr>
                   </thead>
@@ -276,6 +330,19 @@ export default function Show({ grupo, inscripciones, filters, auth }) {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm text-gray-900">{inscripcion.user.name}</div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex flex-wrap gap-1">
+                              <PercentagePill label="Perfil" value={inscripcion.hijo?.porcentaje_perfil} colorClass="bg-blue-100 text-blue-800" />
+                              <PercentagePill label="Salud" value={inscripcion.hijo?.salud_ficha?.porcentaje_salud} colorClass="bg-emerald-100 text-emerald-800" />
+                              <PercentagePill label="Nutrición" value={inscripcion.hijo?.nutricion_ficha?.porcentaje_nutricion} colorClass="bg-amber-100 text-amber-800" />
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <LuggageIcons
+                              smallCount={inscripcion.hijo?.maletas_pequenas_count || 0}
+                              largeCount={inscripcion.hijo?.maletas_grandes_count || 0}
+                            />
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-center">
                             <div className="flex items-center justify-center gap-2">
@@ -304,7 +371,7 @@ export default function Show({ grupo, inscripciones, filters, auth }) {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={3} className="px-6 py-12 text-center">
+                        <td colSpan={5} className="px-6 py-12 text-center">
                           <div className="flex flex-col items-center justify-center text-gray-500">
                             <svg className="w-12 h-12 mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />

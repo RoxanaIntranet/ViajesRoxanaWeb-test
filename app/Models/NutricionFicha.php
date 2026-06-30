@@ -56,20 +56,22 @@ class NutricionFicha extends Model
         $array['tiene_preferencia_alimentaria'] = ($this->detalle_preferencia_alimentaria === '__NO_APLICA__') ? 'No' :
             (!empty($this->detalle_preferencia_alimentaria) ? 'Sí' : '');
 
-        // Limpiar los valores especiales para mostrar campos vacíos en el frontend
-        if ($array['alimento_alergia'] === '__NO_APLICA__') {
+        // Limpiar los valores especiales para mostrar campos vacíos en el frontend.
+        // Nota: algunas vistas cargan solo columnas parciales, por eso usamos ?? null
+        // para evitar "Undefined array key".
+        if (($array['alimento_alergia'] ?? null) === '__NO_APLICA__') {
             $array['alimento_alergia'] = '';
         }
-        if ($array['reaccion_alergia'] === '__NO_APLICA__') {
+        if (($array['reaccion_alergia'] ?? null) === '__NO_APLICA__') {
             $array['reaccion_alergia'] = '';
         }
-        if ($array['alimento_evitar'] === '__NO_APLICA__') {
+        if (($array['alimento_evitar'] ?? null) === '__NO_APLICA__') {
             $array['alimento_evitar'] = '';
         }
-        if ($array['especificar_dieta'] === '__NO_APLICA__') {
+        if (($array['especificar_dieta'] ?? null) === '__NO_APLICA__') {
             $array['especificar_dieta'] = '';
         }
-        if ($array['detalle_preferencia_alimentaria'] === '__NO_APLICA__') {
+        if (($array['detalle_preferencia_alimentaria'] ?? null) === '__NO_APLICA__') {
             $array['detalle_preferencia_alimentaria'] = '';
         }
 
