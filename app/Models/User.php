@@ -26,7 +26,10 @@ class User extends Authenticatable
         'dni',
         'password', 
         'is_admin',
-        'rol'
+        'rol',
+        'privacy_policy_accepted',
+        'terms_accepted',
+        'marketing_accepted',
     ];
 
     /**
@@ -52,6 +55,9 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             'rol' => 'integer',
             'tipo_doc' => 'integer',
+            'privacy_policy_accepted' => 'boolean',
+            'terms_accepted' => 'boolean',
+            'marketing_accepted' => 'boolean',
         ];
     }
 

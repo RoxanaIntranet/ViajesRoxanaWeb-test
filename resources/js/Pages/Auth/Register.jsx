@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { useForm } from '@inertiajs/react';
 
 export default function Register() {
+    const privacyPolicyUrl = 'https://viajesroxana.com/pdfs/politica-de-seguridad-datos.pdf';
+    const termsUrl = 'https://viajesroxana.com/pdfs/terminos-condiciones-intranet.pdf';
+
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
         email: '',
@@ -10,6 +13,9 @@ export default function Register() {
         dni: '',
         password: '',
         password_confirmation: '',
+        privacy_policy_accepted: false,
+        terms_accepted: false,
+        marketing_accepted: false,
     });
 
     const [showPassword, setShowPassword] = useState(false);
@@ -276,11 +282,79 @@ export default function Register() {
                                 {errors.password_confirmation && <div className="text-sm text-red-600 mt-1">{errors.password_confirmation}</div>}
                             </div>
 
+                            {/* Consentimientos */}
+                            <div className="mb-6 space-y-3">
+                                <div className="flex items-start gap-3 p-2 rounded-xl bg-amber-50 border border-amber-200">
+                                    <input
+                                        id="privacy_policy_accepted"
+                                        name="privacy_policy_accepted"
+                                        type="checkbox"
+                                        required
+                                        checked={data.privacy_policy_accepted}
+                                        onChange={(e) => setData('privacy_policy_accepted', e.target.checked)}
+                                        className="mt-1 h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500"
+                                    />
+                                    <label htmlFor="privacy_policy_accepted" className="text-sm text-gray-700 leading-relaxed">
+                                        Acepto la{' '}
+                                        <a
+                                            href={privacyPolicyUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="font-medium text-red-600 underline hover:text-red-700"
+                                        >
+                                            Política de Privacidad
+                                        </a>{' '}
+                                        y el tratamiento de mis datos personales<span className="text-red-600">*</span>
+                                    </label>
+                                </div>
+                                {errors.privacy_policy_accepted && <div className="text-sm text-red-600">{errors.privacy_policy_accepted}</div>}
+
+                                <div className="flex items-start gap-3 p-2 rounded-xl bg-amber-50 border border-amber-200">
+                                    <input
+                                        id="terms_accepted"
+                                        name="terms_accepted"
+                                        type="checkbox"
+                                        required
+                                        checked={data.terms_accepted}
+                                        onChange={(e) => setData('terms_accepted', e.target.checked)}
+                                        className="mt-1 h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500"
+                                    />
+                                    <label htmlFor="terms_accepted" className="text-sm text-gray-700 leading-relaxed">
+                                        He leído y acepto los{' '}
+                                        <a
+                                            href={termsUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="font-medium text-red-600 underline hover:text-red-700"
+                                        >
+                                            Términos y Condiciones
+                                        </a>{' '}
+                                        de uso<span className="text-red-600">*</span>
+                                    </label>
+                                </div>
+                                {errors.terms_accepted && <div className="text-sm text-red-600">{errors.terms_accepted}</div>}
+
+                                <div className="flex items-start gap-3 p-2 rounded-xl bg-gray-50 border border-gray-200">
+                                    <input
+                                        id="marketing_accepted"
+                                        name="marketing_accepted"
+                                        type="checkbox"
+                                        checked={data.marketing_accepted}
+                                        onChange={(e) => setData('marketing_accepted', e.target.checked)}
+                                        className="mt-1 h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500"
+                                    />
+                                    <label htmlFor="marketing_accepted" className="text-sm text-gray-700 leading-relaxed">
+                                        Deseo recibir novedades, ofertas y comunicaciones comerciales.
+                                    </label>
+                                </div>
+                                {errors.marketing_accepted && <div className="text-sm text-red-600">{errors.marketing_accepted}</div>}
+                            </div>
+
                             {/* Submit */}
                             <div className="mb-6">
                                 <button
                                     type="submit"
-                                    disabled={processing}
+                                    disabled={processing || !data.privacy_policy_accepted || !data.terms_accepted}
                                     className="w-full py-3 px-4 bg-red-600 hover:bg-red-700 focus:ring-4 focus:ring-red-300 text-white font-medium rounded-lg text-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                                 >
                                     {processing ? (
@@ -309,31 +383,6 @@ export default function Register() {
                             </div>
                         </form>
                     </div>
-                </div>
-
-                {/* Footer / Políticas */}
-                <div className="mt-8 text-center px-4">
-                    <p className="text-xs text-gray-500 leading-relaxed">
-                        Al registrarte, aceptas nuestras{' '}
-                        <a
-                            target="_blank"
-                            href="https://viajesroxana.com/avisos-legales/politica-de-privacidad-y-seguridad/"
-                            className="text-gray-700 underline hover:text-red-600 transition-colors duration-200"
-                            rel="noreferrer"
-                        >
-                            Políticas de Privacidad
-                        </a>{' '}
-                        y{' '}
-                        <a
-                            target="_blank"
-                            href="https://viajesroxana.com/avisos-legales/terminos-y-condiciones-intranet/"
-                            className="text-gray-700 underline hover:text-red-600 transition-colors duration-200"
-                            rel="noreferrer"
-                        >
-                            Términos y Condiciones
-                        </a>
-                        .
-                    </p>
                 </div>
             </div>
         </div>

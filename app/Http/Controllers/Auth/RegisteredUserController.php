@@ -35,10 +35,13 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'phone' => ['required','regex:/^\d{9}$/','unique:'.User::class],
-            'tipo_doc' => ['required','integer','in:1,2,3'.User::class],
-            'dni' => ['required','regex:/^\d+$/','max:25','unique:'.User::class],
+            'phone' => ['required', 'regex:/^\d{9}$/', 'unique:'.User::class],
+            'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
+            'dni' => ['required', 'regex:/^\d+$/', 'max:25', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'privacy_policy_accepted' => ['accepted'],
+            'terms_accepted' => ['accepted'],
+            'marketing_accepted' => ['boolean'],
         ]);
 
         $user = User::create([
@@ -48,6 +51,9 @@ class RegisteredUserController extends Controller
             'tipo_doc' => $request->tipo_doc,
             'dni' => $request->dni,
             'password' => Hash::make($request->password),
+            'privacy_policy_accepted' => $request->boolean('privacy_policy_accepted'),
+            'terms_accepted' => $request->boolean('terms_accepted'),
+            'marketing_accepted' => $request->boolean('marketing_accepted'),
         ]);
 
         event(new Registered($user));
