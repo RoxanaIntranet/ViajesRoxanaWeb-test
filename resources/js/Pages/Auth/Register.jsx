@@ -6,6 +6,7 @@ export default function Register() {
         name: '',
         email: '',
         phone: '',
+        tipo_doc: '1',
         dni: '',
         password: '',
         password_confirmation: '',
@@ -117,38 +118,64 @@ export default function Register() {
                                         required
                                         placeholder="Número de teléfono"
                                         value={data.phone}
-                                        onChange={(e) => setData('phone', e.target.value)}
+                                        inputMode="numeric"
+                                        maxLength={9}
+                                        onChange={(e) => setData('phone', e.target.value.replace(/\D/g, '').slice(0, 9))}
                                         className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500"
                                     />
                                 </div>
                                 {errors.phone && <div className="text-sm text-red-600 mt-1">{errors.phone}</div>}
                             </div>
 
-                             {/* DNI */}
+                            {/* Tipo de documento + Documento */}
                             <div className="mb-6">
-                                <label htmlFor="dni" className="block text-sm font-medium text-gray-700 mb-2">
-                                    DNI
-                                </label>
-                                <div className="relative">
-                                    <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-gray-400">
-                                            <path d="M3.75 4.5A2.25 2.25 0 0 1 6 2.25h12A2.25 2.25 0 0 1 20.25 4.5v15A2.25 2.25 0 0 1 18 21.75H6a2.25 2.25 0 0 1-2.25-2.25v-15Zm2.25-.75a.75.75 0 0 0-.75.75v15c0 .414.336.75.75.75h12a.75.75 0 0 0 .75-.75v-15a.75.75 0 0 0-.75-.75H6Z" />
-                                            <path d="M8.25 7.5a.75.75 0 0 1 .75-.75h6a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Zm0 3a.75.75 0 0 1 .75-.75h6a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Zm0 3a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Z" />
-                                        </svg>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label htmlFor="tipo_doc" className="block text-sm font-medium text-gray-700 mb-2">
+                                            Tipo de Documento
+                                        </label>
+                                        <select
+                                            id="tipo_doc"
+                                            name="tipo_doc"
+                                            required
+                                            value={data.tipo_doc}
+                                            onChange={(e) => setData('tipo_doc', e.target.value)}
+                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900"
+                                        >
+                                            <option value="1">DNI</option>
+                                            <option value="2">CARNET DE EXTRANJERIA</option>
+                                            <option value="3">PASAPORTE</option>
+                                        </select>
+                                        {errors.tipo_doc && <div className="text-sm text-red-600 mt-1">{errors.tipo_doc}</div>}
                                     </div>
-                                    <input
-                                        id="dni"
-                                        name="dni"
-                                        type="text"
-                                        autoComplete="off"
-                                        required
-                                        placeholder="Documento de identidad"
-                                        value={data.dni}
-                                        onChange={(e) => setData('dni', e.target.value)}
-                                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500"
-                                    />
+
+                                    <div>
+                                        <label htmlFor="dni" className="block text-sm font-medium text-gray-700 mb-2">
+                                            Documento de Identidad
+                                        </label>
+                                        <div className="relative">
+                                            <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-gray-400">
+                                                    <path d="M3.75 4.5A2.25 2.25 0 0 1 6 2.25h12A2.25 2.25 0 0 1 20.25 4.5v15A2.25 2.25 0 0 1 18 21.75H6a2.25 2.25 0 0 1-2.25-2.25v-15Zm2.25-.75a.75.75 0 0 0-.75.75v15c0 .414.336.75.75.75h12a.75.75 0 0 0 .75-.75v-15a.75.75 0 0 0-.75-.75H6Z" />
+                                                    <path d="M8.25 7.5a.75.75 0 0 1 .75-.75h6a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Zm0 3a.75.75 0 0 1 .75-.75h6a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Zm0 3a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 0 1.5H9a.75.75 0 0 1-.75-.75Z" />
+                                                </svg>
+                                            </div>
+                                            <input
+                                                id="dni"
+                                                name="dni"
+                                                type="text"
+                                                autoComplete="off"
+                                                required
+                                                placeholder="Documento de identidad"
+                                                value={data.dni}
+                                                inputMode="numeric"
+                                                onChange={(e) => setData('dni', e.target.value.replace(/\D/g, ''))}
+                                                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500"
+                                            />
+                                        </div>
+                                        {errors.dni && <div className="text-sm text-red-600 mt-1">{errors.dni}</div>}
+                                    </div>
                                 </div>
-                                {errors.dni && <div className="text-sm text-red-600 mt-1">{errors.dni}</div>}
                             </div>
 
                             {/* Contraseña */}

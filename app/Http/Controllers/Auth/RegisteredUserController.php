@@ -35,8 +35,9 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'phone' => 'required|string|max:255|unique:'.User::class,
-            'dni' => 'required|string|max:25|unique:'.User::class,
+            'phone' => ['required','regex:/^\d{9}$/','unique:'.User::class],
+            'tipo_doc' => ['required','integer','in:1,2,3'.User::class],
+            'dni' => ['required','regex:/^\d+$/','max:25','unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
@@ -44,6 +45,7 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
+            'tipo_doc' => $request->tipo_doc,
             'dni' => $request->dni,
             'password' => Hash::make($request->password),
         ]);

@@ -7,10 +7,7 @@ use App\Http\Controllers\Api\GeolocalizacionController;
 use App\Http\Controllers\Api\TrazabilidadController;
 use App\Http\Controllers\Api\HijoLocationController;
 use App\Http\Controllers\Api\NotificacionController;
-use App\Http\Controllers\Api\Gimnasio\GMiembroController;
-use App\Http\Controllers\Api\Gimnasio\GAsistenciaController;
-use App\Http\Controllers\Api\Gimnasio\GMembresiaController;
-use App\Http\Controllers\Api\Gimnasio\CheckinController;
+
 
 Route::prefix('v1')->group(function () {
     // Authentication routes (no auth required)
@@ -45,15 +42,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/endpoint/user/notificaciones/{dni}', [NotificacionController::class, 'index']);
     });
 
-    // Gimnasio (sin autenticación)
-    Route::prefix('/endpoint/gimnasio')->group(function () {
-        Route::post('miembros/login', [GMiembroController::class, 'login']);
-        Route::apiResource('miembros', GMiembroController::class);
-        Route::post('miembros/{miembro}/foto-perfil', [GMiembroController::class, 'actualizarFotoPerfil']);
-        Route::apiResource('asistencias', GAsistenciaController::class);
-        Route::apiResource('membresias', GMembresiaController::class);
-        Route::get('verificar-membresia/{dni}', [CheckinController::class, 'verificarMembresia']);
-        Route::get('usuario-tiene-foto/{dni}', [GMembresiaController::class, 'verificarFotoUsuario']);
-    });
+    
 });
 

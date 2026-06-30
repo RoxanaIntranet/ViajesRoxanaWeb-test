@@ -22,6 +22,7 @@ class User extends Authenticatable
         'name',
         'email',
         'phone',
+        'tipo_doc',
         'dni',
         'password', 
         'is_admin',
@@ -50,6 +51,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'rol' => 'integer',
+            'tipo_doc' => 'integer',
         ];
     }
 
