@@ -1,6 +1,7 @@
 import { Link, Head, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import Dropdown from '@/Components/Dropdown';
+import AppNavigation from '@/Components/AppNavigation';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import ModalCreateHijo from '@/Components/ModalCreateHijo';
 import SimpleMap from '@/Components/SimpleMap';
@@ -277,69 +278,8 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     </Link>
                                 </div>
 
-                                {/* Navegación solo si el usuario está autenticado y es admin */}
-                                {auth.user && auth.user.is_admin && (
-                                    <>
-                                        {/* Desktop XL - Todos con texto */}
-                                        <div className="hidden 2xl:ms-6 2xl:flex 2xl:space-x-1">
-                                            <Link
-                                                href={route('dashboard')}
-                                                className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 text-white/90 hover:text-white hover:bg-red-500/50"
-                                            >
-                                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2 2v0" />
-                                                </svg>
-                                                Dashboard
-                                            </Link>
-                                            <Link
-                                                href={route('paquetes.index')}
-                                                className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 text-white/90 hover:text-white hover:bg-red-500/50"
-                                            >
-                                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                                </svg>
-                                                Paquetes
-                                            </Link>
-                                            <Link
-                                                href={route('grupos.index')}
-                                                className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 text-white/90 hover:text-white hover:bg-red-500/50"
-                                            >
-                                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 515.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 919.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                                </svg>
-                                                Grupos
-                                            </Link>
-                                            <Link
-                                                href={route('inscripciones.index')}
-                                                className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 text-white/90 hover:text-white hover:bg-red-500/50"
-                                            >
-                                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                                </svg>
-                                                Inscripciones
-                                            </Link>
-                                            <Link
-                                                href={route('hijos.index')}
-                                                className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 text-white/90 hover:text-white hover:bg-red-500/50"
-                                            >
-                                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                                                </svg>
-                                                Hijos
-                                            </Link>
-                                            <Link
-                                                href={route('geolocalizacion.index')}
-                                                className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 text-white/90 hover:text-white hover:bg-red-500/50"
-                                            >
-                                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                </svg>
-                                                GPS
-                                            </Link>
-                                        </div>
-                                    </>
-                                )}
+                                {auth.user && auth.user.is_admin && <AppNavigation />}
+
                             </div>
 
                             <div className="hidden sm:ms-6 sm:flex sm:items-center">
@@ -456,29 +396,8 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
                                     <div className="mt-3 space-y-1">
                                         {/* Admin navigation for mobile */}
-                                        {auth.user.is_admin && (
-                                            <>
-                                                <ResponsiveNavLink href={route('dashboard')} className="text-white hover:bg-red-500">
-                                                    Dashboard
-                                                </ResponsiveNavLink>
-                                                <ResponsiveNavLink href={route('paquetes.index')} className="text-white hover:bg-red-500">
-                                                    Paquetes
-                                                </ResponsiveNavLink>
-                                                <ResponsiveNavLink href={route('grupos.index')} className="text-white hover:bg-red-500">
-                                                    Grupos
-                                                </ResponsiveNavLink>
-                                                <ResponsiveNavLink href={route('inscripciones.index')} className="text-white hover:bg-red-500">
-                                                    Inscripciones
-                                                </ResponsiveNavLink>
-                                                <ResponsiveNavLink href={route('hijos.index')} className="text-white hover:bg-red-500">
-                                                    Hijos
-                                                </ResponsiveNavLink>
-                                                <ResponsiveNavLink href={route('geolocalizacion.index')} className="text-white hover:bg-red-500">
-                                                    GPS
-                                                </ResponsiveNavLink>
-                                            </>
-                                        )}
-                                        
+                                        {auth.user.is_admin && <AppNavigation variant="mobile" />}
+
                                         <ResponsiveNavLink href={route('profile.edit')} className="text-white hover:bg-red-500">
                                             Perfil
                                         </ResponsiveNavLink>
