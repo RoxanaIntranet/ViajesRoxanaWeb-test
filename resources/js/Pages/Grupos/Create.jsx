@@ -8,12 +8,13 @@ import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import SubgrupoManager from '@/Components/SubgrupoManager';
 
-export default function Create({ paquetes }) {
+export default function Create({ paquetes, tourCoordinadores = [] }) {
   const [subgrupos, setSubgrupos] = useState([]);
   const [documentos, setDocumentos] = useState([]);
 
   const { data, setData, post, processing, errors, reset } = useForm({
     paquete_id: '',
+    tc_id: '',
     nombre: '',
     fecha_inicio: '',
     fecha_fin: '',
@@ -126,6 +127,25 @@ export default function Create({ paquetes }) {
                         ))}
                       </select>
                       <InputError message={errors.paquete_id} className="mt-2" />
+                    </div>
+
+                    {/* Tour Coordinador */}
+                    <div>
+                      <InputLabel htmlFor="tc_id" value="Tour Coordinador" />
+                      <select
+                        id="tc_id"
+                        value={data.tc_id}
+                        onChange={(e) => setData('tc_id', e.target.value)}
+                        className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-red-500 focus:ring-red-500 bg-white"
+                      >
+                        <option value="">Sin TC asignado</option>
+                        {tourCoordinadores.map((tc) => (
+                          <option key={tc.id} value={tc.id}>
+                            {tc.name} {tc.email ? `- ${tc.email}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <InputError message={errors.tc_id} className="mt-2" />
                     </div>
 
                     {/* Nombre */}

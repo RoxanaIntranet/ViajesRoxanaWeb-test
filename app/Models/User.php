@@ -81,6 +81,11 @@ class User extends Authenticatable
         return $this->hasMany(Notificacion::class);
     }
 
+    public function gruposComoTc()
+    {
+        return $this->hasMany(Grupo::class, 'tc_id');
+    }
+
     protected static function booted()
     {
         static::deleting(function ($user) {

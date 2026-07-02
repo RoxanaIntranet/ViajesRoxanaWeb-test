@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
 
 class GrupoController extends Controller
 {
@@ -51,9 +52,13 @@ class GrupoController extends Controller
         $paquetes = Paquete::where('activo', true)
                           ->orderBy('nombre')
                           ->get(['id', 'nombre', 'destino']);
+        $tourCoordinadores = \App\Models\User::where('rol', 3)
+                          ->orderBy('name')
+                          ->get(['id', 'name', 'email']);
                           
         return Inertia::render('Grupos/Create', [
-            'paquetes' => $paquetes
+            'paquetes' => $paquetes,
+            'tourCoordinadores' => $tourCoordinadores
         ]);
     }
 
@@ -64,6 +69,10 @@ class GrupoController extends Controller
     {
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
+            'tc_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('rol', 3),
+            ],
             'nombre' => 'required|string|max:255',
             'fecha_inicio' => 'required|date|after_or_equal:today',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
@@ -174,10 +183,14 @@ class GrupoController extends Controller
         $paquetes = Paquete::where('activo', true)
                           ->orderBy('nombre')
                           ->get(['id', 'nombre', 'destino']);
+        $tourCoordinadores = \App\Models\User::where('rol', 3)
+                          ->orderBy('name')
+                          ->get(['id', 'name', 'email']);
 
         return Inertia::render('Grupos/Edit', [
             'grupo' => $grupo->load(['paquete', 'subgrupos']),
-            'paquetes' => $paquetes
+            'paquetes' => $paquetes,
+            'tourCoordinadores' => $tourCoordinadores
         ]);
     }
 
@@ -188,6 +201,10 @@ class GrupoController extends Controller
     {
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
+            'tc_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('rol', 3),
+            ],
             'nombre' => 'required|string|max:255',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',

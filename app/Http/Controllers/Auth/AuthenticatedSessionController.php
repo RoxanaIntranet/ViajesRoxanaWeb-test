@@ -36,6 +36,9 @@ class AuthenticatedSessionController extends Controller
         if ($request->user()?->is_admin) {
             return redirect()->intended(route('dashboard', absolute: false));
         }
+        if ((int) $request->user()?->rol ===3){
+            return redirect()->intended(route('dashboard-tc', absolute: false));
+        }
 
         return redirect()->to('/');
     }

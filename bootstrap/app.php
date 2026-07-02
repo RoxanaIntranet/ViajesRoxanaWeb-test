@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'tc' => \App\Http\Middleware\EnsureTc::class,
         ]);
 
         // Configure API middleware

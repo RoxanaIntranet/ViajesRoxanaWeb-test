@@ -17,6 +17,7 @@ use App\Http\Controllers\PerfilHijoController;
 use App\Http\Controllers\SendMessageController;
 use App\Http\Controllers\EquipajeController;
 use App\Http\Controllers\MisViajesController;
+use App\Http\Controllers\TcDashboardController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
@@ -34,6 +35,10 @@ Route::get('/', function () {
     $userData = null;
 
     if ($user) {
+        if ((int) $user->rol === 3) {
+            return redirect()->route('dashboard-tc');
+        }
+
         $userData = $user->load(['hijos.inscripciones.grupo.paquete']);
     }
 
@@ -47,8 +52,8 @@ Route::get('/', function () {
 });
 
 // Rutas públicas para formulario de inscripción
-Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupos', [InscripcionController::class, 'showSubgrupoSelection'])->name('inscripcion.subgrupos');
-Route::get('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'showForm'])->name('inscripcion.form');
+Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupos', [InscripcionController::class, 'showSubgrupoSelection'])->name('inscripcion.subgrupos')->middleware('auth');
+Route::get('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'showForm'])->name('inscripcion.form')->middleware('auth');
 Route::post('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'storeForm'])->name('inscripcion.store');
 Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupo/{subgrupo}/form', [InscripcionController::class, 'showFormSubgrupo'])->name('inscripcion.subgrupo.form');
 Route::post('/paquete/{paquete}/grupo/{grupo}/subgrupo/{subgrupo}/form', [InscripcionController::class, 'storeFormSubgrupo'])->name('inscripcion.subgrupo.store');
@@ -102,6 +107,10 @@ Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified', 'admin'])->name('dashboard');
 
+Route::get('/dashboard-tc', [TcDashboardController::class, 'index'])
+    ->middleware(['auth', 'verified', 'tc'])
+    ->name('dashboard-tc');
+
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
@@ -153,7 +162,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
         Route::resource('hijos', HijoController::class)->except(['store']);
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
-        Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);
+            Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);
 
         Route::resource('paquetes', PaqueteController::class);
         Route::resource('grupos', GrupoController::class);
