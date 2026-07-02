@@ -17,6 +17,7 @@ use App\Http\Controllers\PerfilHijoController;
 use App\Http\Controllers\SendMessageController;
 use App\Http\Controllers\EquipajeController;
 use App\Http\Controllers\MisViajesController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -152,6 +153,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
         Route::resource('hijos', HijoController::class)->except(['store']);
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
+        Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);
 
         Route::resource('paquetes', PaqueteController::class);
         Route::resource('grupos', GrupoController::class);

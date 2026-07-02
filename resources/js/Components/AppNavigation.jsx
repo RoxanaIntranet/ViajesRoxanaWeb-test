@@ -20,8 +20,9 @@ const intranetMenu = [
     },
     {
         label: 'Personas',
-        active: ['hijos.*'],
+        active: ['hijos.*', 'users.*'],
         items: [
+            { label: 'Usuarios', routeName: 'users.index', active: 'users.*' },
             { label: 'Padres', routeName: 'hijos.index', active: 'hijos.index' },
             { label: 'Hijos', routeName: 'hijos.all', active: 'hijos.all' },
         ],
@@ -34,14 +35,14 @@ const intranetMenu = [
             { label: 'Trazabilidad', routeName: 'trazabilidad.index', active: 'trazabilidad.*' },
         ],
     },
-    // {
-    //     label: 'Comunicación',
-    //     active: ['notificaciones.*', 'send-message.*'],
-    //     items: [
-    //         { label: 'Notificaciones', routeName: 'notificaciones.index', active: 'notificaciones.*' },
-    //         { label: 'Mensajería', routeName: 'send-message.bulk', active: 'send-message.*' },
-    //     ],
-    // },
+    {
+        label: 'Comunicación',
+        active: ['notificaciones.*', 'send-message.*'],
+        items: [
+            { label: 'Notificaciones', routeName: 'notificaciones.index', active: 'notificaciones.*' },
+            { label: 'Mensajería', routeName: 'send-message.bulk', active: 'send-message.*' },
+        ],
+    },
 ];
 
 function isActive(active) {
