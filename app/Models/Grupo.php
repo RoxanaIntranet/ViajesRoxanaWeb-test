@@ -11,6 +11,7 @@ class Grupo extends Model
     protected $fillable = [
         'paquete_id',
         'tc_id',
+        'doctor_id',
         'nombre',
         'codigo',
         'fecha_inicio',
@@ -36,6 +37,11 @@ class Grupo extends Model
     public function tc()
     {
         return $this->belongsTo(User::class, 'tc_id');
+    }
+
+    public function doctor()
+    {
+        return $this->belongsTo(User::class,'doctor_id');
     }
 
     public function inscripciones()

@@ -8,13 +8,14 @@ import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import SubgrupoManager from '@/Components/SubgrupoManager';
 
-export default function Create({ paquetes, tourCoordinadores = [] }) {
+export default function Create({ paquetes, tourCoordinadores = [], doctores = [] }) {
   const [subgrupos, setSubgrupos] = useState([]);
   const [documentos, setDocumentos] = useState([]);
 
   const { data, setData, post, processing, errors, reset } = useForm({
     paquete_id: '',
     tc_id: '',
+    doctor_id: '',
     nombre: '',
     fecha_inicio: '',
     fecha_fin: '',
@@ -146,6 +147,25 @@ export default function Create({ paquetes, tourCoordinadores = [] }) {
                         ))}
                       </select>
                       <InputError message={errors.tc_id} className="mt-2" />
+                    </div>
+
+                    {/* doctores */}
+                    <div>
+                      <InputLabel htmlFor="doctor_id" value="Doctor" />
+                      <select
+                        id="doctor_id"
+                        value={data.doctor_id}
+                        onChange={(e) => setData('doctor_id', e.target.value)}
+                        className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-red-500 focus:ring-red-500 bg-white"
+                      >
+                        <option value="">Sin doctor asignado</option>
+                        {doctores.map((doctor) => (
+                          <option key={doctor.id} value={doctor.id}>
+                            {doctor.name} {doctor.email ? `- ${doctor.email}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <InputError message={errors.doctor_id} className="mt-2" />
                     </div>
 
                     {/* Nombre */}

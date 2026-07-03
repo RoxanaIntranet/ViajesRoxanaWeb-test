@@ -86,6 +86,11 @@ class User extends Authenticatable
         return $this->hasMany(Grupo::class, 'tc_id');
     }
 
+    public function gruposComoDoctor()
+    {
+        return $this->hasMany(Grupo::class,'doctor_id');
+    }
+
     protected static function booted()
     {
         static::deleting(function ($user) {

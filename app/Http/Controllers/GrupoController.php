@@ -19,25 +19,25 @@ class GrupoController extends Controller
     public function index(Request $request)
     {
         $query = Grupo::with('paquete');
-        
+
         if ($request->has('search') && $request->search) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('nombre', 'like', "%{$search}%")
-                  ->orWhereHas('paquete', function($pq) use ($search) {
-                      $pq->where('nombre', 'like', "%{$search}%")
-                        ->orWhere('destino', 'like', "%{$search}%");
-                  })
-                  ->orWhereHas('subgrupos', function($sq) use ($search) {
-                      $sq->where('nombre', 'like', "%{$search}%")
-                        ->orWhere('nombre_encargado_principal', 'like', "%{$search}%")
-                        ->orWhere('nombre_encargado_secundario', 'like', "%{$search}%");
-                  });
+                    ->orWhereHas('paquete', function ($pq) use ($search) {
+                        $pq->where('nombre', 'like', "%{$search}%")
+                            ->orWhere('destino', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('subgrupos', function ($sq) use ($search) {
+                        $sq->where('nombre', 'like', "%{$search}%")
+                            ->orWhere('nombre_encargado_principal', 'like', "%{$search}%")
+                            ->orWhere('nombre_encargado_secundario', 'like', "%{$search}%");
+                    });
             });
         }
-        
+
         $grupos = $query->orderBy('created_at', 'desc')->paginate(10);
-        
+
         return Inertia::render('Grupos/Index', [
             'grupos' => $grupos,
             'filters' => $request->only(['search'])
@@ -50,16 +50,22 @@ class GrupoController extends Controller
     public function create()
     {
         $paquetes = Paquete::where('activo', true)
-                          ->orderBy('nombre')
-                          ->get(['id', 'nombre', 'destino']);
+            ->orderBy('nombre')
+            ->get(['id', 'nombre', 'destino']);
         $tourCoordinadores = \App\Models\User::where('rol', 3)
-                          ->orderBy('name')
-                          ->get(['id', 'name', 'email']);
-                          
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        $doctores = \App\Models\User::where('rol', 4)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
         return Inertia::render('Grupos/Create', [
             'paquetes' => $paquetes,
-            'tourCoordinadores' => $tourCoordinadores
+            'tourCoordinadores' => $tourCoordinadores,
+            'doctores'=> $doctores
         ]);
+        
     }
 
     /**
@@ -72,6 +78,10 @@ class GrupoController extends Controller
             'tc_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 3),
+            ],
+            'doctor_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('rol', 4),
             ],
             'nombre' => 'required|string|max:255',
             'fecha_inicio' => 'required|date|after_or_equal:today',
@@ -96,7 +106,7 @@ class GrupoController extends Controller
             'documentos_links.*.titulo' => 'required|string|max:255',
             'documentos_links.*.url' => 'required|url|max:500'
         ]);
-        
+
         $validated['activo'] = $request->boolean('activo', true);
 
         DB::transaction(function () use ($validated, $request) {
@@ -124,7 +134,7 @@ class GrupoController extends Controller
         });
 
         return Redirect::route('grupos.index')
-                      ->with('success', 'Grupo creado exitosamente.');
+            ->with('success', 'Grupo creado exitosamente.');
     }
 
     /**
@@ -153,21 +163,21 @@ class GrupoController extends Controller
             'user:id,name',
             'subgrupo',
         ]);
-        
+
         if ($request->has('search') && $request->search) {
             $search = $request->search;
-            $inscripcionesQuery->where(function($q) use ($search) {
-                $q->whereHas('hijo', function($hq) use ($search) {
+            $inscripcionesQuery->where(function ($q) use ($search) {
+                $q->whereHas('hijo', function ($hq) use ($search) {
                     $hq->where('nombres', 'like', "%{$search}%");
                 })
-                ->orWhereHas('user', function($uq) use ($search) {
-                    $uq->where('name', 'like', "%{$search}%");
-                });
+                    ->orWhereHas('user', function ($uq) use ($search) {
+                        $uq->where('name', 'like', "%{$search}%");
+                    });
             });
         }
-        
+
         $inscripciones = $inscripcionesQuery->orderBy('created_at', 'desc')->paginate(10);
-        
+
         return Inertia::render('Grupos/Show', [
             'grupo' => $grupo,
             'inscripciones' => $inscripciones,
@@ -181,16 +191,20 @@ class GrupoController extends Controller
     public function edit(Grupo $grupo)
     {
         $paquetes = Paquete::where('activo', true)
-                          ->orderBy('nombre')
-                          ->get(['id', 'nombre', 'destino']);
+            ->orderBy('nombre')
+            ->get(['id', 'nombre', 'destino']);
         $tourCoordinadores = \App\Models\User::where('rol', 3)
-                          ->orderBy('name')
-                          ->get(['id', 'name', 'email']);
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+        $doctores = \App\Models\User::where('rol', 4)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
 
         return Inertia::render('Grupos/Edit', [
             'grupo' => $grupo->load(['paquete', 'subgrupos']),
             'paquetes' => $paquetes,
-            'tourCoordinadores' => $tourCoordinadores
+            'tourCoordinadores' => $tourCoordinadores,
+            'doctores'=> $doctores,
         ]);
     }
 
@@ -204,6 +218,10 @@ class GrupoController extends Controller
             'tc_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 3),
+            ],
+            'doctor_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('rol', 4),
             ],
             'nombre' => 'required|string|max:255',
             'fecha_inicio' => 'required|date',
@@ -220,7 +238,7 @@ class GrupoController extends Controller
         $grupo->update($validated);
 
         return Redirect::route('grupos.index')
-                      ->with('success', 'Grupo actualizado exitosamente.');
+            ->with('success', 'Grupo actualizado exitosamente.');
     }
 
     /**
@@ -231,12 +249,12 @@ class GrupoController extends Controller
         // Verificar si el grupo tiene inscripciones
         if ($grupo->inscripciones()->count() > 0) {
             return Redirect::back()
-                          ->with('error', 'No se puede eliminar el grupo porque tiene inscripciones asociadas.');
+                ->with('error', 'No se puede eliminar el grupo porque tiene inscripciones asociadas.');
         }
-        
+
         $grupo->delete();
-        
+
         return Redirect::route('grupos.index')
-                      ->with('success', 'Grupo eliminado exitosamente.');
+            ->with('success', 'Grupo eliminado exitosamente.');
     }
 }

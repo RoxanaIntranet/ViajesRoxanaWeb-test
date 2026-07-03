@@ -12,12 +12,13 @@ use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\RecorridoPaqueteController;
 use App\Http\Controllers\GeolocalizacionController;
 use App\Http\Controllers\TrazabilidadController;
-use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\NotificacionController; 
 use App\Http\Controllers\PerfilHijoController;
 use App\Http\Controllers\SendMessageController;
 use App\Http\Controllers\EquipajeController;
 use App\Http\Controllers\MisViajesController;
 use App\Http\Controllers\TcDashboardController;
+use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
@@ -37,6 +38,10 @@ Route::get('/', function () {
     if ($user) {
         if ((int) $user->rol === 3) {
             return redirect()->route('dashboard-tc');
+        }
+
+        if ((int) $user->rol === 4) {
+            return redirect()->route('dashboard-doctor');
         }
 
         $userData = $user->load(['hijos.inscripciones.grupo.paquete']);
@@ -115,6 +120,13 @@ Route::get('/dashboard-tc/grupos/{grupo}', [TcDashboardController::class, 'show'
     ->middleware(['auth', 'verified', 'tc'])
     ->name('dashboard-tc.grupo.show');
 
+Route::get('/dashboard-doctor', [DoctorDashboardController::class, 'index'])
+    ->middleware(['auth', 'verified', 'doctor'])
+    ->name('dashboard-doctor');
+
+Route::get('/dashboard-doctor/grupos/{grupo}', [DoctorDashboardController::class, 'show'])
+    ->middleware(['auth', 'verified', 'doctor'])
+    ->name('dashboard-doctor.grupo.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])

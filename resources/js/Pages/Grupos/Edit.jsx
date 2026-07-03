@@ -8,15 +8,16 @@ import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import SubgrupoManager from '@/Components/SubgrupoManager';
 
-export default function Edit({ grupo, paquetes, tourCoordinadores = [] }) {
+export default function Edit({ grupo, paquetes, tourCoordinadores = [], doctores =[] }) {
   const [subgrupos, setSubgrupos] = useState(grupo.subgrupos || []);
   const [documentos, setDocumentos] = useState(grupo.documentos_links || []);
 
   const { data, setData, put, processing, errors, reset } = useForm({
     paquete_id: grupo.paquete_id || '',
     tc_id: grupo.tc_id || '',
+    doctor_id: grupo.doctor_id || '',
     nombre: grupo.nombre || '',
-    fecha_inicio: grupo.fecha_inicio || '',
+    fecha_inicio: grupo.fecha_inicio || '',   
     fecha_fin: grupo.fecha_fin || '',
     capacidad: grupo.capacidad || '',
     activo: grupo.activo || false,
@@ -143,6 +144,25 @@ export default function Edit({ grupo, paquetes, tourCoordinadores = [] }) {
                         ))}
                       </select>
                       <InputError message={errors.tc_id} className="mt-2" />
+                    </div>
+
+                    {/* doctor */}
+                    <div>
+                      <InputLabel htmlFor="doctor_id" value="Doctor" />
+                      <select
+                        id="doctor_id"
+                        value={data.doctor_id}
+                        onChange={(e) => setData('doctor_id', e.target.value)}
+                        className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-red-500 focus:ring-red-500 bg-white"
+                      >
+                        <option value="">Sin doctor asignado</option>
+                        {doctores.map((doctor) => (
+                          <option key={doctor.id} value={doctor.id}>
+                            {doctor.name} {doctor.email ? `- ${doctor.email}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <InputError message={errors.doctor_id} className="mt-2" />
                     </div>
 
                     {/* Nombre */}
