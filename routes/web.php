@@ -111,6 +111,10 @@ Route::get('/dashboard-tc', [TcDashboardController::class, 'index'])
     ->middleware(['auth', 'verified', 'tc'])
     ->name('dashboard-tc');
 
+Route::get('/dashboard-tc/grupos/{grupo}', [TcDashboardController::class, 'show'])
+    ->middleware(['auth', 'verified', 'tc'])
+    ->name('dashboard-tc.grupo.show');
+
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])

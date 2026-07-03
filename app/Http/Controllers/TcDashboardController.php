@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Grupo;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class TcDashboardController extends Controller
@@ -46,6 +47,56 @@ class TcDashboardController extends Controller
                 'finalizados' => $gruposAsignados->where('status', 'finalizado')->count(),
                 'inscritos' => $gruposAsignados->sum('inscripciones_count'),
             ],
+        ]);
+    }
+
+    public function show(Request $request, Grupo $grupo)
+    {
+        abort_unless((int) $grupo->tc_id === auth()->id(), 403);
+
+        $grupo->load(['paquete', 'subgrupos']);
+
+        $inscripcionesQuery = $grupo->inscripciones()->with([
+            'hijo' => function ($query) {
+                $query->select('id', 'nombres', 'porcentaje_perfil')
+                    ->with([
+                        'saludFicha:id,hijo_id,porcentaje_salud',
+                        'nutricionFicha:id,hijo_id,porcentaje_nutricion',
+                    ])
+                    ->withCount([
+                        'equipajes as maletas_pequenas_count' => function ($equipajeQuery) {
+                            $equipajeQuery->where('tip_maleta', 'Maleta de 8 kg');
+                        },
+                        'equipajes as maletas_grandes_count' => function ($equipajeQuery) {
+                            $equipajeQuery->where('tip_maleta', 'Maleta de 23 kg');
+                        },
+                    ]);
+            },
+            'user:id,name',
+            'subgrupo',
+        ]);
+
+        if ($request->has('search') && $request->search) {
+            $search = $request->search;
+            $inscripcionesQuery->where(function ($q) use ($search) {
+                $q->whereHas('hijo', function ($hq) use ($search) {
+                    $hq->where('nombres', 'like', "%{$search}%");
+                })
+                ->orWhereHas('user', function ($uq) use ($search) {
+                    $uq->where('name', 'like', "%{$search}%");
+                });
+            });
+        }
+
+        $inscripciones = $inscripcionesQuery->orderBy('created_at', 'desc')->paginate(10);
+
+        return Inertia::render('Grupos/Show', [
+            'grupo' => $grupo,
+            'inscripciones' => $inscripciones,
+            'filters' => $request->only(['search']),
+            'showRoute' => 'dashboard-tc.grupo.show',
+            'backRoute' => 'dashboard-tc',
+            'backLabel' => 'Volver al dashboard',
         ]);
     }
 

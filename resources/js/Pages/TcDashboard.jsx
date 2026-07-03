@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { CalendarIcon, MapPinIcon, UsersIcon, ClockIcon } from '@heroicons/react/24/outline';
 
@@ -28,7 +28,10 @@ const StatCard = ({ title, value, helper, colorClass }) => (
 );
 
 const GrupoCard = ({ grupo }) => (
-    <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-all duration-300 hover:translate-y-[-2px]">
+    <Link
+        href={route('dashboard-tc.grupo.show', grupo.id)}
+        className="block bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-all duration-300 hover:translate-y-[-2px] cursor-pointer"
+    >
         <div className="relative h-48 overflow-hidden">
             <img
                 src="/imgs/viajebaner.jpg"
@@ -75,8 +78,12 @@ const GrupoCard = ({ grupo }) => (
             <p className="text-gray-700 text-sm line-clamp-2">
                 {grupo.paquete.descripcion}
             </p>
+
+            <p className="mt-4 text-sm font-medium text-red-600">
+                Ver detalle del grupo →
+            </p>
         </div>
-    </div>
+    </Link>
 );
 
 export default function TcDashboard({ auth, grupos = [], totales = {} }) {
