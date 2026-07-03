@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Http\Controllers;
-
 use App\Models\Grupo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;

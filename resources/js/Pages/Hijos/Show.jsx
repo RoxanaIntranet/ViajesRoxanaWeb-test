@@ -4,7 +4,14 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import SecondaryButton from '@/Components/SecondaryButton';
 import Card from '@/Components/Card';
 
-export default function Show({ hijo }) {
+export default function Show({
+  hijo,
+  viewMode = 'default',
+  backRoute = 'hijos.index',
+  backRouteParams = {},
+  backLabel = 'Volver',
+}) {
+  const isDoctorView = viewMode === 'doctor';
   const saludFicha = hijo?.salud_ficha || null;
   const nutricionFicha = hijo?.nutricion_ficha || null;
 
@@ -109,26 +116,28 @@ export default function Show({ hijo }) {
               Detalles de {hijo.nombres}
             </h2>
             <div className="flex gap-2">
-              <Link href={route('hijos.edit', hijo.id)} className="w-full sm:w-auto">
-                <SecondaryButton className="w-full sm:w-auto gap-2">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                  Editar
-                </SecondaryButton>
-              </Link>
-              <Link href={route('hijos.index')} className="w-full sm:w-auto">
+              {!isDoctorView && (
+                <Link href={route('hijos.edit', hijo.id)} className="w-full sm:w-auto">
+                  <SecondaryButton className="w-full sm:w-auto gap-2">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    Editar
+                  </SecondaryButton>
+                </Link>
+              )}
+              <Link href={route(backRoute, backRouteParams)} className="w-full sm:w-auto">
                 <SecondaryButton className="w-full sm:w-auto gap-2">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                   </svg>
-                  Volver
+                  {backLabel}
                 </SecondaryButton>
               </Link>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className={`grid grid-cols-1 ${isDoctorView ? '' : 'lg:grid-cols-2'} gap-6`}>
             {/* Información Personal */}
             <Card>
               <div className="px-6 py-5">
@@ -196,7 +205,7 @@ export default function Show({ hijo }) {
               </div>
             </Card>
 
-            {/* Información Adicional */}
+            {!isDoctorView && (
             <Card>
               <div className="px-6 py-5">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
@@ -259,10 +268,11 @@ export default function Show({ hijo }) {
                 </div>
               </div>
             </Card>
+            )}
           </div>
 
           {/* Inscripciones */}
-          {hijo.inscripciones && hijo.inscripciones.length > 0 && (
+          {!isDoctorView && hijo.inscripciones && hijo.inscripciones.length > 0 && (
             <Card className="mt-6">
               <div className="px-6 py-5">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
@@ -307,7 +317,7 @@ export default function Show({ hijo }) {
           )}
 
           {/* Ficha de Salud */}
-          {visibleSaludFields.length > 0 && (
+          {(isDoctorView || visibleSaludFields.length > 0) && (
             <Card className="mt-6">
               <div className="px-6 py-5">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
@@ -316,6 +326,7 @@ export default function Show({ hijo }) {
                   </svg>
                   Ficha de Salud
                 </h3>
+                {visibleSaludFields.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {visibleSaludFields.map(({ key, label }) => (
                     <div key={key}>
@@ -324,12 +335,15 @@ export default function Show({ hijo }) {
                     </div>
                   ))}
                 </div>
+                ) : (
+                  <p className="text-sm text-gray-500">No hay ficha de salud registrada</p>
+                )}
               </div>
             </Card>
           )}
 
           {/* Ficha de Nutrición */}
-          {visibleNutricionFields.length > 0 && (
+          {(isDoctorView || visibleNutricionFields.length > 0) && (
             <Card className="mt-6">
               <div className="px-6 py-5">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
@@ -338,6 +352,7 @@ export default function Show({ hijo }) {
                   </svg>
                   Ficha de Nutrición
                 </h3>
+                {visibleNutricionFields.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {visibleNutricionFields.map(({ key, label }) => (
                     <div key={key}>
@@ -346,6 +361,9 @@ export default function Show({ hijo }) {
                     </div>
                   ))}
                 </div>
+                ) : (
+                  <p className="text-sm text-gray-500">No hay ficha de nutrición registrada</p>
+                )}
               </div>
             </Card>
           )}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Grupo;
+use App\Models\Hijo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -97,6 +98,25 @@ class DoctorDashboardController extends Controller
             'showRoute' => 'dashboard-doctor.grupo.show',
             'backRoute' => 'dashboard-doctor',
             'backLabel' => 'Volver al dashboard',
+            'hijoShowRoute' => 'dashboard-doctor.grupo.hijo.show',
+        ]);
+    }
+
+    public function showHijo(Grupo $grupo, Hijo $hijo)
+    {
+        abort_unless((int) $grupo->doctor_id === auth()->id(), 403);
+
+        $inscrito = $grupo->inscripciones()->where('hijo_id', $hijo->id)->exists();
+        abort_unless($inscrito, 404);
+
+        $hijo->load(['user', 'saludFicha', 'nutricionFicha']);
+
+        return Inertia::render('Hijos/Show', [
+            'hijo' => $hijo,
+            'viewMode' => 'doctor',
+            'backRoute' => 'dashboard-doctor.grupo.show',
+            'backRouteParams' => ['grupo' => $grupo->id],
+            'backLabel' => 'Volver al grupo',
         ]);
     }
 
