@@ -15,17 +15,20 @@ export default function Show({
   filters,
   auth,
   showRoute = 'grupos.show',
+  showRouteParam = null,
   backRoute = 'grupos.index',
   backLabel = 'Volver a Grupos',
   hijoShowRoute = null,
+  subgrupoNombre = null,
 }) {
   const [search, setSearch] = useState(filters.search || '');
   const canManageInscripciones = auth?.user?.is_admin;
   const canViewHijoDetails = Boolean(hijoShowRoute);
+  const routeId = showRouteParam ?? grupo.id;
 
   const handleSearch = (e) => {
     e.preventDefault();
-    router.get(route(showRoute, grupo.id), { search }, {
+    router.get(route(showRoute, routeId), { search }, {
       preserveState: true,
       replace: true
     });
@@ -33,7 +36,7 @@ export default function Show({
 
   const clearSearch = () => {
     setSearch('');
-    router.get(route(showRoute, grupo.id), {}, {
+    router.get(route(showRoute, routeId), {}, {
       preserveState: true,
       replace: true
     });
@@ -150,7 +153,9 @@ export default function Show({
                 </Link>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-red-600">{grupo.nombre}</h2>
-              <p className="text-sm text-gray-600">Inscripciones del grupo</p>
+              <p className="text-sm text-gray-600">
+                {subgrupoNombre ? `Inscripciones del subgrupo: ${subgrupoNombre}` : 'Inscripciones del grupo'}
+              </p>
             </div>
            
           </div>

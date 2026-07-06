@@ -7,9 +7,10 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 
-export default function Edit({ subgrupo, grupos }) {
+export default function Edit({ subgrupo, grupos, tourCoordinadores = [] }) {
   const { data, setData, put, processing, errors } = useForm({
     grupo_id: subgrupo.grupo_id || '',
+    tc_id: subgrupo.tc_id || '',
     nombre: subgrupo.nombre || '',
     capacidad_maxima: subgrupo.capacidad_maxima || '',
     edad_minima: subgrupo.edad_minima || '',
@@ -104,6 +105,24 @@ export default function Edit({ subgrupo, grupos }) {
                         ))}
                       </select>
                       <InputError message={errors.grupo_id} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="tc_id" value="Tour Coordinador" />
+                      <select
+                        id="tc_id"
+                        value={data.tc_id}
+                        onChange={(e) => setData('tc_id', e.target.value)}
+                        className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-white"
+                      >
+                        <option value="">Sin TC asignado</option>
+                        {tourCoordinadores.map((tc) => (
+                          <option key={tc.id} value={tc.id}>
+                            {tc.name} {tc.email ? `- ${tc.email}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <InputError message={errors.tc_id} className="mt-2" />
                     </div>
 
                     <div>

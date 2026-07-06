@@ -5,7 +5,7 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 
-export default function SubgrupoManager({ subgrupos = [], onChange, errors = {} }) {
+export default function SubgrupoManager({ subgrupos = [], onChange, errors = {}, tourCoordinadores = [] }) {
   const [localSubgrupos, setLocalSubgrupos] = useState(subgrupos);
 
   const tiposEncargado = [
@@ -17,9 +17,10 @@ export default function SubgrupoManager({ subgrupos = [], onChange, errors = {} 
 
   const addSubgrupo = () => {
     const newSubgrupo = {
-      temp_id: Date.now(), // Temporary ID for new subgroups
+      temp_id: Date.now(),
       nombre: '',
       descripcion: '',
+      tc_id: '',
       tipo_encargado_principal: 'padre',
       nombre_encargado_principal: '',
       celular_encargado_principal: '',
@@ -127,6 +128,24 @@ export default function SubgrupoManager({ subgrupos = [], onChange, errors = {} 
                     className="mt-1 block w-full"
                   />
                   <InputError message={errors[`subgrupos.${index}.capacidad_maxima`]} className="mt-2" />
+                </div>
+
+                <div>
+                  <InputLabel htmlFor={`subgrupo_tc_${index}`} value="Tour Coordinador" />
+                  <select
+                    id={`subgrupo_tc_${index}`}
+                    value={subgrupo.tc_id || ''}
+                    onChange={(e) => updateSubgrupo(index, 'tc_id', e.target.value)}
+                    className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  >
+                    <option value="">Sin TC asignado</option>
+                    {tourCoordinadores.map((tc) => (
+                      <option key={tc.id} value={tc.id}>
+                        {tc.name} {tc.email ? `- ${tc.email}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <InputError message={errors[`subgrupos.${index}.tc_id`]} className="mt-2" />
                 </div>
 
                 <div className="md:col-span-2">

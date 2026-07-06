@@ -116,9 +116,9 @@ Route::get('/dashboard-tc', [TcDashboardController::class, 'index'])
     ->middleware(['auth', 'verified', 'tc'])
     ->name('dashboard-tc');
 
-Route::get('/dashboard-tc/grupos/{grupo}', [TcDashboardController::class, 'show'])
+Route::get('/dashboard-tc/subgrupos/{subgrupo}', [TcDashboardController::class, 'show'])
     ->middleware(['auth', 'verified', 'tc'])
-    ->name('dashboard-tc.grupo.show');
+    ->name('dashboard-tc.subgrupo.show');
 
 Route::get('/dashboard-doctor', [DoctorDashboardController::class, 'index'])
     ->middleware(['auth', 'verified', 'doctor'])

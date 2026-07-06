@@ -20,35 +20,37 @@ const StatCard = ({ title, value, helper, colorClass }) => (
         <p className="text-sm font-medium text-gray-500">{title}</p>
         <div className="mt-2 flex items-end justify-between">
             <p className="text-3xl font-bold text-gray-900">{value}</p>
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${colorClass}`}>
-                {helper}
-            </span>
+            {helper && (
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${colorClass}`}>
+                    {helper}
+                </span>
+            )}
         </div>
     </div>
 );
 
-const GrupoCard = ({ grupo }) => (
+const SubgrupoCard = ({ subgrupo }) => (
     <Link
-        href={route('dashboard-tc.grupo.show', grupo.id)}
+        href={route('dashboard-tc.subgrupo.show', subgrupo.id)}
         className="block bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-all duration-300 hover:translate-y-[-2px] cursor-pointer"
     >
         <div className="relative h-48 overflow-hidden">
             <img
                 src="/imgs/viajebaner.jpg"
-                alt={`Imagen de ${grupo.paquete.nombre} - ${grupo.paquete.destino}`}
+                alt={`Imagen de ${subgrupo.paquete.nombre} - ${subgrupo.paquete.destino}`}
                 className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
             />
             <div className="absolute inset-0 bg-black bg-opacity-20"></div>
             <div className="absolute top-4 right-4">
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusClasses[grupo.status] || 'bg-gray-100 text-gray-800'}`}>
-                    {statusLabels[grupo.status] || 'Pendiente'}
+                <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusClasses[subgrupo.status] || 'bg-gray-100 text-gray-800'}`}>
+                    {statusLabels[subgrupo.status] || 'Pendiente'}
                 </span>
             </div>
             <div className="absolute bottom-4 left-4 text-white">
-                <h3 className="text-xl font-bold drop-shadow-lg">{grupo.paquete.nombre}</h3>
+                <h3 className="text-xl font-bold drop-shadow-lg">{subgrupo.paquete.nombre}</h3>
                 <p className="text-sm opacity-90 flex items-center drop-shadow-lg">
                     <MapPinIcon className="w-4 h-4 mr-1" />
-                    {grupo.paquete.destino}
+                    {subgrupo.paquete.destino}
                 </p>
             </div>
         </div>
@@ -57,40 +59,45 @@ const GrupoCard = ({ grupo }) => (
             <div className="space-y-3 mb-4">
                 <div className="flex items-center text-gray-600">
                     <UsersIcon className="w-5 h-5 mr-2" />
-                    <span className="text-sm">Grupo: {grupo.nombre}</span>
+                    <span className="text-sm">Subgrupo: {subgrupo.nombre}</span>
+                </div>
+
+                <div className="flex items-center text-gray-600">
+                    <UsersIcon className="w-5 h-5 mr-2" />
+                    <span className="text-sm">Grupo: {subgrupo.grupo_nombre}</span>
                 </div>
 
                 <div className="flex items-center text-gray-600">
                     <CalendarIcon className="w-5 h-5 mr-2" />
                     <span className="text-sm">
-                        {new Date(grupo.fecha_inicio).toLocaleDateString('es-ES')} - {new Date(grupo.fecha_fin).toLocaleDateString('es-ES')}
+                        {new Date(subgrupo.fecha_inicio).toLocaleDateString('es-ES')} - {new Date(subgrupo.fecha_fin).toLocaleDateString('es-ES')}
                     </span>
                 </div>
 
                 <div className="flex items-center text-gray-600">
                     <ClockIcon className="w-5 h-5 mr-2" />
                     <span className="text-sm">
-                        Inscritos: {grupo.inscripciones_count} / {grupo.capacidad || 'Sin límite'}
+                        Inscritos: {subgrupo.inscripciones_count} / {subgrupo.capacidad_maxima || 'Sin límite'}
                     </span>
                 </div>
             </div>
 
             <p className="text-gray-700 text-sm line-clamp-2">
-                {grupo.paquete.descripcion}
+                {subgrupo.paquete.descripcion}
             </p>
 
             <p className="mt-4 text-sm font-medium text-red-600">
-                Ver detalle del grupo →
+                Ver detalle del subgrupo →
             </p>
         </div>
     </Link>
 );
 
-export default function TcDashboard({ auth, grupos = [], totales = {} }) {
+export default function TcDashboard({ auth, subgrupos = [], totales = {} }) {
     const [filtroActivo, setFiltroActivo] = useState('todos');
 
-    const gruposFiltrados = grupos.filter((grupo) => {
-        return filtroActivo === 'todos' || grupo.status === filtroActivo;
+    const subgruposFiltrados = subgrupos.filter((subgrupo) => {
+        return filtroActivo === 'todos' || subgrupo.status === filtroActivo;
     });
 
     return (
@@ -107,25 +114,25 @@ export default function TcDashboard({ auth, grupos = [], totales = {} }) {
                             Hola, {auth.user.name}
                         </h1>
                         <p className="text-gray-600">
-                            Estos son los grupos activos donde estás asignado como Tour Coordinador.
+                            Estos son los subgrupos activos donde estás asignado como Tour Coordinador.
                         </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-                        <StatCard title="Grupos" value={totales.grupos || 0}/>
-                        <StatCard title="En curso" value={totales.en_curso || 0}/>
-                        <StatCard title="Próximos" value={totales.proximos || 0}/>
-                        <StatCard title="Finalizados" value={totales.finalizados || 0}/>
-                        <StatCard title="Inscritos" value={totales.inscritos || 0}/>
+                        <StatCard title="Subgrupos" value={totales.subgrupos || 0} />
+                        <StatCard title="En curso" value={totales.en_curso || 0} />
+                        <StatCard title="Próximos" value={totales.proximos || 0} />
+                        <StatCard title="Finalizados" value={totales.finalizados || 0} />
+                        <StatCard title="Inscritos" value={totales.inscritos || 0} />
                     </div>
 
                     <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                         <div className="p-6 text-gray-900">
                             <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                                 <div>
-                                    <h2 className="text-2xl font-bold text-gray-900">Mis grupos</h2>
+                                    <h2 className="text-2xl font-bold text-gray-900">Mis subgrupos</h2>
                                     <p className="text-gray-600">
-                                        Revisa tus viajes asignados y su cantidad de inscritos.
+                                        Revisa tus subgrupos asignados y su cantidad de inscritos.
                                     </p>
                                 </div>
 
@@ -151,10 +158,10 @@ export default function TcDashboard({ auth, grupos = [], totales = {} }) {
                                 </div>
                             </div>
 
-                            {gruposFiltrados.length > 0 ? (
+                            {subgruposFiltrados.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {gruposFiltrados.map((grupo) => (
-                                        <GrupoCard key={grupo.id} grupo={grupo} />
+                                    {subgruposFiltrados.map((subgrupo) => (
+                                        <SubgrupoCard key={subgrupo.id} subgrupo={subgrupo} />
                                     ))}
                                 </div>
                             ) : (
@@ -162,9 +169,9 @@ export default function TcDashboard({ auth, grupos = [], totales = {} }) {
                                     <div className="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
                                         <MapPinIcon className="w-12 h-12 text-gray-400" />
                                     </div>
-                                    <h3 className="text-lg font-medium text-gray-900 mb-2">No hay grupos disponibles</h3>
+                                    <h3 className="text-lg font-medium text-gray-900 mb-2">No hay subgrupos disponibles</h3>
                                     <p className="text-gray-500">
-                                        No tienes grupos asignados para el filtro seleccionado.
+                                        No tienes subgrupos asignados para el filtro seleccionado.
                                     </p>
                                 </div>
                             )}

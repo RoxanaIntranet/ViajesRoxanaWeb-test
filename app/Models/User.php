@@ -81,9 +81,9 @@ class User extends Authenticatable
         return $this->hasMany(Notificacion::class);
     }
 
-    public function gruposComoTc()
+    public function subgruposComoTc()
     {
-        return $this->hasMany(Grupo::class, 'tc_id');
+        return $this->hasMany(Subgrupo::class, 'tc_id');
     }
 
     public function gruposComoDoctor()

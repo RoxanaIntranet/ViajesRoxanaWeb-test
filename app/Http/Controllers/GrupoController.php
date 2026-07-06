@@ -75,10 +75,6 @@ class GrupoController extends Controller
     {
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
-            'tc_id' => [
-                'nullable',
-                Rule::exists('users', 'id')->where('rol', 3),
-            ],
             'doctor_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 4),
@@ -89,6 +85,10 @@ class GrupoController extends Controller
             'capacidad' => 'required|integer|min:1|max:1000',
             'activo' => 'boolean',
             'subgrupos' => 'nullable|array',
+            'subgrupos.*.tc_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('rol', 3),
+            ],
             'subgrupos.*.nombre' => 'required|string|max:255',
             'subgrupos.*.descripcion' => 'nullable|string',
             'subgrupos.*.tipo_encargado_principal' => 'required|in:padre,madre,tutor_legal,familiar,otro',
@@ -128,6 +128,7 @@ class GrupoController extends Controller
                 foreach ($subgruposData as $subgrupoData) {
                     $subgrupoData['grupo_id'] = $grupo->id;
                     $subgrupoData['activo'] = $subgrupoData['activo'] ?? true;
+                    $subgrupoData['tc_id'] = $subgrupoData['tc_id'] ?: null;
                     Subgrupo::create($subgrupoData);
                 }
             }
@@ -215,10 +216,6 @@ class GrupoController extends Controller
     {
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
-            'tc_id' => [
-                'nullable',
-                Rule::exists('users', 'id')->where('rol', 3),
-            ],
             'doctor_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 4),

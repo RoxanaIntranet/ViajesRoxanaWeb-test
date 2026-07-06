@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\Grupo;
+use App\Models\Subgrupo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,23 +10,27 @@ class TcDashboardController extends Controller
 {
     public function index()
     {
-        $grupos = Grupo::with('paquete')
+        $subgrupos = Subgrupo::with(['grupo.paquete'])
             ->withCount('inscripciones')
             ->where('tc_id', auth()->id())
             ->where('activo', true)
-            ->orderBy('fecha_inicio')
-            ->get();
+            ->whereHas('grupo', fn ($q) => $q->where('activo', true))
+            ->get()
+            ->sortBy(fn ($subgrupo) => $subgrupo->grupo->fecha_inicio)
+            ->values();
 
-        $gruposAsignados = $grupos->map(function ($grupo) {
+        $subgruposAsignados = $subgrupos->map(function ($subgrupo) {
+            $grupo = $subgrupo->grupo;
             $estado = $this->calcularEstado($grupo->fecha_inicio, $grupo->fecha_fin);
 
             return [
-                'id' => $grupo->id,
-                'nombre' => $grupo->nombre,
+                'id' => $subgrupo->id,
+                'nombre' => $subgrupo->nombre,
+                'grupo_nombre' => $grupo->nombre,
                 'fecha_inicio' => $grupo->fecha_inicio,
                 'fecha_fin' => $grupo->fecha_fin,
-                'capacidad' => $grupo->capacidad,
-                'inscripciones_count' => $grupo->inscripciones_count,
+                'capacidad_maxima' => $subgrupo->capacidad_maxima,
+                'inscripciones_count' => $subgrupo->inscripciones_count,
                 'status' => $estado,
                 'paquete' => [
                     'id' => $grupo->paquete->id,
@@ -38,24 +42,24 @@ class TcDashboardController extends Controller
         });
 
         return Inertia::render('TcDashboard', [
-            'grupos' => $gruposAsignados,
+            'subgrupos' => $subgruposAsignados,
             'totales' => [
-                'grupos' => $gruposAsignados->count(),
-                'en_curso' => $gruposAsignados->where('status', 'en_curso')->count(),
-                'proximos' => $gruposAsignados->where('status', 'proximo')->count(),
-                'finalizados' => $gruposAsignados->where('status', 'finalizado')->count(),
-                'inscritos' => $gruposAsignados->sum('inscripciones_count'),
+                'subgrupos' => $subgruposAsignados->count(),
+                'en_curso' => $subgruposAsignados->where('status', 'en_curso')->count(),
+                'proximos' => $subgruposAsignados->where('status', 'proximo')->count(),
+                'finalizados' => $subgruposAsignados->where('status', 'finalizado')->count(),
+                'inscritos' => $subgruposAsignados->sum('inscripciones_count'),
             ],
         ]);
     }
 
-    public function show(Request $request, Grupo $grupo)
+    public function show(Request $request, Subgrupo $subgrupo)
     {
-        abort_unless((int) $grupo->tc_id === auth()->id(), 403);
+        abort_unless((int) $subgrupo->tc_id === auth()->id(), 403);
 
-        $grupo->load(['paquete', 'subgrupos']);
+        $subgrupo->load(['grupo.paquete', 'tc']);
 
-        $inscripcionesQuery = $grupo->inscripciones()->with([
+        $inscripcionesQuery = $subgrupo->inscripciones()->with([
             'hijo' => function ($query) {
                 $query->select('id', 'nombres', 'porcentaje_perfil')
                     ->with([
@@ -72,7 +76,6 @@ class TcDashboardController extends Controller
                     ]);
             },
             'user:id,name',
-            'subgrupo',
         ]);
 
         if ($request->has('search') && $request->search) {
@@ -90,12 +93,14 @@ class TcDashboardController extends Controller
         $inscripciones = $inscripcionesQuery->orderBy('created_at', 'desc')->paginate(10);
 
         return Inertia::render('Grupos/Show', [
-            'grupo' => $grupo,
+            'grupo' => $subgrupo->grupo->load('subgrupos'),
             'inscripciones' => $inscripciones,
             'filters' => $request->only(['search']),
-            'showRoute' => 'dashboard-tc.grupo.show',
+            'showRoute' => 'dashboard-tc.subgrupo.show',
+            'showRouteParam' => $subgrupo->id,
             'backRoute' => 'dashboard-tc',
             'backLabel' => 'Volver al dashboard',
+            'subgrupoNombre' => $subgrupo->nombre,
         ]);
     }
 

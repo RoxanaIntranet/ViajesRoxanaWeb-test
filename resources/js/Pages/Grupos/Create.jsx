@@ -14,7 +14,6 @@ export default function Create({ paquetes, tourCoordinadores = [], doctores = []
 
   const { data, setData, post, processing, errors, reset } = useForm({
     paquete_id: '',
-    tc_id: '',
     doctor_id: '',
     nombre: '',
     fecha_inicio: '',
@@ -130,25 +129,6 @@ export default function Create({ paquetes, tourCoordinadores = [], doctores = []
                       <InputError message={errors.paquete_id} className="mt-2" />
                     </div>
 
-                    {/* Tour Coordinador */}
-                    <div>
-                      <InputLabel htmlFor="tc_id" value="Tour Coordinador" />
-                      <select
-                        id="tc_id"
-                        value={data.tc_id}
-                        onChange={(e) => setData('tc_id', e.target.value)}
-                        className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-red-500 focus:ring-red-500 bg-white"
-                      >
-                        <option value="">Sin TC asignado</option>
-                        {tourCoordinadores.map((tc) => (
-                          <option key={tc.id} value={tc.id}>
-                            {tc.name} {tc.email ? `- ${tc.email}` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      <InputError message={errors.tc_id} className="mt-2" />
-                    </div>
-
                     {/* doctores */}
                     <div>
                       <InputLabel htmlFor="doctor_id" value="Doctor" />
@@ -251,6 +231,7 @@ export default function Create({ paquetes, tourCoordinadores = [], doctores = []
                   subgrupos={subgrupos}
                   onChange={handleSubgruposChange}
                   errors={errors}
+                  tourCoordinadores={tourCoordinadores}
                 />
 
                 {/* Documentos para Descargar */}

@@ -7,6 +7,7 @@ use App\Models\Grupo;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -108,13 +109,21 @@ class SubgrupoController extends Controller
     public function create(): Response
     {
         $grupos = Grupo::with('paquete')->activos()->get();
-        return Inertia::render('Subgrupos/Create', compact('grupos'));
+        $tourCoordinadores = \App\Models\User::where('rol', 3)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        return Inertia::render('Subgrupos/Create', compact('grupos', 'tourCoordinadores'));
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'grupo_id' => 'required|exists:grupos,id',
+            'tc_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('rol', 3),
+            ],
             'nombre' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
             'tipo_encargado_principal' => 'required|in:padre,madre,tutor_legal,familiar,otro',
@@ -129,6 +138,8 @@ class SubgrupoController extends Controller
             'activo' => 'boolean',
             'observaciones' => 'nullable|string'
         ]);
+
+        $validated['tc_id'] = !empty($validated['tc_id']) ? $validated['tc_id'] : null;
 
         $subgrupo = Subgrupo::create($validated);
 
@@ -147,13 +158,21 @@ class SubgrupoController extends Controller
     public function edit(Subgrupo $subgrupo): Response
     {
         $grupos = Grupo::with('paquete')->activos()->get();
-        return Inertia::render('Subgrupos/Edit', compact('subgrupo', 'grupos'));
+        $tourCoordinadores = \App\Models\User::where('rol', 3)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        return Inertia::render('Subgrupos/Edit', compact('subgrupo', 'grupos', 'tourCoordinadores'));
     }
 
     public function update(Request $request, Subgrupo $subgrupo): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'grupo_id' => 'required|exists:grupos,id',
+            'tc_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('rol', 3),
+            ],
             'nombre' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
             'tipo_encargado_principal' => 'required|in:padre,madre,tutor_legal,familiar,otro',
@@ -168,6 +187,8 @@ class SubgrupoController extends Controller
             'activo' => 'boolean',
             'observaciones' => 'nullable|string'
         ]);
+
+        $validated['tc_id'] = !empty($validated['tc_id']) ? $validated['tc_id'] : null;
 
         $subgrupo->update($validated);
 
