@@ -25,11 +25,29 @@ class InscripcionController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Inscripcion::with(['hijo', 'paquete', 'grupo', 'subgrupo', 'user']);
+        $query = Inscripcion::with([
+            'hijo',
+            'paquete',
+            'grupo.subgrupos' => fn ($q) => $q->withCount('inscripciones')->orderBy('nombre'),
+            'subgrupo',
+            'user',
+        ]);
         
         // Si no es admin, solo mostrar sus propias inscripciones
         if (!Auth::user()->is_admin) {
             $query->where('usuario_id', Auth::id());
+        }
+
+        if ($request->filled('paquete_id')) {
+            $query->where('paquete_id', $request->paquete_id);
+        }
+
+        if ($request->filled('grupo_id')) {
+            $query->where('grupo_id', $request->grupo_id);
+        }
+
+        if ($request->filled('subgrupo_id')) {
+            $query->where('subgrupo_id', $request->subgrupo_id);
         }
         
         if ($request->has('search') && $request->search) {
@@ -52,11 +70,27 @@ class InscripcionController extends Controller
             });
         }
         
-        $inscripciones = $query->orderBy('created_at', 'desc')->paginate(10);
+        $inscripciones = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+
+        $paquetes = Paquete::orderBy('nombre')->get(['id', 'nombre']);
+
+        // Cascada: grupo solo si hay paquete, subgrupo solo si hay grupo
+        $grupos = $request->filled('paquete_id')
+            ? Grupo::where('paquete_id', $request->paquete_id)->orderBy('nombre')->get(['id', 'nombre', 'paquete_id'])
+            : collect();
+
+        $subgrupos = $request->filled('grupo_id')
+            ? Subgrupo::where('grupo_id', $request->grupo_id)->orderBy('nombre')->get(['id', 'nombre', 'grupo_id', 'activo'])
+            : collect();
         
         return Inertia::render('Inscripciones/Index', [
             'inscripciones' => $inscripciones,
-            'filters' => $request->only(['search'])
+            'filters' => $request->only(['search', 'paquete_id', 'grupo_id', 'subgrupo_id']),
+            'filterOptions' => [
+                'paquetes' => $paquetes,
+                'grupos' => $grupos,
+                'subgrupos' => $subgrupos,
+            ],
         ]);
     }
 
@@ -250,6 +284,51 @@ class InscripcionController extends Controller
         
         return Redirect::route('inscripciones.index')
                       ->with('success', 'Inscripción actualizada exitosamente.');
+    }
+
+    /**
+     * Actualizar solo el subgrupo de una inscripción (desde la tabla).
+     */
+    public function updateSubgrupo(Request $request, Inscripcion $inscripcion)
+    {
+        if (!Auth::user()->is_admin && $inscripcion->usuario_id !== Auth::id()) {
+            abort(403, 'No tienes permisos para editar esta inscripción.');
+        }
+
+        $validated = $request->validate([
+            'subgrupo_id' => 'required|exists:subgrupos,id',
+        ]);
+
+        $subgrupo = Subgrupo::findOrFail($validated['subgrupo_id']);
+
+        if ($subgrupo->grupo_id != $inscripcion->grupo_id) {
+            return back()->withErrors(['subgrupo_id' => 'El subgrupo seleccionado no pertenece al grupo de la inscripción.']);
+        }
+
+        if (!$subgrupo->activo) {
+            return back()->withErrors(['subgrupo_id' => 'El subgrupo seleccionado no está activo.']);
+        }
+
+        $inscripcionesEnSubgrupo = Inscripcion::where('subgrupo_id', $validated['subgrupo_id'])
+            ->where('id', '!=', $inscripcion->id)
+            ->count();
+
+        if ($inscripcionesEnSubgrupo >= $subgrupo->capacidad_maxima) {
+            return back()->withErrors(['subgrupo_id' => 'El subgrupo ya no tiene cupos disponibles.']);
+        }
+
+        $existeInscripcion = Inscripcion::where('hijo_id', $inscripcion->hijo_id)
+            ->where('subgrupo_id', $validated['subgrupo_id'])
+            ->where('id', '!=', $inscripcion->id)
+            ->exists();
+
+        if ($existeInscripcion) {
+            return back()->withErrors(['subgrupo_id' => 'Este hijo ya está inscrito en el subgrupo seleccionado.']);
+        }
+
+        $inscripcion->update(['subgrupo_id' => $validated['subgrupo_id']]);
+
+        return back();
     }
 
     /**

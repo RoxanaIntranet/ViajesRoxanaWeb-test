@@ -193,6 +193,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/subgrupos/{subgrupo}/toggle-status', [SubgrupoController::class, 'toggleStatus'])->name('subgrupos.toggle-status');
 
         Route::resource('inscripciones', InscripcionController::class)->parameters(['inscripciones' => 'inscripcion']);
+        Route::patch('/inscripciones/{inscripcion}/subgrupo', [InscripcionController::class, 'updateSubgrupo'])->name('inscripciones.update-subgrupo');
         Route::patch('recorrido-paquetes/update-order', [RecorridoPaqueteController::class, 'updateOrder'])->name('recorrido-paquetes.update-order');
         Route::resource('recorrido-paquetes', RecorridoPaqueteController::class);
         Route::resource('geolocalizacion', GeolocalizacionController::class);
