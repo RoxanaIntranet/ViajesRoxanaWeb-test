@@ -151,6 +151,11 @@ class SubgrupoController extends Controller
             ], 201);
         }
 
+        if ($request->boolean('return_to_grupo')) {
+            return redirect()->route('grupos.show', $validated['grupo_id'])
+                ->with('success', 'Subgrupo creado exitosamente');
+        }
+
         return redirect()->route('subgrupos.index')
             ->with('success', 'Subgrupo creado exitosamente');
     }
@@ -227,6 +232,11 @@ class SubgrupoController extends Controller
             ]);
         }
 
+        if ($grupoId = request()->input('return_to_grupo')) {
+            return redirect()->route('grupos.show', $grupoId)
+                ->with('success', 'Subgrupo eliminado exitosamente');
+        }
+
         return redirect()->route('subgrupos.index')
             ->with('success', 'Subgrupo eliminado exitosamente');
     }
@@ -244,14 +254,25 @@ class SubgrupoController extends Controller
         ]);
     }
 
-    public function toggleStatus(Subgrupo $subgrupo): JsonResponse
+    public function toggleStatus(Request $request, Subgrupo $subgrupo): JsonResponse|RedirectResponse
     {
         $subgrupo->update(['activo' => !$subgrupo->activo]);
 
-        return response()->json([
-            'success' => true,
-            'message' => $subgrupo->activo ? 'Subgrupo activado' : 'Subgrupo desactivado',
-            'data' => $subgrupo
-        ]);
+        $message = $subgrupo->activo ? 'Subgrupo activado' : 'Subgrupo desactivado';
+
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $subgrupo,
+            ]);
+        }
+
+        if ($grupoId = $request->input('return_to_grupo')) {
+            return redirect()->route('grupos.show', $grupoId)
+                ->with('success', $message);
+        }
+
+        return redirect()->back()->with('success', $message);
     }
 }

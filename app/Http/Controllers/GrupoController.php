@@ -141,48 +141,24 @@ class GrupoController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Request $request, Grupo $grupo)
+    public function show(Grupo $grupo)
     {
-        $grupo->load(['paquete', 'subgrupos']);
-
-        $inscripcionesQuery = $grupo->inscripciones()->with([
-            'hijo' => function ($query) {
-                $query->select('id', 'nombres', 'porcentaje_perfil')
-                    ->with([
-                        'saludFicha:id,hijo_id,porcentaje_salud',
-                        'nutricionFicha:id,hijo_id,porcentaje_nutricion',
-                    ])
-                    ->withCount([
-                        'equipajes as maletas_pequenas_count' => function ($equipajeQuery) {
-                            $equipajeQuery->where('tip_maleta', 'Maleta de 8 kg');
-                        },
-                        'equipajes as maletas_grandes_count' => function ($equipajeQuery) {
-                            $equipajeQuery->where('tip_maleta', 'Maleta de 23 kg');
-                        },
-                    ]);
+        $grupo->load([
+            'paquete',
+            'subgrupos' => function ($query) {
+                $query->with('tc:id,name')
+                    ->withCount('inscripciones')
+                    ->orderBy('nombre');
             },
-            'user:id,name',
-            'subgrupo',
         ]);
 
-        if ($request->has('search') && $request->search) {
-            $search = $request->search;
-            $inscripcionesQuery->where(function ($q) use ($search) {
-                $q->whereHas('hijo', function ($hq) use ($search) {
-                    $hq->where('nombres', 'like', "%{$search}%");
-                })
-                    ->orWhereHas('user', function ($uq) use ($search) {
-                        $uq->where('name', 'like', "%{$search}%");
-                    });
-            });
-        }
+        $tourCoordinadores = \App\Models\User::where('rol', 3)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
 
-        $inscripciones = $inscripcionesQuery->orderBy('created_at', 'desc')->paginate(10);
-
-        return Inertia::render('Grupos/Show', [
+        return Inertia::render('Grupos/ShowSubgrupos', [
             'grupo' => $grupo,
-            'inscripciones' => $inscripciones,
-            'filters' => $request->only(['search'])
+            'tourCoordinadores' => $tourCoordinadores,
         ]);
     }
 
