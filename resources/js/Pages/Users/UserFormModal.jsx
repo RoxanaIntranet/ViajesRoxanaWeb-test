@@ -80,7 +80,7 @@ export default function UserFormModal({ show, user = null, onClose }) {
         );
         closeModal();
       },
-      onError: () => showError('Error', 'Revisa los datos ingresados.'),
+      onError: () => showError('Datos inválidos'),
     };
 
     if (isEditing) {
@@ -132,7 +132,7 @@ export default function UserFormModal({ show, user = null, onClose }) {
             </div>
 
             <div>
-              <InputLabel htmlFor="user-phone" value="Teléfono (9 dígitos)" />
+              <InputLabel htmlFor="user-phone" value="Teléfono" />
               <TextInput
                 id="user-phone"
                 type="text"

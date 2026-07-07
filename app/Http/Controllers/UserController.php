@@ -41,7 +41,11 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate($this->rules());
+        $validated = $request->validate(
+            $this->rules(),
+            $this->validationMessages(),
+            $this->validationAttributes()
+        );
 
         $validated['password'] = Hash::make($validated['password']);
         $validated = $this->normalizeBooleans($request, $validated);
@@ -61,7 +65,11 @@ class UserController extends Controller
                 ->with('error', 'No puedes quitarte el permiso de administrador a ti mismo.');
         }
 
-        $validated = $request->validate($this->rules($user));
+        $validated = $request->validate(
+            $this->rules($user),
+            $this->validationMessages(),
+            $this->validationAttributes()
+        );
         $validated = $this->normalizeBooleans($request, $validated);
 
         if (!empty($validated['password'])) {
@@ -109,14 +117,15 @@ class UserController extends Controller
             ],
             'phone' => [
                 'required',
-                'regex:/^\d{9}$/',
+                'string',
+                'max:30',
                 Rule::unique(User::class)->ignore($userId),
             ],
             'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
             'dni' => [
                 'required',
-                'regex:/^\d+$/',
-                'max:25',
+                'string',
+                'max:20',
                 Rule::unique(User::class)->ignore($userId),
             ],
             'password' => [
@@ -130,6 +139,44 @@ class UserController extends Controller
             'privacy_policy_accepted' => ['boolean'],
             'terms_accepted' => ['boolean'],
             'marketing_accepted' => ['boolean'],
+        ];
+    }
+
+    private function validationMessages(): array
+    {
+        return [
+            'name.required' => 'El nombre es obligatorio.',
+            'name.max' => 'El nombre no puede tener más de 255 caracteres.',
+            'email.required' => 'El correo electrónico es obligatorio.',
+            'email.email' => 'El correo electrónico debe tener un formato válido.',
+            'email.unique' => 'Este correo electrónico ya está registrado.',
+            'phone.required' => 'El teléfono es obligatorio.',
+            'phone.max' => 'El teléfono no puede tener más de 30 caracteres.',
+            'phone.unique' => 'Este teléfono ya está registrado.',
+            'tipo_doc.required' => 'El tipo de documento es obligatorio.',
+            'tipo_doc.in' => 'El tipo de documento seleccionado no es válido.',
+            'dni.required' => 'El número de documento es obligatorio.',
+            'dni.max' => 'El número de documento no puede tener más de 20 caracteres.',
+            'dni.unique' => 'Este número de documento ya está registrado.',
+            'password.required' => 'La contraseña es obligatoria.',
+            'password.confirmed' => 'La confirmación de contraseña no coincide.',
+            'password.min' => 'La contraseña debe tener al menos :min caracteres.',
+            'rol.required' => 'El rol es obligatorio.',
+            'rol.in' => 'El rol seleccionado no es válido.',
+        ];
+    }
+
+    private function validationAttributes(): array
+    {
+        return [
+            'name' => 'nombre',
+            'email' => 'correo electrónico',
+            'phone' => 'teléfono',
+            'tipo_doc' => 'tipo de documento',
+            'dni' => 'número de documento',
+            'password' => 'contraseña',
+            'rol' => 'rol',
+            'estado' => 'estado',
         ];
     }
 
