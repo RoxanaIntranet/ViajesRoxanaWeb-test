@@ -36,7 +36,7 @@ class GrupoController extends Controller
             });
         }
 
-        $grupos = $query->orderBy('created_at', 'desc')->paginate(10);
+        $grupos = $query->withCount('subgrupos')->orderBy('created_at', 'desc')->paginate(10);
 
         return Inertia::render('Grupos/Index', [
             'grupos' => $grupos,

@@ -72,44 +72,6 @@ export default function Index({ grupos, filters }) {
     );
   };
 
-  const EncargadosPills = ({ grupo }) => {
-    const hasInternos = Array.isArray(grupo.nombre_encargado) && grupo.nombre_encargado.length > 0;
-    const hasAgencias = Array.isArray(grupo.nombre_encargado_agencia) && grupo.nombre_encargado_agencia.length > 0;
-
-    if (!hasInternos && !hasAgencias) {
-      return <span className="text-gray-400 text-sm">Sin encargados</span>;
-    }
-
-    return (
-      <div className="space-y-1">
-        {hasInternos && (
-          <div>
-            <div className="text-[11px] font-medium text-gray-600 mb-1">Internos:</div>
-            <div className="flex flex-wrap gap-1">
-              {grupo.nombre_encargado.map((nombre, index) => (
-                <span key={`int-${index}`} className="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-medium bg-green-100 text-green-800">
-                  {grupo.tipo_encargado?.[index] ? `${grupo.tipo_encargado[index]} - ` : ''}{nombre}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-        {hasAgencias && (
-          <div className={hasInternos ? 'pt-1' : ''}>
-            <div className="text-[11px] font-medium text-gray-600 mb-1">Agencia:</div>
-            <div className="flex flex-wrap gap-1">
-              {grupo.nombre_encargado_agencia.map((nombre, index) => (
-                <span key={`ag-${index}`} className="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800">
-                  {grupo.tipo_encargado_agencia?.[index] ? `${grupo.tipo_encargado_agencia[index]} - ` : ''}{nombre}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
-
   return (
     <AuthenticatedLayout>
       <Head title="Grupos" />
@@ -205,8 +167,8 @@ export default function Index({ grupos, filters }) {
                               <span className="font-medium text-gray-900">{grupo.capacidad} personas</span>
                             </div>
                             <div className="text-sm">
-                              <span className="block text-[11px] uppercase tracking-wide text-gray-500">Encargados</span>
-                              <EncargadosPills grupo={grupo} />
+                              <span className="block text-[11px] uppercase tracking-wide text-gray-500">N. SG</span>
+                              <span className="font-medium text-gray-900">{grupo.subgrupos_count ?? 0} subgrupos</span>
                             </div>
                           </div>
 
@@ -312,7 +274,7 @@ export default function Index({ grupos, filters }) {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Paquete</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fechas</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Capacidad</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Encargados</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cant.SG</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
                       <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
                     </tr>
@@ -346,8 +308,8 @@ export default function Index({ grupos, filters }) {
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                             {grupo.capacidad} personas
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <EncargadosPills grupo={grupo} />
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {grupo.subgrupos_count ?? 0} subgrupos
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             {getStatusBadge(grupo.activo)}
