@@ -7,6 +7,9 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 
+// Oculto por ahora; cambiar a true para mostrar el encargado de agencia de viajes
+const MOSTRAR_ENCARGADO_AGENCIA = false;
+
 export default function Create({ grupos, tourCoordinadores = [] }) {
   const { data, setData, post, processing, errors, reset } = useForm({
     grupo_id: '',
@@ -265,6 +268,7 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
                 </div>
 
                 {/* Encargado Secundario */}
+                {/*
                 <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-6 rounded-xl border border-amber-100">
                   <div className="flex items-center gap-3 mb-6">
                     <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
@@ -334,6 +338,7 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
                     </div>
                   </div>
                 </div>
+                */}
 
                 {/* Observaciones */}
                 <div className="bg-gradient-to-br from-gray-50 to-slate-50 p-6 rounded-xl border border-gray-100">

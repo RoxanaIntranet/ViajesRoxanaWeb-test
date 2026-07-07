@@ -6,10 +6,8 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
-import SubgrupoManager from '@/Components/SubgrupoManager';
 
-export default function Create({ paquetes, tourCoordinadores = [], doctores = [] }) {
-  const [subgrupos, setSubgrupos] = useState([]);
+export default function Create({ paquetes, doctores = [] }) {
   const [documentos, setDocumentos] = useState([]);
 
   const { data, setData, post, processing, errors, reset } = useForm({
@@ -20,27 +18,18 @@ export default function Create({ paquetes, tourCoordinadores = [], doctores = []
     fecha_fin: '',
     capacidad: '',
     activo: true,
-    subgrupos: [],
     documentos_links: [],
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Update subgroups and documents data before submitting
-    setData('subgrupos', subgrupos);
     setData('documentos_links', documentos);
     post(route('grupos.store'), {
       onSuccess: () => {
         reset();
-        setSubgrupos([]);
         setDocumentos([]);
       },
     });
-  };
-
-  const handleSubgruposChange = (updatedSubgrupos) => {
-    setSubgrupos(updatedSubgrupos);
-    setData('subgrupos', updatedSubgrupos);
   };
 
   const handleAddDocumento = () => {
@@ -224,15 +213,6 @@ export default function Create({ paquetes, tourCoordinadores = [], doctores = []
                     </div>
                   </div>
                 </div>
-
-
-                {/* Gestión de Subgrupos */}
-                <SubgrupoManager
-                  subgrupos={subgrupos}
-                  onChange={handleSubgruposChange}
-                  errors={errors}
-                  tourCoordinadores={tourCoordinadores}
-                />
 
                 {/* Documentos para Descargar */}
                 <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-100">

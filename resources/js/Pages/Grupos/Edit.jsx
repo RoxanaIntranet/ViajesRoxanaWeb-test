@@ -6,10 +6,8 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
-import SubgrupoManager from '@/Components/SubgrupoManager';
 
-export default function Edit({ grupo, paquetes, tourCoordinadores = [], doctores =[] }) {
-  const [subgrupos, setSubgrupos] = useState(grupo.subgrupos || []);
+export default function Edit({ grupo, paquetes, doctores = [] }) {
   const [documentos, setDocumentos] = useState(grupo.documentos_links || []);
 
   const { data, setData, put, processing, errors, reset } = useForm({
@@ -20,25 +18,13 @@ export default function Edit({ grupo, paquetes, tourCoordinadores = [], doctores
     fecha_fin: grupo.fecha_fin || '',
     capacidad: grupo.capacidad || '',
     activo: grupo.activo || false,
-    subgrupos: grupo.subgrupos || [],
     documentos_links: grupo.documentos_links || [],
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Update subgroups and documents data before submitting
-    setData('subgrupos', subgrupos);
     setData('documentos_links', documentos);
-    put(route('grupos.update', grupo.id), {
-      onSuccess: () => {
-        // Success message handled by redirect
-      },
-    });
-  };
-
-  const handleSubgruposChange = (updatedSubgrupos) => {
-    setSubgrupos(updatedSubgrupos);
-    setData('subgrupos', updatedSubgrupos);
+    put(route('grupos.update', grupo.id));
   };
 
   const handleAddDocumento = () => {
@@ -221,14 +207,6 @@ export default function Edit({ grupo, paquetes, tourCoordinadores = [], doctores
                     </div>
                   </div>
                 </div>
-
-                {/* Gestión de Subgrupos */}
-                <SubgrupoManager
-                  subgrupos={subgrupos}
-                  onChange={handleSubgruposChange}
-                  errors={errors}
-                  tourCoordinadores={tourCoordinadores}
-                />
 
                 {/* Documentos para Descargar */}
                 <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-100">
