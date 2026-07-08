@@ -10,36 +10,6 @@ import { showDelete, showSuccess, showError } from '../../utils/swal';
 const selectClass =
   'w-full text-sm py-1.5 px-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-red-500 focus:border-red-500';
 
-const SubgrupoSelect = ({ inscripcion, onChange, updatingId, compact = false }) => {
-  const subgrupos = inscripcion.grupo?.subgrupos || [];
-  const isUpdating = updatingId === inscripcion.id;
-
-  if (subgrupos.length === 0) {
-    return <span className="text-xs text-gray-400">Sin subgrupos</span>;
-  }
-
-  return (
-    <select
-      value={inscripcion.subgrupo_id || ''}
-      onChange={(e) => onChange(inscripcion, e.target.value)}
-      disabled={isUpdating}
-      className={`${selectClass} ${compact ? 'max-w-[180px]' : 'min-w-[160px] max-w-[220px]'} ${isUpdating ? 'opacity-60 cursor-wait' : ''}`}
-      title="Cambiar subgrupo"
-    >
-      {subgrupos.map((subgrupo) => (
-        <option
-          key={subgrupo.id}
-          value={subgrupo.id}
-          disabled={!subgrupo.activo && subgrupo.id !== inscripcion.subgrupo_id}
-        >
-          {subgrupo.nombre} ({subgrupo.inscripciones_count}/{subgrupo.capacidad_maxima})
-          {!subgrupo.activo ? ' — inactivo' : ''}
-        </option>
-      ))}
-    </select>
-  );
-};
-
 export default function Index({ inscripciones, filters, filterOptions = {} }) {
   const { paquetes = [], grupos = [], subgrupos = [] } = filterOptions;
 
@@ -47,7 +17,6 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
   const [filterPaquete, setFilterPaquete] = useState(filters.paquete_id || '');
   const [filterGrupo, setFilterGrupo] = useState(filters.grupo_id || '');
   const [filterSubgrupo, setFilterSubgrupo] = useState(filters.subgrupo_id || '');
-  const [updatingId, setUpdatingId] = useState(null);
 
   useEffect(() => {
     setSearch(filters.search || '');
@@ -115,21 +84,6 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
     const value = e.target.value;
     setFilterSubgrupo(value);
     applyFilters({ subgrupo_id: value });
-  };
-
-  const handleSubgrupoChange = (inscripcion, subgrupoId) => {
-    if (String(subgrupoId) === String(inscripcion.subgrupo_id)) return;
-
-    setUpdatingId(inscripcion.id);
-    router.patch(route('inscripciones.update-subgrupo', inscripcion.id), {
-      subgrupo_id: subgrupoId,
-    }, {
-      preserveScroll: true,
-      onError: (errors) => {
-        showError('Error', errors.subgrupo_id || 'No se pudo cambiar el subgrupo.');
-      },
-      onFinish: () => setUpdatingId(null),
-    });
   };
 
   const confirmDelete = async (inscripcion) => {
@@ -260,16 +214,8 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
                       <div className="mt-2 grid grid-cols-1 gap-1.5 text-xs text-gray-600">
                         <div><span className="text-gray-400">Paquete:</span> {inscripcion.paquete.nombre}</div>
                         <div><span className="text-gray-400">Grupo:</span> {inscripcion.grupo.nombre}</div>
+                        <div><span className="text-gray-400">Subgrupo:</span> {inscripcion.subgrupo?.nombre || '—'}</div>
                         <div><span className="text-gray-400">Usuario:</span> {inscripcion.user.name}</div>
-                      </div>
-                      <div className="mt-2">
-                        <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Subgrupo</label>
-                        <SubgrupoSelect
-                          inscripcion={inscripcion}
-                          onChange={handleSubgrupoChange}
-                          updatingId={updatingId}
-                          compact
-                        />
                       </div>
                       <div className="mt-3 flex justify-end gap-2">
                         <Link
@@ -327,11 +273,9 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
                             <p className="text-sm text-gray-700 truncate max-w-[160px]">{inscripcion.grupo.nombre}</p>
                           </td>
                           <td className="px-4 py-3">
-                            <SubgrupoSelect
-                              inscripcion={inscripcion}
-                              onChange={handleSubgrupoChange}
-                              updatingId={updatingId}
-                            />
+                            <p className="text-sm text-gray-700 truncate max-w-[160px]">
+                              {inscripcion.subgrupo?.nombre || '—'}
+                            </p>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="text-sm text-gray-900">{inscripcion.user.name}</div>

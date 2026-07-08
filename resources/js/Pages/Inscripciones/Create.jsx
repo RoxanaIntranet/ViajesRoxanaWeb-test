@@ -3,9 +3,9 @@ import { Head, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
 import InputLabel from '@/Components/InputLabel';
-import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import Card from '@/Components/Card';
+import HijoTypeahead, { hijoYaInscritoEnPaquete } from '@/Components/HijoTypeahead';
 
 export default function Create({ paquetes, grupos, subgrupos, hijos }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -13,36 +13,38 @@ export default function Create({ paquetes, grupos, subgrupos, hijos }) {
         paquete_id: '',
         grupo_id: '',
         subgrupo_id: '',
-        usuario_id: '' // This will be set based on the selected hijo
+        usuario_id: '',
     });
+
+    const selectedHijo = hijos.find((hijo) => String(hijo.id) === String(data.hijo_id));
+    const bloqueadoPorDuplicado = hijoYaInscritoEnPaquete(selectedHijo, data.paquete_id);
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        if (bloqueadoPorDuplicado) return;
         post(route('inscripciones.store'));
     };
 
-    const handleHijoChange = (e) => {
-        const hijoId = e.target.value;
-        const selectedHijo = hijos.find(h => h.id == hijoId);
-        setData(prevData => ({
+    const handleHijoChange = (hijo) => {
+        setData((prevData) => ({
             ...prevData,
-            hijo_id: hijoId,
-            usuario_id: selectedHijo ? selectedHijo.user_id : ''
+            hijo_id: hijo ? hijo.id : '',
+            usuario_id: hijo ? hijo.user_id : '',
         }));
     };
 
     const getSubgruposPorGrupo = () => {
-        return subgrupos.filter(subgrupo =>
-            subgrupo.grupo_id == data.grupo_id && subgrupo.activo
+        return subgrupos.filter(
+            (subgrupo) => subgrupo.grupo_id == data.grupo_id && subgrupo.activo
         );
     };
 
     const handleGrupoChange = (e) => {
         const grupoId = e.target.value;
-        setData(prevData => ({
+        setData((prevData) => ({
             ...prevData,
             grupo_id: grupoId,
-            subgrupo_id: '' // Reset subgrupo when grupo changes
+            subgrupo_id: '',
         }));
     };
 
@@ -58,19 +60,13 @@ export default function Create({ paquetes, grupos, subgrupos, hijos }) {
                         <form onSubmit={handleSubmit} className="p-6">
                             <div className="mb-4">
                                 <InputLabel htmlFor="hijo_id" value="Hijo" />
-                                <select
-                                    id="hijo_id"
-                                    name="hijo_id"
+                                <HijoTypeahead
+                                    hijos={hijos}
                                     value={data.hijo_id}
                                     onChange={handleHijoChange}
-                                    className="mt-1 block w-full border-gray-300 focus:border-red-500 focus:ring-red-500 rounded-md shadow-sm"
-                                >
-                                    <option value="">Seleccione un hijo</option>
-                                    {hijos.map(hijo => (
-                                        <option key={hijo.id} value={hijo.id}>{hijo.nombres} (Usuario: {hijo.user.name})</option>
-                                    ))}
-                                </select>
-                                <InputError message={errors.hijo_id} className="mt-2" />
+                                    selectedPaqueteId={data.paquete_id}
+                                    error={errors.hijo_id}
+                                />
                             </div>
 
                             <div className="mb-4">
@@ -83,7 +79,7 @@ export default function Create({ paquetes, grupos, subgrupos, hijos }) {
                                     className="mt-1 block w-full border-gray-300 focus:border-red-500 focus:ring-red-500 rounded-md shadow-sm"
                                 >
                                     <option value="">Seleccione un paquete</option>
-                                    {paquetes.map(paquete => (
+                                    {paquetes.map((paquete) => (
                                         <option key={paquete.id} value={paquete.id}>{paquete.nombre}</option>
                                     ))}
                                 </select>
@@ -102,8 +98,8 @@ export default function Create({ paquetes, grupos, subgrupos, hijos }) {
                                 >
                                     <option value="">Seleccione un grupo</option>
                                     {grupos
-                                        .filter(grupo => grupo.paquete_id == data.paquete_id)
-                                        .map(grupo => (
+                                        .filter((grupo) => grupo.paquete_id == data.paquete_id)
+                                        .map((grupo) => (
                                             <option key={grupo.id} value={grupo.id}>{grupo.nombre}</option>
                                         ))}
                                 </select>
@@ -122,7 +118,7 @@ export default function Create({ paquetes, grupos, subgrupos, hijos }) {
                                     required
                                 >
                                     <option value="">Seleccione un subgrupo</option>
-                                    {getSubgruposPorGrupo().map(subgrupo => (
+                                    {getSubgruposPorGrupo().map((subgrupo) => (
                                         <option key={subgrupo.id} value={subgrupo.id}>
                                             {subgrupo.nombre}
                                             {subgrupo.inscripciones_count !== undefined &&
@@ -140,7 +136,7 @@ export default function Create({ paquetes, grupos, subgrupos, hijos }) {
                             </div>
 
                             <div className="flex items-center justify-end mt-6">
-                                <PrimaryButton className="ml-4" disabled={processing}>
+                                <PrimaryButton className="ml-4" disabled={processing || bloqueadoPorDuplicado}>
                                     Crear Inscripción
                                 </PrimaryButton>
                             </div>

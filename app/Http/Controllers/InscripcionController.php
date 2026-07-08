@@ -28,7 +28,7 @@ class InscripcionController extends Controller
         $query = Inscripcion::with([
             'hijo',
             'paquete',
-            'grupo.subgrupos' => fn ($q) => $q->withCount('inscripciones')->orderBy('nombre'),
+            'grupo',
             'subgrupo',
             'user',
         ]);
@@ -102,19 +102,12 @@ class InscripcionController extends Controller
         $paquetes = Paquete::where('activo', true)->get();
         $grupos = Grupo::where('activo', true)->with('paquete')->get();
         $subgrupos = Subgrupo::activos()->with(['grupo'])->get();
-        
-        // Si no es admin, solo mostrar sus hijos
-        if (Auth::user()->is_admin) {
-            $hijos = Hijo::with('user')->get();
-        } else {
-            $hijos = Hijo::where('user_id', Auth::id())->get();
-        }
-        
+
         return Inertia::render('Inscripciones/Create', [
             'paquetes' => $paquetes,
             'grupos' => $grupos,
             'subgrupos' => $subgrupos,
-            'hijos' => $hijos
+            'hijos' => $this->getHijosForForm(),
         ]);
     }
 
@@ -163,14 +156,14 @@ class InscripcionController extends Controller
         }
         
         // Ya no verificamos capacidad del grupo, solo del subgrupo
-        
-        // Verificar que no exista inscripción duplicada en el subgrupo
+
+        // Un hijo solo puede tener una inscripción por paquete
         $existeInscripcion = Inscripcion::where('hijo_id', $validated['hijo_id'])
-                                      ->where('subgrupo_id', $validated['subgrupo_id'])
-                                      ->exists();
+            ->where('paquete_id', $validated['paquete_id'])
+            ->exists();
 
         if ($existeInscripcion) {
-            return back()->withErrors(['hijo_id' => 'Este hijo ya está inscrito en el subgrupo seleccionado.']);
+            return back()->withErrors(['hijo_id' => 'Este hijo ya se encuentra inscrito en el paquete seleccionado.']);
         }
         
         Inscripcion::create($validated);
@@ -203,19 +196,12 @@ class InscripcionController extends Controller
         $grupos = Grupo::where('activo', true)->with('paquete')->get();
         $subgrupos = Subgrupo::activos()->with(['grupo'])->get();
 
-        // Si no es admin, solo mostrar sus hijos
-        if (Auth::user()->is_admin) {
-            $hijos = Hijo::with('user')->get();
-        } else {
-            $hijos = Hijo::where('user_id', Auth::id())->get();
-        }
-
         return Inertia::render('Inscripciones/Edit', [
             'inscripcion' => $inscripcion->load(['hijo', 'paquete', 'grupo', 'subgrupo', 'user']),
             'paquetes' => $paquetes,
             'grupos' => $grupos,
             'subgrupos' => $subgrupos,
-            'hijos' => $hijos
+            'hijos' => $this->getHijosForForm(),
         ]);
     }
 
@@ -271,13 +257,14 @@ class InscripcionController extends Controller
             return back()->withErrors(['subgrupo_id' => 'El subgrupo ya no tiene cupos disponibles.']);
         }
 
-        // Verificar que no exista inscripción duplicada en el subgrupo (excluyendo la actual)
+        // Un hijo solo puede tener una inscripción por paquete (excluyendo la actual)
         $existeInscripcion = Inscripcion::where('hijo_id', $validated['hijo_id'])
-                                      ->where('subgrupo_id', $validated['subgrupo_id'])
-                                      ->where('id', '!=', $inscripcion->id)
-                                      ->exists();
+            ->where('paquete_id', $validated['paquete_id'])
+            ->where('id', '!=', $inscripcion->id)
+            ->exists();
+
         if ($existeInscripcion) {
-            return back()->withErrors(['hijo_id' => 'Este hijo ya está inscrito en el subgrupo seleccionado.']);
+            return back()->withErrors(['hijo_id' => 'Este hijo ya se encuentra inscrito en el paquete seleccionado.']);
         }
         
         $inscripcion->update($validated);
@@ -1574,5 +1561,23 @@ class InscripcionController extends Controller
                 ];
             })
         ]);
+    }
+
+    /**
+     * Hijos con inscripciones para el typeahead del formulario admin.
+     */
+    private function getHijosForForm()
+    {
+        $query = Hijo::with([
+            'user:id,name',
+            'inscripciones:id,hijo_id,paquete_id',
+            'inscripciones.paquete:id,nombre',
+        ])->orderBy('nombres');
+
+        if (!Auth::user()->is_admin) {
+            $query->where('user_id', Auth::id());
+        }
+
+        return $query->get();
     }
 }
