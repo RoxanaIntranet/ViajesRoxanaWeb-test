@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Subgrupo;
 use App\Models\Grupo;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +48,7 @@ class SubgrupoController extends Controller
 
     public function show(Subgrupo $subgrupo): Response|JsonResponse
     {
-        $subgrupo->load(['grupo.paquete']);
+        $subgrupo->load(['grupo.paquete', 'tc:id,name']);
 
         if (request()->wantsJson()) {
             return response()->json([
@@ -56,21 +57,32 @@ class SubgrupoController extends Controller
             ]);
         }
 
+        $grupo = $subgrupo->grupo;
+        $subgrupo->status = $this->calcularEstado($grupo->fecha_inicio, $grupo->fecha_fin);
+
         // Get search parameter
         $search = request('search');
 
-        // Load paginated inscriptions with detailed hijo information
         $inscripciones = $subgrupo->inscripciones()
             ->with([
-                'hijo' => function($query) {
-                    $query->select('id', 'nombres', 'doc_tipo', 'doc_numero', 'fecha_nacimiento',
-                                   'pasatiempos', 'deportes', 'plato_favorito', 'color_favorito',
-                                   'informacion_adicional', 'user_id', 'nums_emergencia');
+                'hijo' => function ($query) {
+                    $query->select(
+                        'id', 'nombres', 'doc_tipo', 'doc_numero', 'fecha_nacimiento', 'porcentaje_perfil'
+                    )
+                        ->with([
+                            'saludFicha:id,hijo_id,porcentaje_salud',
+                            'nutricionFicha:id,hijo_id,porcentaje_nutricion',
+                        ])
+                        ->withCount([
+                            'equipajes as maletas_pequenas_count' => function ($equipajeQuery) {
+                                $equipajeQuery->where('tip_maleta', 'Maleta de 8 kg');
+                            },
+                            'equipajes as maletas_grandes_count' => function ($equipajeQuery) {
+                                $equipajeQuery->where('tip_maleta', 'Maleta de 23 kg');
+                            },
+                        ]);
                 },
-                'hijo.user:id,name,email',
                 'user:id,name,email',
-                'paquete:id,nombre,destino,descripcion',
-                'grupo:id,nombre'
             ])
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {
@@ -274,5 +286,18 @@ class SubgrupoController extends Controller
         }
 
         return redirect()->back()->with('success', $message);
+    }
+
+    private function calcularEstado($fechaInicio, $fechaFin): string
+    {
+        $today = Carbon::now();
+        $inicio = Carbon::parse($fechaInicio);
+        $fin = Carbon::parse($fechaFin);
+
+        if ($inicio <= $today && $today <= $fin) {
+            return 'en_curso';
+        }
+
+        return $inicio > $today ? 'proximo' : 'finalizado';
     }
 }
