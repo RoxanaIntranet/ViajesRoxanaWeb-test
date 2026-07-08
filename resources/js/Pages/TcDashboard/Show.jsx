@@ -1,0 +1,410 @@
+import React, { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
+import TextInput from '@/Components/TextInput';
+import Card from '@/Components/Card';
+import { formatDateRange } from '@/utils/dateUtils';
+
+const statusLabels = {
+    en_curso: 'En Curso',
+    proximo: 'Próximo',
+    finalizado: 'Finalizado',
+};
+
+const statusClasses = {
+    en_curso: 'bg-green-100 text-green-800',
+    proximo: 'bg-blue-100 text-blue-800',
+    finalizado: 'bg-gray-100 text-gray-800',
+};
+
+const getTipoEncargadoLabel = (tipo) => {
+    const tipos = {
+        padre: 'Padre',
+        madre: 'Madre',
+        tutor_legal: 'Tutor Legal',
+        familiar: 'Familiar',
+        otro: 'Otro',
+    };
+    return tipos[tipo] || tipo;
+};
+
+const getSafePercentage = (value) => {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return 0;
+    return Math.max(0, Math.min(100, Math.round(parsed)));
+};
+
+const InfoField = ({ label, children, className = '' }) => (
+    <div className={className}>
+        <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">{label}</dt>
+        <dd className="mt-0.5 text-sm text-gray-900">{children || '—'}</dd>
+    </div>
+);
+
+const SectionTitle = ({ children }) => (
+    <h4 className="text-xs font-semibold uppercase tracking-wide text-red-600 border-b border-gray-100 pb-1.5 mb-2">
+        {children}
+    </h4>
+);
+
+const PercentagePill = ({ label, value, colorClass }) => (
+    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${colorClass}`}>
+        {label}: {getSafePercentage(value)}%
+    </span>
+);
+
+const LuggageIcons = ({ smallCount = 0, largeCount = 0 }) => {
+    if (smallCount === 0 && largeCount === 0) {
+        return <span className="text-xs text-gray-400">—</span>;
+    }
+
+    return (
+        <div className="flex items-center gap-1">
+            {Array.from({ length: smallCount }).map((_, index) => (
+                <span key={`small-${index}`} title="Maleta de 8 kg">
+                    <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2zm3-2h4v2h-4V5zM9 11v4m6-4v4" />
+                    </svg>
+                </span>
+            ))}
+            {Array.from({ length: largeCount }).map((_, index) => (
+                <span key={`large-${index}`} title="Maleta de 23 kg">
+                    <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 7h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V9a2 2 0 012-2zm4-3h4v3h-4V4zM9 12v5m6-5v5" />
+                    </svg>
+                </span>
+            ))}
+        </div>
+    );
+};
+
+const EncargadoBlock = ({ title, tipo, nombre, celular, email, variant = 'green' }) => {
+    const colors = {
+        green: 'bg-green-50/60 border-green-100',
+        amber: 'bg-amber-50/60 border-amber-100',
+    };
+
+    return (
+        <div className={`rounded-md border p-2.5 ${colors[variant]}`}>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 mb-1.5">{title}</p>
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                <div>
+                    <dt className="text-gray-400">Tipo</dt>
+                    <dd className="font-medium text-gray-800">{getTipoEncargadoLabel(tipo)}</dd>
+                </div>
+                <div>
+                    <dt className="text-gray-400">Celular</dt>
+                    <dd className="font-medium text-gray-800">{celular}</dd>
+                </div>
+                <div className="col-span-2">
+                    <dt className="text-gray-400">Nombre</dt>
+                    <dd className="font-medium text-gray-800">{nombre}</dd>
+                </div>
+                {email && (
+                    <div className="col-span-2">
+                        <dt className="text-gray-400">Email</dt>
+                        <dd className="font-medium text-gray-800 break-all">{email}</dd>
+                    </div>
+                )}
+            </dl>
+        </div>
+    );
+};
+
+export default function Show({ auth, subgrupo, inscripciones, filters = {} }) {
+    const [search, setSearch] = useState(filters.search || '');
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+        router.get(route('dashboard-tc.subgrupo.show', subgrupo.id), { search }, {
+            preserveState: true,
+            replace: true,
+        });
+    };
+
+    const clearSearch = () => {
+        setSearch('');
+        router.get(route('dashboard-tc.subgrupo.show', subgrupo.id), {}, {
+            preserveState: true,
+            replace: true,
+        });
+    };
+
+    const grupo = subgrupo.grupo;
+    const paquete = grupo?.paquete;
+    const totalInscritos = inscripciones.total || 0;
+    const capacidad = subgrupo.capacidad_maxima || 0;
+    const ocupacion = capacidad > 0 ? Math.min((totalInscritos / capacidad) * 100, 100) : 0;
+
+    return (
+        <AuthenticatedLayout
+            user={auth.user}
+            header={<h2 className="font-semibold text-lg text-gray-800 leading-tight">Detalle del subgrupo</h2>}
+        >
+            <Head title={`Subgrupo: ${subgrupo.nombre}`} />
+
+            <div className="px-3 sm:px-4 py-4">
+                <div className="w-full max-w-screen-xl mx-auto space-y-4">
+                    {/* Header compacto */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                            <Link
+                                href={route('dashboard-tc')}
+                                className="inline-flex items-center text-xs text-gray-500 hover:text-red-600 transition-colors"
+                            >
+                                <svg className="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                                </svg>
+                                Volver al dashboard
+                            </Link>
+                            <h2 className="text-lg font-bold text-red-600 truncate">{subgrupo.nombre}</h2>
+                        </div>
+                        {subgrupo.status && (
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusClasses[subgrupo.status] || 'bg-gray-100 text-gray-800'}`}>
+                                {statusLabels[subgrupo.status] || subgrupo.status}
+                            </span>
+                        )}
+                    </div>
+
+                    {/* Información: paquete, grupo y subgrupo */}
+                    <Card>
+                        <div className="px-3 sm:px-4 py-3">
+                            <h3 className="text-sm font-semibold text-gray-900 mb-3">Información del viaje</h3>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                                <section>
+                                    <SectionTitle>Paquete</SectionTitle>
+                                    <dl className="space-y-2">
+                                        <InfoField label="Nombre">{paquete?.nombre}</InfoField>
+                                        <InfoField label="Destino">{paquete?.destino}</InfoField>
+                                        {paquete?.descripcion && (
+                                            <InfoField label="Descripción">
+                                                <span className="line-clamp-2 text-gray-600">{paquete.descripcion}</span>
+                                            </InfoField>
+                                        )}
+                                    </dl>
+                                </section>
+
+                                <section>
+                                    <SectionTitle>Grupo</SectionTitle>
+                                    <dl className="space-y-2">
+                                        <InfoField label="Nombre">{grupo?.nombre}</InfoField>
+                                        {grupo?.codigo && <InfoField label="Código">{grupo.codigo}</InfoField>}
+                                        <InfoField label="Fechas">
+                                            {grupo ? formatDateRange(grupo.fecha_inicio, grupo.fecha_fin) : '—'}
+                                        </InfoField>
+                                        <InfoField label="Capacidad del grupo">
+                                            {grupo?.capacidad ? `${grupo.capacidad} personas` : '—'}
+                                        </InfoField>
+                                    </dl>
+                                </section>
+
+                                <section>
+                                    <SectionTitle>Subgrupo</SectionTitle>
+                                    <dl className="space-y-2">
+                                        <InfoField label="Nombre">{subgrupo.nombre}</InfoField>
+                                        <InfoField label="Tour coordinador">
+                                            {subgrupo.tc?.name || auth.user.name}
+                                        </InfoField>
+                                        <InfoField label="Inscritos">
+                                            <span className="font-medium">
+                                                {totalInscritos}/{capacidad || '∞'}
+                                            </span>
+                                            {capacidad > 0 && (
+                                                <div className="mt-1 w-full max-w-[140px] bg-gray-200 rounded-full h-1.5">
+                                                    <div
+                                                        className="bg-red-600 h-1.5 rounded-full"
+                                                        style={{ width: `${ocupacion}%` }}
+                                                    />
+                                                </div>
+                                            )}
+                                        </InfoField>
+                                        {subgrupo.descripcion && (
+                                            <InfoField label="Descripción">
+                                                <span className="line-clamp-2 text-gray-600">{subgrupo.descripcion}</span>
+                                            </InfoField>
+                                        )}
+                                    </dl>
+                                </section>
+                            </div>
+
+                            {(subgrupo.nombre_encargado_principal || subgrupo.nombre_encargado_secundario) && (
+                                <div className="mt-3 pt-3 border-t border-gray-100">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-2">Encargados</p>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                        {subgrupo.nombre_encargado_principal && (
+                                            <EncargadoBlock
+                                                title="Encargado principal"
+                                                tipo={subgrupo.tipo_encargado_principal}
+                                                nombre={subgrupo.nombre_encargado_principal}
+                                                celular={subgrupo.celular_encargado_principal}
+                                                email={subgrupo.email_encargado_principal}
+                                                variant="green"
+                                            />
+                                        )}
+                                        {subgrupo.nombre_encargado_secundario && (
+                                            <EncargadoBlock
+                                                title="Agencia de viajes"
+                                                tipo={subgrupo.tipo_encargado_secundario}
+                                                nombre={subgrupo.nombre_encargado_secundario}
+                                                celular={subgrupo.celular_encargado_secundario}
+                                                email={subgrupo.email_encargado_secundario}
+                                                variant="amber"
+                                            />
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {subgrupo.observaciones && (
+                                <div className="mt-3 pt-3 border-t border-gray-100">
+                                    <InfoField label="Observaciones">
+                                        <span className="text-gray-600">{subgrupo.observaciones}</span>
+                                    </InfoField>
+                                </div>
+                            )}
+                        </div>
+                    </Card>
+
+                    {/* Alumnos inscritos */}
+                    <Card className="overflow-hidden">
+                        <div className="px-3 sm:px-4 py-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                                <h3 className="text-sm font-semibold text-gray-900">
+                                    Alumnos inscritos <span className="text-gray-500 font-normal">({totalInscritos})</span>
+                                </h3>
+                                <form onSubmit={handleSearch} className="flex gap-2 w-full sm:w-auto">
+                                    <TextInput
+                                        type="text"
+                                        placeholder="Buscar alumno o responsable..."
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        className="w-full sm:w-56 px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500"
+                                    />
+                                    <PrimaryButton type="submit" className="px-3 py-1.5 text-sm bg-red-600 hover:bg-red-700">
+                                        Buscar
+                                    </PrimaryButton>
+                                    {search && (
+                                        <SecondaryButton type="button" onClick={clearSearch} className="px-3 py-1.5 text-sm">
+                                            Limpiar
+                                        </SecondaryButton>
+                                    )}
+                                </form>
+                            </div>
+
+                            {/* Mobile */}
+                            <div className="md:hidden">
+                                {inscripciones.data?.length > 0 ? (
+                                    <ul className="divide-y divide-gray-100 border border-gray-200 rounded-md">
+                                        {inscripciones.data.map((inscripcion) => (
+                                            <li key={inscripcion.id} className="p-2.5">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-medium text-gray-900 truncate">{inscripcion.hijo.nombres}</p>
+                                                        <p className="text-xs text-gray-500 truncate">{inscripcion.user.name}</p>
+                                                    </div>
+                                                    <LuggageIcons
+                                                        smallCount={inscripcion.hijo?.maletas_pequenas_count || 0}
+                                                        largeCount={inscripcion.hijo?.maletas_grandes_count || 0}
+                                                    />
+                                                </div>
+                                                <div className="mt-1.5 flex flex-wrap gap-1">
+                                                    <PercentagePill label="Perfil" value={inscripcion.hijo?.porcentaje_perfil} colorClass="bg-blue-100 text-blue-800" />
+                                                    <PercentagePill label="Salud" value={inscripcion.hijo?.salud_ficha?.porcentaje_salud} colorClass="bg-emerald-100 text-emerald-800" />
+                                                    <PercentagePill label="Nutrición" value={inscripcion.hijo?.nutricion_ficha?.porcentaje_nutricion} colorClass="bg-amber-100 text-amber-800" />
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="py-6 text-center text-sm text-gray-500">
+                                        {search ? 'No se encontraron alumnos.' : 'No hay alumnos inscritos.'}
+                                    </p>
+                                )}
+                            </div>
+
+                            {/* Desktop */}
+                            <div className="hidden md:block overflow-x-auto rounded-md border border-gray-200">
+                                <table className="min-w-full text-sm">
+                                    <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
+                                        <tr>
+                                            <th className="px-3 py-2 text-left font-medium">Alumno</th>
+                                            <th className="px-3 py-2 text-left font-medium">Responsable</th>
+                                            <th className="px-3 py-2 text-left font-medium">Perfil</th>
+                                            <th className="px-3 py-2 text-left font-medium">Maletas</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                        {inscripciones.data?.length > 0 ? (
+                                            inscripciones.data.map((inscripcion) => (
+                                                <tr key={inscripcion.id} className="hover:bg-gray-50/80">
+                                                    <td className="px-3 py-2 font-medium text-gray-900">{inscripcion.hijo.nombres}</td>
+                                                    <td className="px-3 py-2 text-gray-600">{inscripcion.user.name}</td>
+                                                    <td className="px-3 py-2">
+                                                        <div className="flex flex-wrap gap-1">
+                                                            <PercentagePill label="Perfil" value={inscripcion.hijo?.porcentaje_perfil} colorClass="bg-blue-100 text-blue-800" />
+                                                            <PercentagePill label="Salud" value={inscripcion.hijo?.salud_ficha?.porcentaje_salud} colorClass="bg-emerald-100 text-emerald-800" />
+                                                            <PercentagePill label="Nutrición" value={inscripcion.hijo?.nutricion_ficha?.porcentaje_nutricion} colorClass="bg-amber-100 text-amber-800" />
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        <LuggageIcons
+                                                            smallCount={inscripcion.hijo?.maletas_pequenas_count || 0}
+                                                            largeCount={inscripcion.hijo?.maletas_grandes_count || 0}
+                                                        />
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        ) : (
+                                            <tr>
+                                                <td colSpan={4} className="px-3 py-8 text-center text-gray-500">
+                                                    {search ? 'No se encontraron alumnos.' : 'No hay alumnos inscritos.'}
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {inscripciones.links?.length > 3 && (
+                                <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-gray-600">
+                                    <span>
+                                        {inscripciones.from}–{inscripciones.to} de {inscripciones.total}
+                                    </span>
+                                    <div className="flex flex-wrap gap-1">
+                                        {inscripciones.links.map((link, index) => {
+                                            if (link.url === null) {
+                                                return (
+                                                    <span
+                                                        key={index}
+                                                        className="px-2 py-1 text-gray-400"
+                                                        dangerouslySetInnerHTML={{ __html: link.label }}
+                                                    />
+                                                );
+                                            }
+
+                                            return (
+                                                <Link
+                                                    key={index}
+                                                    href={link.url}
+                                                    className={`px-2 py-1 rounded border text-xs ${
+                                                        link.active
+                                                            ? 'bg-red-600 text-white border-red-600'
+                                                            : 'bg-white text-gray-700 border-gray-300 hover:bg-red-50'
+                                                    }`}
+                                                    dangerouslySetInnerHTML={{ __html: link.label }}
+                                                />
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </Card>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}

@@ -41,7 +41,7 @@ class TcDashboardController extends Controller
             ];
         });
 
-        return Inertia::render('TcDashboard', [
+        return Inertia::render('TcDashboard/TcDashboard', [
             'subgrupos' => $subgruposAsignados,
             'totales' => [
                 'subgrupos' => $subgruposAsignados->count(),
@@ -57,7 +57,10 @@ class TcDashboardController extends Controller
     {
         abort_unless((int) $subgrupo->tc_id === auth()->id(), 403);
 
-        $subgrupo->load(['grupo.paquete', 'tc']);
+        $subgrupo->load(['grupo.paquete', 'tc:id,name']);
+
+        $grupo = $subgrupo->grupo;
+        $subgrupo->status = $this->calcularEstado($grupo->fecha_inicio, $grupo->fecha_fin);
 
         $inscripcionesQuery = $subgrupo->inscripciones()->with([
             'hijo' => function ($query) {
@@ -92,15 +95,10 @@ class TcDashboardController extends Controller
 
         $inscripciones = $inscripcionesQuery->orderBy('created_at', 'desc')->paginate(10);
 
-        return Inertia::render('Grupos/Show', [
-            'grupo' => $subgrupo->grupo->load('subgrupos'),
+        return Inertia::render('TcDashboard/Show', [
+            'subgrupo' => $subgrupo,
             'inscripciones' => $inscripciones,
             'filters' => $request->only(['search']),
-            'showRoute' => 'dashboard-tc.subgrupo.show',
-            'showRouteParam' => $subgrupo->id,
-            'backRoute' => 'dashboard-tc',
-            'backLabel' => 'Volver al dashboard',
-            'subgrupoNombre' => $subgrupo->nombre,
         ]);
     }
 
