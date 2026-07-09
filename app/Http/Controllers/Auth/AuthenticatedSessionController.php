@@ -33,17 +33,37 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if ($request->user()?->is_admin) {
+        $user = $request->user();
+
+        if ($user?->is_admin) {
             return redirect()->intended(route('dashboard', absolute: false));
         }
-        if ((int) $request->user()?->rol ===3){
-            return redirect()->intended(route('dashboard-tc', absolute: false));
+
+        if ((int) $user?->rol === 3) {
+            // Evita redirigir a rutas admin guardadas en sesión (p. ej. /dashboard).
+            return $this->redirectForRole($request, '/dashboard-tc', 'dashboard-tc');
         }
-        if ((int) $request->user()?->rol ===4){
-            return redirect()->intended(route('dashboard-doctor', absolute: false));
+
+        if ((int) $user?->rol === 4) {
+            return $this->redirectForRole($request, '/dashboard-doctor', 'dashboard-doctor');
         }
 
         return redirect()->to('/');
+    }
+
+    /**
+     * Redirige al dashboard del rol o a una URL previa solo si pertenece a ese rol.
+     */
+    private function redirectForRole(Request $request, string $allowedPathPrefix, string $defaultRoute): RedirectResponse
+    {
+        $intended = $request->session()->pull('url.intended');
+        $path = parse_url($intended ?? '', PHP_URL_PATH) ?? '';
+
+        if ($intended && str_starts_with($path, $allowedPathPrefix)) {
+            return redirect()->to($intended);
+        }
+
+        return redirect()->route($defaultRoute);
     }
 
     /**
