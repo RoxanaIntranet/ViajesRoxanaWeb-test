@@ -36,14 +36,6 @@ class Hijo extends Model
         'porcentaje_perfil' => 'integer',
     ];
 
-    /**
-     * Get the route key for the model.
-     */
-    public function getRouteKeyName()
-    {
-        return 'id';
-    }
-
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');

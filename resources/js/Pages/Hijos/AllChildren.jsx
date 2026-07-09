@@ -2,11 +2,15 @@ import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
-import DangerButton from '@/Components/DangerButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import Card from '@/Components/Card';
 import { showDelete, showSuccess, showError } from '../../utils/swal';
+import {
+  getPulserasSelect,
+  buildVerFichasUpdatePayload,
+  getStatusBadge,
+} from './hijoUtils';
 
 export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibles = [] }) {
   const [search, setSearch] = useState(filters.search || '');
@@ -46,41 +50,28 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
     setCurrentPage(page);
   };
 
-  const handleToggleVerFichas = async (hijo) => {
+  const handleToggleVerFichas = (hijo) => {
     const newVerFichasValue = !hijo.ver_fichas;
 
-    console.log('=== TOGGLE VER FICHAS DEBUG ===');
-    console.log('Hijo actual:', hijo);
-    console.log('ver_fichas actual:', hijo.ver_fichas);
-    console.log('nuevo ver_fichas:', newVerFichasValue);
-
-    const dataToSend = {
-      user_id: hijo.user_id,
-      nombres: hijo.nombres,
-      doc_numero: hijo.doc_numero,
-      nums_emergencia: hijo.nums_emergencia || [],
-      ver_fichas: newVerFichasValue
-    };
-
-    console.log('Data a enviar:', dataToSend);
-
-    router.patch(route('hijos.update', hijo.id), dataToSend, {
-      preserveState: true,
-      preserveScroll: true,
-      only: ['hijos'],
-      onSuccess: () => {
-        console.log('Success callback ejecutado');
-        showSuccess(
-          'Actualizado!',
-          `${newVerFichasValue ? 'Activado' : 'Desactivado'} el acceso a fichas para ${hijo.nombres}`
-        );
-      },
-      onError: (errors) => {
-        console.log('Error callback ejecutado:', errors);
-        const errorMessage = errors?.message || 'No se pudo actualizar el acceso a fichas. Intenta nuevamente.';
-        showError('Error', errorMessage);
+    router.patch(
+      route('hijos.update', hijo.id),
+      buildVerFichasUpdatePayload(hijo, newVerFichasValue),
+      {
+        preserveState: true,
+        preserveScroll: true,
+        only: ['hijos'],
+        onSuccess: () => {
+          showSuccess(
+            'Actualizado!',
+            `${newVerFichasValue ? 'Activado' : 'Desactivado'} el acceso a fichas para ${hijo.nombres}`
+          );
+        },
+        onError: (errors) => {
+          const errorMessage = errors?.message || 'No se pudo actualizar el acceso a fichas. Intenta nuevamente.';
+          showError('Error', errorMessage);
+        },
       }
-    });
+    );
   };
 
   const confirmDelete = async (hijo) => {
@@ -108,28 +99,6 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
       route('hijos.assign-pulsera', hijo.id),
       { pulsera_id: pulseraId || null },
       { preserveScroll: true, only: ['hijos', 'pulserasDisponibles'] }
-    );
-  };
-
-  const getPulserasSelect = (hijo) => {
-    const opciones = [...pulserasDisponibles];
-    if (hijo.pulsera_nfc && !opciones.some((p) => p.id === hijo.pulsera_nfc.id)) {
-      opciones.unshift(hijo.pulsera_nfc);
-    }
-    return opciones;
-  };
-
-  const getStatusBadge = (activo) => {
-    return activo ? (
-      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
-        <span className="inline-flex h-2 w-2 rounded-full bg-green-500 mr-2"></span>
-        Activo
-      </span>
-    ) : (
-      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 border border-red-200">
-        <span className="inline-flex h-2 w-2 rounded-full bg-red-500 mr-2"></span>
-        Inactivo
-      </span>
     );
   };
 
@@ -324,7 +293,7 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                               className="min-w-[200px] max-w-[220px] rounded-lg border-gray-300 font-mono text-sm shadow-sm focus:border-red-500 focus:ring-red-500"
                             >
                               <option value="">Sin pulsera</option>
-                              {getPulserasSelect(hijo).map((pulsera) => (
+                              {getPulserasSelect(hijo, pulserasDisponibles).map((pulsera) => (
                                 <option key={pulsera.id} value={pulsera.id}>
                                   {pulsera.token}
                                 </option>

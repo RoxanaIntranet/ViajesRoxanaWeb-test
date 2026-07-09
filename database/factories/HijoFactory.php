@@ -48,7 +48,7 @@ class HijoFactory extends Factory
             'user_id' => User::factory(),
             'nombres' => $this->faker->randomElement($nombres),
             'doc_tipo' => $this->faker->randomElement(['TI', 'CC']),
-            'doc_numero' => $this->faker->numberBetween(1000000000, 9999999999),
+            'doc_numero' => (string) $this->faker->unique()->numerify('##########'),
             'nums_emergencia' => [
                 '310' . $this->faker->numberBetween(1000000, 9999999),
                 '320' . $this->faker->numberBetween(1000000, 9999999)

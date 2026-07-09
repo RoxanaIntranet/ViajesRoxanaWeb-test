@@ -13,7 +13,6 @@ use App\Models\PulseraNfc;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -25,58 +24,37 @@ class HijoController extends Controller
      */     
     public function index(Request $request)
     {
+        $search = $this->searchTerm($request);
+        $hijosQuery = $this->hijosWithPulseraQuery($search);
+
         // Si no es admin, mostrar solo sus propios datos
         if (!Auth::user()->is_admin) {
-            $user = User::with(['hijos' => function($query) use ($request) {
-                if ($request->has('search') && $request->search) {
-                    $search = $request->search;
-                    $query->where(function($q) use ($search) {
-                        $q->where('nombres', 'like', "%{$search}%")
-                          ->orWhere('doc_numero', 'like', "%{$search}%");
-                    });
-                }
-                $query->with('pulseraNfc:id,hijo_id,nombre,token,estado')
-                    ->orderBy('nombres');
-            }])->findOrFail(Auth::id());
-            
+            $user = User::with(['hijos' => $hijosQuery])->findOrFail(Auth::id());
+
             return Inertia::render('Hijos/Index', [
-                'users' => collect([$user]),
+                'users' => ['data' => collect([$user])],
                 'filters' => $request->only(['search']),
                 'isAdmin' => false,
                 'pulserasDisponibles' => [],
             ]);
         }
-        
-        // Para admin, mostrar todos los usuarios con sus hijos
-        $query = User::with(['hijos' => function($hijoQuery) use ($request) {
-            if ($request->has('search') && $request->search) {
-                $search = $request->search;
-                $hijoQuery->where(function($q) use ($search) {
-                    $q->where('nombres', 'like', "%{$search}%")
-                      ->orWhere('doc_numero', 'like', "%{$search}%");
-                });
-            }
-            $hijoQuery->with('pulseraNfc:id,hijo_id,nombre,token,estado')
-                ->orderBy('nombres');
-        }]);
 
-        if ($request->has('search') && $request->search) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
+        $query = User::with(['hijos' => $hijosQuery]);
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('dni', 'like', "%{$search}%")
-                  ->orWhereHas('hijos', function($hijoQuery) use ($search) {
-                      $hijoQuery->where('nombres', 'like', "%{$search}%")
-                               ->orWhere('doc_numero', 'like', "%{$search}%");
-                  });
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('dni', 'like', "%{$search}%")
+                    ->orWhereHas('hijos', function ($hijoQuery) use ($search) {
+                        $hijoQuery->where('nombres', 'like', "%{$search}%")
+                            ->orWhere('doc_numero', 'like', "%{$search}%");
+                    });
             });
         }
 
-        $users = $query->orderBy('name')->get();
-
         return Inertia::render('Hijos/Index', [
-            'users' => ['data' => $users],
+            'users' => ['data' => $query->orderBy('name')->get()],
             'filters' => $request->only(['search']),
             'isAdmin' => true,
             'pulserasDisponibles' => $this->getPulserasDisponibles(),
@@ -95,15 +73,14 @@ class HijoController extends Controller
 
         $query = Hijo::with(['user', 'pulseraNfc:id,hijo_id,nombre,token,estado']);
 
-        if ($request->has('search') && $request->search) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
+        if ($search = $this->searchTerm($request)) {
+            $query->where(function ($q) use ($search) {
                 $q->where('nombres', 'like', "%{$search}%")
-                  ->orWhere('doc_numero', 'like', "%{$search}%")
-                  ->orWhereHas('user', function($userQuery) use ($search) {
-                      $userQuery->where('name', 'like', "%{$search}%")
-                               ->orWhere('email', 'like', "%{$search}%");
-                  });
+                    ->orWhere('doc_numero', 'like', "%{$search}%")
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -232,21 +209,13 @@ class HijoController extends Controller
                           ->with('success', 'Hijo registrado exitosamente.')
                           ->with('hijo', $hijo);
         } catch (\Exception $e) {
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Error interno al crear el hijo: ' . $e->getMessage()
-                ], 500);
-            }
-            
-            // Si es una petición AJAX, responder con JSON de error
             if ($request->wantsJson() || $request->header('X-Inertia')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Error interno al crear el hijo: ' . $e->getMessage()
                 ], 500);
             }
-            
+
             return back()->withErrors(['error' => 'Error interno al crear el hijo: ' . $e->getMessage()]);
         }
     }
@@ -306,12 +275,6 @@ class HijoController extends Controller
             abort(403, 'No tienes permisos para editar este hijo.');
         }
 
-        Log::info('=== UPDATE HIJO DEBUG ===');
-        Log::info('Request all data:', $request->all());
-        Log::info('ver_fichas value:', ['ver_fichas' => $request->ver_fichas]);
-        Log::info('ver_fichas has:', ['has' => $request->has('ver_fichas')]);
-        Log::info('Hijo actual ver_fichas:', ['current' => $hijo->ver_fichas]);
-
         $validated = $request->validate([
             'user_id' => 'required|exists:users,id',
             'nombres' => 'required|string|max:255',
@@ -322,8 +285,6 @@ class HijoController extends Controller
             'ver_fichas' => 'sometimes|boolean'
         ]);
 
-        Log::info('Validated data:', $validated);
-
         // El tipo de documento no se puede cambiar, mantener el actual
         $validated['doc_tipo'] = $hijo->doc_tipo;
 
@@ -332,17 +293,11 @@ class HijoController extends Controller
             $validated['user_id'] = $hijo->user_id;
         }
 
-        // Asegurarse de que ver_fichas se actualice explícitamente
-        if ($request->has('ver_fichas')) {
-            $validated['ver_fichas'] = filter_var($request->ver_fichas, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
-            Log::info('ver_fichas after filter_var:', ['value' => $validated['ver_fichas']]);
+        if (array_key_exists('ver_fichas', $request->all())) {
+            $validated['ver_fichas'] = $request->boolean('ver_fichas');
         }
 
-        Log::info('Final data to update:', $validated);
-
         $hijo->update($validated);
-
-        Log::info('Hijo after update ver_fichas:', ['updated' => $hijo->fresh()->ver_fichas]);
 
         // Si es una petición Inertia con preserveState, simplemente devolver back
         if ($request->header('X-Inertia')) {
@@ -364,14 +319,7 @@ class HijoController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($hijo) {
-                // Eliminar explícitamente fichas dependientes para evitar fallos por FK.
-                SaludFicha::where('hijo_id', $hijo->id)->delete();
-                NutricionFicha::where('hijo_id', $hijo->id)->delete();
-
-                // Mantiene el resto de eliminaciones relacionadas definidas en el modelo Hijo.
-                $hijo->delete();
-            });
+            DB::transaction(fn () => $hijo->delete());
 
             return Redirect::route('hijos.index')
                 ->with('success', 'Hijo eliminado exitosamente.');
@@ -737,6 +685,28 @@ class HijoController extends Controller
         });
 
         return back()->with('success', 'Pulsera NFC actualizada exitosamente.');
+    }
+
+    private function searchTerm(Request $request): ?string
+    {
+        $search = $request->input('search');
+
+        return filled($search) ? $search : null;
+    }
+
+    private function hijosWithPulseraQuery(?string $search): \Closure
+    {
+        return function ($query) use ($search) {
+            if ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('nombres', 'like', "%{$search}%")
+                        ->orWhere('doc_numero', 'like', "%{$search}%");
+                });
+            }
+
+            $query->with('pulseraNfc:id,hijo_id,nombre,token,estado')
+                ->orderBy('nombres');
+        };
     }
 
     private function getPulserasDisponibles()
