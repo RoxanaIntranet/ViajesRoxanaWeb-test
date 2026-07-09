@@ -8,7 +8,7 @@ import TextInput from '@/Components/TextInput';
 import Card from '@/Components/Card';
 import { showDelete, showSuccess, showError } from '../../utils/swal';
 
-export default function AllChildren({ hijos, filters, isAdmin }) {
+export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibles = [] }) {
   const [search, setSearch] = useState(filters.search || '');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(15); // Número de hijos por página
@@ -59,7 +59,6 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
       nombres: hijo.nombres,
       doc_numero: hijo.doc_numero,
       nums_emergencia: hijo.nums_emergencia || [],
-      fecha_nacimiento: hijo.fecha_nacimiento,
       ver_fichas: newVerFichasValue
     };
 
@@ -102,18 +101,22 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
     }
   };
 
-  const calculateAge = (fechaNacimiento) => {
-    if (!fechaNacimiento) return 'N/A';
-    const birth = new Date(fechaNacimiento);
-    const today = new Date();
-    let age = today.getFullYear() - birth.getFullYear();
-    const monthDiff = today.getMonth() - birth.getMonth();
 
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--;
+
+  const handleAssignPulsera = (hijo, pulseraId) => {
+    router.patch(
+      route('hijos.assign-pulsera', hijo.id),
+      { pulsera_id: pulseraId || null },
+      { preserveScroll: true, only: ['hijos', 'pulserasDisponibles'] }
+    );
+  };
+
+  const getPulserasSelect = (hijo) => {
+    const opciones = [...pulserasDisponibles];
+    if (hijo.pulsera_nfc && !opciones.some((p) => p.id === hijo.pulsera_nfc.id)) {
+      opciones.unshift(hijo.pulsera_nfc);
     }
-
-    return age;
+    return opciones;
   };
 
   const getStatusBadge = (activo) => {
@@ -263,16 +266,13 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
                           Hijo
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Documento
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Edad
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Padre/Madre
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Acceso a Fichas
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Pulsera NFC
                         </th>
                         <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Acciones
@@ -291,17 +291,9 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
                               </div>
                               <div className="ml-4">
                                 <div className="text-sm font-medium text-gray-900">{hijo.nombres}</div>
-                                {hijo.plato_favorito && (
-                                  <div className="text-sm text-gray-500">Plato favorito: {hijo.plato_favorito}</div>
-                                )}
+                                <div className="text-sm text-gray-500">{hijo.doc_tipo}: {hijo.doc_numero}</div>
                               </div>
                             </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm text-gray-900">{hijo.doc_tipo}: {hijo.doc_numero}</div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm text-gray-900">{calculateAge(hijo.fecha_nacimiento)} años</div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm text-gray-900">{hijo.user?.name}</div>
@@ -324,6 +316,20 @@ export default function AllChildren({ hijos, filters, isAdmin }) {
                                 />
                               </button>
                             </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <select
+                              value={hijo.pulsera_nfc?.id ?? ''}
+                              onChange={(e) => handleAssignPulsera(hijo, e.target.value)}
+                              className="min-w-[200px] max-w-[220px] rounded-lg border-gray-300 font-mono text-sm shadow-sm focus:border-red-500 focus:ring-red-500"
+                            >
+                              <option value="">Sin pulsera</option>
+                              {getPulserasSelect(hijo).map((pulsera) => (
+                                <option key={pulsera.id} value={pulsera.id}>
+                                  {pulsera.token}
+                                </option>
+                              ))}
+                            </select>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div className="flex items-center justify-end gap-2">

@@ -9,11 +9,13 @@ use App\Models\Inscripcion;
 use App\Models\User;
 use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
+use App\Models\PulseraNfc;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class HijoController extends Controller
@@ -33,13 +35,15 @@ class HijoController extends Controller
                           ->orWhere('doc_numero', 'like', "%{$search}%");
                     });
                 }
-                $query->orderBy('nombres');
+                $query->with('pulseraNfc:id,hijo_id,nombre,token,estado')
+                    ->orderBy('nombres');
             }])->findOrFail(Auth::id());
             
             return Inertia::render('Hijos/Index', [
                 'users' => collect([$user]),
                 'filters' => $request->only(['search']),
-                'isAdmin' => false
+                'isAdmin' => false,
+                'pulserasDisponibles' => [],
             ]);
         }
         
@@ -52,7 +56,8 @@ class HijoController extends Controller
                       ->orWhere('doc_numero', 'like', "%{$search}%");
                 });
             }
-            $hijoQuery->orderBy('nombres');
+            $hijoQuery->with('pulseraNfc:id,hijo_id,nombre,token,estado')
+                ->orderBy('nombres');
         }]);
 
         if ($request->has('search') && $request->search) {
@@ -73,7 +78,8 @@ class HijoController extends Controller
         return Inertia::render('Hijos/Index', [
             'users' => ['data' => $users],
             'filters' => $request->only(['search']),
-            'isAdmin' => true
+            'isAdmin' => true,
+            'pulserasDisponibles' => $this->getPulserasDisponibles(),
         ]);
     }
 
@@ -87,7 +93,7 @@ class HijoController extends Controller
             abort(403, 'No tienes permisos para acceder a esta vista.');
         }
 
-        $query = Hijo::with('user');
+        $query = Hijo::with(['user', 'pulseraNfc:id,hijo_id,nombre,token,estado']);
 
         if ($request->has('search') && $request->search) {
             $search = $request->search;
@@ -106,7 +112,8 @@ class HijoController extends Controller
         return Inertia::render('Hijos/AllChildren', [
             'hijos' => $hijos,
             'filters' => $request->only(['search']),
-            'isAdmin' => true
+            'isAdmin' => true,
+            'pulserasDisponibles' => $this->getPulserasDisponibles(),
         ]);
     }
 
@@ -688,5 +695,57 @@ class HijoController extends Controller
         }
 
         return Redirect::back()->with('error', 'No se encontró la ficha nutricional.');
+    }
+
+    /**
+     * Asignar o desasignar pulsera NFC a un hijo.
+     */
+    public function assignPulsera(Request $request, Hijo $hijo)
+    {
+        if (!Auth::user()->is_admin) {
+            abort(403, 'No tienes permisos para asignar pulseras NFC.');
+        }
+
+        $validated = $request->validate([
+            'pulsera_id' => ['nullable', 'integer', 'exists:pulseras_nfc,id'],
+        ]);
+
+        DB::transaction(function () use ($hijo, $validated) {
+            // Liberar la pulsera actual del hijo, si tiene una.
+            PulseraNfc::where('hijo_id', $hijo->id)->update([
+                'hijo_id' => null,
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+            ]);
+
+            if (!empty($validated['pulsera_id'])) {
+                $pulsera = PulseraNfc::findOrFail($validated['pulsera_id']);
+
+                if (
+                    $pulsera->estado !== PulseraNfc::ESTADO_DISPONIBLE
+                    && $pulsera->hijo_id !== $hijo->id
+                ) {
+                    throw ValidationException::withMessages([
+                        'pulsera_id' => 'La pulsera seleccionada no está disponible.',
+                    ]);
+                }
+
+                $pulsera->update([
+                    'hijo_id' => $hijo->id,
+                    'estado' => PulseraNfc::ESTADO_ASIGNADA,
+                ]);
+            }
+        });
+
+        return back()->with('success', 'Pulsera NFC actualizada exitosamente.');
+    }
+
+    private function getPulserasDisponibles()
+    {
+        return PulseraNfc::query()
+            ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
+            ->whereNull('hijo_id')
+            ->orderBy('nombre')
+            ->orderBy('token')
+            ->get(['id', 'nombre', 'token']);
     }
 }

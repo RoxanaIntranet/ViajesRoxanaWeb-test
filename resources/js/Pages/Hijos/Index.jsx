@@ -9,7 +9,7 @@ import Modal from '@/Components/Modal';
 import Card from '@/Components/Card';
 import { showDelete, showSuccess, showError } from '../../utils/swal';
 
-export default function Index({ users, filters, isAdmin }) {
+export default function Index({ users, filters, isAdmin, pulserasDisponibles = [] }) {
   const [search, setSearch] = useState(filters.search || '');
   const [expandedUsers, setExpandedUsers] = useState(new Set());
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -130,6 +130,22 @@ export default function Index({ users, filters, isAdmin }) {
         showError('Error', errorMessage);
       }
     });
+  };
+
+  const handleAssignPulsera = (hijo, pulseraId) => {
+    router.patch(
+      route('hijos.assign-pulsera', hijo.id),
+      { pulsera_id: pulseraId || null },
+      { preserveScroll: true, only: ['users', 'pulserasDisponibles'] }
+    );
+  };
+
+  const getPulserasSelect = (hijo) => {
+    const opciones = [...pulserasDisponibles];
+    if (hijo.pulsera_nfc && !opciones.some((p) => p.id === hijo.pulsera_nfc.id)) {
+      opciones.unshift(hijo.pulsera_nfc);
+    }
+    return opciones;
   };
 
   const getStatusBadge = (activo) => {
@@ -371,6 +387,24 @@ export default function Index({ users, filters, isAdmin }) {
                                           <span className="ml-1 text-gray-900">{hijo.deportes}</span>
                                         </div>
                                       )}
+                                    </div>
+                                  )}
+
+                                  {isAdmin && (
+                                    <div className="mt-3 pt-3 border-t border-gray-200">
+                                      <label className="mb-1 block text-sm font-medium text-gray-700">Pulsera NFC</label>
+                                      <select
+                                        value={hijo.pulsera_nfc?.id ?? ''}
+                                        onChange={(e) => handleAssignPulsera(hijo, e.target.value)}
+                                        className="w-full rounded-lg border-gray-300 font-mono text-sm shadow-sm focus:border-red-500 focus:ring-red-500"
+                                      >
+                                        <option value="">Sin pulsera</option>
+                                        {getPulserasSelect(hijo).map((pulsera) => (
+                                          <option key={pulsera.id} value={pulsera.id}>
+                                            {pulsera.token}
+                                          </option>
+                                        ))}
+                                      </select>
                                     </div>
                                   )}
 

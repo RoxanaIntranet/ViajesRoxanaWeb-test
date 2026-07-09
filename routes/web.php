@@ -181,6 +181,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('admin')->group(function () {
         // Ruta específica debe ir antes del resource
         Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
+        Route::patch('/hijos/{hijo}/pulsera-nfc', [HijoController::class, 'assignPulsera'])->name('hijos.assign-pulsera');
         Route::resource('hijos', HijoController::class)->except(['store']);
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
             Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);

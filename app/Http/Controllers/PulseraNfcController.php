@@ -88,6 +88,12 @@ class PulseraNfcController extends Controller
 
         $validated['hijo_id'] = $validated['hijo_id'] ?? null;
 
+        if ($validated['hijo_id']) {
+            $validated['estado'] = PulseraNfc::ESTADO_ASIGNADA;
+        } elseif ($pulseras_nfc->hijo_id && !$validated['hijo_id']) {
+            $validated['estado'] = PulseraNfc::ESTADO_DISPONIBLE;
+        }
+
         $pulseras_nfc->update($validated);
 
         return Redirect::route('pulseras-nfc.index')

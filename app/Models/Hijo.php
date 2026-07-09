@@ -89,9 +89,19 @@ class Hijo extends Model
         return $this->hasMany(Trazabilidad::class);
     }
 
+    public function pulseraNfc()
+    {
+        return $this->hasOne(PulseraNfc::class);
+    }
+
     protected static function booted()
     {
         static::deleting(function ($hijo) {
+            PulseraNfc::where('hijo_id', $hijo->id)->update([
+                'hijo_id' => null,
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+            ]);
+
             $hijo->inscripciones()->delete();
             $hijo->saludFichas()->delete();
             $hijo->nutricionFichas()->delete();
