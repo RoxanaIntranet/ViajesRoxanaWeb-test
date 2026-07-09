@@ -9,7 +9,11 @@
             <meta name="robots" content="noindex, nofollow">
         @endif
         <!--  -->
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ config('app.name', 'Viajes Roxana') }}</title>
+
+        {{-- Icono de la pestaña del navegador (favicon) --}}
+        <link rel="icon" type="image/png" href="/imgs/logo-viajesroxana-min.png">
+        <link rel="apple-touch-icon" href="/imgs/logo-viajesroxana-min.png">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
