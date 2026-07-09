@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -7,8 +7,15 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 
+function formatPaqueteLabel(paquete) {
+  return `${paquete.nombre} - ${paquete.destino}`;
+}
+
 export default function Create({ paquetes, doctores = [] }) {
   const [documentos, setDocumentos] = useState([]);
+  const paqueteTypeaheadRef = useRef(null);
+  const [paqueteQuery, setPaqueteQuery] = useState('');
+  const [paqueteOpen, setPaqueteOpen] = useState(false);
 
   const { data, setData, post, processing, errors, reset } = useForm({
     paquete_id: '',
@@ -50,6 +57,56 @@ export default function Create({ paquetes, doctores = [] }) {
     updatedDocumentos[index][field] = value;
     setDocumentos(updatedDocumentos);
     setData('documentos_links', updatedDocumentos);
+  };
+
+  const selectedPaquete = paquetes.find((paquete) => String(paquete.id) === String(data.paquete_id));
+
+  useEffect(() => {
+    if (selectedPaquete) {
+      setPaqueteQuery(formatPaqueteLabel(selectedPaquete));
+    }
+  }, [selectedPaquete?.id, selectedPaquete?.nombre, selectedPaquete?.destino]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (paqueteTypeaheadRef.current && !paqueteTypeaheadRef.current.contains(event.target)) {
+        setPaqueteOpen(false);
+        if (selectedPaquete) {
+          setPaqueteQuery(formatPaqueteLabel(selectedPaquete));
+        }
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [selectedPaquete]);
+
+  const filteredPaquetes = paquetes
+    .filter((paquete) => {
+      const term = paqueteQuery.trim().toLowerCase();
+      if (!term) return true;
+
+      return (
+        paquete.nombre?.toLowerCase().includes(term) ||
+        paquete.destino?.toLowerCase().includes(term)
+      );
+    })
+    .slice(0, 12);
+
+  const handlePaqueteSelect = (paquete) => {
+    setData('paquete_id', paquete.id);
+    setPaqueteQuery(formatPaqueteLabel(paquete));
+    setPaqueteOpen(false);
+  };
+
+  const handlePaqueteQueryChange = (event) => {
+    const nextQuery = event.target.value;
+    setPaqueteQuery(nextQuery);
+    setPaqueteOpen(true);
+
+    if (selectedPaquete && nextQuery !== formatPaqueteLabel(selectedPaquete)) {
+      setData('paquete_id', '');
+    }
   };
 
   return (
@@ -99,22 +156,44 @@ export default function Create({ paquetes, doctores = [] }) {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Paquete */}
-                    <div>
+                    <div ref={paqueteTypeaheadRef} className="relative">
                       <InputLabel htmlFor="paquete_id" value="Paquete" />
-                      <select
+                      <input
                         id="paquete_id"
-                        value={data.paquete_id}
-                        onChange={(e) => setData('paquete_id', e.target.value)}
-                        className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-red-500 focus:ring-red-500 bg-white"
+                        type="hidden"
+                        value={data.paquete_id || ''}
                         required
-                      >
-                        <option value="">Seleccionar paquete...</option>
-                        {paquetes.map((paquete) => (
-                          <option key={paquete.id} value={paquete.id}>
-                            {paquete.nombre} - {paquete.destino}
-                          </option>
-                        ))}
-                      </select>
+                        tabIndex={-1}
+                        aria-hidden="true"
+                      />
+                      <TextInput
+                        type="text"
+                        value={paqueteQuery}
+                        onChange={handlePaqueteQueryChange}
+                        onFocus={() => setPaqueteOpen(true)}
+                        placeholder="Buscar paquete por nombre o destino..."
+                        className="mt-1 block w-full"
+                        autoComplete="off"
+                      />
+                      {paqueteOpen && (
+                        <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg">
+                          {filteredPaquetes.length > 0 ? (
+                            filteredPaquetes.map((paquete) => (
+                              <button
+                                key={paquete.id}
+                                type="button"
+                                onClick={() => handlePaqueteSelect(paquete)}
+                                className="w-full px-3 py-2 text-left hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
+                              >
+                                <p className="text-sm font-medium text-gray-900 truncate">{paquete.nombre}</p>
+                                <p className="text-xs text-gray-500 truncate">{paquete.destino}</p>
+                              </button>
+                            ))
+                          ) : (
+                            <p className="px-3 py-2 text-sm text-gray-500">No se encontraron paquetes</p>
+                          )}
+                        </div>
+                      )}
                       <InputError message={errors.paquete_id} className="mt-2" />
                     </div>
 
