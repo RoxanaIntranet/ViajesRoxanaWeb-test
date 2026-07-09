@@ -21,6 +21,7 @@ use App\Http\Controllers\TcDashboardController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PulseraNfcController;
+use App\Http\Controllers\FichaPublicaNfcController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -69,6 +70,11 @@ Route::post('/check-user-exists', [InscripcionController::class, 'checkUserExist
 
 // Ruta para buscar apoderados existentes
 Route::post('/search-guardians', [InscripcionController::class, 'searchGuardians'])->name('search.guardians');
+
+// Ficha pública al escanear pulsera NFC (token único de 32 caracteres hex)
+Route::get('/pulsera/{token}', [FichaPublicaNfcController::class, 'show'])
+    ->name('ficha-publica.show')
+    ->where('token', '[A-Fa-f0-9]{32}');
 
 // Ruta pública para pre-confirmación de trazabilidad por DNI (NFC)
 Route::get('/nfc/{dni_hijo}', [TrazabilidadController::class, 'preConfirmacionTrazabilidad'])

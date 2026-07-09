@@ -15,7 +15,7 @@ class PulseraNfcFactory extends Factory
         return [
             'hijo_id' => null,
             'nombre' => $this->faker->words(2, true),
-            'token' => strtoupper(Str::random(8)),
+            'token' => strtoupper(str_replace('-', '', (string) Str::uuid())),
             'estado' => PulseraNfc::ESTADO_DISPONIBLE,
         ];
     }

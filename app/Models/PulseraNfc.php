@@ -37,6 +37,15 @@ class PulseraNfc extends Model
         'estado' => 'integer',
     ];
 
+    protected $appends = [
+        'url_publica',
+    ];
+
+    public function getUrlPublicaAttribute(): string
+    {
+        return route('ficha-publica.show', ['token' => $this->token]);
+    }
+
     public function hijo()
     {
         return $this->belongsTo(Hijo::class);

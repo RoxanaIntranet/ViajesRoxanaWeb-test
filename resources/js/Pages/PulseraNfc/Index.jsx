@@ -56,6 +56,15 @@ function hijoAsignadoDetalle(pulsera) {
   return partes.join(' · ') || null;
 }
 
+async function copyPublicUrl(url) {
+  try {
+    await navigator.clipboard.writeText(url);
+    showSuccess('URL copiada', 'La URL pública de la pulsera fue copiada al portapapeles.');
+  } catch {
+    showError('Error', 'No se pudo copiar la URL.');
+  }
+}
+
 export default function Index({ pulseras, filters, hijos }) {
   const [search, setSearch] = useState(filters.search || '');
   const [showPulseraModal, setShowPulseraModal] = useState(false);
@@ -194,6 +203,17 @@ export default function Index({ pulseras, filters, hijos }) {
                           <div className="mt-4 flex items-center justify-end gap-2">
                             <button
                               type="button"
+                              onClick={() => copyPublicUrl(pulsera.url_publica)}
+                              className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors"
+                              title="Copiar URL pública"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                              </svg>
+                            </button>
+
+                            <button
+                              type="button"
                               onClick={() => openEditModal(pulsera)}
                               className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-blue-700 hover:text-blue-800 hover:bg-blue-50 transition-colors"
                               title="Editar pulsera"
@@ -268,6 +288,17 @@ export default function Index({ pulseras, filters, hijos }) {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-center">
                             <div className="flex items-center justify-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => copyPublicUrl(pulsera.url_publica)}
+                                className="inline-flex items-center justify-center w-9 h-9 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+                                title="Copiar URL pública"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                              </button>
+
                               <button
                                 type="button"
                                 onClick={() => openEditModal(pulsera)}
