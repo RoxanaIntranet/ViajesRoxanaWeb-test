@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\PulseraNfc;
+use App\Models\SaludFicha;
 use Inertia\Inertia;
 
 class FichaPublicaNfcController extends Controller
 {
     /**
-     * Ficha pública accesible al escanear la pulsera NFC.
-     * Solo expone datos básicos del hijo asignado; sin información administrativa.
+     * Ficha pública al escanear la pulsera NFC.
+     * Visitante anónimo: datos básicos de identificación y contacto.
+     * Usuario autenticado: además, información médica de emergencia.
      */
     public function show(string $token)
     {
@@ -24,22 +26,54 @@ class FichaPublicaNfcController extends Controller
         if (!$this->puedeMostrarFicha($pulsera)) {
             return Inertia::render('FichaPublicaNfc/Show', [
                 'disponible' => false,
+                'autenticado' => auth()->check(),
                 'motivo' => $this->motivoNoDisponible($pulsera),
             ]);
         }
 
-        $hijo = $pulsera->hijo()->first([
-            'nombres',
-            'fecha_nacimiento',
-            'nums_emergencia',
-        ]);
+        // Solo cargamos la ficha de salud si hay sesión: evita filtrar datos médicos al público.
+        $autenticado = auth()->check();
+
+        $relaciones = [
+            'inscripciones' => fn ($query) => $query
+                ->latest()
+                ->limit(1)
+                ->with(['grupo.paquete', 'subgrupo', 'paquete']),
+        ];
+
+        if ($autenticado) {
+            $relaciones[] = 'saludFicha';
+        }
+
+        $hijo = $pulsera->hijo()
+            ->with($relaciones)
+            ->first([
+                'id',
+                'nombres',
+                'fecha_nacimiento',
+                'nums_emergencia',
+                'pasatiempos',
+                'deportes',
+                'plato_favorito',
+                'color_favorito',
+            ]);
+
+        $inscripcion = $hijo->inscripciones->first();
 
         return Inertia::render('FichaPublicaNfc/Show', [
             'disponible' => true,
+            'autenticado' => $autenticado,
             'ficha' => [
                 'nombre_completo' => $hijo->nombres,
                 'fecha_nacimiento' => $hijo->fecha_nacimiento?->format('Y-m-d'),
                 'telefonos_emergencia' => $this->telefonosEmergencia($hijo->nums_emergencia),
+                'pasatiempos' => $hijo->pasatiempos,
+                'deportes' => $hijo->deportes,
+                'plato_favorito' => $hijo->plato_favorito,
+                'color_favorito' => $hijo->color_favorito,
+                'viaje' => $this->datosViaje($inscripcion),
+                // null para anónimos: el frontend no muestra MedicalCard
+                'salud' => $autenticado ? $this->datosSalud($hijo->saludFicha) : null,
             ],
         ]);
     }
@@ -71,5 +105,96 @@ class FichaPublicaNfcController extends Controller
         }
 
         return array_values(array_filter($numeros, fn ($numero) => filled($numero)));
+    }
+
+    private function datosViaje($inscripcion): ?array
+    {
+        if (!$inscripcion) {
+            return null;
+        }
+
+        $grupo = $inscripcion->grupo;
+        $paquete = $inscripcion->paquete ?? $grupo?->paquete;
+        $subgrupo = $inscripcion->subgrupo;
+
+        return [
+            'grupo_nombre' => $grupo?->nombre,
+            'grupo_codigo' => $grupo?->codigo,
+            'subgrupo_nombre' => $subgrupo?->nombre,
+            'paquete_nombre' => $paquete?->nombre,
+            'paquete_destino' => $paquete?->destino,
+            'fecha_inicio' => $grupo?->fecha_inicio?->format('Y-m-d'),
+            'fecha_fin' => $grupo?->fecha_fin?->format('Y-m-d'),
+            'coordinador_nombre' => $subgrupo?->nombre_encargado_principal,
+            'coordinador_telefono' => $subgrupo?->celular_encargado_principal,
+        ];
+    }
+
+    private function datosSalud(?SaludFicha $salud): ?array
+    {
+        if (!$salud) {
+            return null;
+        }
+
+        $data = collect($salud->toArray())->only([
+            'grupo_sanguineo',
+            'factor_rh',
+            'recibe_tratamientos',
+            'condicion_medica',
+            'nombre_medicamento',
+            'frecuencia',
+            'quien_administra',
+            'observaciones',
+            'detalle_enfermedad',
+            'medicamento_enfermedad',
+            'frecuencia_enfermedad',
+            'quien_administra_enfermedad',
+            'observaciones_enfermedad',
+            'detalle_alergia',
+            'medicamento_control',
+            'frecuencia_alergia',
+            'quien_administra_alergia',
+            'observaciones_alergia',
+            'vacunas_checklist',
+            'dosis_covid',
+            'efectos_covid',
+            'tiene_seguro_particular',
+            'nombre_seguro',
+            'administradora',
+            'numero_poliza',
+            'telefono_contacto',
+            'informacion_adicional',
+        ])->all();
+
+        $tipoSangre = null;
+        if (!empty($data['grupo_sanguineo']) && !empty($data['factor_rh'])) {
+            $tipoSangre = $data['grupo_sanguineo'] . $data['factor_rh'];
+        }
+
+        $data['tipo_sangre'] = $tipoSangre;
+        $data['seguro_agencia'] = 'Medix Travel';
+
+        if (!$this->tieneDatosSalud($data)) {
+            return null;
+        }
+
+        return $data;
+    }
+
+    private function tieneDatosSalud(array $data): bool
+    {
+        unset($data['seguro_agencia']);
+
+        foreach ($data as $value) {
+            if (is_array($value) && !empty($value)) {
+                return true;
+            }
+
+            if (is_string($value) && trim($value) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

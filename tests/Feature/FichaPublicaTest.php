@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Hijo;
 use App\Models\PulseraNfc;
+use App\Models\SaludFicha;
+use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-class FichaPublicaNfcTest extends TestCase
+class FichaPublicaTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -19,20 +21,48 @@ class FichaPublicaNfcTest extends TestCase
 
     private function ensureSchema(): void
     {
-        if (Schema::hasTable('pulseras_nfc')) {
-            return;
+        if (!Schema::hasTable('pulseras_nfc')) {
+            $paths = [
+                'database/migrations/0001_01_01_000000_create_users_table.php',
+                'database/migrations/2025_08_20_222336_create_hijos_table.php',
+                'database/migrations/2025_09_15_120000_add_password_hijo_to_hijos_table.php',
+                'database/migrations/2025_10_04_003239_add_ver_fichas_to_hijos_table.php',
+                'database/migrations/2026_07_08_000000_create_pulseras_nfc_table.php',
+            ];
+
+            foreach ($paths as $path) {
+                Artisan::call('migrate', ['--path' => $path, '--force' => true]);
+            }
         }
 
-        $paths = [
-            'database/migrations/0001_01_01_000000_create_users_table.php',
-            'database/migrations/2025_08_20_222336_create_hijos_table.php',
-            'database/migrations/2025_09_15_120000_add_password_hijo_to_hijos_table.php',
-            'database/migrations/2025_10_04_003239_add_ver_fichas_to_hijos_table.php',
-            'database/migrations/2026_07_08_000000_create_pulseras_nfc_table.php',
-        ];
+        // Tablas mínimas usadas por el eager load de la ficha pública.
+        if (!Schema::hasTable('inscripciones')) {
+            Schema::create('inscripciones', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('hijo_id');
+                $table->unsignedBigInteger('grupo_id')->nullable();
+                $table->unsignedBigInteger('subgrupo_id')->nullable();
+                $table->unsignedBigInteger('paquete_id')->nullable();
+                $table->timestamps();
+            });
+        }
 
-        foreach ($paths as $path) {
-            Artisan::call('migrate', ['--path' => $path, '--force' => true]);
+        if (!Schema::hasTable('salud_fichas')) {
+            Schema::create('salud_fichas', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('hijo_id');
+                $table->unsignedBigInteger('package_id')->nullable();
+                $table->string('grupo_sanguineo')->nullable();
+                $table->string('factor_rh')->nullable();
+                $table->json('tratamientos_actuales')->nullable();
+                $table->json('enfermedades_preexistentes')->nullable();
+                $table->json('alergias_medicas')->nullable();
+                $table->json('vacunas_recibidas')->nullable();
+                $table->json('seguros_medicos')->nullable();
+                $table->text('informacion_adicional')->nullable();
+                $table->json('archivos_adjuntos')->nullable();
+                $table->timestamps();
+            });
         }
     }
 
@@ -42,13 +72,22 @@ class FichaPublicaNfcTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_shows_basic_child_info_when_bracelet_is_assigned(): void
+    public function test_guest_sees_basic_child_info_without_medical_data(): void
     {
         $hijo = Hijo::factory()->create([
             'nombres' => 'Ana María López',
             'fecha_nacimiento' => '2012-05-15',
             'nums_emergencia' => ['999888777', '988777666'],
             'doc_numero' => '12345678',
+        ]);
+
+        SaludFicha::create([
+            'hijo_id' => $hijo->id,
+            'grupo_sanguineo' => 'O',
+            'factor_rh' => '+',
+            'alergias_medicas' => [
+                ['alergia' => 'Penicilina', 'medicamento_control' => '', 'frecuencia' => '', 'administrador' => '', 'observaciones' => ''],
+            ],
         ]);
 
         $pulsera = PulseraNfc::factory()->asignada()->create([
@@ -60,9 +99,45 @@ class FichaPublicaNfcTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('FichaPublicaNfc/Show')
                 ->where('disponible', true)
+                ->where('autenticado', false)
                 ->where('ficha.nombre_completo', 'Ana María López')
                 ->where('ficha.fecha_nacimiento', '2012-05-15')
                 ->where('ficha.telefonos_emergencia', ['999888777', '988777666'])
+                ->where('ficha.salud', null)
+            );
+    }
+
+    public function test_authenticated_user_sees_medical_emergency_data(): void
+    {
+        $user = User::factory()->create();
+
+        $hijo = Hijo::factory()->create([
+            'nombres' => 'Ana María López',
+        ]);
+
+        SaludFicha::create([
+            'hijo_id' => $hijo->id,
+            'grupo_sanguineo' => 'A',
+            'factor_rh' => '-',
+            'alergias_medicas' => [
+                ['alergia' => 'Penicilina', 'medicamento_control' => '', 'frecuencia' => '', 'administrador' => '', 'observaciones' => ''],
+            ],
+        ]);
+
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('ficha-publica.show', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('FichaPublicaNfc/Show')
+                ->where('disponible', true)
+                ->where('autenticado', true)
+                ->where('ficha.nombre_completo', 'Ana María López')
+                ->where('ficha.salud.tipo_sangre', 'A-')
+                ->where('ficha.salud.detalle_alergia', 'Penicilina')
             );
     }
 
@@ -84,6 +159,31 @@ class FichaPublicaNfcTest extends TestCase
 
         $this->assertStringNotContainsString('87654321', $content);
         $this->assertStringNotContainsString('Dato sensible', $content);
+    }
+
+    public function test_guest_does_not_receive_medical_payload_in_html(): void
+    {
+        $hijo = Hijo::factory()->create();
+
+        SaludFicha::create([
+            'hijo_id' => $hijo->id,
+            'grupo_sanguineo' => 'B',
+            'factor_rh' => '+',
+            'alergias_medicas' => [
+                ['alergia' => 'MariscosSecretos', 'medicamento_control' => '', 'frecuencia' => '', 'administrador' => '', 'observaciones' => ''],
+            ],
+        ]);
+
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+        ]);
+
+        $content = $this->get(route('ficha-publica.show', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString('MariscosSecretos', $content);
+        $this->assertStringNotContainsString('"tipo_sangre":"B+"', $content);
     }
 
     public function test_shows_unavailable_message_when_bracelet_is_not_assigned(): void
