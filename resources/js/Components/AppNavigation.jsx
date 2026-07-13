@@ -38,9 +38,8 @@ const intranetMenu = [
     },
     {
         label: 'Comunicación',
-        active: ['notificaciones.*', 'send-message.*'],
+        active: ['send-message.*'],
         items: [
-            { label: 'Notificaciones', routeName: 'notificaciones.index', active: 'notificaciones.*' },
             { label: 'Mensajería', routeName: 'send-message.bulk', active: 'send-message.*' },
         ],
     },

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Notificacion;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -34,6 +35,36 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'notificaciones' => fn () => $this->notificacionesRecientes($request),
+        ];
+    }
+
+    private function notificacionesRecientes(Request $request): array
+    {
+        $user = $request->user();
+
+        if (!$user?->is_admin) {
+            return ['items' => [], 'pendientes' => 0];
+        }
+
+        $items = Notificacion::query()
+            ->with('hijo:id,nombres')
+            ->latest()
+            ->limit(15)
+            ->get(['id', 'hijo_id', 'mensaje', 'estado', 'created_at'])
+            ->map(fn (Notificacion $notificacion) => [
+                'id' => $notificacion->id,
+                'mensaje' => $notificacion->mensaje,
+                'estado' => $notificacion->estado,
+                'created_at' => $notificacion->created_at?->format('Y-m-d H:i'),
+                'hijo_nombre' => $notificacion->hijo?->nombres,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'items' => $items,
+            'pendientes' => Notificacion::query()->where('estado', 'pendiente')->count(),
         ];
     }
 }

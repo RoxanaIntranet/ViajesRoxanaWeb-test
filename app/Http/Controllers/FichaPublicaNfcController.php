@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Notificacion;
+use App\Models\NutricionFicha;
 use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class FichaPublicaNfcController extends Controller
@@ -27,12 +31,14 @@ class FichaPublicaNfcController extends Controller
             return Inertia::render('FichaPublicaNfc/Show', [
                 'disponible' => false,
                 'autenticado' => auth()->check(),
+                'puede_ver_nutricion' => $this->puedeVerNutricion(),
                 'motivo' => $this->motivoNoDisponible($pulsera),
             ]);
         }
 
         // Solo cargamos la ficha de salud si hay sesión: evita filtrar datos médicos al público.
         $autenticado = auth()->check();
+        $puedeVerNutricion = $this->puedeVerNutricion();
 
         $relaciones = [
             'inscripciones' => fn ($query) => $query
@@ -44,6 +50,10 @@ class FichaPublicaNfcController extends Controller
 
         if ($autenticado) {
             $relaciones[] = 'saludFicha';
+        }
+
+        if ($puedeVerNutricion) {
+            $relaciones[] = 'nutricionFicha';
         }
 
         $hijo = $pulsera->hijo()
@@ -64,6 +74,8 @@ class FichaPublicaNfcController extends Controller
         return Inertia::render('FichaPublicaNfc/Show', [
             'disponible' => true,
             'autenticado' => $autenticado,
+            'puede_ver_nutricion' => $puedeVerNutricion,
+            'token' => strtoupper($token),
             'ficha' => [
                 'nombre_completo' => $hijo->nombres,
                 'fecha_nacimiento' => $hijo->fecha_nacimiento?->format('Y-m-d'),
@@ -75,8 +87,59 @@ class FichaPublicaNfcController extends Controller
                 'viaje' => $this->datosViaje($inscripcion),
                 // null para anónimos: el frontend no muestra MedicalCard
                 'salud' => $autenticado ? $this->datosSalud($hijo->saludFicha) : null,
+                // Solo admin y doctores: el frontend no muestra NutritionCard
+                'nutricion' => $puedeVerNutricion ? $this->datosNutricion($hijo->nutricionFicha) : null,
             ],
         ]);
+    }
+
+    /**
+     * Registra una solicitud de asistencia/incidente desde la ficha pública NFC.
+     * Solo persiste en BD (módulo de notificaciones pendiente).
+     */
+    public function solicitarAsistencia(Request $request, string $token)
+    {
+        $pulsera = PulseraNfc::query()
+            ->where('token', strtoupper($token))
+            ->first();
+
+        if (!$pulsera) {
+            return response()->json(['message' => 'Pulsera no encontrada.'], 404);
+        }
+
+        if (!$this->puedeMostrarFicha($pulsera)) {
+            return response()->json(['message' => $this->motivoNoDisponible($pulsera)], 422);
+        }
+
+        $validated = $request->validate([
+            'descripcion' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $hijo = $pulsera->hijo()->with('user')->first();
+
+        if (!$hijo) {
+            return response()->json(['message' => 'Participante no encontrado.'], 404);
+        }
+
+        $descripcion = trim($validated['descripcion'] ?? '');
+        $mensaje = $descripcion !== ''
+            ? "Solicitud de asistencia por NFC: - {$hijo->nombres}: {$descripcion}"
+            : "Solicitud de asistencia por NFC: - {$hijo->nombres} reporta una emergencia o incidente.";
+
+        $telefonosEmergencia = $this->telefonosEmergencia($hijo->nums_emergencia);
+        $celular = $hijo->user?->phone ?? ($telefonosEmergencia[0] ?? 'N/D');
+
+        Notificacion::create([
+            'hijo_id' => $hijo->id,
+            'user_id' => $hijo->user_id,
+            'mensaje' => $mensaje,
+            'celular' => $celular,
+            'estado' => 'pendiente',
+        ]);
+
+        return response()->json([
+            'message' => 'Solicitud de asistencia registrada correctamente.',
+        ], 201);
     }
 
     private function puedeMostrarFicha(PulseraNfc $pulsera): bool
@@ -180,6 +243,64 @@ class FichaPublicaNfcController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Ficha nutricional: solo administradores y doctores.
+     */
+    private function puedeVerNutricion(): bool
+    {
+        $user = auth()->user();
+
+        if (!$user instanceof User) {
+            return false;
+        }
+
+        return $user->is_admin
+            || (int) $user->rol === 2
+            || (int) $user->rol === 4;
+    }
+
+    private function datosNutricion(?NutricionFicha $nutricion): ?array
+    {
+        if (!$nutricion) {
+            return null;
+        }
+
+        $data = collect($nutricion->toArray())->only([
+            'peso',
+            'talla',
+            'tiene_alergia_alimentaria',
+            'alimento_alergia',
+            'reaccion_alergia',
+            'evita_alimentos',
+            'alimento_evitar',
+            'tiene_dieta_especial',
+            'especificar_dieta',
+            'tiene_preferencia_alimentaria',
+            'detalle_preferencia_alimentaria',
+        ])->all();
+
+        if (!$this->tieneDatosNutricion($data)) {
+            return null;
+        }
+
+        return $data;
+    }
+
+    private function tieneDatosNutricion(array $data): bool
+    {
+        foreach ($data as $value) {
+            if (is_string($value) && trim($value) !== '') {
+                return true;
+            }
+
+            if ($value !== null && $value !== '' && !is_string($value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function datosSalud(?SaludFicha $salud): ?array

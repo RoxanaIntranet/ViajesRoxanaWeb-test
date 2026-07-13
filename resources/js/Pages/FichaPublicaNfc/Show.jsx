@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import {
   AlertTriangle,
+  Apple,
   Calendar,
   CheckCircle2,
   ChevronRight,
@@ -101,6 +102,20 @@ function HealthSection({ title, icon: Icon, children, visible = true }) {
   );
 }
 
+function NutritionSection({ title, icon: Icon, children, visible = true }) {
+  if (!visible) return null;
+
+  return (
+    <div className="rounded-xl border border-orange-100 bg-orange-50/40 p-4">
+      <div className="mb-3 flex items-center gap-2">
+        <Icon className="h-4 w-4 text-orange-600" strokeWidth={1.75} />
+        <h4 className="text-sm font-semibold text-gray-900">{title}</h4>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
+    </div>
+  );
+}
+
 function ActionButton({ color, icon: Icon, title, subtitle, href, onClick, disabled = false }) {
   const colorClasses = {
     green: 'bg-[#108948] hover:bg-[#0d7340]',
@@ -184,7 +199,7 @@ function StatusBadge({ disponible }) {
   );
 }
 
-function StudentCard({ ficha }) {
+function StudentCard({ ficha, autenticado = false }) {
   const viaje = ficha.viaje;
   const paqueteLabel = [viaje?.paquete_nombre, viaje?.paquete_destino].filter(Boolean).join(' – ');
   const fechas = formatDateRange(viaje?.fecha_inicio, viaje?.fecha_fin);
@@ -249,28 +264,40 @@ function StudentCard({ ficha }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 divide-y border-t border-gray-100 bg-[#f4faf6] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <div className="flex items-start gap-3 p-5">
-          <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#108948]" strokeWidth={1.75} />
-          <div className="min-w-0">
-            <p className="text-xs text-gray-500">Coordinador responsable</p>
-            <p className="mt-1 text-sm font-semibold text-gray-900 break-words">
-              {displayValue(viaje?.coordinador_nombre)}
-            </p>
-            {coordinadorTelefono && (
-              <p className="mt-1 text-sm text-gray-600">{coordinadorTelefono}</p>
-            )}
+      {autenticado ? (
+        <div className="grid grid-cols-1 divide-y border-t border-gray-100 bg-[#f4faf6] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="flex items-start gap-3 p-5">
+            <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#108948]" strokeWidth={1.75} />
+            <div className="min-w-0">
+              <p className="text-xs text-gray-500">Coordinador responsable</p>
+              <p className="mt-1 text-sm font-semibold text-gray-900 break-words">
+                {displayValue(viaje?.coordinador_nombre)}
+              </p>
+              {coordinadorTelefono && (
+                <p className="mt-1 text-sm text-gray-600">{coordinadorTelefono}</p>
+              )}
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-start gap-3 p-5">
-          <Shield className="mt-0.5 h-5 w-5 shrink-0 text-[#108948]" strokeWidth={1.75} />
-          <div className="min-w-0">
-            <p className="text-xs text-gray-500">Viaje supervisado por</p>
-            <p className="mt-1 text-sm font-semibold text-gray-900">Viajes Roxana 24/7</p>
+          <div className="flex items-start gap-3 p-5">
+            <Shield className="mt-0.5 h-5 w-5 shrink-0 text-[#108948]" strokeWidth={1.75} />
+            <div className="min-w-0">
+              <p className="text-xs text-gray-500">Viaje supervisado por</p>
+              <p className="mt-1 text-sm font-semibold text-gray-900">Viajes Roxana 24/7</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="border-t border-gray-100 bg-[#f4faf6] p-5">
+          <div className="flex items-start gap-3">
+            <Shield className="mt-0.5 h-5 w-5 shrink-0 text-[#108948]" strokeWidth={1.75} />
+            <div className="min-w-0">
+              <p className="text-xs text-gray-500">Viaje supervisado por</p>
+              <p className="mt-1 text-sm font-semibold text-gray-900">Viajes Roxana 24/7</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -398,6 +425,114 @@ function MedicalCard({ salud }) {
   );
 }
 
+function formatNutricionMedida(value, unidad) {
+  if (!hasValue(value)) return '—';
+  return `${value} ${unidad}`;
+}
+
+function NutritionCard({ nutricion }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!nutricion) {
+    return null;
+  }
+
+  const resumenAlergias = nutricion.alimento_alergia || nutricion.tiene_alergia_alimentaria || '—';
+  const resumenEvita = nutricion.alimento_evitar || nutricion.evita_alimentos || '—';
+  const resumenDieta = nutricion.especificar_dieta || nutricion.tiene_dieta_especial || '—';
+  const resumenPreferencias =
+    nutricion.detalle_preferencia_alimentaria || nutricion.tiene_preferencia_alimentaria || '—';
+
+  const tieneAlergias =
+    hasValue(nutricion.alimento_alergia) ||
+    hasValue(nutricion.reaccion_alergia) ||
+    nutricion.tiene_alergia_alimentaria === 'Sí' ||
+    nutricion.tiene_alergia_alimentaria === 'No';
+
+  const tieneEvita =
+    hasValue(nutricion.alimento_evitar) ||
+    nutricion.evita_alimentos === 'Sí' ||
+    nutricion.evita_alimentos === 'No';
+
+  const tieneDieta =
+    hasValue(nutricion.especificar_dieta) ||
+    nutricion.tiene_dieta_especial === 'Sí' ||
+    nutricion.tiene_dieta_especial === 'No';
+
+  const tienePreferencias =
+    hasValue(nutricion.detalle_preferencia_alimentaria) ||
+    nutricion.tiene_preferencia_alimentaria === 'Sí' ||
+    nutricion.tiene_preferencia_alimentaria === 'No';
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm">
+      <div className="border-t-4 border-orange-500" />
+
+      <div className="flex items-center justify-between gap-3 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+            <Apple className="h-5 w-5" strokeWidth={1.75} />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold uppercase tracking-wide text-orange-600">
+              Información nutricional
+            </h3>
+            <p className="text-xs text-gray-500">Ficha alimentaria del participante</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          className="inline-flex items-center gap-1 text-xs font-medium text-orange-600"
+        >
+          {expanded ? 'Ver menos' : 'Ver más'}
+          <ChevronRight className={`h-4 w-4 transition-transform ${expanded ? 'rotate-90' : ''}`} />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 border-t border-orange-50 px-5 py-4 sm:grid-cols-2">
+        <MedicalField label="Peso" value={formatNutricionMedida(nutricion.peso, 'kg')} />
+        <MedicalField label="Talla" value={formatNutricionMedida(nutricion.talla, 'cm')} />
+        <MedicalField label="Alergias alimentarias" value={resumenAlergias} />
+        <MedicalField label="Alimentos que evita" value={resumenEvita} />
+        <MedicalField label="Dieta especial" value={resumenDieta} />
+        <MedicalField label="Preferencias alimentarias" value={resumenPreferencias} />
+      </div>
+
+      {expanded && (
+        <div className="space-y-3 border-t border-orange-50 px-5 py-4">
+          <NutritionSection title="Alergias alimentarias" icon={AlertTriangle} visible={tieneAlergias}>
+            <MedicalField label="¿Tiene alergia alimentaria?" value={nutricion.tiene_alergia_alimentaria} />
+            <InfoField label="Alimento" value={nutricion.alimento_alergia} />
+            <InfoField label="Reacción" value={nutricion.reaccion_alergia} />
+          </NutritionSection>
+
+          <NutritionSection title="Alimentos que evita" icon={UtensilsCrossed} visible={tieneEvita}>
+            <MedicalField label="¿Evita algún alimento?" value={nutricion.evita_alimentos} />
+            <InfoField label="Alimentos a evitar" value={nutricion.alimento_evitar} />
+          </NutritionSection>
+
+          <NutritionSection title="Dieta especial" icon={ClipboardList} visible={tieneDieta}>
+            <MedicalField label="¿Sigue dieta especial?" value={nutricion.tiene_dieta_especial} />
+            <InfoField label="Detalle de dieta" value={nutricion.especificar_dieta} />
+          </NutritionSection>
+
+          <NutritionSection title="Preferencias alimentarias" icon={Sparkles} visible={tienePreferencias}>
+            <MedicalField
+              label="¿Tiene preferencia alimentaria?"
+              value={nutricion.tiene_preferencia_alimentaria}
+            />
+            <div className="sm:col-span-2">
+              <InfoField label="Detalle" value={nutricion.detalle_preferencia_alimentaria} />
+            </div>
+          </NutritionSection>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function UnavailableCard({ motivo }) {
   return (
     <div className="rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
@@ -442,8 +577,16 @@ function buildWhatsAppUbicacionUrl(telefonoWhatsapp, nombreAlumno, latitud, long
   return `https://wa.me/${telefonoWhatsapp}?text=${encodeURIComponent(mensaje)}`;
 }
 
-export default function Show({ disponible, autenticado = false, ficha = null, motivo = null }) {
+export default function Show({
+  disponible,
+  autenticado = false,
+  puede_ver_nutricion = false,
+  token = null,
+  ficha = null,
+  motivo = null,
+}) {
   const [enviandoUbicacion, setEnviandoUbicacion] = useState(false);
+  const [solicitandoAsistencia, setSolicitandoAsistencia] = useState(false);
 
   const handleEnviarUbicacion = async () => {
     const viaje = ficha?.viaje;
@@ -474,6 +617,49 @@ export default function Show({ disponible, autenticado = false, ficha = null, mo
       setEnviandoUbicacion(false);
     }
   };
+
+  const handleSolicitarAsistencia = async () => {
+    if (!token) {
+      window.alert('No se pudo identificar la pulsera.');
+      return;
+    }
+
+    const descripcion = window.prompt(
+      'Describe brevemente la emergencia o incidente (opcional):',
+      ''
+    );
+
+    if (descripcion === null) {
+      return;
+    }
+
+    setSolicitandoAsistencia(true);
+
+    try {
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+      const response = await fetch(route('ficha-publica.asistencia', token), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-TOKEN': csrfToken,
+        },
+        body: JSON.stringify({ descripcion: descripcion.trim() }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'No se pudo registrar la solicitud.');
+      }
+
+      window.alert(data.message || 'Tu solicitud de asistencia fue registrada.');
+    } catch (error) {
+      window.alert(error.message || 'No se pudo registrar la solicitud de asistencia.');
+    } finally {
+      setSolicitandoAsistencia(false);
+    }
+  };
   return (
     <div className="min-h-screen bg-[#f3f6f8]">
       <Head title={disponible ? ficha?.nombre_completo : 'Ficha no disponible'} />
@@ -484,10 +670,13 @@ export default function Show({ disponible, autenticado = false, ficha = null, mo
       <div className="mx-auto max-w-lg space-y-4 px-4 pb-8 sm:px-6">
         {disponible ? (
           <>
-            <StudentCard ficha={ficha} />
+            <StudentCard ficha={ficha} autenticado={autenticado} />
 
             {/* Sin sesión no se muestra nada de salud (tampoco un aviso). */}
             {autenticado && <MedicalCard salud={ficha.salud} />}
+
+            {/* Solo admin y doctores ven la ficha nutricional. */}
+            {puede_ver_nutricion && <NutritionCard nutricion={ficha.nutricion} />}
 
             <div className="space-y-3 pt-1">
               <ActionButton
@@ -532,7 +721,13 @@ export default function Show({ disponible, autenticado = false, ficha = null, mo
                 color="orange"
                 icon={ShieldPlus}
                 title="Solicitar asistencia"
-                subtitle="Reporta una emergencia o incidente"
+                subtitle={
+                  solicitandoAsistencia
+                    ? 'Registrando solicitud...'
+                    : 'Reporta una emergencia o incidente'
+                }
+                onClick={handleSolicitarAsistencia}
+                disabled={solicitandoAsistencia}
               />
             </div>
 

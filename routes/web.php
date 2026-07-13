@@ -76,6 +76,10 @@ Route::get('/pulsera/{token}', [FichaPublicaNfcController::class, 'show'])
     ->name('ficha-publica.show')
     ->where('token', '[A-Fa-f0-9]{32}');
 
+Route::post('/pulsera/{token}/asistencia', [FichaPublicaNfcController::class, 'solicitarAsistencia'])
+    ->name('ficha-publica.asistencia')
+    ->where('token', '[A-Fa-f0-9]{32}');
+
 // Ruta pública para pre-confirmación de trazabilidad por DNI (NFC)
 Route::get('/nfc/{dni_hijo}', [TrazabilidadController::class, 'preConfirmacionTrazabilidad'])
     ->name('trazabilidad.preconfirmacion')
