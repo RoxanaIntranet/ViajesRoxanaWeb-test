@@ -38,7 +38,8 @@ class FichaPublicaNfcController extends Controller
             'inscripciones' => fn ($query) => $query
                 ->latest()
                 ->limit(1)
-                ->with(['grupo.paquete', 'subgrupo', 'paquete']),
+                // tc = Tour Coordinador del subgrupo (User.phone para la llamada de emergencia)
+                ->with(['grupo.paquete', 'subgrupo.tc', 'paquete']),
         ];
 
         if ($autenticado) {
@@ -116,6 +117,8 @@ class FichaPublicaNfcController extends Controller
         $grupo = $inscripcion->grupo;
         $paquete = $inscripcion->paquete ?? $grupo?->paquete;
         $subgrupo = $inscripcion->subgrupo;
+        $tc = $subgrupo?->tc;
+        $telefonoTc = $this->normalizarTelefonoPeru($tc?->phone);
 
         return [
             'grupo_nombre' => $grupo?->nombre,
@@ -127,7 +130,56 @@ class FichaPublicaNfcController extends Controller
             'fecha_fin' => $grupo?->fecha_fin?->format('Y-m-d'),
             'coordinador_nombre' => $subgrupo?->nombre_encargado_principal,
             'coordinador_telefono' => $subgrupo?->celular_encargado_principal,
+            'tc_nombre' => $tc?->name,
+            'tc_telefono_llamar' => $telefonoTc['llamar'],
+            'tc_telefono_whatsapp' => $telefonoTc['valido'] ? '51' . $telefonoTc['display'] : null,
+            'tc_puede_llamar' => $telefonoTc['valido'],
+            'tc_telefono_error' => $this->motivoTelefonoTc($tc, $telefonoTc),
         ];
+    }
+
+    /**
+     * Celular peruano: 9 dígitos empezando en 9 (acepta prefijo 51).
+     * Devuelve display (9 dígitos), llamar (con +51) y si es válido para tel:.
+     */
+    private function normalizarTelefonoPeru(?string $phone): array
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone);
+
+        if ($digits === '') {
+            return ['display' => null, 'llamar' => null, 'valido' => false, 'vacio' => true];
+        }
+
+        // 519XXXXXXXX → 9XXXXXXXX
+        if (str_starts_with($digits, '51') && strlen($digits) === 11) {
+            $digits = substr($digits, 2);
+        }
+
+        $valido = (bool) preg_match('/^9\d{8}$/', $digits);
+
+        return [
+            'display' => $digits,
+            'llamar' => $valido ? '+51' . $digits : null,
+            'valido' => $valido,
+            'vacio' => false,
+        ];
+    }
+
+    private function motivoTelefonoTc($tc, array $telefonoTc): ?string
+    {
+        if (!$tc) {
+            return 'No hay un TC asignado.';
+        }
+
+        if ($telefonoTc['vacio']) {
+            return 'El TC no tiene un número de celular registrado.';
+        }
+
+        if (!$telefonoTc['valido']) {
+            return 'El número del TC no es válido. Debe ser un celular peruano de 9 dígitos que empiece en 9.';
+        }
+
+        return null;
     }
 
     private function datosSalud(?SaludFicha $salud): ?array

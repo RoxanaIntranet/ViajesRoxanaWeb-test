@@ -101,18 +101,19 @@ function HealthSection({ title, icon: Icon, children, visible = true }) {
   );
 }
 
-function ActionButton({ color, icon: Icon, title, subtitle }) {
+function ActionButton({ color, icon: Icon, title, subtitle, href, onClick, disabled = false }) {
   const colorClasses = {
     green: 'bg-[#108948] hover:bg-[#0d7340]',
     blue: 'bg-[#0061D5] hover:bg-[#004fb0]',
     orange: 'bg-[#F2991A] hover:bg-[#d98612]',
   };
 
-  return (
-    <button
-      type="button"
-      className={`flex w-full items-center gap-4 rounded-2xl px-5 py-4 text-left text-white shadow-md transition-colors ${colorClasses[color]}`}
-    >
+  const className = `flex w-full items-center gap-4 rounded-2xl px-5 py-4 text-left text-white shadow-md transition-colors ${colorClasses[color]} ${
+    disabled ? 'cursor-not-allowed opacity-60 hover:bg-inherit' : ''
+  }`;
+
+  const content = (
+    <>
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15">
         <Icon className="h-6 w-6" strokeWidth={1.75} />
       </div>
@@ -120,6 +121,21 @@ function ActionButton({ color, icon: Icon, title, subtitle }) {
         <p className="text-base font-semibold leading-tight">{title}</p>
         <p className="mt-1 text-sm text-white/85">{subtitle}</p>
       </div>
+    </>
+  );
+
+  // tel: / enlaces externos: <a>; si no, botón (p. ej. aviso de número inválido)
+  if (href && !disabled) {
+    return (
+      <a href={href} className={className}>
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={className}>
+      {content}
     </button>
   );
 }
@@ -260,7 +276,8 @@ function StudentCard({ ficha }) {
 }
 
 function MedicalCard({ salud }) {
-  const [expanded, setExpanded] = useState(true);
+  // Por defecto: vista resumida ("Ver más"); el detalle se abre al expandir.
+  const [expanded, setExpanded] = useState(false);
 
   if (!salud) {
     return null;
@@ -389,7 +406,74 @@ function UnavailableCard({ motivo }) {
   );
 }
 
+function obtenerUbicacionActual() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Tu navegador no soporta geolocalización.'));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve(position.coords),
+      (error) => {
+        let mensaje = 'No se pudo obtener la ubicación.';
+
+        if (error.code === 1) {
+          mensaje = 'Permiso de ubicación denegado. Actívalo en tu navegador para continuar.';
+        } else if (error.code === 2) {
+          mensaje = 'La ubicación no está disponible en este momento.';
+        } else if (error.code === 3) {
+          mensaje = 'Tiempo agotado al obtener la ubicación. Intenta nuevamente.';
+        }
+
+        reject(new Error(mensaje));
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  });
+}
+
+function buildWhatsAppUbicacionUrl(telefonoWhatsapp, nombreAlumno, latitud, longitud) {
+  const mapsUrl = `https://maps.google.com/maps?q=${latitud},${longitud}`;
+  const mensaje =
+    `Hola, soy ${nombreAlumno}. Necesito asistencia.\n` +
+    `Esta es mi ubicación actual:\n${mapsUrl}`;
+
+  return `https://wa.me/${telefonoWhatsapp}?text=${encodeURIComponent(mensaje)}`;
+}
+
 export default function Show({ disponible, autenticado = false, ficha = null, motivo = null }) {
+  const [enviandoUbicacion, setEnviandoUbicacion] = useState(false);
+
+  const handleEnviarUbicacion = async () => {
+    const viaje = ficha?.viaje;
+
+    if (!viaje?.tc_puede_llamar || !viaje?.tc_telefono_whatsapp) {
+      window.alert(
+        viaje?.tc_telefono_error || 'No se puede contactar al coordinador por WhatsApp en este momento.'
+      );
+      return;
+    }
+
+    setEnviandoUbicacion(true);
+
+    try {
+      const { latitude, longitude } = await obtenerUbicacionActual();
+      const whatsappUrl = buildWhatsAppUbicacionUrl(
+        viaje.tc_telefono_whatsapp,
+        ficha.nombre_completo,
+        latitude,
+        longitude
+      );
+
+      // Misma pestaña: evita abrir WhatsApp dos veces (nueva pestaña + actual)
+      window.location.href = whatsappUrl;
+    } catch (error) {
+      window.alert(error.message || 'No se pudo enviar la ubicación.');
+    } finally {
+      setEnviandoUbicacion(false);
+    }
+  };
   return (
     <div className="min-h-screen bg-[#f3f6f8]">
       <Head title={disponible ? ficha?.nombre_completo : 'Ficha no disponible'} />
@@ -410,13 +494,39 @@ export default function Show({ disponible, autenticado = false, ficha = null, mo
                 color="green"
                 icon={Phone}
                 title="Llamar al coordinador 24/7"
-                subtitle="Respuesta inmediata"
+                subtitle={
+                  ficha.viaje?.tc_puede_llamar
+                    ? 'Respuesta inmediata'
+                    : ficha.viaje?.tc_telefono_error || 'Número no disponible'
+                }
+                href={
+                  ficha.viaje?.tc_puede_llamar
+                    ? `tel:${ficha.viaje.tc_telefono_llamar}`
+                    : undefined
+                }
+                onClick={
+                  ficha.viaje?.tc_puede_llamar
+                    ? undefined
+                    : () =>
+                        window.alert(
+                          ficha.viaje?.tc_telefono_error ||
+                            'No se puede llamar al coordinador en este momento.'
+                        )
+                }
               />
               <ActionButton
                 color="blue"
                 icon={MapPin}
                 title="Enviar mi ubicación"
-                subtitle="Para que el coordinador pueda ayudarte"
+                subtitle={
+                  enviandoUbicacion
+                    ? 'Obteniendo ubicación...'
+                    : ficha.viaje?.tc_puede_llamar
+                      ? 'Para que el coordinador pueda ayudarte'
+                      : ficha.viaje?.tc_telefono_error || 'WhatsApp no disponible'
+                }
+                onClick={handleEnviarUbicacion}
+                disabled={enviandoUbicacion}
               />
               <ActionButton
                 color="orange"
