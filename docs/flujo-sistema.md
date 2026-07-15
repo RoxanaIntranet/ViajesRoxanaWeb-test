@@ -85,13 +85,20 @@ Utilizar WhatsApp para:
 - Alertas.
 - Comunicación con padres.
 
+### Proveedor
+
+- **json.pe** — `POST https://api.whatsapp.json.pe/send/text`
+- Servicio: `App\Services\WhatsAppService`
+- Variables: `WHATSAPP_TOKEN`, `WHATSAPP_API_URL` en `.env`
+
+### Documentación del módulo
+
+- Registro de usuarios: [`docs/modulos/whatsapp-registro.md`](modulos/whatsapp-registro.md)
+
 ### Documentación Pendiente
 
-- Proveedor utilizado.
-- Costos.
-- Documentación API.
-- Tokens de acceso.
-- Configuración del servicio.
+- Costos y límites del plan json.pe.
+- Política de reintentos y cola para todos los envíos.
 
 ---
 

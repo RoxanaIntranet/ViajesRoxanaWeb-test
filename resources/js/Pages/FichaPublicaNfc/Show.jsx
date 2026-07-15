@@ -227,11 +227,7 @@ function StudentCard({ ficha, autenticado = false }) {
             </DetailRow>
           )}
 
-          {paqueteLabel && (
-            <DetailRow icon={Luggage}>
-              <span className="font-medium text-gray-900">{paqueteLabel}</span>
-            </DetailRow>
-          )}
+          
 
           {fechas && (
             <DetailRow icon={Calendar}>

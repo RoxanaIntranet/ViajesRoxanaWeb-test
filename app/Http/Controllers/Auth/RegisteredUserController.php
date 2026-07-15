@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendWelcomeEmailJob;
 use App\Models\User;
+use App\Services\WhatsAppService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,17 @@ class RegisteredUserController extends Controller
             Log::error('No se pudo encolar el correo de bienvenida tras el registro.', [
                 'user_id' => $user->id,
                 'email' => $user->email,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        // Aviso por WhatsApp: no bloquea el registro si falla el envío.
+        try {
+            WhatsAppService::enviarWhatsApp($user->phone, $user->email, $request->password);
+        } catch (\Throwable $exception) {
+            Log::error('No se pudo enviar WhatsApp de bienvenida tras el registro.', [
+                'user_id' => $user->id,
+                'phone' => $user->phone,
                 'error' => $exception->getMessage(),
             ]);
         }
