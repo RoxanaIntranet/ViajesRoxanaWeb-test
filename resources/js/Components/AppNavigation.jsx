@@ -37,11 +37,9 @@ const intranetMenu = [
         ],
     },
     {
-        label: 'Comunicación',
-        active: ['send-message.*'],
-        items: [
-            { label: 'Mensajería', routeName: 'send-message.bulk', active: 'send-message.*' },
-        ],
+        label: 'Mensajería',
+        routeName: 'send-message.bulk',
+        active: 'send-message.*',
     },
 ];
 

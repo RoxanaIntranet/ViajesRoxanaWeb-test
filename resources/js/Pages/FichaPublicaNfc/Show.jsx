@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
+import Modal from '@/Components/Modal';
+import { showToast } from '@/utils/swal';
 import {
   AlertTriangle,
   Apple,
@@ -225,14 +227,6 @@ function StudentCard({ ficha, autenticado = false }) {
             </DetailRow>
           )}
 
-          {viaje?.subgrupo_nombre && (
-            <DetailRow icon={Users}>
-              <span>
-                <span className="font-medium text-gray-900">{viaje.subgrupo_nombre}</span>
-              </span>
-            </DetailRow>
-          )}
-
           {paqueteLabel && (
             <DetailRow icon={Luggage}>
               <span className="font-medium text-gray-900">{paqueteLabel}</span>
@@ -242,7 +236,7 @@ function StudentCard({ ficha, autenticado = false }) {
           {fechas && (
             <DetailRow icon={Calendar}>
               <span>
-                Feche: <span className="font-medium text-gray-900">{fechas}</span>
+                Fecha: <span className="font-medium text-gray-900">{fechas}</span>
               </span>
             </DetailRow>
           )}
@@ -577,6 +571,64 @@ function buildWhatsAppUbicacionUrl(telefonoWhatsapp, nombreAlumno, latitud, long
   return `https://wa.me/${telefonoWhatsapp}?text=${encodeURIComponent(mensaje)}`;
 }
 
+function AsistenciaModal({
+  show,
+  descripcion,
+  error,
+  enviando,
+  onClose,
+  onChangeDescripcion,
+  onSubmit,
+}) {
+  return (
+    <Modal show={show} onClose={onClose} maxWidth="md" closeable={!enviando}>
+      <div className="p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#F2991A]">
+            <ShieldPlus className="h-5 w-5" strokeWidth={1.75} />
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900">Solicitar asistencia</h3>
+            <p className="text-sm text-gray-500">Reporta una emergencia o incidente</p>
+          </div>
+        </div>
+
+
+        <textarea
+          id="descripcion-asistencia"
+          rows={4}
+          maxLength={500}
+          value={descripcion}
+          onChange={(event) => onChangeDescripcion(event.target.value)}
+          disabled={enviando}
+          className="mt-2 block w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-orange-500 focus:ring-orange-500"
+          placeholder="Ej. Me siento mal, me separé del grupo..."
+        />
+        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={enviando}
+            className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={enviando}
+            className="rounded-xl bg-[#F2991A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#d98612] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {enviando ? 'Registrando...' : 'Enviar solicitud'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export default function Show({
   disponible,
   autenticado = false,
@@ -587,6 +639,9 @@ export default function Show({
 }) {
   const [enviandoUbicacion, setEnviandoUbicacion] = useState(false);
   const [solicitandoAsistencia, setSolicitandoAsistencia] = useState(false);
+  const [modalAsistenciaAbierto, setModalAsistenciaAbierto] = useState(false);
+  const [descripcionAsistencia, setDescripcionAsistencia] = useState('');
+  const [errorAsistencia, setErrorAsistencia] = useState(null);
 
   const handleEnviarUbicacion = async () => {
     const viaje = ficha?.viaje;
@@ -618,22 +673,35 @@ export default function Show({
     }
   };
 
-  const handleSolicitarAsistencia = async () => {
+  const handleAbrirModalAsistencia = () => {
     if (!token) {
       window.alert('No se pudo identificar la pulsera.');
       return;
     }
 
-    const descripcion = window.prompt(
-      'Describe brevemente la emergencia o incidente (opcional):',
-      ''
-    );
+    setDescripcionAsistencia('');
+    setErrorAsistencia(null);
+    setModalAsistenciaAbierto(true);
+  };
 
-    if (descripcion === null) {
+  const handleCerrarModalAsistencia = () => {
+    if (solicitandoAsistencia) {
+      return;
+    }
+
+    setModalAsistenciaAbierto(false);
+    setDescripcionAsistencia('');
+    setErrorAsistencia(null);
+  };
+
+  const handleEnviarSolicitudAsistencia = async () => {
+    if (!token) {
+      window.alert('No se pudo identificar la pulsera.');
       return;
     }
 
     setSolicitandoAsistencia(true);
+    setErrorAsistencia(null);
 
     try {
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
@@ -644,7 +712,7 @@ export default function Show({
           Accept: 'application/json',
           'X-CSRF-TOKEN': csrfToken,
         },
-        body: JSON.stringify({ descripcion: descripcion.trim() }),
+        body: JSON.stringify({ descripcion: descripcionAsistencia.trim() }),
       });
 
       const data = await response.json();
@@ -653,9 +721,11 @@ export default function Show({
         throw new Error(data.message || 'No se pudo registrar la solicitud.');
       }
 
-      window.alert(data.message || 'Tu solicitud de asistencia fue registrada.');
+      setModalAsistenciaAbierto(false);
+      setDescripcionAsistencia('');
+      showToast(data.message || 'Tu solicitud de asistencia fue registrada.');
     } catch (error) {
-      window.alert(error.message || 'No se pudo registrar la solicitud de asistencia.');
+      setErrorAsistencia(error.message || 'No se pudo registrar la solicitud de asistencia.');
     } finally {
       setSolicitandoAsistencia(false);
     }
@@ -726,10 +796,20 @@ export default function Show({
                     ? 'Registrando solicitud...'
                     : 'Reporta una emergencia o incidente'
                 }
-                onClick={handleSolicitarAsistencia}
+                onClick={handleAbrirModalAsistencia}
                 disabled={solicitandoAsistencia}
               />
             </div>
+
+            <AsistenciaModal
+              show={modalAsistenciaAbierto}
+              descripcion={descripcionAsistencia}
+              error={errorAsistencia}
+              enviando={solicitandoAsistencia}
+              onClose={handleCerrarModalAsistencia}
+              onChangeDescripcion={setDescripcionAsistencia}
+              onSubmit={handleEnviarSolicitudAsistencia}
+            />
 
             <div className="flex items-start gap-3 rounded-2xl bg-[#e8eef5] px-4 py-4 text-sm text-gray-700">
               <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#0061D5]" strokeWidth={1.75} />
