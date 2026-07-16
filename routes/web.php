@@ -80,20 +80,6 @@ Route::post('/pulsera/{token}/asistencia', [FichaPublicaNfcController::class, 's
     ->name('ficha-publica.asistencia')
     ->where('token', '[A-Fa-f0-9]{32}');
 
-// Ruta pública para pre-confirmación de trazabilidad por DNI (NFC)
-Route::get('/nfc/{dni_hijo}', [TrazabilidadController::class, 'preConfirmacionTrazabilidad'])
-    ->name('trazabilidad.preconfirmacion')
-    ->where('dni_hijo', '[0-9]+');
-
-// Ruta pública para ver fichas de salud y nutrición por DNI (NFC)
-Route::get('/nfc/{dni_hijo}/fichas', [TrazabilidadController::class, 'verFichasSaludNutricion'])
-    ->name('trazabilidad.fichas')
-    ->where('dni_hijo', '[0-9]+');
-
-// Ruta pública para confirmación final de trazabilidad por DNI (NFC)
-Route::get('/nfc/{dni_hijo}/confirmar', [TrazabilidadController::class, 'confirmacionTrazabilidad'])
-    ->name('trazabilidad.confirmacion')
-    ->where('dni_hijo', '[0-9]+');
 
 // Ruta pública para ver equipajes por DNI del hijo (NFC)
 Route::get('/tag/{dni_hijo}', [EquipajeController::class, 'showByDni'])
@@ -212,14 +198,9 @@ Route::middleware('auth')->group(function () {
         Route::resource('geolocalizacion', GeolocalizacionController::class);
         Route::get('geolocalizacion/{grupo}/history', [GeolocalizacionController::class, 'getGroupHistory'])->name('geolocalizacion.group.history');
 
-        Route::resource('trazabilidad', TrazabilidadController::class);
-
-        // Rutas específicas para interfaces móviles de trazabilidad
-        Route::get('trazabilidad/mensaje/{grupo}', [TrazabilidadController::class, 'mensaje'])->name('trazabilidad.mensaje');
-        Route::post('trazabilidad/mensaje/{grupo}', [TrazabilidadController::class, 'guardarMensaje'])->name('trazabilidad.guardar-mensaje');
-        Route::get('trazabilidad/scanner/{grupo}', [TrazabilidadController::class, 'scanner'])->name('trazabilidad.scanner');
-        Route::post('trazabilidad/procesar-escaneo', [TrazabilidadController::class, 'procesarEscaneo'])->name('trazabilidad.procesar-escaneo');
-        Route::get('trazabilidad/{grupo}/hijos', [TrazabilidadController::class, 'obtenerHijosGrupo'])->name('trazabilidad.hijos-grupo');
+        Route::get('trazabilidad', [TrazabilidadController::class, 'index'])->name('trazabilidad.index');
+        Route::get('trazabilidad/mensaje/{subgrupo}', [TrazabilidadController::class, 'mensaje'])->name('trazabilidad.mensaje');
+        Route::post('trazabilidad/mensaje/{subgrupo}', [TrazabilidadController::class, 'enviarMensaje'])->name('trazabilidad.enviar-mensaje');
 
         Route::resource('notificaciones', NotificacionController::class)->parameters(['notificaciones' => 'notificacion']);
 
@@ -265,8 +246,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/hijo-location/{hijo:id}/history', [App\Http\Controllers\HijoLocationController::class, 'getLocationHistory'])->name('web.hijo.location.history');
     Route::get('/hijo-location/{hijo:id}/stats', [App\Http\Controllers\HijoLocationController::class, 'getLocationStats'])->name('web.hijo.location.stats');
     Route::post('/hijo-location/{hijo:id}/simulate', [App\Http\Controllers\HijoLocationController::class, 'simulateLocationUpdate'])->name('web.hijo.location.simulate');
-
-    Route::get('/api/hijos/by-dni/{dni}', [HijoController::class, 'getHijoByDni']);
 
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');

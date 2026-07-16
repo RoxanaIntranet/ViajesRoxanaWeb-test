@@ -4,96 +4,40 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Trazabilidad;
-use App\Models\Grupo;
-use App\Models\Hijo;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
 class TrazabilidadController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        // Show all tracking data (no authentication required)
-        $query = Trazabilidad::with(['hijo', 'grupo']);
+        $query = Trazabilidad::with(['hijo', 'grupo', 'subgrupo']);
 
-        if ($request->has('grupo_id')) {
+        if ($request->filled('grupo_id')) {
             $query->where('grupo_id', $request->grupo_id);
         }
 
-        if ($request->has('hijo_id')) {
+        if ($request->filled('subgrupo_id')) {
+            $query->where('subgrupo_id', $request->subgrupo_id);
+        }
+
+        if ($request->filled('hijo_id')) {
             $query->where('hijo_id', $request->hijo_id);
         }
 
-        $trazabilidades = $query->orderBy('created_at', 'desc')->get();
+        $trazabilidades = $query->orderByDesc('created_at')->get();
 
         return response()->json([
             'success' => true,
-            'data' => $trazabilidades
+            'data' => $trazabilidades,
         ]);
-    }
-
-    public function store(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'grupo_id' => 'required|exists:grupos,id',
-            'hijo_id' => 'required|exists:hijos,id',
-            'ubicacion' => 'required|string|max:255',
-            'latitud' => 'nullable|numeric',
-            'longitud' => 'nullable|numeric',
-            'mensaje' => 'nullable|string',
-        ]);
-
-        $trazabilidad = Trazabilidad::create($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Tracking record created successfully',
-            'data' => $trazabilidad->load(['hijo', 'grupo'])
-        ], 201);
     }
 
     public function show(Trazabilidad $trazabilidad): JsonResponse
     {
-        // No authentication required - show any tracking record
         return response()->json([
             'success' => true,
-            'data' => $trazabilidad->load(['hijo', 'grupo'])
+            'data' => $trazabilidad->load(['hijo', 'grupo', 'subgrupo']),
         ]);
     }
-
-
-
-    public function guardarMensaje(Request $request, Grupo $grupo): JsonResponse
-    {
-        $validated = $request->validate([
-            'mensaje' => 'required|string',
-            'hijos_ids' => 'required|array',
-            'hijos_ids.*' => 'exists:hijos,id',
-            'ubicacion' => 'required|string|max:255',
-            'latitud' => 'nullable|numeric',
-            'longitud' => 'nullable|numeric',
-        ]);
-
-        $trazabilidades = [];
-
-        foreach ($validated['hijos_ids'] as $hijo_id) {
-            $trazabilidades[] = Trazabilidad::create([
-                'grupo_id' => $grupo->id,
-                'hijo_id' => $hijo_id,
-                'ubicacion' => $validated['ubicacion'],
-                'latitud' => $validated['latitud'] ?? null,
-                'longitud' => $validated['longitud'] ?? null,
-                'mensaje' => $validated['mensaje'],
-            ]);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Messages saved successfully for ' . count($trazabilidades) . ' children',
-            'data' => collect($trazabilidades)->load(['hijo', 'grupo'])
-        ], 201);
-    }
-
-
 }

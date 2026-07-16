@@ -49,6 +49,11 @@ class Subgrupo extends Model
         return $this->hasMany(Inscripcion::class);
     }
 
+    public function trazabilidades()
+    {
+        return $this->hasMany(Trazabilidad::class);
+    }
+
     public function hijos()
     {
         return $this->hasManyThrough(Hijo::class, Inscripcion::class, 'subgrupo_id', 'id', 'id', 'hijo_id');

@@ -11,10 +11,11 @@ class Trazabilidad extends Model
     protected $fillable = [
         'paquete_id',
         'grupo_id',
+        'subgrupo_id',
         'hijo_id',
         'descripcion',
         'latitud',
-        'longitud'
+        'longitud',
     ];
 
     protected $casts = [
@@ -30,6 +31,11 @@ class Trazabilidad extends Model
     public function grupo()
     {
         return $this->belongsTo(Grupo::class);
+    }
+
+    public function subgrupo()
+    {
+        return $this->belongsTo(Subgrupo::class);
     }
 
     public function hijo()
