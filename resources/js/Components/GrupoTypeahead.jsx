@@ -6,12 +6,19 @@ function estadoGrupoLabel(grupo) {
   return grupo?.activo ? 'Activo' : 'Inactivo';
 }
 
+function grupoDisplayLabel(grupo) {
+  if (!grupo) return '';
+
+  const paqueteNombre = grupo.paquete?.nombre;
+  return paqueteNombre ? `${grupo.nombre} - ${paqueteNombre}` : grupo.nombre;
+}
+
 export default function GrupoTypeahead({
   grupos = [],
   value,
   onChange,
   error = null,
-  placeholder = 'Buscar grupo por nombre o codigo...',
+  placeholder = 'Buscar grupo por nombre o paquete...',
 }) {
   const containerRef = useRef(null);
   const [query, setQuery] = useState('');
@@ -21,7 +28,7 @@ export default function GrupoTypeahead({
 
   useEffect(() => {
     if (selectedGrupo) {
-      setQuery(selectedGrupo.codigo ? `${selectedGrupo.nombre} (${selectedGrupo.codigo})` : selectedGrupo.nombre);
+      setQuery(grupoDisplayLabel(selectedGrupo));
       return;
     }
 
@@ -35,7 +42,7 @@ export default function GrupoTypeahead({
       if (containerRef.current && !containerRef.current.contains(event.target)) {
         setOpen(false);
         if (selectedGrupo) {
-          setQuery(selectedGrupo.codigo ? `${selectedGrupo.nombre} (${selectedGrupo.codigo})` : selectedGrupo.nombre);
+          setQuery(grupoDisplayLabel(selectedGrupo));
         }
       }
     };
@@ -51,14 +58,14 @@ export default function GrupoTypeahead({
 
       return (
         grupo.nombre?.toLowerCase().includes(term) ||
-        grupo.codigo?.toLowerCase().includes(term)
+        grupo.paquete?.nombre?.toLowerCase().includes(term)
       );
     })
     .slice(0, 12);
 
   const handleSelect = (grupo) => {
     onChange(grupo);
-    setQuery(grupo.codigo ? `${grupo.nombre} (${grupo.codigo})` : grupo.nombre);
+    setQuery(grupoDisplayLabel(grupo));
     setOpen(false);
   };
 
@@ -67,7 +74,7 @@ export default function GrupoTypeahead({
     setQuery(nextQuery);
     setOpen(true);
 
-    if (selectedGrupo && nextQuery !== (selectedGrupo.codigo ? `${selectedGrupo.nombre} (${selectedGrupo.codigo})` : selectedGrupo.nombre)) {
+    if (selectedGrupo && nextQuery !== grupoDisplayLabel(selectedGrupo)) {
       onChange(null);
     }
   };
@@ -98,7 +105,7 @@ export default function GrupoTypeahead({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-gray-900">{grupo.nombre}</p>
                     <p className="truncate text-xs text-gray-500">
-                      {grupo.codigo || 'Sin codigo'}
+                      {grupo.paquete?.nombre || 'Sin paquete'}
                     </p>
                   </div>
                   <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${

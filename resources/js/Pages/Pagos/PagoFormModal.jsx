@@ -120,7 +120,7 @@ export default function PagoFormModal({ show, pago = null, grupos = [], onClose 
                 value={data.grupo_id}
                 onChange={handleGrupoChange}
                 error={errors.grupo_id}
-                placeholder="Buscar grupo por nombre o codigo..."
+                placeholder="Buscar grupo por nombre o paquete..."
               />
             </div>
 

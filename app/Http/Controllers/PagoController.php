@@ -201,9 +201,10 @@ class PagoController extends Controller
     private function getGruposForForm()
     {
         return Grupo::query()
+            ->with('paquete:id,nombre')
             ->orderByDesc('activo')
             ->orderBy('nombre')
-            ->get(['id', 'nombre', 'codigo', 'activo']);
+            ->get(['id', 'nombre', 'activo', 'paquete_id']);
     }
 
     private function getCreatorsForFilter()
