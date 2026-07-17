@@ -21,6 +21,7 @@ use App\Http\Controllers\TcDashboardController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PulseraNfcController;
+use App\Http\Controllers\PagoController;
 use App\Http\Controllers\FichaPublicaNfcController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
@@ -182,6 +183,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
             Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);
             Route::resource('pulseras-nfc', PulseraNfcController::class)->except(['show', 'create', 'edit']);
+            Route::resource('pagos', PagoController::class)->except(['show', 'create', 'edit']);
 
         Route::resource('paquetes', PaqueteController::class);
         Route::resource('grupos', GrupoController::class);

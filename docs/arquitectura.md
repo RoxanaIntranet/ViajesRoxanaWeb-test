@@ -1,0 +1,163 @@
+# Arquitectura del sistema
+
+## Propósito y alcance
+
+Viajes Roxana es una intranet para la gestión de viajes escolares. Centraliza la operación de paquetes, grupos, subgrupos e inscripciones, y permite a padres, coordinadores y médicos acceder a información acorde con su rol. También ofrece consultas públicas controladas mediante pulseras NFC y una API para la aplicación móvil.
+
+El sistema es un **monolito Laravel**: el backend y la interfaz web se despliegan como una sola aplicación. La interfaz no es Blade tradicional; Laravel entrega páginas de **Inertia.js** que React renderiza en el navegador.
+
+## Diagrama de capas
+
+```mermaid
+flowchart TB
+    Browser[Navegador]
+    React[React 18 + Inertia.js]
+    WebRoutes[Rutas web]
+    ApiRoutes[API v1]
+    Controllers[Controladores Laravel]
+    Services[Servicios y jobs]
+    Models[Modelos Eloquent]
+    MySQL[(MySQL)]
+    Redis[(Redis)]
+    WhatsApp[json.pe y Twilio]
+    Mapbox[Mapbox]
+    Mail[Laravel Mail]
+    Pdf[DomPDF]
+
+    Browser --> React
+    React --> WebRoutes
+    Browser --> ApiRoutes
+    WebRoutes --> Controllers
+    ApiRoutes --> Controllers
+    Controllers --> Services
+    Controllers --> Models
+    Services --> Models
+    Models --> MySQL
+    Services --> Redis
+    Services --> WhatsApp
+    Controllers --> Mapbox
+    Services --> Mail
+    Controllers --> Pdf
+```
+
+## Tecnologías activas
+
+| Capa | Tecnología |
+| --- | --- |
+| Backend | PHP 8.2 y Laravel 12 |
+| Interfaz web | Inertia.js 2, React 18, Vite y Tailwind CSS |
+| Persistencia | MySQL mediante Eloquent |
+| Ubicación temporal | Redis mediante Predis |
+| Autenticación web | Laravel Breeze con sesión |
+| API móvil | Rutas Laravel bajo `/api/v1` y middleware `auth:sanctum` |
+| Mapas | Mapbox GL y proxy interno `MapboxController` |
+| Mensajería | WhatsApp json.pe; Twilio para el comando de notificaciones pendientes |
+| Documentos | DomPDF para exportar equipaje |
+
+## Organización del código
+
+| Ubicación | Responsabilidad |
+| --- | --- |
+| `app/Http/Controllers` | Orquesta las solicitudes web, Inertia y endpoints JSON. |
+| `app/Http/Controllers/Api` | Expone los recursos consumidos por la app móvil. |
+| `app/Models` | Modelos Eloquent y relaciones del dominio. |
+| `app/Services` | Integraciones y lógica reutilizable, como WhatsApp y Redis. |
+| `app/Jobs` | Procesos asíncronos de correo y migración de ubicaciones. |
+| `resources/js/Pages` | Pantallas React resueltas por Inertia. |
+| `routes/web.php` | Interfaz web, rutas públicas y endpoints JSON internos. |
+| `routes/api.php` | API móvil versionada. |
+| `database/migrations` | Evolución del esquema de datos. |
+
+## Comunicación entre interfaz y backend
+
+### Inertia para la aplicación web
+
+La mayoría de pantallas usan `useForm` o `router` de Inertia. El navegador envía una solicitud a una ruta web, el controlador valida y persiste la información, y devuelve `Inertia::render()` o una redirección. React recibe las propiedades resultantes y actualiza la pantalla sin construir una API REST separada para cada CRUD.
+
+### JSON para operaciones puntuales
+
+Se usan respuestas JSON cuando la pantalla necesita datos sin navegar:
+
+- `api/mapbox/*`: token, geocodificación, rutas y distancias de Mapbox.
+- `hijo-location/*`: última posición, historial, métricas y simulación de ubicación.
+- `geolocalizacion/{grupo}/history`: historial usado por el panel administrativo.
+- `send-message/bulk/users-by-groups`: selección de destinatarios para mensajería masiva.
+- `pulsera/{token}/asistencia`: registro público de una solicitud de asistencia.
+
+## Dominio y relaciones principales
+
+```mermaid
+erDiagram
+    USER ||--o{ HIJO : registra
+    USER ||--o{ INSCRIPCION : apodera
+    USER ||--o{ SUBGRUPO : coordina
+    USER ||--o{ GRUPO : atiende_como_doctor
+    PAQUETE ||--o{ GRUPO : contiene
+    PAQUETE ||--o{ RECORRIDO_PAQUETE : define
+    GRUPO ||--o{ SUBGRUPO : divide
+    HIJO ||--o{ INSCRIPCION : participa
+    SUBGRUPO ||--o{ INSCRIPCION : asigna
+    HIJO ||--o{ EQUIPAJE : registra
+    HIJO ||--|| SALUD_FICHA : tiene
+    HIJO ||--|| NUTRICION_FICHA : tiene
+    HIJO ||--o| PULSERA_NFC : usa
+    HIJO ||--o{ TRAZABILIDAD : recibe_eventos
+    HIJO ||--o{ GEOLOCALIZACION : genera_historial
+    HIJO ||--o{ NOTIFICACION : origina
+    GRUPO ||--o{ TRAZABILIDAD : contextualiza
+    SUBGRUPO ||--o{ TRAZABILIDAD : contextualiza
+```
+
+Las entidades activas principales son `User`, `Hijo`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
+
+Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete, grupo y, cuando corresponde, subgrupo.
+
+## Identidad y autorización
+
+La web usa sesión de Laravel. Las rutas administrativas y los paneles especializados combinan `auth` con middlewares propios:
+
+| Rol | Identificación | Middleware | Alcance principal |
+| --- | --- | --- | --- |
+| Padre | `rol = 1` | `auth` | Hijos propios, perfiles, viajes, equipaje e inscripciones. |
+| Administrador | `is_admin = true` | `admin` | Gestión operativa completa y mensajería. |
+| Tour Coordinador | `rol = 3` | `tc` | Subgrupos asignados por `subgrupos.tc_id`. |
+| Doctor | `rol = 4` | `doctor` | Grupos asignados por `grupos.doctor_id`. |
+
+Los controladores aplican validaciones de pertenencia para recursos sensibles. Por ejemplo, un padre solo puede consultar su hijo y el dashboard de TC o doctor comprueba que el recurso esté asignado al usuario autenticado.
+
+La ficha pública NFC limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador o doctor.
+
+## Ubicación y trazabilidad
+
+La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.
+
+La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, envía un mensaje con coordenadas y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp a los padres.
+
+## Servicios, jobs e integraciones
+
+| Componente | Función |
+| --- | --- |
+| `WhatsAppService` | Centraliza mensajes de bienvenida, inscripción, equipaje, trazabilidad y envíos masivos a través de json.pe. |
+| `GeolocalizacionRedisService` | Mantiene la última ubicación temporal y su vigencia. |
+| `SendWelcomeEmailJob` | Envía correo de bienvenida tras registrar un usuario. |
+| `SendHijoRegistradoEmailJob` | Envía correo al registrar un hijo. |
+| `MigrateGeolocalizacionToDatabase` | Migra periódicamente ubicaciones desde Redis hacia MySQL. |
+| `app:send-whatsapp-notifications` | Procesa notificaciones pendientes mediante la configuración Twilio. |
+| `MapboxController` | Evita exponer la lógica de Mapbox directamente en cada pantalla. |
+
+Las credenciales y URLs se obtienen desde variables de entorno, incluidas `WHATSAPP_TOKEN`, `WHATSAPP_API_URL`, `TWILIO_*` y `MAPBOX_ACCESS_TOKEN`. No deben almacenarse en el repositorio.
+
+## API móvil
+
+La API se agrupa bajo `/api/v1/endpoint`. Incluye autenticación de padre e hijo, consulta de hijos, publicación y lectura de geolocalización, trazabilidad y notificaciones. Las rutas de lectura y ubicación están declaradas con `auth:sanctum`.
+
+## Componentes heredados y limitaciones conocidas
+
+Esta sección describe el estado actual del código; no representa comportamiento deseado.
+
+- Las tablas `g_*` y el documento `API_INTEGRATION.md` pertenecen a un dominio de gimnasio sin modelos, rutas ni controladores activos en esta aplicación.
+- La API devuelve tokens de prueba construidos manualmente en lugar de emitir tokens personales de Sanctum; por ello no son compatibles de forma verificable con las rutas protegidas por `auth:sanctum`.
+- `Hijo.password_hijo` se compara como texto plano en el login móvil y requiere una mejora de seguridad.
+- La verificación de CSRF está excluida globalmente en `bootstrap/app.php`; debe revisarse antes de exponer el sistema a un contexto no confiable.
+- Las rutas de dashboards exigen `verified`, pero el modelo `User` no implementa actualmente `MustVerifyEmail`; ese flujo requiere validación funcional.
+- El correo cuenta con jobs implementados, pero su operación depende de una configuración SMTP que todavía debe validarse en el servidor.

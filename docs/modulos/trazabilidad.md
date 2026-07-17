@@ -19,6 +19,8 @@ El coordinador o administrador:
 
 ---
 
+
+
 ## Flujo del módulo
 
 ```
@@ -44,18 +46,24 @@ Por cada padre inscrito:
 
 ---
 
+
+
 ## Archivos importantes
 
-| Archivo | Rol |
-|---------|-----|
-| `app/Http/Controllers/TrazabilidadController.php` | Lógica del módulo |
-| `app/Models/Trazabilidad.php` | Modelo con `subgrupo_id` |
-| `app/Services/WhatsAppService.php` | Envío vía `WHATSAPP_TOKEN` / json.pe |
-| `resources/js/Pages/Trazabilidad/Index.jsx` | Lista de subgrupos |
-| `resources/js/Pages/Trazabilidad/Mensaje.jsx` | Formulario de envío |
-| `routes/web.php` | Rutas admin bajo middleware `auth` + `admin` |
+
+| Archivo                                           | Rol                                          |
+| ------------------------------------------------- | -------------------------------------------- |
+| `app/Http/Controllers/TrazabilidadController.php` | Lógica del módulo                            |
+| `app/Models/Trazabilidad.php`                     | Modelo con `subgrupo_id`                     |
+| `app/Services/WhatsAppService.php`                | Envío vía `WHATSAPP_TOKEN` / json.pe         |
+| `resources/js/Pages/Trazabilidad/Index.jsx`       | Lista de subgrupos                           |
+| `resources/js/Pages/Trazabilidad/Mensaje.jsx`     | Formulario de envío                          |
+| `routes/web.php`                                  | Rutas admin bajo middleware `auth` + `admin` |
+
 
 ---
+
+
 
 ## Tablas relacionadas
 
@@ -68,6 +76,8 @@ Por cada padre inscrito:
 
 ---
 
+
+
 ## Reglas de negocio
 
 1. Solo subgrupos **activos** cuyo grupo tenga `fecha_inicio <= hoy <= fecha_fin`.
@@ -78,6 +88,8 @@ Por cada padre inscrito:
 6. El mensaje de WhatsApp incluye enlace a Google Maps con las coordenadas GPS.
 
 ---
+
+
 
 ## Configuración WhatsApp (`.env`)
 
@@ -90,17 +102,23 @@ Sin `WHATSAPP_TOKEN`, el envío falla y la notificación queda en estado `fallo`
 
 ---
 
+
+
 ## Rutas
 
-| Método | Ruta | Nombre |
-|--------|------|--------|
-| GET | `/trazabilidad` | `trazabilidad.index` |
-| GET | `/trazabilidad/mensaje/{subgrupo}` | `trazabilidad.mensaje` |
-| POST | `/trazabilidad/mensaje/{subgrupo}` | `trazabilidad.enviar-mensaje` |
+
+| Método | Ruta                               | Nombre                        |
+| ------ | ---------------------------------- | ----------------------------- |
+| GET    | `/trazabilidad`                    | `trazabilidad.index`          |
+| GET    | `/trazabilidad/mensaje/{subgrupo}` | `trazabilidad.mensaje`        |
+| POST   | `/trazabilidad/mensaje/{subgrupo}` | `trazabilidad.enviar-mensaje` |
+
 
 Prueba de API: `GET /probarwhatsapp/{numero}`
 
 ---
+
+
 
 ## API móvil (lectura)
 
@@ -110,6 +128,8 @@ Prueba de API: `GET /probarwhatsapp/{numero}`
 Requiere autenticación Sanctum.
 
 ---
+
+
 
 ## Funcionalidades eliminadas
 
@@ -121,25 +141,34 @@ Requiere autenticación Sanctum.
 
 ---
 
+
+
 ## Relación con pulseras NFC
 
 Las pulseras físicas usan `/pulsera/{token}` (ficha pública). Ese flujo es independiente de trazabilidad.
 
 ---
 
+
+
 ## Posibles errores
 
-| Síntoma | Causa probable |
-|---------|----------------|
-| “No hay padres inscritos” | Inscripciones sin `usuario_id` con rol padre |
-| “Sin teléfono” | `users.phone` vacío |
-| WhatsApp no llega | `WHATSAPP_TOKEN` inválido o API caída |
-| Lista vacía | Ningún subgrupo activo con grupo en fechas de hoy |
+
+| Síntoma                   | Causa probable                                    |
+| ------------------------- | ------------------------------------------------- |
+| “No hay padres inscritos” | Inscripciones sin `usuario_id` con rol padre      |
+| “Sin teléfono”            | `users.phone` vacío                               |
+| WhatsApp no llega         | `WHATSAPP_TOKEN` inválido o API caída             |
+| Lista vacía               | Ningún subgrupo activo con grupo en fechas de hoy |
+
 
 ---
+
+
 
 ## Futuras mejoras
 
 - Permitir que el **Tour Coordinador** (`rol = 3`) envíe mensajes solo a sus subgrupos asignados.
 - Historial de envíos por subgrupo en el panel.
 - Reintentar envíos fallidos desde notificaciones.
+

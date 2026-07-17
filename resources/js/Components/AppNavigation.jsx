@@ -30,16 +30,17 @@ const intranetMenu = [
     },
     {
         label: 'Seguimiento',
-        active: ['geolocalizacion.*', 'trazabilidad.*'],
+        active: ['geolocalizacion.*', 'trazabilidad.*', 'send-message.*'],
         items: [
             { label: 'GPS', routeName: 'geolocalizacion.index', active: 'geolocalizacion.*' },
             { label: 'Trazabilidad', routeName: 'trazabilidad.index', active: 'trazabilidad.*' },
+            { label: 'Mensajería', routeName: 'send-message.bulk', active: 'send-message.*' },
         ],
     },
     {
-        label: 'Mensajería',
-        routeName: 'send-message.bulk',
-        active: 'send-message.*',
+        label: 'Pagos',
+        routeName: 'pagos.index',
+        active: 'pagos.*',
     },
 ];
 

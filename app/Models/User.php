@@ -91,6 +91,16 @@ class User extends Authenticatable
         return $this->hasMany(Grupo::class,'doctor_id');
     }
 
+    public function pagosCreados()
+    {
+        return $this->hasMany(Pago::class, 'created_by');
+    }
+
+    public function pagosActualizados()
+    {
+        return $this->hasMany(Pago::class, 'updated_by');
+    }
+
     protected static function booted()
     {
         static::deleting(function ($user) {

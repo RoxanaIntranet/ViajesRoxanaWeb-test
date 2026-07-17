@@ -1,187 +1,254 @@
-# Documentación: Intranet Viajes Roxana
+# Flujo del sistema: Intranet Viajes Roxana
 
-## 1. Arquitectura del Sistema
+## Propósito
 
-Sistema web para la gestión de viajes escolares y acceso de padres de familia.
+La Intranet Viajes Roxana gestiona la operación de viajes escolares y la información de sus participantes. Permite configurar paquetes y grupos, inscribir hijos, mantener fichas de salud y nutrición, registrar equipaje, realizar seguimiento y comunicar novedades a los padres.
 
-Funciona como una aplicación web centralizada.
+La aplicación web funciona con Laravel, Inertia.js y React. Los formularios y páginas no se renderizan como Blade tradicional: Laravel entrega datos y navegación mediante Inertia, y React representa la interfaz.
 
----
+## Tecnologías utilizadas
 
-## Flujo del Sistema
+| Área | Tecnología |
+| --- | --- |
+| Backend | PHP 8.2 y Laravel 12 |
+| Frontend | React 18, Inertia.js 2, Vite y Tailwind CSS |
+| Base de datos | MySQL |
+| Ubicación temporal | Redis mediante Predis |
+| Mapas | Mapbox GL |
+| Mensajería | WhatsApp json.pe y Twilio para notificaciones pendientes |
+| Documentos | DomPDF para exportación de equipaje |
+| Autenticación API | Laravel Sanctum en las rutas protegidas |
 
----
+Para la estructura técnica, responsabilidades de carpetas y decisiones de seguridad vigentes, consultar [arquitectura.md](arquitectura.md).
 
-## Tecnologías Utilizadas
+## Actores y permisos
 
-### Frontend
+| Actor | Identificación | Acceso principal |
+| --- | --- | --- |
+| Padre o apoderado | `users.rol = 1` | Sus hijos, perfiles, viajes, equipaje e inscripción. |
+| Administrador | `users.is_admin = true` | Operación completa, pulseras, seguimiento y mensajería. |
+| Tour Coordinador (TC) | `users.rol = 3` | Sus subgrupos asignados y sus participantes. |
+| Doctor | `users.rol = 4` | Sus grupos asignados y fichas de participantes. |
+| Visitante público | Sin sesión | Consulta limitada mediante pulsera NFC o DNI de equipaje. |
+| Aplicación móvil | API `/api/v1` | Autenticación, ubicación, consultas de participantes, trazabilidad y notificaciones. |
+
+## Flujo general del negocio
+
+```mermaid
+flowchart TB
+    Admin[Administrador configura viaje]
+    Paquete[Paquete]
+    Grupo[Grupo]
+    Subgrupo[Subgrupo]
+    Registro[Padre registra o actualiza hijo]
+    Inscripcion[Inscripción]
+    Operacion[Viaje en operación]
+    Seguimiento[Trazabilidad y ubicación]
+    Comunicacion[WhatsApp y notificaciones]
 
-- Blade
-- Tailwind CSS
-- JavaScript
+    Admin --> Paquete
+    Paquete --> Grupo
+    Grupo --> Subgrupo
+    Registro --> Inscripcion
+    Subgrupo --> Inscripcion
+    Inscripcion --> Operacion
+    Operacion --> Seguimiento
+    Seguimiento --> Comunicacion
+```
 
-### Backend
+1. El administrador crea paquetes turísticos, grupos y subgrupos, y asigna el doctor y el TC responsable.
+2. El padre registra hijos y completa su perfil, ficha de salud y ficha nutricional.
+3. El hijo queda vinculado al viaje mediante una inscripción con paquete, grupo y, cuando aplica, subgrupo.
+4. Durante la operación se administran equipaje, pulseras NFC, ubicación y trazabilidad.
+5. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
 
-- PHP
-- Laravel
+## Flujo del padre o apoderado
 
-### Base de Datos
+### Registro y acceso
 
-- MySQL
+1. El usuario completa `GET/POST /register`.
+2. Laravel crea el registro en `users`, cifra la contraseña y lo inicia en sesión.
+3. El sistema dispara el correo de bienvenida mediante un job y procura enviar un mensaje de WhatsApp de bienvenida por json.pe. Si WhatsApp falla, el usuario se conserva.
+4. El padre inicia sesión en `/login` y llega a la pantalla principal (`/`).
 
-### Infraestructura
+La documentación detallada de ese envío está en [modulos/whatsapp-registro.md](modulos/whatsapp-registro.md).
 
-- VPS DigitalOcean
-- Ubuntu Server
+### Gestión del hijo y sus fichas
 
-### Control de Versiones
+1. Desde la pantalla principal, el padre puede registrar un hijo con `POST /hijos`.
+2. Abre `/perfil/hijo/{hijo}` para editar los datos personales del participante.
+3. Completa o actualiza la ficha de salud y la ficha nutricional desde las rutas del perfil.
+4. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
-- GitHub Privado
+Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo los administradores.
 
----
+### Inscripción a un viaje
 
-# 2. Base de Datos
+1. El padre autenticado selecciona paquete y grupo.
+2. Si el grupo trabaja con subgrupos, selecciona uno disponible.
+3. El formulario crea o actualiza al apoderado y al hijo cuando corresponde, y registra la `inscripcion`.
+4. El sistema envía una confirmación por WhatsApp mediante `WhatsAppService`.
 
-## Entidades Principales
+Las rutas de este flujo se encuentran bajo `/paquete/{paquete}/grupo/{grupo}`. El administrador también puede gestionar inscripciones desde el CRUD de `inscripciones`.
 
-- Usuarios
-- Padres de familia
-- Hijo
-- Grupo
-- Subgrupo
-- Paquetes turísticos
-- Equipaje
-- Ficha médica
-- Ficha nutricional
-- Notificaciones
-- Historial de actividades(no hay)
-- pulsera nfc
-- Documentación pendiente
+### Viajes, equipaje y ubicación
 
----
+- **Mis viajes:** `/mis-viajes` lista los grupos donde están inscritos los hijos del padre.
+- **Equipaje:** `/equipaje` permite registrar piezas por hijo, adjuntar información y exportar el listado a PDF. El registro puede notificar por WhatsApp.
+- **Ubicación:** la pantalla principal consulta la última posición disponible del hijo mediante `/hijo-location/{hijo}/last`.
 
+## Flujo del administrador
 
+### Configuración del viaje
 
-## Documentación de Base de Datos Pendiente
+1. Gestiona paquetes turísticos en `paquetes`.
+2. Crea grupos con fechas, capacidad, código, documentos y doctor responsable.
+3. Crea subgrupos dentro de cada grupo, indica capacidad, encargados y TC responsable.
+4. Define y ordena recorridos de paquete cuando corresponde.
+5. Gestiona usuarios, hijos e inscripciones.
 
-- Diagrama Entidad Relación (DER)
-- Diccionario de datos de todas las tablas
-- Backup SQL
-- Migraciones Laravel
-- Seeders
-- Manual de restauración
+### Operación y seguimiento
 
----
+- Administra el inventario de pulseras NFC, su estado y la asignación a hijos.
+- Consulta historial de geolocalización por grupo.
+- Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad.
+- Puede enviar mensajes masivos a padres filtrados por grupo.
+- Consulta las notificaciones compartidas en la interfaz administrativa.
 
+### Trazabilidad
 
+```mermaid
+flowchart LR
+    Admin[Administrador]
+    Subgrupo[Subgrupo activo]
+    Formulario[Mensaje y coordenadas]
+    Padres[Padres inscritos]
+    WhatsApp[WhatsApp json.pe]
+    Registros[Trazabilidad y notificaciones]
 
-# 3. Integraciones Externas
+    Admin --> Subgrupo
+    Subgrupo --> Formulario
+    Formulario --> Padres
+    Padres --> WhatsApp
+    Formulario --> Registros
+```
+
+El administrador elige un subgrupo activo, redacta un mensaje con ubicación y lo confirma. Por cada padre inscrito con teléfono se envía un único WhatsApp, incluso si tiene más de un hijo en el subgrupo. El sistema crea un registro de trazabilidad por hijo y una notificación por intento de envío.
+
+La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md](modulos/trazabilidad.md).
+
+## Flujo del Tour Coordinador
 
+1. Inicia sesión y accede a `/dashboard-tc`.
+2. El sistema lista únicamente los subgrupos donde `tc_id` coincide con el usuario autenticado.
+3. El TC abre el detalle de un subgrupo para consultar sus inscritos, avance de fichas y conteo de equipaje.
 
+El TC no dispone del panel administrativo general ni de acceso a subgrupos ajenos.
+
+## Flujo del doctor
 
-## WhatsApp API
-
-
-
-### Objetivo
-
-Utilizar WhatsApp para:
-
-- Registro de usuarios.
-- Confirmaciones.
-- Recordatorios de viaje.
-- Alertas.
-- Comunicación con padres.
-
-
-
-### Proveedor
-
-- **json.pe** — `POST https://api.whatsapp.json.pe/send/text`
-- Servicio: `App\Services\WhatsAppService`
-- Variables: `WHATSAPP_TOKEN`, `WHATSAPP_API_URL` en `.env`
-
-
-
-### Documentación del módulo
-
-- Registro de usuarios: `[docs/modulos/whatsapp-registro.md](modulos/whatsapp-registro.md)`
-
-
-
-### Documentación Pendiente
-
-- Costos y límites del plan json.pe.
-- Política de reintentos y cola para todos los envíos.
-
----
-
-
-
-## Correos Electrónicos
-
-
-
-### Tecnología
-
-- Laravel Mail(se cambiara ya q el servidor lo bloquea)
-
-
-
-### Problemas Pendientes
-
-- Recuperación de contraseña.
-- Creación de cuenta.
-- Confirmación de registro.
-- Notificaciones automáticas.
-
-
-
-### Documentar
-
-- Configuración SMTP.
-- Variables `.env`.
-- Plantillas de correo.
-- Flujo de envío.
-
----
-
-
-
-# 4. Backups
-
-
-
-## Información a Respaldar
-
-- Código fuente.
-- Base de datos.
-- Archivos importantes.
-- Configuración del servidor.
-
----
-
-
-
-## Documentación Pendiente
-
-- Frecuencia de backups.
-- Ubicación de respaldos.
-- Proceso de restauración.
-- Responsable del mantenimiento.
-
----
-
-
-
-# 5. Tareas Pendientes
-
-- [x] Resolver módulo Salud.
-- [ ] Documentar campos médicos.
-- [ ] Corregir sistema de correos.
-- [ ] Verificar integración WhatsApp.
-- [ ] Crear README técnico.
-- [ ] Generar DER.
-- [ ] Crear diccionario de datos.
-- [ ] Implementar backups automáticos.
-- [x] Subir todo el sistema a GitHub oficial.
+1. Inicia sesión y accede a `/dashboard-doctor`.
+2. Ve los grupos donde fue asignado como doctor.
+3. Puede abrir un grupo y luego la ficha de un participante.
+4. La información de salud y nutrición está disponible dentro del alcance de sus grupos asignados.
+
+## Flujos públicos
+
+### Pulsera NFC
+
+1. Una persona escanea una pulsera y abre `GET /pulsera/{token}`.
+2. El sistema valida que la pulsera esté asignada y en estado operativo.
+3. Un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje.
+4. Una sesión autenticada puede ver información de salud; administrador y doctor pueden ver también información nutricional.
+5. El visitante puede enviar `POST /pulsera/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
+
+La asistencia se registra en la base de datos. Su entrega posterior depende del procesamiento de notificaciones pendientes configurado con Twilio.
+
+### Consulta pública de equipaje
+
+La ruta `GET /tag/{dni_hijo}` muestra el equipaje asociado a un hijo por su DNI. Es un flujo público diferente del acceso por token de pulsera.
+
+## Flujo de geolocalización
+
+```mermaid
+flowchart LR
+    Mobile[Aplicación móvil]
+    Api[POST API geolocalización]
+    Redis["Redis: última ubicación"]
+    Job["Job diario 03:00"]
+    MySQL["MySQL: historial"]
+    Web[Panel y consultas web]
+
+    Mobile --> Api
+    Api --> Redis
+    Redis --> Job
+    Job --> MySQL
+    Redis --> Web
+    MySQL --> Web
+```
+
+1. La aplicación móvil envía una posición a la API de geolocalización.
+2. `GeolocalizacionRedisService` guarda la última posición de cada hijo en Redis durante 10 minutos.
+3. El job `MigrateGeolocalizacionToDatabase` se ejecuta diariamente a las 03:00, zona `America/Lima`, y persiste el historial en MySQL.
+4. Las pantallas web consultan la última ubicación, el historial o métricas según el caso.
+
+La ubicación temporal en Redis y los eventos de `trazabilidad` son fuentes distintas: trazabilidad registra comunicaciones con padres, mientras geolocalización conserva posiciones.
+
+## API móvil
+
+Las rutas se agrupan bajo `/api/v1/endpoint`:
+
+| Recurso | Operaciones |
+| --- | --- |
+| Autenticación | Login de padre y login de hijo por documento y contraseña de hijo. |
+| Hijos | Listar, ver detalle y buscar por DNI. |
+| Geolocalización | Publicar ubicación y consultar historial. |
+| Ubicación de hijo | Última posición, historial y estadísticas. |
+| Trazabilidad | Listado y detalle de eventos. |
+| Notificaciones | Consulta por DNI de usuario. |
+
+Las rutas posteriores al login están declaradas con `auth:sanctum`.
+
+## Entidades principales
+
+| Entidad | Responsabilidad |
+| --- | --- |
+| `users` | Padres, administradores, TC y doctores. |
+| `hijos` | Participantes registrados por un padre. |
+| `paquetes`, `grupos`, `subgrupos` | Estructura operativa del viaje. |
+| `inscripciones` | Vínculo entre participante, apoderado y viaje. |
+| `salud_fichas`, `nutricion_fichas` | Información de salud y alimentación del hijo. |
+| `equipajes` | Piezas de equipaje por participante. |
+| `pulseras_nfc` | Inventario, token, estado y asignación al hijo. |
+| `trazabilidad` | Eventos de comunicación y GPS por participante. |
+| `geolocalizacion` | Historial de ubicaciones persistidas. |
+| `notificaciones` | Solicitudes o resultados de comunicación. |
+| `recorrido_paquetes` | Itinerario ordenado de un paquete. |
+
+## Integraciones externas
+
+| Integración | Uso actual |
+| --- | --- |
+| WhatsApp json.pe | Registro, inscripción, equipaje, trazabilidad y mensajes masivos. Requiere `WHATSAPP_API_URL` y `WHATSAPP_TOKEN`. |
+| Twilio WhatsApp | Comando de procesamiento de notificaciones pendientes, incluidas solicitudes NFC. |
+| Mapbox | Mapas, geocodificación, rutas y distancias. Requiere `MAPBOX_ACCESS_TOKEN`. |
+| Laravel Mail | Correos de bienvenida y procesos de recuperación; depende de SMTP operativo. |
+| DomPDF | Exportación de equipaje. |
+
+## Limitaciones conocidas
+
+Estas observaciones reflejan el código actual y ayudan a evitar que la documentación describa funciones como completamente operativas cuando requieren corrección:
+
+- Las pantallas Inertia requeridas por el flujo público de inscripción no están presentes en `resources/js/Pages/Inscripciones/`.
+- `MisViajesController@show` referencia `MisViajes/Show`, archivo que no está presente actualmente.
+- El login de la API genera tokens de prueba manualmente y no tokens personales de Sanctum; por tanto, no se debe asumir que autentican correctamente las rutas `auth:sanctum`.
+- El login de hijo compara `password_hijo` como texto plano y requiere fortalecimiento de seguridad.
+- El correo y la verificación de email requieren validación operativa de SMTP y del contrato `verified`.
+- Las tablas con prefijo `g_` pertenecen a un módulo de gimnasio sin uso activo en las rutas y controladores de este sistema.
+
+## Pendientes de documentación operativa
+
+- Definir la política de respaldos, restauración y responsables.
+- Completar el diccionario de datos y un DER detallado a partir de las migraciones.
+- Documentar los campos clínicos y nutricionales en un módulo específico.
+- Completar la documentación funcional de pulseras NFC, inscripciones, equipaje y geolocalización.
