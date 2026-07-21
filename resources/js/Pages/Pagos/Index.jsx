@@ -11,6 +11,7 @@ import PagoFormModal, {
   prioridadLabels,
   tipoProveedorLabels,
 } from './PagoFormModal';
+import PagoCuotasModal from './PagoCuotasModal';
 
 function pageLabel(label) {
   return label
@@ -96,6 +97,8 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
   const [createdBy, setCreatedBy] = useState(filters.created_by ? String(filters.created_by) : '');
   const [showPagoModal, setShowPagoModal] = useState(false);
   const [selectedPago, setSelectedPago] = useState(null);
+  const [showCuotasModal, setShowCuotasModal] = useState(false);
+  const [selectedPagoCuotas, setSelectedPagoCuotas] = useState(null);
 
   const buildQuery = ({ search = filters.search || '', prioridad: nextPrioridad = prioridad, estado: nextEstado = estado, created_by: nextCreatedBy = createdBy } = {}) => {
     const query = {
@@ -181,6 +184,34 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
   const closePagoModal = () => {
     setShowPagoModal(false);
     setSelectedPago(null);
+  };
+
+  const openCuotasModal = (pago) => {
+    setSelectedPagoCuotas(pago);
+    setShowCuotasModal(true);
+  };
+
+  const closeCuotasModal = () => {
+    setShowCuotasModal(false);
+    setSelectedPagoCuotas(null);
+  };
+
+  const refreshSelectedPagoCuotas = () => {
+    const pagoId = selectedPagoCuotas?.id;
+    if (!pagoId) {
+      return;
+    }
+
+    router.reload({
+      only: ['pagos'],
+      preserveScroll: true,
+      onSuccess: (page) => {
+        const updated = page.props.pagos.data.find((p) => p.id === pagoId);
+        if (updated) {
+          setSelectedPagoCuotas(updated);
+        }
+      },
+    });
   };
 
   return (
@@ -330,6 +361,18 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
                           </div>
 
                           <div className="mt-4 flex items-center justify-end gap-2">
+
+                            <button
+                              type="button"
+                              onClick={() => openCuotasModal(pago)}
+                              className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-green-700 hover:text-green-800 hover:bg-green-50 transition-colors"
+                              title="Cuotas"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                              </svg>
+                            </button>
+
                             <button
                               type="button"
                               onClick={() => openEditModal(pago)}
@@ -418,6 +461,19 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap text-center">
                             <div className="flex items-center justify-center gap-2">
+                              
+
+                              <button
+                                type="button"
+                                onClick={() => openCuotasModal(pago)}
+                                className="inline-flex items-center justify-center w-9 h-9 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors duration-200"
+                                title="Cuotas"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                              </button>
+
                               <button
                                 type="button"
                                 onClick={() => openEditModal(pago)}
@@ -488,6 +544,13 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
         pago={selectedPago}
         grupos={grupos}
         onClose={closePagoModal}
+      />
+
+      <PagoCuotasModal
+        show={showCuotasModal}
+        pago={selectedPagoCuotas}
+        onClose={closeCuotasModal}
+        onUpdated={refreshSelectedPagoCuotas}
       />
     </AuthenticatedLayout>
   );

@@ -19,13 +19,14 @@ class PagoController extends Controller
         $query = Pago::query()->with([
             'grupo:id,nombre,codigo,activo',
             'creator:id,name',
+            'cuotas:id,pago_id,fecha,monto,descripcion,created_at',
         ]);
 
         if ($request->filled('prioridad') && array_key_exists($request->prioridad, Pago::PRIORIDADES)) {
             $query->wherePrioridad($request->prioridad);
         }
 
-        if ($request->filled('estado') && array_key_exists((int) $request->estado, Pago::ESTADOS)) {
+        if ($request->filled('estado') && array_key_exists((int) $request->e        stado, Pago::ESTADOS)) {
             $query->where('estado', (int) $request->estado);
         }
 

@@ -106,9 +106,7 @@ export default function PagoFormModal({ show, pago = null, grupos = [], onClose 
           <h2 className="text-lg font-semibold text-gray-900">
             {isEditing ? 'Editar Pago' : 'Registrar Pago'}
           </h2>
-          <p className="text-sm text-gray-500">
-            {isEditing ? 'Actualiza los datos del pago seleccionado.' : 'Registra un nuevo pago para un grupo.'}
-          </p>
+
         </div>
 
         <div className="space-y-5 px-6 py-5">

@@ -78,6 +78,30 @@ class Pago extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    public function cuotas()
+    {
+        return $this->hasMany(PagoCuota::class)->orderByDesc('fecha');
+    }
+
+    public function totalPagado(): float
+    {
+        return (float) $this->cuotas()->sum('monto');
+    }
+
+    /**
+     * Sincroniza el estado del pago según la suma de cuotas registradas.
+     */
+    public function syncEstadoFromCuotas(): void
+    {
+        $estado = $this->totalPagado() >= (float) $this->monto
+            ? self::ESTADO_PAGADO
+            : self::ESTADO_NO_PAGADO;
+
+        if ((int) $this->estado !== $estado) {
+            $this->update(['estado' => $estado]);
+        }
+    }
+
     /**
      * Calcula la prioridad según los días restantes hasta el vencimiento.
      * - Más de 4 días: baja
