@@ -26,7 +26,7 @@ class PagoController extends Controller
             $query->wherePrioridad($request->prioridad);
         }
 
-        if ($request->filled('estado') && array_key_exists((int) $request->e        stado, Pago::ESTADOS)) {
+        if ($request->filled('estado') && array_key_exists((int) $request->estado, Pago::ESTADOS)) {
             $query->where('estado', (int) $request->estado);
         }
 
@@ -43,7 +43,7 @@ class PagoController extends Controller
                     $grupoQuery->where('nombre', 'like', "%{$search}%")
                         ->orWhere('codigo', 'like', "%{$search}%");
                 })
-                    ->orWhere('nombre_proveedor', 'like', "%{$search}%")
+                    ->orWhere('nombre_proveedor', 'like', "%{$search}%")    
                     ->orWhere('tipo_proveedor', 'like', "%{$search}%")
                     ->orWhere('prioridad', 'like', "%{$search}%")
                     ->orWhere('numero_cuota', 'like', "%{$search}%")
