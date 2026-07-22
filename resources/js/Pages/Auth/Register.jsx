@@ -170,7 +170,7 @@ export default function Register() {
                                             type="tel"
                                             autoComplete="tel-national"
                                             required
-                                            placeholder="Número sin código de país"
+                                            placeholder="Número de teléfono"
                                             value={data.phone}
                                             inputMode="numeric"
                                             maxLength={15}
