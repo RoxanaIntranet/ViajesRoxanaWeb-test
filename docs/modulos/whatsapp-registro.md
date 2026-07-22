@@ -31,17 +31,19 @@ POST /register
         ↓
 RegisteredUserController::store()
         ↓
-Validación Laravel (phone: 9 dígitos, único en users)
+Validación Laravel (phone_country_code + phone local → E.164 en users.phone)
         ↓
 User::create()  →  password hasheada en BD
         ↓
 event(Registered)
         ↓
-SendWelcomeEmailJob::dispatch()     [asíncrono, cola]
+SendWelcomeEmailJob::dispatch()        [asíncrono, cola]
         ↓
-WhatsAppService::enviarWhatsApp()   [síncrono, en la misma request]
+SendWelcomeWhatsAppJob::dispatch()     [asíncrono, cola]
         ↓
-WhatsAppService::enviarTexto()        [cURL → json.pe]
+WhatsAppService::enviarWhatsApp()      [worker de cola]
+        ↓
+WhatsAppService::enviarTexto()         [cURL → json.pe]
         ↓
 POST https://api.whatsapp.json.pe/send/text
         ↓
@@ -56,7 +58,8 @@ Auth::login() + redirect
 |---------|-----|
 | `resources/js/Pages/Auth/Register.jsx` | Formulario Inertia. Envía `phone` (9 dígitos, solo números). |
 | `routes/web.php` | Rutas `GET/POST register` y ruta de prueba `/probarwhatsapp/{numero}`. |
-| `app/Http/Controllers/Auth/RegisteredUserController.php` | Orquesta registro, email y WhatsApp. |
+| `app/Http/Controllers/Auth/RegisteredUserController.php` | Orquesta registro y encola email/WhatsApp. |
+| `app/Jobs/SendWelcomeWhatsAppJob.php` | Job en cola que envía el WhatsApp de bienvenida. |
 | `app/Services/WhatsAppService.php` | Construye mensajes y llama a la API externa. |
 | `config/services.php` | Lee `WHATSAPP_API_URL` y `WHATSAPP_TOKEN` del `.env`. |
 | `.env` / `.env.example` | Credenciales y URL del proveedor. |
@@ -66,7 +69,7 @@ Auth::login() + redirect
 ## Tablas relacionadas
 
 - **`users`**
-  - `phone` — 9 dígitos sin código de país (ej. `987654321`). Validado como único.
+  - `phone` — número internacional sin `+` (ej. `51987654321`, `34612345678`). Se forma con `phone_country_code` + número local del formulario.
   - `email` — usado como "usuario" en el mensaje de WhatsApp.
   - `password` — se guarda hasheada; la contraseña en texto plano solo existe en memoria durante la request.
 
@@ -74,11 +77,11 @@ Auth::login() + redirect
 
 ## Reglas de negocio
 
-1. El teléfono es **obligatorio** y debe tener exactamente **9 dígitos** (`regex:/^\d{9}$/`).
-2. El teléfono debe ser **único** en la tabla `users`.
-3. El mensaje de WhatsApp incluye la **contraseña en texto plano** porque el usuario acaba de elegirla y aún no puede recuperarla por otro canal de forma inmediata. Es el mismo criterio usado en inscripciones.
+1. El teléfono es **obligatorio**: código de país (1–4 dígitos) + número local (6–15 dígitos).
+2. El teléfono completo debe ser **único** en la tabla `users`.
+3. El mensaje de WhatsApp usa el número ya guardado en formato internacional.
 4. Si WhatsApp falla (token vacío, API caída, número inválido), **el registro no se revierte**. Solo se registra en logs.
-5. El número se envía a json.pe en formato **E.164 sin `+`**: `51` + 9 dígitos → `51987654321`.
+5. El número se envía a json.pe en formato **E.164 sin `+`**, por ejemplo `51987654321`.
 
 ---
 
@@ -126,13 +129,12 @@ La **instancia de WhatsApp** debe estar conectada en el panel de json.pe (QR o p
 
 Varios módulos envían WhatsApp (registro, inscripción, equipaje, trazabilidad). Un solo método privado `enviarTexto()` evita duplicar cURL, logging y formato de teléfono.
 
-### ¿Por qué síncrono en registro y no Job?
+### ¿Por qué Job en cola?
 
 - El email ya va en cola (`SendWelcomeEmailJob`).
-- WhatsApp en registro se ejecuta en la misma request para simplificar el primer entregable.
-- El `try/catch` garantiza que un timeout de la API no rompa el flujo.
-
-**Mejora futura recomendada:** crear `SendWelcomeWhatsAppJob` simétrico al de email, pasando solo datos necesarios (nunca serializar contraseña en cola sin cifrar).
+- WhatsApp usa el mismo patrón con `SendWelcomeWhatsAppJob` para no bloquear la respuesta del registro.
+- El job serializa solo el `User` (teléfono y email); no se guarda la contraseña en la cola.
+- Si la API tarda o falla, el usuario ya quedó registrado y logueado.
 
 ### ¿Por qué json.pe y no Factiliza?
 
@@ -143,8 +145,8 @@ Factiliza requería `instance_id` en la URL y tokens distintos por integración.
 `formatPhoneE164()` en `WhatsAppService`:
 
 - Quita caracteres no numéricos.
-- Si no empieza con `51`, antepone el código de Perú.
-- Asume operación principal en Perú (coherente con validación de 9 dígitos en registro).
+- Si el número tiene **9 dígitos**, asume celular peruano legacy y antepone `51`.
+- Si ya incluye código de país (registro nuevo), lo devuelve tal cual.
 
 ---
 
@@ -153,16 +155,15 @@ Factiliza requería `instance_id` en la URL y tokens distintos por integración.
 ```php
 // RegisteredUserController::store() — después de crear el usuario
 
-WhatsAppService::enviarWhatsApp($user->phone, $user->email, $request->password);
+SendWelcomeWhatsAppJob::dispatch($user);
 ```
 
-Parámetros de `enviarWhatsApp($phone, $name, $password)`:
+El job llama a `WhatsAppService::enviarWhatsApp($phone, $name)`:
 
 | Parámetro | En registro | Nota |
 |-----------|-------------|------|
 | `$phone` | `$user->phone` | 9 dígitos desde BD |
 | `$name` | `$user->email` | Se muestra como "Usuario" en el mensaje |
-| `$password` | `$request->password` | Texto plano **antes** del hash |
 
 ---
 
@@ -181,10 +182,16 @@ Usa `enviarMensajeTrazabilidad()` con un mensaje fijo de prueba. Sirve para vali
 ### 2. Registro real
 
 1. Configurar `WHATSAPP_TOKEN` en `.env`.
-2. Ir a `/register`.
-3. Usar un número de WhatsApp real (9 dígitos).
-4. Completar el formulario.
-5. Verificar mensaje en el teléfono y logs en `storage/logs/laravel.log`.
+2. Tener un worker de colas activo (requerido para Jobs):
+
+```bash
+php artisan queue:work
+```
+
+3. Ir a `/register`.
+4. Usar un número de WhatsApp real (9 dígitos).
+5. Completar el formulario.
+6. Verificar mensaje en el teléfono y logs en `storage/logs/laravel.log`.
 
 ### 3. Qué buscar en logs
 
@@ -194,7 +201,8 @@ Usa `enviarMensajeTrazabilidad()` con un mensaje fijo de prueba. Sirve para vali
 | `WhatsApp enviado exitosamente (bienvenida)` | HTTP 2xx de json.pe |
 | `WhatsApp token no configurado` | Falta `WHATSAPP_TOKEN` |
 | `Error en respuesta de API WhatsApp` | Token inválido, instancia desconectada o número mal formado |
-| `No se pudo enviar WhatsApp de bienvenida tras el registro` | Excepción en el controller |
+| `No se pudo encolar WhatsApp de bienvenida tras el registro` | Excepción al encolar el job |
+| `No se pudo enviar WhatsApp de bienvenida tras el registro` | Excepción en el worker del job |
 
 ---
 
@@ -232,7 +240,7 @@ El **registro público** (`/register`) es independiente de inscripción: crea so
 
 ## Futuras mejoras
 
-- [ ] Mover envío a `SendWelcomeWhatsAppJob` (cola, como el email).
+- [x] Mover envío a `SendWelcomeWhatsAppJob` (cola, como el email).
 - [ ] No enviar contraseña si el usuario ya existía (no aplica en registro).
 - [ ] Respetar `marketing_accepted` si se decide no enviar WhatsApp sin consentimiento.
 - [ ] Tests automatizados con mock de HTTP (hoy hay tests orientados a la API antigua en `InscripcionControllerTest`).

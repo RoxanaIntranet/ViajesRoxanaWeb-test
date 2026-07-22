@@ -9,13 +9,12 @@ class WhatsAppService
     /**
      * Mensaje de bienvenida al crear cuenta (registro o inscripción).
      */
-    public static function enviarWhatsApp($phone, $name, $password)
+    public static function enviarWhatsApp($phone, $name)
     {
         $mensaje = "Viajes Roxana – Intranet de Padres\n\n";
         $mensaje .= "👋 ¡Bienvenido!\n\n";
         $mensaje .= "✅ Tu registro se completó correctamente.\n\n";
         $mensaje .= "👤 Usuario: {$name}\n";
-        $mensaje .= "🔐 Contraseña: {$password}\n\n";
         $mensaje .= "📲 Ingresa aquí : https://grupoviajesroxana.com \n\n";
         $mensaje .= "👉 Con tu cuenta podrás:\n\n";
         $mensaje .= "Ver la información y el itinerario de tu hijo.\n";
@@ -67,7 +66,7 @@ class WhatsAppService
         ]);
     }
 
-    public static function enviarConfirmacionInscripcion($phone, $hijoName, $subgrupoName, $paqueteName, $email, $password)
+    public static function enviarConfirmacionInscripcion($phone, $hijoName, $subgrupoName, $paqueteName, $email)
     {
         $mensaje = "✅ Confirmación de Inscripción - Viajes Roxana\n\n";
         $mensaje .= "¡Hola! Su hijo(a) {$hijoName} ha sido inscrito exitosamente en:\n";
@@ -75,7 +74,6 @@ class WhatsAppService
         $mensaje .= "👥 Subgrupo: {$subgrupoName}\n\n";
         $mensaje .= "🔐 Sus credenciales de acceso son:\n";
         $mensaje .= "📧 Usuario: {$email}\n";
-        $mensaje .= "🔑 Contraseña: {$password}\n\n";
         $mensaje .= "Para más detalles, ingrese a: https://grupoviajesroxana.com\n\n";
         $mensaje .= "¡Gracias por confiar en nosotros! 🌟";
 
@@ -217,10 +215,11 @@ class WhatsAppService
     {
         $digits = preg_replace('/\D/', '', $phone);
 
-        if (str_starts_with($digits, '51')) {
-            return $digits;
+        // Compatibilidad con registros antiguos: 9 dígitos locales de Perú sin código de país.
+        if (strlen($digits) === 9) {
+            return '51'.$digits;
         }
 
-        return '51' . $digits;
+        return $digits;
     }
 }

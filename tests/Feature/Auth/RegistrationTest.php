@@ -21,13 +21,22 @@ class RegistrationTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
-            'phone' => '123456789',
-            'dni' => '12345678A',
+            'phone_country_code' => '51',
+            'phone' => '987654321',
+            'tipo_doc' => 1,
+            'dni' => '12345678',
+            'parentesco' => 1,
             'password' => 'password',
             'password_confirmation' => 'password',
+            'privacy_policy_accepted' => true,
+            'terms_accepted' => true,
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertDatabaseHas('users', [
+            'email' => 'test@example.com',
+            'phone' => '51987654321',
+        ]);
+        $response->assertRedirect('/');
     }
 }

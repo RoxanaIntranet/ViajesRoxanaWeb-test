@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\SendWelcomeEmailJob;
+use App\Jobs\SendWelcomeWhatsAppJob;
 use App\Models\User;
-use App\Services\WhatsAppService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,21 +37,33 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'phone' => ['required', 'regex:/^\d{9}$/', 'unique:'.User::class],
+            'phone_country_code' => ['required', 'regex:/^\d{1,4}$/'],
+            'phone' => ['required', 'regex:/^\d{6,15}$/'],
             'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
             'dni' => ['required', 'regex:/^\d+$/', 'max:25', 'unique:'.User::class],
+            'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8,9,10,11'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'privacy_policy_accepted' => ['accepted'],
             'terms_accepted' => ['accepted'],
             'marketing_accepted' => ['boolean'],
         ]);
 
+        $fullPhone = preg_replace('/\D/', '', $request->phone_country_code)
+            .preg_replace('/\D/', '', $request->phone);
+
+        if (User::where('phone', $fullPhone)->exists()) {
+            throw ValidationException::withMessages([
+                'phone' => __('validation.unique', ['attribute' => __('validation.attributes.phone')]),
+            ]);
+        }
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'phone' => $request->phone,
+            'phone' => $fullPhone,
             'tipo_doc' => $request->tipo_doc,
             'dni' => $request->dni,
+            'parentesco' => $request->parentesco,
             'password' => Hash::make($request->password),
             'privacy_policy_accepted' => $request->boolean('privacy_policy_accepted'),
             'terms_accepted' => $request->boolean('terms_accepted'),
@@ -69,11 +82,11 @@ class RegisteredUserController extends Controller
             ]);
         }
 
-        // Aviso por WhatsApp: no bloquea el registro si falla el envío.
+        // WhatsApp en segundo plano: no bloquea el registro si falla el encolado o el envío.
         try {
-            WhatsAppService::enviarWhatsApp($user->phone, $user->email, $request->password);
+            SendWelcomeWhatsAppJob::dispatch($user);
         } catch (\Throwable $exception) {
-            Log::error('No se pudo enviar WhatsApp de bienvenida tras el registro.', [
+            Log::error('No se pudo encolar WhatsApp de bienvenida tras el registro.', [
                 'user_id' => $user->id,
                 'phone' => $user->phone,
                 'error' => $exception->getMessage(),

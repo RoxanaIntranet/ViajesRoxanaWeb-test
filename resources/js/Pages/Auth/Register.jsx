@@ -4,13 +4,46 @@ import { useForm } from '@inertiajs/react';
 export default function Register() {
     const privacyPolicyUrl = 'https://viajesroxana.com/pdfs/politica-de-seguridad-datos.pdf';
     const termsUrl = 'https://viajesroxana.com/pdfs/terminos-condiciones-intranet.pdf';
+    const parentescoOptions = [
+        { value: '1', label: 'Padre' },
+        { value: '2', label: 'Madre' },
+        { value: '3', label: 'Apoderado' },
+        { value: '4', label: 'Tutor(a)' },
+        { value: '5', label: 'Abuelo(a)' },
+        { value: '6', label: 'Abuela' },
+        { value: '7', label: 'Tío(a)' },
+        { value: '8', label: 'Tía' },
+        { value: '9', label: 'Hermano(a)' },
+        { value: '10', label: 'Hermana' },
+        { value: '11', label: 'Otro' },
+    ];
+
+    const countryCodes = [
+        { code: '51', label: 'Perú (+51)' },
+        { code: '57', label: 'Colombia (+57)' },
+        { code: '593', label: 'Ecuador (+593)' },
+        { code: '591', label: 'Bolivia (+591)' },
+        { code: '56', label: 'Chile (+56)' },
+        { code: '54', label: 'Argentina (+54)' },
+        { code: '52', label: 'México (+52)' },
+        { code: '58', label: 'Venezuela (+58)' },
+        { code: '595', label: 'Paraguay (+595)' },
+        { code: '598', label: 'Uruguay (+598)' },
+        { code: '506', label: 'Costa Rica (+506)' },
+        { code: '507', label: 'Panamá (+507)' },
+        { code: '1', label: 'EE.UU. / Canadá (+1)' },
+        { code: '34', label: 'España (+34)' },
+        { code: '55', label: 'Brasil (+55)' },
+    ];
 
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
         email: '',
+        phone_country_code: '51',
         phone: '',
         tipo_doc: '1',
         dni: '',
+        parentesco: '',
         password: '',
         password_confirmation: '',
         privacy_policy_accepted: false,
@@ -110,26 +143,44 @@ export default function Register() {
                                 <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
                                     Teléfono
                                 </label>
-                                <div className="relative">
-                                    <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-gray-400">
-                                            <path fillRule="evenodd" d="M1.5 4.5a3 3 0 0 1 3-3h1.372c.86 0 1.61.586 1.819 1.42l1.105 4.423a1.875 1.875 0 0 1-.694 1.955l-1.293.97c-.135.101-.164.249-.126.352a11.285 11.285 0 0 0 6.697 6.697c.103.038.25.009.352-.126l.97-1.293a1.875 1.875 0 0 1 1.955-.694l4.423 1.105c.834.209 1.42.959 1.42 1.82V19.5a3 3 0 0 1-3 3h-2.25C8.552 22.5 1.5 15.448 1.5 6.75V4.5Z" clipRule="evenodd" />
-                                        </svg>
-                                    </div>
-                                    <input
-                                        id="phone"
-                                        name="phone"
-                                        type="tel"
-                                        autoComplete="tel"
+                                <div className="flex gap-2">
+                                    <select
+                                        id="phone_country_code"
+                                        name="phone_country_code"
                                         required
-                                        placeholder="Número de teléfono"
-                                        value={data.phone}
-                                        inputMode="numeric"
-                                        maxLength={9}
-                                        onChange={(e) => setData('phone', e.target.value.replace(/\D/g, '').slice(0, 9))}
-                                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500"
-                                    />
+                                        value={data.phone_country_code}
+                                        onChange={(e) => setData('phone_country_code', e.target.value)}
+                                        className="w-40 shrink-0 px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900"
+                                    >
+                                        {countryCodes.map((country) => (
+                                            <option key={country.code} value={country.code}>
+                                                {country.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <div className="relative flex-1">
+                                        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-gray-400">
+                                                <path fillRule="evenodd" d="M1.5 4.5a3 3 0 0 1 3-3h1.372c.86 0 1.61.586 1.819 1.42l1.105 4.423a1.875 1.875 0 0 1-.694 1.955l-1.293.97c-.135.101-.164.249-.126.352a11.285 11.285 0 0 0 6.697 6.697c.103.038.25.009.352-.126l.97-1.293a1.875 1.875 0 0 1 1.955-.694l4.423 1.105c.834.209 1.42.959 1.42 1.82V19.5a3 3 0 0 1-3 3h-2.25C8.552 22.5 1.5 15.448 1.5 6.75V4.5Z" clipRule="evenodd" />
+                                            </svg>
+                                        </div>
+                                        <input
+                                            id="phone"
+                                            name="phone"
+                                            type="tel"
+                                            autoComplete="tel-national"
+                                            required
+                                            placeholder="Número sin código de país"
+                                            value={data.phone}
+                                            inputMode="numeric"
+                                            maxLength={15}
+                                            onChange={(e) => setData('phone', e.target.value.replace(/\D/g, '').slice(0, 15))}
+                                            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500"
+                                        />
+                                    </div>
                                 </div>
+                    
+                                {errors.phone_country_code && <div className="text-sm text-red-600 mt-1">{errors.phone_country_code}</div>}
                                 {errors.phone && <div className="text-sm text-red-600 mt-1">{errors.phone}</div>}
                             </div>
 
@@ -182,6 +233,31 @@ export default function Register() {
                                         {errors.dni && <div className="text-sm text-red-600 mt-1">{errors.dni}</div>}
                                     </div>
                                 </div>
+                            </div>
+
+                            {/* Parentesco con el alumno */}
+                            <div className="mb-6">
+                                <label htmlFor="parentesco" className="block text-sm font-medium text-gray-700 mb-2">
+                                    Parentesco con el alumno
+                                </label>
+                                <select
+                                    id="parentesco"
+                                    name="parentesco"
+                                    required
+                                    value={data.parentesco}
+                                    onChange={(e) => setData('parentesco', e.target.value)}
+                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900"
+                                >
+                                    <option value="" disabled>
+                                        Selecciona una opción
+                                    </option>
+                                    {parentescoOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                {errors.parentesco && <div className="text-sm text-red-600 mt-1">{errors.parentesco}</div>}
                             </div>
 
                             {/* Contraseña */}
