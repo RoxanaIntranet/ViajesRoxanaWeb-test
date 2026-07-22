@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 
-export default function Login() {
-  const { data, setData, post, processing, errors, reset } = useForm({
+export default function Login({ canResetPassword }) {
+  const { data, setData, post, processing, errors, reset, transform } = useForm({
         email: '',
         password: '',
         remember: false,
@@ -12,6 +12,12 @@ export default function Login() {
 
   const submit = (e) => {
         e.preventDefault();
+
+        // Laravel interpreta de forma consistente el "remember" como 1 o 0.
+        transform((formData) => ({
+          ...formData,
+          remember: formData.remember ? 1 : 0,
+        }));
 
         post(route('login'), {
             onFinish: () => reset('password'),
@@ -114,15 +120,27 @@ export default function Login() {
                   </button>
                 </div>
                 {errors.password && <div className="text-sm text-red-600 mt-1">{errors.password}</div>}
+                {canResetPassword && (
+                  <div className="mt-3 text-right">
+                    <Link
+                      href={route('password.request')}
+                      className="text-sm font-medium text-red-600 hover:text-red-700 hover:underline transition-colors duration-200"
+                    >
+                      Olvidé mi contraseña
+                    </Link>
+                  </div>
+                )}
               </div>
 
               {/* Recordar */}
               <div className="flex items-center mb-6">
                 <input
                   id="remember_me"
+                  name="remember"
                   type="checkbox"
                   className="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 rounded"
                   checked={data.remember}
+                  value="1"
                   onChange={(e) => setData('remember', e.target.checked)}
                 />
                 <label htmlFor="remember_me" className="ml-2 text-sm text-red-600 cursor-pointer">
@@ -155,7 +173,15 @@ export default function Login() {
 
               <div className="border-t border-gray-200 pt-4">
                 <div className="text-center">
-                
+                  <p className="text-sm text-gray-600">
+                    ¿No tienes cuenta?{' '}
+                    <Link
+                      href={route('register')}
+                      className="text-red-600 hover:text-red-700 font-medium hover:underline transition-colors duration-200"
+                    >
+                      Regístrate
+                    </Link>
+                  </p>
                 </div>
               </div>
             </form>
