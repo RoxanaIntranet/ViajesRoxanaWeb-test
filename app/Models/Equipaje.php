@@ -38,6 +38,11 @@ class Equipaje extends Model
         return $this->belongsTo(Hijo::class);
     }
 
+    public function pulseraNfc()
+    {
+        return $this->hasOne(PulseraNfc::class);
+    }
+
     /**
      * Obtener los tipos de maleta disponibles
      */
@@ -75,5 +80,15 @@ class Equipaje extends Model
         if ($this->images1) $imagenes[] = $this->images1;
         if ($this->images2) $imagenes[] = $this->images2;
         return array_filter($imagenes);
+    }
+
+    protected static function booted()
+    {
+        static::deleting(function ($equipaje) {
+            PulseraNfc::where('equipaje_id', $equipaje->id)->update([
+                'equipaje_id' => null,
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+            ]);
+        });
     }
 }

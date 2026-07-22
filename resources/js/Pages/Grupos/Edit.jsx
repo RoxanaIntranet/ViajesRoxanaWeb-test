@@ -14,6 +14,8 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
     paquete_id: grupo.paquete_id || '',
     doctor_id: grupo.doctor_id || '',
     nombre: grupo.nombre || '',
+    codigo_vuelo: grupo.codigo_vuelo || '',
+    aerolinea: grupo.aerolinea || '',
     fecha_inicio: grupo.fecha_inicio || '',   
     fecha_fin: grupo.fecha_fin || '',
     capacidad: grupo.capacidad || '',
@@ -144,6 +146,32 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
                         required
                       />
                       <InputError message={errors.nombre} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="codigo_vuelo" value="Codigo de Vuelo" />
+                      <TextInput
+                        id="codigo_vuelo"
+                        type="text"
+                        value={data.codigo_vuelo}
+                        onChange={(e) => setData('codigo_vuelo', e.target.value)}
+                        className="mt-1 block w-full"
+                        placeholder="Ej: LA1234"
+                      />
+                      <InputError message={errors.codigo_vuelo} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="aerolinea" value="Aerolinea" />
+                      <TextInput
+                        id="aerolinea"
+                        type="text"
+                        value={data.aerolinea}
+                        onChange={(e) => setData('aerolinea', e.target.value)}
+                        className="mt-1 block w-full"
+                        placeholder="Ej: LATAM"
+                      />
+                      <InputError message={errors.aerolinea} className="mt-2" />
                     </div>
 
                     {/* Capacidad */}

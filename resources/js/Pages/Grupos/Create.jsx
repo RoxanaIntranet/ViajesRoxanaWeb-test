@@ -21,6 +21,8 @@ export default function Create({ paquetes, doctores = [] }) {
     paquete_id: '',
     doctor_id: '',
     nombre: '',
+    codigo_vuelo: '',
+    aerolinea: '',
     fecha_inicio: '',
     fecha_fin: '',
     capacidad: '',
@@ -229,6 +231,32 @@ export default function Create({ paquetes, doctores = [] }) {
                         required
                       />
                       <InputError message={errors.nombre} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="codigo_vuelo" value="Codigo de Vuelo" />
+                      <TextInput
+                        id="codigo_vuelo"
+                        type="text"
+                        value={data.codigo_vuelo}
+                        onChange={(e) => setData('codigo_vuelo', e.target.value)}
+                        className="mt-1 block w-full"
+                        placeholder="Ej: LA1234"
+                      />
+                      <InputError message={errors.codigo_vuelo} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="aerolinea" value="Aerolinea" />
+                      <TextInput
+                        id="aerolinea"
+                        type="text"
+                        value={data.aerolinea}
+                        onChange={(e) => setData('aerolinea', e.target.value)}
+                        className="mt-1 block w-full"
+                        placeholder="Ej: LATAM"
+                      />
+                      <InputError message={errors.aerolinea} className="mt-2" />
                     </div>
 
                     {/* Capacidad */}

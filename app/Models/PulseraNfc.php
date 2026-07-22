@@ -9,6 +9,14 @@ class PulseraNfc extends Model
 {
     use HasFactory;
 
+    public const TIPO_ALUMNO = 1;
+    public const TIPO_MALETA = 2;
+
+    public const TIPOS = [
+        self::TIPO_ALUMNO => 'Alumno',
+        self::TIPO_MALETA => 'Maleta',
+    ];
+
     public const ESTADO_DISPONIBLE = 1;
     public const ESTADO_ASIGNADA = 2;
     public const ESTADO_PERDIDA = 3;
@@ -27,6 +35,8 @@ class PulseraNfc extends Model
 
     protected $fillable = [
         'hijo_id',
+        'tipo',
+        'equipaje_id',
         'nombre',
         'token',
         'estado',
@@ -34,6 +44,8 @@ class PulseraNfc extends Model
 
     protected $casts = [
         'hijo_id' => 'integer',
+        'tipo' => 'integer',
+        'equipaje_id' => 'integer',
         'estado' => 'integer',
     ];
 
@@ -49,5 +61,10 @@ class PulseraNfc extends Model
     public function hijo()
     {
         return $this->belongsTo(Hijo::class);
+    }
+
+    public function equipaje()
+    {
+        return $this->belongsTo(Equipaje::class);
     }
 }

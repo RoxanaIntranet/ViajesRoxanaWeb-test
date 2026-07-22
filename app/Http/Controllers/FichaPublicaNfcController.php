@@ -8,6 +8,7 @@ use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class FichaPublicaNfcController extends Controller
@@ -27,26 +28,29 @@ class FichaPublicaNfcController extends Controller
             abort(404);
         }
 
+        if ($this->esPulseraMaleta($pulsera)) {
+            return $this->showEquipaje($pulsera, $token);
+        }
+
+        return $this->showAlumno($pulsera, $token);
+    }
+
+    private function showAlumno(PulseraNfc $pulsera, string $token)
+    {
         if (!$this->puedeMostrarFicha($pulsera)) {
-            return Inertia::render('FichaPublicaNfc/Show', [
+            return Inertia::render('FichaPublicaNfc/ShowAlumno', [
                 'disponible' => false,
-                'autenticado' => auth()->check(),
+                'autenticado' => Auth::check(),
                 'puede_ver_nutricion' => $this->puedeVerNutricion(),
                 'motivo' => $this->motivoNoDisponible($pulsera),
             ]);
         }
 
         // Solo cargamos la ficha de salud si hay sesión: evita filtrar datos médicos al público.
-        $autenticado = auth()->check();
+        $autenticado = Auth::check();
         $puedeVerNutricion = $this->puedeVerNutricion();
 
-        $relaciones = [
-            'inscripciones' => fn ($query) => $query
-                ->latest()
-                ->limit(1)
-                // tc = Tour Coordinador del subgrupo (User.phone para la llamada de emergencia)
-                ->with(['grupo.paquete', 'subgrupo.tc', 'paquete']),
-        ];
+        $relaciones = $this->relacionesViaje();
 
         if ($autenticado) {
             $relaciones[] = 'saludFicha';
@@ -71,7 +75,7 @@ class FichaPublicaNfcController extends Controller
 
         $inscripcion = $hijo->inscripciones->first();
 
-        return Inertia::render('FichaPublicaNfc/Show', [
+        return Inertia::render('FichaPublicaNfc/ShowAlumno', [
             'disponible' => true,
             'autenticado' => $autenticado,
             'puede_ver_nutricion' => $puedeVerNutricion,
@@ -93,6 +97,86 @@ class FichaPublicaNfcController extends Controller
         ]);
     }
 
+    private function showEquipaje(PulseraNfc $pulsera, string $token)
+    {
+        if (!$this->puedeMostrarFicha($pulsera)) {
+            return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
+                'disponible' => false,
+                'token' => strtoupper($token),
+                'motivo' => $this->motivoNoDisponible($pulsera),
+                'ficha' => null,
+            ]);
+        }
+
+        $equipaje = $pulsera->equipaje()->first([
+            'id',
+            'hijo_id',
+            'tip_maleta',
+            'num_etiqueta',
+            'color',
+            'marca',
+            'caracteristicas',
+            'images',
+            'images1',
+            'images2',
+            'lugar_regis',
+            'created_at',
+            'updated_at',
+        ]);
+
+        if (!$equipaje) {
+            return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
+                'disponible' => false,
+                'token' => strtoupper($token),
+                'motivo' => 'La maleta asociada ya no está disponible.',
+                'ficha' => null,
+            ]);
+        }
+
+        $hijo = $equipaje->hijo()
+            ->with($this->relacionesViaje())
+            ->first([
+                'id',
+                'nombres',
+                'nums_emergencia',
+            ]);
+
+        if (!$hijo) {
+            return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
+                'disponible' => false,
+                'token' => strtoupper($token),
+                'motivo' => 'No se encontró el participante asociado a esta maleta.',
+                'ficha' => null,
+            ]);
+        }
+
+        $inscripcion = $hijo->inscripciones->first();
+
+        return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
+            'disponible' => true,
+            'token' => strtoupper($token),
+            'ficha' => [
+                'equipaje' => [
+                    'id' => $equipaje->id,
+                    'tipo_maleta' => $equipaje->tip_maleta,
+                    'num_etiqueta' => $equipaje->num_etiqueta,
+                    'color' => $equipaje->color,
+                    'marca' => $equipaje->marca,
+                    'caracteristicas' => $equipaje->caracteristicas,
+                    'lugar_registro' => $equipaje->lugar_regis,
+                    'imagenes' => array_values($equipaje->imagenes),
+                    'creado_en' => $equipaje->created_at?->format('Y-m-d H:i:s'),
+                    'actualizado_en' => $equipaje->updated_at?->format('Y-m-d H:i:s'),
+                ],
+                'participante' => [
+                    'nombre_completo' => $hijo->nombres,
+                    'telefonos_emergencia' => $this->telefonosEmergencia($hijo->nums_emergencia),
+                ],
+                'viaje' => $this->datosViaje($inscripcion),
+            ],
+        ]);
+    }
+
     /**
      * Registra una solicitud de asistencia/incidente desde la ficha pública NFC.
      * Solo persiste en BD (módulo de notificaciones pendiente).
@@ -109,6 +193,12 @@ class FichaPublicaNfcController extends Controller
 
         if (!$this->puedeMostrarFicha($pulsera)) {
             return response()->json(['message' => $this->motivoNoDisponible($pulsera)], 422);
+        }
+
+        if ($this->esPulseraMaleta($pulsera)) {
+            return response()->json([
+                'message' => 'La solicitud de asistencia solo está disponible para pulseras de alumno.',
+            ], 422);
         }
 
         $validated = $request->validate([
@@ -144,13 +234,20 @@ class FichaPublicaNfcController extends Controller
 
     private function puedeMostrarFicha(PulseraNfc $pulsera): bool
     {
-        return $pulsera->hijo_id !== null
-            && (int) $pulsera->estado === PulseraNfc::ESTADO_ASIGNADA;
+        $destinoAsignado = $this->esPulseraMaleta($pulsera)
+            ? $pulsera->equipaje_id !== null
+            : $pulsera->hijo_id !== null;
+
+        return $destinoAsignado && (int) $pulsera->estado === PulseraNfc::ESTADO_ASIGNADA;
     }
 
     private function motivoNoDisponible(PulseraNfc $pulsera): string
     {
-        if (!$pulsera->hijo_id) {
+        if ($this->esPulseraMaleta($pulsera) && !$pulsera->equipaje_id) {
+            return 'Esta pulsera aún no está asignada a una maleta.';
+        }
+
+        if (!$this->esPulseraMaleta($pulsera) && !$pulsera->hijo_id) {
             return 'Esta pulsera aún no está asignada a un participante.';
         }
 
@@ -169,6 +266,17 @@ class FichaPublicaNfcController extends Controller
         }
 
         return array_values(array_filter($numeros, fn ($numero) => filled($numero)));
+    }
+
+    private function relacionesViaje(): array
+    {
+        return [
+            'inscripciones' => fn ($query) => $query
+                ->latest()
+                ->limit(1)
+                // tc = Tour Coordinador del subgrupo (User.phone para la llamada de emergencia)
+                ->with(['grupo.paquete', 'subgrupo.tc', 'paquete']),
+        ];
     }
 
     private function datosViaje($inscripcion): ?array
@@ -250,7 +358,7 @@ class FichaPublicaNfcController extends Controller
      */
     private function puedeVerNutricion(): bool
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         if (!$user instanceof User) {
             return false;
@@ -369,5 +477,10 @@ class FichaPublicaNfcController extends Controller
         }
 
         return false;
+    }
+
+    private function esPulseraMaleta(PulseraNfc $pulsera): bool
+    {
+        return (int) $pulsera->tipo === PulseraNfc::TIPO_MALETA;
     }
 }

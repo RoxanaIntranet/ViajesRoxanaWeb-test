@@ -97,7 +97,7 @@ class FichaPublicaTest extends TestCase
         $this->get(route('ficha-publica.show', ['token' => $pulsera->token]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('FichaPublicaNfc/Show')
+                ->component('FichaPublicaNfc/ShowAlumno')
                 ->where('disponible', true)
                 ->where('autenticado', false)
                 ->where('ficha.nombre_completo', 'Ana María López')
@@ -132,7 +132,7 @@ class FichaPublicaTest extends TestCase
             ->get(route('ficha-publica.show', ['token' => $pulsera->token]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('FichaPublicaNfc/Show')
+                ->component('FichaPublicaNfc/ShowAlumno')
                 ->where('disponible', true)
                 ->where('autenticado', true)
                 ->where('ficha.nombre_completo', 'Ana María López')
@@ -193,7 +193,7 @@ class FichaPublicaTest extends TestCase
         $this->get(route('ficha-publica.show', ['token' => $pulsera->token]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('FichaPublicaNfc/Show')
+                ->component('FichaPublicaNfc/ShowAlumno')
                 ->where('disponible', false)
                 ->where('motivo', 'Esta pulsera aún no está asignada a un participante.')
             );
@@ -211,7 +211,7 @@ class FichaPublicaTest extends TestCase
         $this->get(route('ficha-publica.show', ['token' => $pulsera->token]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('FichaPublicaNfc/Show')
+                ->component('FichaPublicaNfc/ShowAlumno')
                 ->where('disponible', false)
                 ->where('motivo', 'Esta pulsera se encuentra bloqueada.')
             );

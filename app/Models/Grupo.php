@@ -13,6 +13,8 @@ class Grupo extends Model
         'doctor_id',
         'nombre',
         'codigo',
+        'codigo_vuelo',
+        'aerolinea',
         'fecha_inicio',
         'fecha_fin',
         'capacidad',

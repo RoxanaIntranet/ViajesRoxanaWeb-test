@@ -6,7 +6,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import { showDelete, showError, showSuccess } from '../../utils/swal';
-import PulseraFormModal, { estadoLabels } from './PulseraFormModal';
+import PulseraFormModal, { destinoLabels, estadoLabels } from './PulseraFormModal';
 
 function pageLabel(label) {
   return label
@@ -43,12 +43,28 @@ function formatDate(dateString) {
   });
 }
 
-function hijoAsignadoLabel(pulsera) {
+function destinoAsignadoLabel(pulsera) {
+  if (Number(pulsera.tipo) === 2) {
+    if (!pulsera.equipaje) return 'Sin asignar';
+
+    return pulsera.equipaje.num_etiqueta
+      ? `Etiqueta ${pulsera.equipaje.num_etiqueta}`
+      : pulsera.equipaje.tip_maleta || 'Maleta';
+  }
+
   if (!pulsera.hijo) return 'Sin asignar';
   return pulsera.hijo.nombres;
 }
 
-function hijoAsignadoDetalle(pulsera) {
+function destinoAsignadoDetalle(pulsera) {
+  if (Number(pulsera.tipo) === 2) {
+    if (!pulsera.equipaje) return null;
+
+    const partes = [];
+    if (pulsera.equipaje.hijo?.nombres) partes.push(`Alumno: ${pulsera.equipaje.hijo.nombres}`);
+    return partes.join(' · ') || null;
+  }
+
   if (!pulsera.hijo) return null;
   const partes = [];
   if (pulsera.hijo.doc_numero) partes.push(pulsera.hijo.doc_numero);
@@ -65,7 +81,7 @@ async function copyPublicUrl(url) {
   }
 }
 
-export default function Index({ pulseras, filters, hijos }) {
+export default function Index({ pulseras, filters, hijos, equipajes }) {
   const [search, setSearch] = useState(filters.search || '');
   const [showPulseraModal, setShowPulseraModal] = useState(false);
   const [selectedPulsera, setSelectedPulsera] = useState(null);
@@ -119,7 +135,7 @@ export default function Index({ pulseras, filters, hijos }) {
     <AuthenticatedLayout>
       <Head title="Pulseras NFC" />
 
-      <div className="px-3 sm:px-4 md:px-6 py-5 sm:py-6">
+      <div className="px-3 sm:px-4 md:px-5 py-5 sm:py-6">
         <div className="mx-auto w-full max-w-screen-xl">
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-xl sm:text-2xl font-bold text-red-600">Gestión de Pulsera NFC</h2>
@@ -137,20 +153,20 @@ export default function Index({ pulseras, filters, hijos }) {
           </div>
 
           <Card padding="none" className="overflow-hidden">
-            <div className="px-4 sm:px-6 md:px-8 py-5 sm:py-6 md:py-8">
+            <div className="px-4 sm:px-5 md:px-8 py-5 sm:py-6 md:py-8">
               <div className="mb-5 sm:mb-8">
                 <form onSubmit={handleSearch} className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 sm:gap-4 items-end">
                   <TextInput
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Buscar por nombre, token o hijo..."
+                    placeholder="Buscar por token, alumno, maleta o etiqueta..."
                     className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 placeholder-gray-400"
                   />
                   <div className="flex w-full sm:w-auto gap-2 sm:gap-3">
                     <PrimaryButton
                       type="submit"
-                      className="flex-1 sm:flex-none gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500 px-4 sm:px-6 py-3"
+                      className="flex-1 sm:flex-none gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500 px-4 sm:px-5 py-3"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -161,7 +177,7 @@ export default function Index({ pulseras, filters, hijos }) {
                       <SecondaryButton
                         type="button"
                         onClick={clearSearch}
-                        className="flex-1 sm:flex-none gap-2 px-4 sm:px-6 py-3"
+                        className="flex-1 sm:flex-none gap-2 px-4 sm:px-5 py-3"
                       >
                         Limpiar
                       </SecondaryButton>
@@ -186,12 +202,20 @@ export default function Index({ pulseras, filters, hijos }) {
 
                           <div className="mt-3 grid grid-cols-1 gap-2 text-sm">
                             <div>
-                              <span className="block text-[11px] uppercase tracking-wide text-gray-500">Hijo asignado</span>
-                              <span className={`font-medium ${pulsera.hijo ? 'text-gray-900' : 'text-gray-400'}`}>
-                                {hijoAsignadoLabel(pulsera)}
+                              <span className="block text-[11px] uppercase tracking-wide text-gray-500">
+                                {destinoLabels[pulsera.tipo] || 'Destino'}
                               </span>
-                              {hijoAsignadoDetalle(pulsera) && (
-                                <span className="block text-gray-500">{hijoAsignadoDetalle(pulsera)}</span>
+                              <span
+                                className={`font-medium ${
+                                  destinoAsignadoLabel(pulsera) !== 'Sin asignar'
+                                    ? 'text-gray-900'
+                                    : 'text-gray-400'
+                                }`}
+                              >
+                                {destinoAsignadoLabel(pulsera)}
+                              </span>
+                              {destinoAsignadoDetalle(pulsera) && (
+                                <span className="block text-gray-500">{destinoAsignadoDetalle(pulsera)}</span>
                               )}
                             </div>
                             <div>
@@ -254,39 +278,48 @@ export default function Index({ pulseras, filters, hijos }) {
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Token</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hijo asignado</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registrada</th>
-                      <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
+                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Token</th>
+                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Destino asignado</th>
+                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registrada</th>
+                      <th className="px-5 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {pulseras.data.length > 0 ? (
                       pulseras.data.map((pulsera) => (
                         <tr key={pulsera.id} className="hover:bg-gray-50 transition-colors duration-150">
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-5 py-4 whitespace-nowrap">
                             <div className="text-sm font-medium text-gray-900">{pulsera.nombre}</div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-5 py-4 whitespace-nowrap">
                             <div className="text-sm font-mono text-gray-700">{pulsera.token}</div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className={`text-sm ${pulsera.hijo ? 'font-medium text-gray-900' : 'text-gray-400'}`}>
-                              {hijoAsignadoLabel(pulsera)}
+                          <td className="px-5 py-4 whitespace-nowrap">
+                            <div className="text-xs uppercase tracking-wide text-gray-500">
+                              {destinoLabels[pulsera.tipo] || 'Destino'}
                             </div>
-                            {hijoAsignadoDetalle(pulsera) && (
-                              <div className="text-sm text-gray-500">{hijoAsignadoDetalle(pulsera)}</div>
+                            <div
+                              className={`text-sm ${
+                                destinoAsignadoLabel(pulsera) !== 'Sin asignar'
+                                  ? 'font-medium text-gray-900'
+                                  : 'text-gray-400'
+                              }`}
+                            >
+                              {destinoAsignadoLabel(pulsera)}
+                            </div>
+                            {destinoAsignadoDetalle(pulsera) && (
+                              <div className="text-sm text-gray-500">{destinoAsignadoDetalle(pulsera)}</div>
                             )}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-5 py-4 whitespace-nowrap">
                             <EstadoBadge estado={pulsera.estado} />
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-5 py-4 whitespace-nowrap">
                             <div className="text-sm text-gray-900">{formatDate(pulsera.created_at)}</div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-center">
+                          <td className="px-5 py-4 whitespace-nowrap text-center">
                             <div className="flex items-center justify-center gap-2">
                               <button
                                 type="button"
@@ -326,7 +359,7 @@ export default function Index({ pulseras, filters, hijos }) {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="6" className="px-6 py-10 text-center text-gray-500">
+                        <td colSpan="6" className="px-5 py-10 text-center text-gray-500">
                           No se encontraron pulseras NFC.
                         </td>
                       </tr>
@@ -368,6 +401,7 @@ export default function Index({ pulseras, filters, hijos }) {
         show={showPulseraModal}
         pulsera={selectedPulsera}
         hijos={hijos}
+        equipajes={equipajes}
         onClose={closePulseraModal}
       />
     </AuthenticatedLayout>

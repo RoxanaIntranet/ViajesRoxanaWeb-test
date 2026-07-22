@@ -7,9 +7,14 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import HijoTypeahead from '@/Components/HijoTypeahead';
+import EquipajeTypeahead from '@/Components/EquipajeTypeahead';
 import { showError, showSuccess } from '../../utils/swal';
 
 export const tipoOptions = ['Correa', 'Sin correa', 'Con hueco'];
+export const destinoLabels = {
+  1: 'Alumno',
+  2: 'Maleta',
+};
 
 const emptyCreate = {
   nombre: 'Correa',
@@ -24,7 +29,9 @@ function editFormData(pulsera) {
   return {
     nombre: pulsera.nombre || '',
     estado: String(pulsera.estado || 1),
+    tipo: String(pulsera.tipo || 1),
     hijo_id: pulsera.hijo_id ? String(pulsera.hijo_id) : '',
+    equipaje_id: pulsera.equipaje_id ? String(pulsera.equipaje_id) : '',
   };
 }
 
@@ -36,7 +43,13 @@ export const estadoLabels = {
   5: 'Dañado',
 };
 
-export default function PulseraFormModal({ show, pulsera = null, hijos = [], onClose }) {
+export default function PulseraFormModal({
+  show,
+  pulsera = null,
+  hijos = [],
+  equipajes = [],
+  onClose,
+}) {
   const isEditing = Boolean(pulsera);
   const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm(
     isEditing ? editFormData(pulsera) : createFormData()
@@ -85,6 +98,19 @@ export default function PulseraFormModal({ show, pulsera = null, hijos = [], onC
     setData('hijo_id', hijo ? hijo.id : '');
   };
 
+  const handleEquipajeChange = (equipaje) => {
+    setData('equipaje_id', equipaje ? equipaje.id : '');
+  };
+
+  const handleDestinoChange = (tipo) => {
+    setData((currentData) => ({
+      ...currentData,
+      tipo,
+      hijo_id: tipo === '1' ? currentData.hijo_id : '',
+      equipaje_id: tipo === '2' ? currentData.equipaje_id : '',
+    }));
+  };
+
   return (
     <Modal show={show} onClose={closeModal} maxWidth="2xl">
       <form onSubmit={handleSubmit} className="max-h-[85vh] overflow-y-auto">
@@ -131,16 +157,67 @@ export default function PulseraFormModal({ show, pulsera = null, hijos = [], onC
                 </div>
 
                 <div className="md:col-span-2">
-                  <InputLabel htmlFor="pulsera-hijo" value="Hijo asignado" />
-                  <HijoTypeahead
-                    hijos={hijos}
-                    value={data.hijo_id}
-                    onChange={handleHijoChange}
-                    error={errors.hijo_id}
-                    placeholder="Buscar hijo por nombre o documento..."
+                  <InputLabel value="Destino de la ficha NFC" />
+                  <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {Object.entries(destinoLabels).map(([value, label]) => (
+                      <label
+                        key={value}
+                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${
+                          data.tipo === value
+                            ? 'border-red-500 bg-red-50'
+                            : 'border-gray-200 bg-white hover:border-red-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="tipo"
+                          value={value}
+                          checked={data.tipo === value}
+                          onChange={(e) => handleDestinoChange(e.target.value)}
+                          className="mt-1 text-red-600 focus:ring-red-500"
+                        />
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">{label}</p>
+                          <p className="text-xs text-gray-500">
+                            {value === '1'
+                              ? 'La ficha publica mostrara los datos del participante.'
+                              : 'La ficha publica mostrara solo la informacion de la maleta.'}
+                          </p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                  <InputError message={errors.tipo} className="mt-2" />
+                </div>
+
+                <div className="md:col-span-2">
+                  <InputLabel
+                    htmlFor={data.tipo === '2' ? 'pulsera-equipaje' : 'pulsera-hijo'}
+                    value={data.tipo === '2' ? 'Maleta asignada' : 'Hijo asignado'}
                   />
+
+                  {data.tipo === '2' ? (
+                    <EquipajeTypeahead
+                      equipajes={equipajes}
+                      value={data.equipaje_id}
+                      onChange={handleEquipajeChange}
+                      error={errors.equipaje_id}
+                      placeholder="Buscar maleta por etiqueta, tipo o participante..."
+                    />
+                  ) : (
+                    <HijoTypeahead
+                      hijos={hijos}
+                      value={data.hijo_id}
+                      onChange={handleHijoChange}
+                      error={errors.hijo_id}
+                      placeholder="Buscar hijo por nombre o documento..."
+                    />
+                  )}
+
                   <p className="mt-1 text-xs text-gray-500">
-                    Deja el campo vacío para quitar la asignación del hijo.
+                    {data.tipo === '2'
+                      ? 'Deja el campo vacío para quitar la asignación de la maleta.'
+                      : 'Deja el campo vacío para quitar la asignación del hijo.'}
                   </p>
                 </div>
               </>

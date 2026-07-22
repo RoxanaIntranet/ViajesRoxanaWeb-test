@@ -74,11 +74,11 @@ Route::post('/check-user-exists', [InscripcionController::class, 'checkUserExist
 Route::post('/search-guardians', [InscripcionController::class, 'searchGuardians'])->name('search.guardians');
 
 // Ficha pública al escanear pulsera NFC (token único de 32 caracteres hex)
-Route::get('/pulsera/{token}', [FichaPublicaNfcController::class, 'show'])
+Route::get('/ficha/{token}', [FichaPublicaNfcController::class, 'show'])
     ->name('ficha-publica.show')
     ->where('token', '[A-Fa-f0-9]{32}');
 
-Route::post('/pulsera/{token}/asistencia', [FichaPublicaNfcController::class, 'solicitarAsistencia'])
+Route::post('/ficha/{token}/asistencia', [FichaPublicaNfcController::class, 'solicitarAsistencia'])
     ->name('ficha-publica.asistencia')
     ->where('token', '[A-Fa-f0-9]{32}');
 
@@ -90,7 +90,7 @@ Route::get('/tag/{dni_hijo}', [EquipajeController::class, 'showByDni'])
 
 // Ruta de prueba para WhatsApp
 Route::get('/probarwhatsapp/{numero}', function ($numero) {
-    $resultado = WhatsAppService::enviarMensajeTrazabilidad($numero, "🧪 Mensaje de prueba de WhatsApp\n\nEste es un mensaje de prueba para verificar que el servicio de WhatsApp está funcionando correctamente.\n\n✅ Si recibiste este mensaje, el servicio está operativo.");
+    $resultado = WhatsAppService::enviarMensajeTrazabilidad($numero, " Mensaje de prueba de WhatsApp\n\nEste es un mensaje de prueba para verificar que el servicio de WhatsApp está funcionando correctamente.\n\n✅ Si recibiste este mensaje, el servicio está operativo.");
 
     if ($resultado) {
         return response()->json([
