@@ -84,13 +84,22 @@ function grupoLabel(grupo) {
   return grupo?.nombre || 'Sin grupo';
 }
 
+function proveedorNombre(pago) {
+  return pago.proveedor?.nombre || 'Sin proveedor';
+}
+
+function proveedorTipo(pago) {
+  const tipo = pago.proveedor?.tipo;
+  return tipoProveedorLabels[tipo] || tipo || '—';
+}
+
 const compactSelectClass =
   'h-10 rounded-lg border border-gray-300 bg-white px-2.5 text-sm text-gray-900 shadow-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500';
 
 const toolbarInputClass =
   '!h-10 !py-2 !px-3 !rounded-lg !bg-white w-full min-w-0 flex-1 text-sm shadow-sm focus:!ring-red-500 focus:!border-red-500 placeholder-gray-400';
 
-export default function Index({ pagos, filters, grupos, creators = [] }) {
+export default function Index({ pagos, filters, grupos, proveedores = [], usuariosAsignables = [], creators = [] }) {
   const [searchInput, setSearchInput] = useState(filters.search || '');
   const [prioridad, setPrioridad] = useState(filters.prioridad || '');
   const [estado, setEstado] = useState(filters.estado ? String(filters.estado) : '');
@@ -159,7 +168,7 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
 
   const confirmDelete = async (pago) => {
     const result = await showDelete(
-      `¿Eliminar el pago de "${pago.nombre_proveedor}"?`,
+      `¿Eliminar el pago de "${proveedorNombre(pago)}"?`,
       'Esta acción no se puede deshacer.'
     );
 
@@ -328,9 +337,9 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
                         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <div className="text-base font-semibold text-gray-900">{pago.nombre_proveedor}</div>
+                              <div className="text-base font-semibold text-gray-900">{proveedorNombre(pago)}</div>
                               <div className="mt-1 text-sm text-gray-500">
-                                {tipoProveedorLabels[pago.tipo_proveedor] || pago.tipo_proveedor}
+                                {proveedorTipo(pago)}
                               </div>
                             </div>
                             <EstadoBadge estado={pago.estado} />
@@ -435,8 +444,8 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
                             <div className="text-sm font-medium text-gray-900">{grupoLabel(pago.grupo)}</div>
                           </td>
                           <td className="px-3 py-3">
-                            <div className="text-sm font-medium text-gray-900">{pago.nombre_proveedor}</div>
-                            <div className="text-sm text-gray-500">{tipoProveedorLabels[pago.tipo_proveedor] || pago.tipo_proveedor}</div>
+                            <div className="text-sm font-medium text-gray-900">{proveedorNombre(pago)}</div>
+                            <div className="text-sm text-gray-500">{proveedorTipo(pago)}</div>
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-900">
                             {pago.numero_cuota}
@@ -543,6 +552,8 @@ export default function Index({ pagos, filters, grupos, creators = [] }) {
         show={showPagoModal}
         pago={selectedPago}
         grupos={grupos}
+        proveedores={proveedores}
+        usuariosAsignables={usuariosAsignables}
         onClose={closePagoModal}
       />
 

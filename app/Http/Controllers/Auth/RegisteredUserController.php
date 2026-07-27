@@ -99,6 +99,7 @@ class RegisteredUserController extends Controller
             return redirect(route('dashboard', absolute: false));
         }
 
-        return redirect()->to('/');
+        // Tras el registro, abrir en home el flujo de registrar al primer hijo
+        return redirect()->to('/?registrar_hijo=1');
     }
 }

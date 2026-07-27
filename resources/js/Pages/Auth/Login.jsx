@@ -46,7 +46,7 @@ export default function Login({ canResetPassword }) {
               {/* Usuario */}
               <div className="mb-6">
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                  Email
+                  Correo electrónico
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
@@ -64,20 +64,16 @@ export default function Login({ canResetPassword }) {
                     type="email"
                     autoComplete="email"
                     required
-                    placeholder="Email"
+                    placeholder="correo@ejemplo.com"
                     value={data.email}
                     onChange={(e) => setData('email', e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500"
-                  />
+                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500" />
                 </div>
                 {errors.email && <div className="text-sm text-red-600 mt-1">{errors.email}</div>}
-              </div>
-
-              {/* Contraseña */}
+              </div> {/* Contraseña */}
               <div className="mb-6">
                 <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                  Contraseña
-                </label>
+                  Contraseña:</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-gray-400">
@@ -95,7 +91,7 @@ export default function Login({ canResetPassword }) {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     required
-                    placeholder="Contraseña"
+                    placeholder="Ingresa tu contraseña"
                     value={data.password}
                     onChange={(e) => setData('password', e.target.value)}
                     className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-gray-900 placeholder-gray-500"
@@ -126,7 +122,7 @@ export default function Login({ canResetPassword }) {
                       href={route('password.request')}
                       className="text-sm font-medium text-red-600 hover:text-red-700 hover:underline transition-colors duration-200"
                     >
-                      Olvidé mi contraseña
+                      ¿Olvidaste tu contraseña?
                     </Link>
                   </div>
                 )}
@@ -144,7 +140,7 @@ export default function Login({ canResetPassword }) {
                   onChange={(e) => setData('remember', e.target.checked)}
                 />
                 <label htmlFor="remember_me" className="ml-2 text-sm text-red-600 cursor-pointer">
-                  Recordar
+                  Recordarme
                 </label>
               </div>
 
@@ -174,12 +170,12 @@ export default function Login({ canResetPassword }) {
               <div className="border-t border-gray-200 pt-4">
                 <div className="text-center">
                   <p className="text-sm text-gray-600">
-                    ¿No tienes cuenta?{' '}
+                    ¿Aún no tienes cuenta?{' '}
                     <Link
                       href={route('register')}
                       className="text-red-600 hover:text-red-700 font-medium hover:underline transition-colors duration-200"
                     >
-                      Regístrate
+                      Crear cuenta
                     </Link>
                   </p>
                 </div>

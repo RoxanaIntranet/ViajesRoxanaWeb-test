@@ -124,7 +124,7 @@ export default function PagoCuotasModal({ show, pago = null, onClose, onUpdated 
         <div className="border-b border-gray-100 px-6 py-4">
           <h2 className="text-lg font-semibold text-gray-900">Cuotas del pago</h2>
           <p className="mt-1 text-sm text-gray-600">
-            {pago.nombre_proveedor} · {pago.grupo?.nombre || 'Sin grupo'}
+            {pago.proveedor?.nombre || 'Sin proveedor'} · {pago.grupo?.nombre || 'Sin grupo'}
           </p>
         </div>
 

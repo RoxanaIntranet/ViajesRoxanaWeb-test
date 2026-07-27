@@ -38,7 +38,7 @@ const intranetMenu = [
         ],
     },
     {
-        label: 'Pagos',
+        label: 'Pago Proveedor',
         routeName: 'pagos.index',
         active: 'pagos.*',
     },

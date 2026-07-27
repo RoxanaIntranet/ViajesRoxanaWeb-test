@@ -40,8 +40,8 @@ class Pago extends Model
 
     protected $fillable = [
         'grupo_id',
-        'tipo_proveedor',
-        'nombre_proveedor',
+        'proveedor_id',
+        'usuario_asignado_id',
         'numero_cuota',
         'prioridad',
         'estado',
@@ -49,12 +49,16 @@ class Pago extends Model
         'moneda',
         'fecha_vencimiento',
         'observaciones',
+        'nombre_banco',
+        'voucher_path',
         'created_by',
         'updated_by',
     ];
 
     protected $casts = [
         'grupo_id' => 'integer',
+        'proveedor_id' => 'integer',
+        'usuario_asignado_id' => 'integer',
         'numero_cuota' => 'integer',
         'estado' => 'integer',
         'monto' => 'decimal:2',
@@ -66,6 +70,16 @@ class Pago extends Model
     public function grupo()
     {
         return $this->belongsTo(Grupo::class);
+    }
+
+    public function proveedor()
+    {
+        return $this->belongsTo(Proveedor::class);
+    }
+
+    public function usuarioAsignado()
+    {
+        return $this->belongsTo(User::class, 'usuario_asignado_id');
     }
 
     public function creator()

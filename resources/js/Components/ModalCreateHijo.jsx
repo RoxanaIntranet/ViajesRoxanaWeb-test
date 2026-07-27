@@ -39,10 +39,33 @@ export default function ModalCreateHijo({
         setProcessing(true);
         setErrors({});
 
+        const nombres = data.nombres.trim();
+        const docNumero = data.doc_numero.trim();
+        const codigoGrupo = data.codigo_grupo.trim();
+        const localErrors = {};
+
+        if (!nombres) {
+            localErrors.nombres = 'Ingresa los nombres completos.';
+        }
+        if (!docNumero) {
+            localErrors.doc_numero = 'Ingresa el número de documento.';
+        }
+        if (!codigoGrupo) {
+            localErrors.codigo_grupo = 'Ingresa el código de grupo.';
+        }
+        if (Object.keys(localErrors).length > 0) {
+            setErrors(localErrors);
+            showError('Datos incompletos', 'Revisa los campos marcados e intenta nuevamente.');
+            setProcessing(false);
+            return;
+        }
+
+        const payload = { ...data, nombres, doc_numero: docNumero, codigo_grupo: codigoGrupo };
+
         const formData = new FormData();
-        Object.keys(data).forEach(key => {
-            if (data[key] !== null && data[key] !== undefined) {
-                formData.append(key, data[key]);
+        Object.keys(payload).forEach(key => {
+            if (payload[key] !== null && payload[key] !== undefined) {
+                formData.append(key, payload[key]);
             }
         });
 

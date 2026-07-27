@@ -26,3 +26,12 @@
 .scrollbar-hide::-webkit-scrollbar {
     display: none;  /* Safari and Chrome */
 }
+
+/*
+ * Edge/IE muestran un segundo "ojo" nativo en type=password.
+ * Login/Register ya tienen botón propio; ocultamos el del navegador.
+ */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+    display: none;
+}

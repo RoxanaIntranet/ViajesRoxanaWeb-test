@@ -1,4 +1,4 @@
-import { Link, Head, usePage } from '@inertiajs/react';
+import { Link, Head, usePage, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import Dropdown from '@/Components/Dropdown';
 import AppNavigation from '@/Components/AppNavigation';
@@ -13,6 +13,9 @@ import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
 export default function Welcome({ auth, laravelVersion, phpVersion, user_with_children }) {
     const user = usePage().props.auth.user;
     const userWithChildren = user_with_children || user;
+    const hijos = userWithChildren?.hijos ?? [];
+    const needsChildRegistration = Boolean(user && !auth.user?.is_admin && hijos.length === 0);
+    const canAddAnotherChild = Boolean(user && !auth.user?.is_admin && hijos.length > 0);
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
     const [showLocationModal, setShowLocationModal] = useState(false);
     const [showCreateHijoModal, setShowCreateHijoModal] = useState(false);
@@ -47,10 +50,24 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
     // Inicializar hijo seleccionado
     useEffect(() => {
-        if (userWithChildren && userWithChildren.hijos && userWithChildren.hijos.length > 0) {
+        if (userWithChildren?.hijos?.length > 0) {
             setSelectedChild(userWithChildren.hijos[0]);
+        } else {
+            setSelectedChild(null);
         }
     }, [userWithChildren]);
+
+    // Tras registrarse, invitar a registrar al primer hijo (query ?registrar_hijo=1)
+    useEffect(() => {
+        if (!user || hijos.length > 0) {
+            return;
+        }
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('registrar_hijo') === '1') {
+            setShowCreateHijoModal(true);
+            window.history.replaceState({}, '', '/');
+        }
+    }, [user, hijos.length]);
 
     // Inicializar grupo seleccionado cuando cambia el hijo
     useEffect(() => {
@@ -282,7 +299,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
                             </div>
 
-                            <div className="hidden sm:ms-6 sm:flex sm:items-center">
+                            <div className="hidden sm:ms-6 sm:flex sm:items-center sm:gap-3">
                                 {auth.user ? (
                                     <div className="relative ms-3">
                                         <Dropdown>
@@ -316,14 +333,15 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             </Dropdown.Trigger>
 
                                             <Dropdown.Content>
-                                                {/* boton para crear hijos */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowCreateHijoModal(true)}
-                                                    className="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 transition duration-150 ease-in-out hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
-                                                >
-                                                    registrar hijo
-                                                </button>
+                                                {canAddAnotherChild && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowCreateHijoModal(true)}
+                                                        className="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 transition duration-150 ease-in-out hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
+                                                    >
+                                                        Registrar hijo
+                                                    </button>
+                                                )}
 
                                                 <Dropdown.Link href={route('profile.edit')}>
                                                     Perfil
@@ -398,16 +416,21 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                         {/* Admin navigation for mobile */}
                                         {auth.user.is_admin && <AppNavigation variant="mobile" />}
 
+                                        {canAddAnotherChild && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setShowingNavigationDropdown(false);
+                                                    setShowCreateHijoModal(true);
+                                                }}
+                                                className="block w-full px-4 py-2 text-start text-sm leading-5 text-white transition duration-150 ease-in-out hover:bg-red-500 focus:bg-red-500 focus:outline-none"
+                                            >
+                                                Registrar hijo
+                                            </button>
+                                        )}
                                         <ResponsiveNavLink href={route('profile.edit')} className="text-white hover:bg-red-500">
                                             Perfil
                                         </ResponsiveNavLink>
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowCreateHijoModal(true)}
-                                            className="block w-full px-4 py-2 text-start text-sm leading-5 text-white transition duration-150 ease-in-out hover:bg-red-500 focus:bg-red-500 focus:outline-none"
-                                        >
-                                            Crear hijos
-                                        </button>
                                         <ResponsiveNavLink method="post" href={route('logout')} as="button" className="text-white hover:bg-red-500">
                                             Cerrar sesión
                                         </ResponsiveNavLink>
@@ -467,9 +490,12 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                                 <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
                                                 <span className="text-green-700 font-semibold text-sm">Hijo: {selectedChild?.nombres}</span>
                                             </div>
+                                        ) : needsChildRegistration ? (
+                                            <div className="inline-flex items-center gap-3 bg-amber-50 backdrop-blur-sm rounded-2xl px-6 py-3 shadow-lg border border-amber-200">
+                                                <div className="w-3 h-3 bg-amber-500 rounded-full animate-pulse"></div>
+                                                <span className="text-amber-800 font-semibold text-sm">Paso 1: registra a tu hijo o hija para usar la intranet.</span>
+                                            </div>
                                         ) : null}
-
-                                        
                                     </div>
                                     
                                     <h1 className="text-5xl lg:text-6xl font-bold bg-gradient-to-r from-gray-900 via-red-800 to-red-600 bg-clip-text text-transparent leading-tight">
@@ -477,15 +503,19 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     </h1>
                                     
                                     <p className="text-xl lg:text-2xl text-gray-700 leading-relaxed max-w-2xl">
-                                        Bienvenido al espacio familiar de <span className="font-semibold text-red-600">Viajes Roxana</span>. <br />
-                                      
+                                        {needsChildRegistration ? (
+                                            <>
+                                                Bienvenido al espacio familiar de <span className="font-semibold text-red-600">Viajes Roxana</span>.
+                                            </>
+                                        ) : (
+                                            <>
+                                                Bienvenido al espacio familiar de <span className="font-semibold text-red-600">Viajes Roxana</span>.
+                                            </>
+                                        )}
                                     </p>
 
-                                   
-
-                                    {/* Stats rápidas */}
+                                    {!needsChildRegistration && (
                                     <div className="flex flex-wrap gap-6 justify-center lg:justify-start pt-4">
-                                        {/* Selector/Información de grupo */}
                                         {selectedChild && selectedChild.inscripciones && selectedChild.inscripciones.length > 0 && (
                                             selectedChild.inscripciones.length > 1 ? (
                                                 <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 shadow-lg">
@@ -530,9 +560,8 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             <div className="text-2xl font-bold text-blue-600">24/7</div>
                                             <div className="text-sm text-gray-600">Soporte</div>
                                         </div>
-                                        
                                     </div>
-                                   
+                                    )}
                                 </div>
                             </div>
                             
@@ -579,8 +608,29 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
                 {/* Services Grid mejorada */}
                 <section className="mx-auto max-w-7xl px-6 pb-20">
+                    {needsChildRegistration ? (
+                        <div className="max-w-2xl mx-auto rounded-3xl bg-white p-10 shadow-xl border border-gray-100 text-center">
+                            <h2 className="text-3xl font-bold text-gray-900 mb-3">Registra a tu hijo o hija</h2>
+                            <p className="text-gray-600 mb-8">
+                                Perfil, ubicación, equipaje y viajes se habilitan cuando exista al menos un participante vinculado a tu cuenta.
+                            </p>
+                            <ol className="text-left text-sm text-gray-600 space-y-2 mb-8 max-w-md mx-auto list-decimal list-inside">
+                                <li>Datos del participante y documento</li>
+                                <li>Código de grupo del colegio</li>
+                                <li>Completa ficha de salud desde su perfil</li>
+                            </ol>
+                            <button
+                                type="button"
+                                onClick={() => setShowCreateHijoModal(true)}
+                                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 px-8 py-3 text-white font-semibold shadow-lg hover:from-red-700 hover:to-red-800"
+                            >
+                                Registrar hijo
+                            </button>
+                        </div>
+                    ) : (
+                    <>
                     <div className="text-center mb-16">
-                        <h2 className="text-4xl font-bold text-gray-900 mb-4">Viaje de <span className="text-red-600">{selectedChild?.nombres || "hijo"}</span></h2>
+                        <h2 className="text-4xl font-bold text-gray-900 mb-4">Viaje de <span className="text-red-600">{selectedChild?.nombres}</span></h2>
                         <p className="text-xl text-gray-600 max-w-2xl mx-auto">
                             Aquí encontrarás toda la información para acompañar su viaje.
                         </p>
@@ -591,9 +641,8 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             icon="/imgs/perfilvr.png"
                             title={selectedChild ? `Perfil` : "Perfil hijo"}
                             description="Gestiona tus datos personales, ficha médica y nutricional de forma segura."
-                            link={selectedChild ? route('perfil.hijo', selectedChild.id) : "#"}
+                            link={selectedChild ? route('perfil.hijo', selectedChild.id) : undefined}
                             color="red"
-                            status="active"
                         />
 
                         <ServiceCard
@@ -603,11 +652,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
                             }
-                            title={selectedChild ? `Ubicación` : "Ubicación"}
+                            title="Ubicación"
                             description="Rastrea la ubicación de tu hijo  durante el viaje con GPS de precisión."
-                            onClick={() => setShowLocationModal(true)}
+                            onClick={() => selectedChild && setShowLocationModal(true)}
                             color="orange"
-                            status="active"
                             badge="LIVE"
                         />
 
@@ -637,6 +685,8 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             status="disabled"
                         />
                     </div>
+                    </>
+                    )}
 
                     {/* CTA Section */}
                     <div className="mt-20 text-center">
@@ -696,9 +746,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                 <ModalCreateHijo
                     show={showCreateHijoModal}
                     onClose={() => setShowCreateHijoModal(false)}
-                    onHijoCreated={() => {}}
+                    onHijoCreated={() => {
+                        router.reload({ only: ['user_with_children'] });
+                    }}
                     currentUserId={user?.id ?? auth?.user?.id}
-                    simpleMode={true}
                 />
 
              

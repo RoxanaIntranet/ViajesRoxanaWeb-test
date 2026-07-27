@@ -1,5 +1,7 @@
 # Módulo de Pagos
 
+> **Guía para quien usa el sistema:** [pago-guia-usuario.md](./pago-guia-usuario.md) (flujo paso a paso, sin tecnicismos).
+
 ## Objetivo
 
 Registrar y controlar las **obligaciones de pago** que la agencia tiene con proveedores (bus, aerolínea, etc.) por cada **grupo de viaje**, incluyendo vencimiento, prioridad y seguimiento de abonos parciales mediante cuotas.
@@ -82,6 +84,7 @@ Pago::syncEstadoFromCuotas()
 | `app/Http/Controllers/PagoController.php` | Listado, filtros, CRUD de pagos |
 | `app/Http/Controllers/PagoCuotaController.php` | Registrar y eliminar cuotas |
 | `app/Models/Pago.php` | Modelo principal, prioridad, relación cuotas, sync de estado |
+| `app/Models/Proveedor.php` | Catálogo de proveedores para el select del formulario |
 | `app/Models/PagoCuota.php` | Modelo de abonos parciales |
 | `database/migrations/2026_07_17_132700_create_pagos_table.php` | Tabla `pagos` |
 | `database/migrations/2026_07_20_180000_create_pago_cuotas_table.php` | Tabla `pago_cuotas` |
@@ -111,8 +114,8 @@ Pago::syncEstadoFromCuotas()
 | Columna | Descripción |
 | --- | --- |
 | `grupo_id` | Grupo de viaje asociado |
-| `tipo_proveedor` | `bus` o `aerolinea` |
-| `nombre_proveedor` | Nombre del proveedor |
+| `proveedor_id` | FK a `proveedores` (catálogo sin módulo CRUD por ahora) |
+| `usuario_asignado_id` | Usuario admin responsable del seguimiento (opcional) |
 | `numero_cuota` | Número de cuota del plan (entero ≥ 1) |
 | `prioridad` | `alta`, `media`, `baja` (calculada) |
 | `estado` | `1` = Pagado, `2` = No pagado |
@@ -120,7 +123,19 @@ Pago::syncEstadoFromCuotas()
 | `moneda` | Ej. PEN, USD |
 | `fecha_vencimiento` | Fecha límite de pago |
 | `observaciones` | Texto libre opcional |
+| `nombre_banco` | Banco usado en la operación (opcional) |
+| `voucher_path` | Ruta del comprobante (JPG, PNG o PDF) |
 | `created_by`, `updated_by` | Auditoría de usuario |
+
+### `proveedores`
+
+Catálogo mínimo para el select del formulario (sin pantallas de administración aún).
+
+| Columna | Descripción |
+| --- | --- |
+| `nombre` | Razón social o nombre comercial |
+| `tipo` | `bus` o `aerolinea` |
+| `activo` | Si aparece en el select del formulario |
 
 ### `pago_cuotas`
 
@@ -135,7 +150,8 @@ Pago::syncEstadoFromCuotas()
 ### Otras tablas vinculadas
 
 - `grupos` — cada pago pertenece a un grupo
-- `users` — creador del pago y de cada cuota
+- `proveedores` — proveedor de bus o aerolínea
+- `users` — creador del pago, usuario asignado y autor de cada cuota
 
 ---
 
@@ -143,7 +159,7 @@ Pago::syncEstadoFromCuotas()
 
 ### Pago principal
 
-- Todo pago debe tener grupo, proveedor, monto, moneda, fecha de vencimiento y número de cuota del plan.
+- Todo pago debe tener grupo, proveedor (`proveedor_id`), monto, moneda, fecha de vencimiento y número de cuota del plan.
 - La **prioridad** se recalcula al guardar y al listar:
   - **Alta:** vence en 2 días o menos (incluye vencido)
   - **Media:** vence en 3 o 4 días
@@ -210,3 +226,4 @@ Pago::syncEstadoFromCuotas()
 - Reporte o exportación de pagos pendientes por grupo o proveedor.
 - Notificación cuando un pago entra en prioridad alta.
 - Adjuntar comprobante (PDF/imagen) por cuota.
+- Las imágenes del voucher se optimizan en el navegador (canvas) antes del envío, igual que en equipaje, con tope de 5 MB.
