@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -42,10 +41,13 @@ class RegisteredUserController extends Controller
             'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
             'dni' => ['required', 'regex:/^\d+$/', 'max:25', 'unique:'.User::class],
             'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8,9,10,11'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/'],
             'privacy_policy_accepted' => ['accepted'],
             'terms_accepted' => ['accepted'],
             'marketing_accepted' => ['boolean'],
+        ], [
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            'password.regex' => 'La contraseña debe incluir al menos una letra mayúscula.',
         ]);
 
         $fullPhone = preg_replace('/\D/', '', $request->phone_country_code)

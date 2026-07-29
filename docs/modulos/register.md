@@ -1,32 +1,238 @@
-## Registro
+# Módulo de registro
 
-El formulario de registro ahora solicita el campo `parentesco` como una lista desplegable obligatoria.
+> **WhatsApp y correo de bienvenida:** [whatsapp-registro.md](./whatsapp-registro.md).
 
-Tras crear la cuenta, el sistema encola en segundo plano:
+## Objetivo
+
+Permitir que un **apoderado** cree su cuenta en la intranet con datos personales, documento, teléfono internacional y parentesco con el alumno; completar contraseña y consentimientos legales; y quedar **logueado** para continuar con el registro del primer hijo.
+
+---
+
+## Descripción general
+
+El registro se presenta en **dos pasos** (UX en una sola pantalla, un solo `POST` al final):
+
+| Paso | Contenido |
+| --- | --- |
+| **1** | Nombre, correo, tipo y número de documento, parentesco, teléfono (código de país + número). Botón **Continuar** con validación en cliente. |
+| **2** | Contraseña, confirmación, checkboxes (privacidad, términos, marketing opcional). **Volver** / **Crear cuenta**. |
+
+Layout desktop:
+
+- **Izquierda:** formulario (fondo `#F9F7F2`, tarjeta blanca, indicador 1—2).
+- **Derecha:** panel promocional con `/imgs/login-hero.jpg` (igual criterio que login, pero imagen a la derecha).
+
+Tras crear el usuario, el sistema encola en segundo plano (no bloquean el registro si fallan):
 
 - `SendWelcomeEmailJob` — correo de bienvenida.
-- `SendWelcomeWhatsAppJob` — mensaje de WhatsApp al teléfono registrado.
+- `SendWelcomeWhatsAppJob` — WhatsApp al teléfono guardado.
+
+---
+
+## Flujo del módulo
+
+### Mostrar formulario
+
+```
+Visitante
+  ↓
+GET /register
+  ↓
+RegisteredUserController@create
+  ↓
+Inertia: Auth/Register.jsx
+```
+
+### Paso 1 (solo frontend)
+
+```
+Usuario completa datos → Continuar
+  ↓
+validateStep1() en Register.jsx
+  ↓
+step = 2 (estado React; datos en useForm)
+```
+
+### Registro definitivo
+
+```
+Usuario → Crear cuenta (paso 2)
+  ↓
+POST /register (todos los campos del useForm)
+  ↓
+RegisteredUserController@store (validación Laravel)
+  ↓
+User::create + Hash::password
+  ↓
+event(Registered)
+  ↓
+Jobs: email + WhatsApp (try/catch, log si falla)
+  ↓
+Auth::login($user)
+  ↓
+Redirect:
+  - admin → dashboard
+  - apoderado → /?registrar_hijo=1
+```
+
+### Errores de validación (servidor)
+
+```
+422 ValidationException
+  ↓
+Inertia devuelve errors al formulario
+  ↓
+useEffect en Register.jsx:
+  - errores en campos paso 1 → step = 1
+  - solo errores paso 2 → step = 2
+```
+
+---
+
+## Archivos importantes
+
+| Archivo | Rol |
+| --- | --- |
+| `app/Http/Controllers/Auth/RegisteredUserController.php` | Vista, validación, creación de usuario, login y redirect |
+| `resources/js/Pages/Auth/Register.jsx` | Wizard 2 pasos, validación cliente, UI |
+| `app/Jobs/SendWelcomeEmailJob.php` | Correo post-registro |
+| `app/Jobs/SendWelcomeWhatsAppJob.php` | WhatsApp post-registro |
+| `app/Models/User.php` | Modelo y casts (`tipo_doc`, `parentesco`, flags legales) |
+| `routes/web.php` | `GET/POST register` (middleware `guest`) |
+
+### Rutas
+
+| Método | URI | Nombre | Middleware |
+| --- | --- | --- | --- |
+| GET | `/register` | `register` | `guest` |
+| POST | `/register` | — | `guest` |
+
+---
+
+## Campos y persistencia (`users`)
+
+| Campo formulario | Columna / destino | Validación backend (resumen) |
+| --- | --- | --- |
+| `name` | `name` | required, max 255 |
+| `email` | `email` | required, email, unique users |
+| `phone_country_code` + `phone` | `phone` (concatenado, solo dígitos) | código 1–4 dígitos; número 6–15 dígitos; **unique** en `phone` |
+| `tipo_doc` | `tipo_doc` | integer `1`, `2`, `3` |
+| `dni` | `dni` | dígitos, max 25, unique users |
+| `parentesco` | `parentesco` | integer `1`–`11` |
+| `password` | `password` (hashed) | min 8, regex mayúscula, confirmed |
+| `password_confirmation` | — | debe coincidir con `password` |
+| `privacy_policy_accepted` | `privacy_policy_accepted` | accepted |
+| `terms_accepted` | `terms_accepted` | accepted |
+| `marketing_accepted` | `marketing_accepted` | boolean, opcional |
 
 ### Teléfono internacional
 
-El formulario incluye un selector de **código de país** y un campo para el número local (sin prefijo).
+El formulario muestra **código de país** y **número local** por separado.
 
-Ejemplo Perú: `+51` + `987654321` → se guarda como `51987654321`.
+Ejemplo Perú: `51` + `987654321` → se guarda `51987654321`.
 
-Si el envío falla, el registro igual se completa. Ver detalle en `docs/modulos/whatsapp-registro.md`.
+Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp-registro.md](./whatsapp-registro.md)).
 
-### Valores guardados
+### Tipo de documento (`tipo_doc`)
 
-El campo se almacena en `users.parentesco` como entero:
+| Valor | Significado |
+| --- | --- |
+| `1` | DNI |
+| `2` | Carnet de extranjería |
+| `3` | Pasaporte |
 
-- `1`: Padre
-- `2`: Madre
-- `3`: Apoderado
-- `4`: Tutor(a)
-- `5`: Abuelo(a)
-- `6`: Abuela
-- `7`: Tío(a)
-- `8`: Tía
-- `9`: Hermano(a)
-- `10`: Hermana
-- `11`: Otro
+### Parentesco con el alumno (`parentesco`)
+
+| Valor | Etiqueta |
+| --- | --- |
+| `1` | Padre |
+| `2` | Madre |
+| `3` | Apoderado |
+| `4` | Tutor(a) |
+| `5` | Abuelo(a) |
+| `6` | Abuela |
+| `7` | Tío(a) |
+| `8` | Tía |
+| `9` | Hermano(a) |
+| `10` | Hermana |
+| `11` | Otro |
+
+---
+
+## Reglas de negocio
+
+### Contraseña
+
+- **Frontend:** texto fijo bajo el campo: *“Tu contraseña debe cumplir: mínimo 8 caracteres y al menos una letra mayúscula.”*
+- **Frontend:** botón **Crear cuenta** deshabilitado hasta cumplir reglas, coincidir confirmación y aceptar privacidad + términos.
+- **Frontend:** si la confirmación no coincide, mensaje **“Las contraseñas no coinciden”** debajo del segundo campo (sin esperar al servidor).
+- **Backend:** `min:8` y `regex:/[A-Z]/` con mensajes personalizados en español.
+
+### Consentimientos
+
+- Privacidad y términos son **obligatorios** (`accepted`).
+- Marketing es **opcional** (`marketing_accepted`).
+
+### Post-registro
+
+- Login automático del usuario creado.
+- Apoderado típico redirigido a **`/?registrar_hijo=1`** para abrir el flujo del primer hijo en home.
+- Usuario admin (si aplicara en registro público) iría a `dashboard`.
+
+### Unicidad
+
+- Correo, DNI y teléfono completo no pueden repetirse en `users`.
+
+---
+
+## Decisiones técnicas
+
+**Fecha:** Julio 2026
+
+### Wizard en frontend, un solo POST
+
+**Por qué:** Mejora UX sin duplicar endpoints ni guardar borradores en servidor; `useForm` mantiene todo el payload entre pasos.
+
+**Alternativa descartada:** `POST` por paso con sesión temporal. Más complejidad y riesgo de abandono a medias en BD.
+
+### Validación doble (paso 1 en cliente, todo en servidor)
+
+**Por qué:** Feedback inmediato al pulsar **Continuar**; Laravel sigue siendo la fuente de verdad al crear el usuario.
+
+### Panel promocional a la derecha
+
+**Por qué:** Simetría con login (imagen opuesta al formulario) y más espacio horizontal para la grilla del paso 1.
+
+### Jobs de bienvenida en try/catch
+
+**Por qué:** Fallos de cola o proveedor externo no deben impedir el alta ni dejar al usuario sin sesión.
+
+---
+
+## Posibles errores
+
+| Situación | Comportamiento |
+| --- | --- |
+| Email, DNI o teléfono duplicado | 422, mensaje en campo correspondiente; paso 1 si aplica |
+| Contraseña sin mayúscula o &lt; 8 caracteres | 422 en `password`; usuario permanece en paso 2 |
+| Confirmación distinta | Bloqueo en frontend; Laravel también valida `confirmed` |
+| Privacidad/términos no marcados | Botón deshabilitado; backend `accepted` |
+| Usuario ya autenticado visita `/register` | Middleware `guest` redirige |
+| Fallo al encolar email/WhatsApp | Log en `storage/logs`; registro y login OK |
+
+---
+
+## Relación con otros módulos
+
+- **Login:** enlace “Inicia sesión” bajo la tarjeta ([login.md](./login.md)).
+- **Home / hijos:** query `registrar_hijo=1` tras registro de apoderado.
+- **WhatsApp:** detalle operativo en [whatsapp-registro.md](./whatsapp-registro.md).
+
+---
+
+## Futuras mejoras
+
+- Componente compartido `AuthPromoPanel` con login.
+- Reglas de contraseña alineadas con reset de contraseña (`NewPasswordController`) en un solo helper PHP.
+- Guardar progreso del paso 1 en `sessionStorage` por si el usuario recarga la página.
+- Internacionalización de placeholders y mensajes de `step1Errors` vía `lang/es`.
