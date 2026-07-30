@@ -157,6 +157,7 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
   const [step1Errors, setStep1Errors] = useState({});
+  const [step2Errors, setStep2Errors] = useState({});
 
   // Si Laravel devuelve errores, mostrar el paso que corresponda.
   useEffect(() => {
@@ -214,26 +215,26 @@ export default function Register() {
   const submit = (e) => {
     e.preventDefault();
     if (step !== 2) return;
-    if (!isPasswordValid(data.password) || data.password !== data.password_confirmation) {
+
+    const passwordInvalid =
+      !data.password.trim() ||
+      !isPasswordValid(data.password) ||
+      data.password !== data.password_confirmation;
+
+    if (passwordInvalid) {
+      setStep2Errors({ password: 'Contraseña incorrecta.' });
       return;
     }
 
+    setStep2Errors({});
     post(route('register'), {
       onFinish: () => reset('password', 'password_confirmation'),
     });
   };
 
   const fieldError = (field) => errors[field] || step1Errors[field];
-  const passwordValid = isPasswordValid(data.password);
-  const passwordsMatch =
-    data.password_confirmation.length === 0 || data.password === data.password_confirmation;
-  const showPasswordMismatch = data.password_confirmation.length > 0 && !passwordsMatch;
-  const canCreateAccount =
-    passwordValid &&
-    passwordsMatch &&
-    data.password_confirmation.length > 0 &&
-    data.privacy_policy_accepted &&
-    data.terms_accepted;
+  const step2FieldError = (field) => errors[field] || step2Errors[field];
+  const canCreateAccount = data.privacy_policy_accepted && data.terms_accepted;
 
   return (
     <>
@@ -350,19 +351,27 @@ export default function Register() {
                       <div>
                         <RequiredLabel htmlFor="phone">Teléfono</RequiredLabel>
                         <div className="flex gap-2">
-                          <select
-                            id="phone_country_code"
-                            name="phone_country_code"
-                            value={data.phone_country_code}
-                            onChange={(e) => setData('phone_country_code', e.target.value)}
-                            className={`${selectBaseClass} w-[42%] shrink-0 text-sm`}
-                          >
-                            {countryCodes.map((country) => (
-                              <option key={country.code} value={country.code}>
-                                {country.label}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="relative w-[5.25rem] shrink-0">
+                            <select
+                              id="phone_country_code"
+                              name="phone_country_code"
+                              value={data.phone_country_code}
+                              onChange={(e) => setData('phone_country_code', e.target.value)}
+                              className={`${selectBaseClass} w-full text-sm text-transparent`}
+                            >
+                              {countryCodes.map((country) => (
+                                <option key={country.code} value={country.code} className="text-gray-900">
+                                  {country.label}
+                                </option>
+                              ))}
+                            </select>
+                            <span
+                              className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-gray-900"
+                              aria-hidden
+                            >
+                              +{data.phone_country_code}
+                            </span>
+                          </div>
                           <input
                             id="phone"
                             name="phone"
@@ -408,14 +417,17 @@ export default function Register() {
                           required
                           placeholder="Ingresa tu contraseña"
                           value={data.password}
-                          onChange={(e) => setData('password', e.target.value)}
+                          onChange={(e) => {
+                            setData('password', e.target.value);
+                            if (step2Errors.password) setStep2Errors({});
+                          }}
                           className={`${inputBaseClass} pr-12`}
                         />
                         <PasswordToggleButton show={showPassword} onToggle={() => setShowPassword((s) => !s)} />
                       </div>
                       <PasswordRequirements />
-                      {errors.password && !passwordValid && (
-                        <div className="text-sm text-red-600 mt-1">{errors.password}</div>
+                      {step2FieldError('password') && (
+                        <div className="text-sm text-red-600 mt-1">{step2FieldError('password')}</div>
                       )}
                     </div>
 
@@ -430,7 +442,10 @@ export default function Register() {
                           required
                           placeholder="Repite tu contraseña"
                           value={data.password_confirmation}
-                          onChange={(e) => setData('password_confirmation', e.target.value)}
+                          onChange={(e) => {
+                            setData('password_confirmation', e.target.value);
+                            if (step2Errors.password) setStep2Errors({});
+                          }}
                           className={`${inputBaseClass} pr-12`}
                         />
                         <PasswordToggleButton
@@ -438,12 +453,6 @@ export default function Register() {
                           onToggle={() => setShowPasswordConfirmation((s) => !s)}
                         />
                       </div>
-                      {showPasswordMismatch && (
-                        <p className="text-sm text-red-600 mt-1">Las contraseñas no coinciden.</p>
-                      )}
-                      {errors.password_confirmation && !showPasswordMismatch && (
-                        <div className="text-sm text-red-600 mt-1">{errors.password_confirmation}</div>
-                      )}
                     </div>
 
                     <div className="space-y-3 pt-2">
