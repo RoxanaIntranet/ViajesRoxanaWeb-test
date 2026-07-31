@@ -190,11 +190,11 @@ Route::middleware('auth')->group(function () {
             Route::delete('pagos/{pago}/cuotas/{pagoCuota}', [PagoCuotaController::class, 'destroy'])->name('pagos.cuotas.destroy');
 
         Route::resource('paquetes', PaqueteController::class);
-        Route::resource('grupos', GrupoController::class);
         Route::get('/grupos/{grupo}/participantes', [ParticipanteController::class, 'index'])->name('grupos.participantes.index');
         Route::post('/grupos/{grupo}/participantes', [ParticipanteController::class, 'store'])->name('grupos.participantes.store');
         Route::put('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'update'])->name('grupos.participantes.update');
         Route::delete('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'destroy'])->name('grupos.participantes.destroy');
+        Route::resource('grupos', GrupoController::class);
         Route::resource('subgrupos', SubgrupoController::class);
 
         // Rutas específicas de subgrupos

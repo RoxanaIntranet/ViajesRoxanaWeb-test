@@ -9,8 +9,8 @@ import Modal from '@/Components/Modal';
 import Card from '@/Components/Card';
 import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
 
-export default function Index({ grupos, filters }) {
-  const [search, setSearch] = useState(filters.search || '');
+export default function Index({ grupos, filters = {} }) {
+  const [search, setSearch] = useState(filters?.search || '');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [grupoToDelete, setGrupoToDelete] = useState(null);
   const [copiedGrupoId, setCopiedGrupoId] = useState(null);
