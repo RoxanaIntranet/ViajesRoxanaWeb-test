@@ -60,6 +60,11 @@ class Grupo extends Model
         return $this->hasMany(Pago::class);
     }
 
+    public function participantes()
+    {
+        return $this->hasMany(Participante::class);
+    }
+
     public function scopeActivos($query)
     {
         return $query->where('activo', true);

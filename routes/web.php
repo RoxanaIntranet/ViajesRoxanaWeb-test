@@ -7,6 +7,7 @@ use Inertia\Inertia;
 use App\Http\Controllers\HijoController;
 use App\Http\Controllers\PaqueteController;
 use App\Http\Controllers\GrupoController;
+use App\Http\Controllers\ParticipanteController;
 use App\Http\Controllers\SubgrupoController;
 use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\RecorridoPaqueteController;
@@ -190,6 +191,10 @@ Route::middleware('auth')->group(function () {
 
         Route::resource('paquetes', PaqueteController::class);
         Route::resource('grupos', GrupoController::class);
+        Route::get('/grupos/{grupo}/participantes', [ParticipanteController::class, 'index'])->name('grupos.participantes.index');
+        Route::post('/grupos/{grupo}/participantes', [ParticipanteController::class, 'store'])->name('grupos.participantes.store');
+        Route::put('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'update'])->name('grupos.participantes.update');
+        Route::delete('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'destroy'])->name('grupos.participantes.destroy');
         Route::resource('subgrupos', SubgrupoController::class);
 
         // Rutas específicas de subgrupos

@@ -175,6 +175,16 @@ export default function Index({ grupos, filters }) {
                           {/* Actions */}
                           <div className="mt-4 flex items-center justify-end gap-2">
                             <Link
+                              href={route('grupos.participantes.index', grupo.id)}
+                              className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-orange-700 hover:text-orange-800 hover:bg-orange-50 transition-colors"
+                              title="Lista de pre-inscritos"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                              </svg>
+                            </Link>
+
+                            <Link
                               href={route('grupos.show', grupo.id)}
                               className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-purple-700 hover:text-purple-800 hover:bg-purple-50 transition-colors"
                               title="Ver subgrupos"
@@ -316,6 +326,16 @@ export default function Index({ grupos, filters }) {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-center">
                             <div className="flex items-center justify-center gap-2">
+                              <Link
+                                href={route('grupos.participantes.index', grupo.id)}
+                                className="inline-flex items-center justify-center w-9 h-9 text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-lg transition-colors duration-200"
+                                title="Lista de pre-inscritos"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                </svg>
+                              </Link>
+
                               <Link
                                 href={route('grupos.show', grupo.id)}
                                 className="inline-flex items-center justify-center w-9 h-9 text-purple-600 hover:text-purple-700 hover:bg-purple-50 rounded-lg transition-colors duration-200"
