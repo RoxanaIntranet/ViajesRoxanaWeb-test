@@ -339,7 +339,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                                         onClick={() => setShowCreateHijoModal(true)}
                                                         className="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 transition duration-150 ease-in-out hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
                                                     >
-                                                        Registrar hijo
+                                                        Vincular hijo
                                                     </button>
                                                 )}
 
@@ -425,7 +425,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                                 }}
                                                 className="block w-full px-4 py-2 text-start text-sm leading-5 text-white transition duration-150 ease-in-out hover:bg-red-500 focus:bg-red-500 focus:outline-none"
                                             >
-                                                Registrar hijo
+                                                Vincular hijo
                                             </button>
                                         )}
                                         <ResponsiveNavLink href={route('profile.edit')} className="text-white hover:bg-red-500">
@@ -610,13 +610,13 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                 <section className="mx-auto max-w-7xl px-6 pb-20">
                     {needsChildRegistration ? (
                         <div className="max-w-2xl mx-auto rounded-3xl bg-white p-10 shadow-xl border border-gray-100 text-center">
-                            <h2 className="text-3xl font-bold text-gray-900 mb-3">Registra a tu hijo o hija</h2>
+                            <h2 className="text-3xl font-bold text-gray-900 mb-3">Vincula a tu hijo o hija</h2>
                             <p className="text-gray-600 mb-8">
                                 Perfil, ubicación, equipaje y viajes se habilitan cuando exista al menos un participante vinculado a tu cuenta.
                             </p>
                             <ol className="text-left text-sm text-gray-600 space-y-2 mb-8 max-w-md mx-auto list-decimal list-inside">
-                                <li>Datos del participante y documento</li>
-                                <li>Código de grupo del colegio</li>
+                                <li>Tipo y número de documento</li>
+                                <li>Fecha de nacimiento</li>
                                 <li>Completa ficha de salud desde su perfil</li>
                             </ol>
                             <button
@@ -624,7 +624,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                 onClick={() => setShowCreateHijoModal(true)}
                                 className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 px-8 py-3 text-white font-semibold shadow-lg hover:from-red-700 hover:to-red-800"
                             >
-                                Registrar hijo
+                                Vincular hijo
                             </button>
                         </div>
                     ) : (

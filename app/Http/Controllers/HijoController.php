@@ -6,6 +6,7 @@ use App\Jobs\SendHijoRegistradoEmailJob;
 use App\Models\Hijo;
 use App\Models\Grupo;
 use App\Models\Inscripcion;
+use App\Models\Participante;
 use App\Models\User;
 use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
@@ -114,10 +115,157 @@ class HijoController extends Controller
     }
 
     /**
+     * Busca una pre-inscripción pendiente antes de revelar sus datos al padre.
+     */
+    public function buscarPreinscripcion(Request $request)
+    {
+        $this->ensureParentUser();
+
+        $validated = $request->validate([
+            'doc_tipo' => 'required|in:DNI,carnet_extranjeria,pasaporte',
+            'doc_numero' => 'required|string|max:20',
+            'fecha_nacimiento' => 'required|date|before:today',
+        ]);
+
+        $participantes = Participante::query()
+            ->pendientes()
+            ->where('doc_tipo', $validated['doc_tipo'])
+            ->where('doc_numero', trim($validated['doc_numero']))
+            ->whereDate('fecha_nacimiento', $validated['fecha_nacimiento'])
+            ->with([
+                'grupo:id,nombre',
+                'paquete:id,nombre,destino',
+            ])
+            ->get();
+
+        // No se exponen datos si no hay una única coincidencia verificable.
+        if ($participantes->count() !== 1) {
+            return response()->json([
+                'message' => 'Los datos ingresados no se encuentran en el sistema. Verifique o contáctese con soporte.',
+            ], 404);
+        }
+
+        $participante = $participantes->first();
+
+        return response()->json([
+            'participante' => [
+                'id' => $participante->id,
+                'nombres' => $this->maskNames($participante->nombres),
+                'grado' => $participante->grado,
+                'seccion' => $participante->seccion,
+                'grupo' => $participante->grupo?->nombre,
+                'viaje' => $participante->paquete?->nombre,
+                'destino' => $participante->paquete?->destino,
+            ],
+        ]);
+    }
+
+    /**
+     * Convierte una pre-inscripción validada en hijo e inscripción del padre.
+     */
+    public function vincularPreinscripcion(Request $request)
+    {
+        $this->ensureParentUser();
+
+        $validated = $request->validate([
+            'participante_id' => 'required|integer|exists:participantes,id',
+            'doc_tipo' => 'required|in:DNI,carnet_extranjeria,pasaporte',
+            'doc_numero' => 'required|string|max:20',
+            'fecha_nacimiento' => 'required|date|before:today',
+        ]);
+
+        try {
+            $hijo = DB::transaction(function () use ($validated) {
+                // El bloqueo evita que dos padres vinculen al mismo participante al mismo tiempo.
+                $participante = Participante::query()
+                    ->lockForUpdate()
+                    ->whereKey($validated['participante_id'])
+                    ->pendientes()
+                    ->where('doc_tipo', $validated['doc_tipo'])
+                    ->where('doc_numero', trim($validated['doc_numero']))
+                    ->whereDate('fecha_nacimiento', $validated['fecha_nacimiento'])
+                    ->first();
+
+                if (!$participante) {
+                    throw ValidationException::withMessages([
+                        'participante_id' => 'Esta pre-inscripción ya no está disponible para vincular.',
+                    ]);
+                }
+
+                if (Hijo::where('doc_numero', $participante->doc_numero)->exists()) {
+                    throw ValidationException::withMessages([
+                        'doc_numero' => 'Este alumno ya se encuentra vinculado a una cuenta.',
+                    ]);
+                }
+
+                $hijo = Hijo::create([
+                    'user_id' => Auth::id(),
+                    'nombres' => $participante->nombres,
+                    'doc_tipo' => $participante->doc_tipo,
+                    'doc_numero' => $participante->doc_numero,
+                    'fecha_nacimiento' => $participante->fecha_nacimiento,
+                ]);
+
+                $inscripcion = Inscripcion::create([
+                    'hijo_id' => $hijo->id,
+                    'paquete_id' => $participante->paquete_id,
+                    'grupo_id' => $participante->grupo_id,
+                    'usuario_id' => Auth::id(),
+                ]);
+
+                $participante->update([
+                    'estado' => Participante::ESTADO_VINCULADO,
+                    'hijo_id' => $hijo->id,
+                    'usuario_id' => Auth::id(),
+                    'inscripcion_id' => $inscripcion->id,
+                    'vinculado_at' => now(),
+                ]);
+
+                return $hijo->load('user');
+            });
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            logger()->error('No se pudo vincular la pre-inscripción.', [
+                'participante_id' => $validated['participante_id'],
+                'user_id' => Auth::id(),
+                'error' => $exception->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'No se pudo completar la vinculación. Intenta nuevamente o contacta a soporte.',
+            ], 500);
+        }
+
+        if ($hijo->user && (int) $hijo->user->rol === 1 && !empty($hijo->user->email)) {
+            try {
+                SendHijoRegistradoEmailJob::dispatch($hijo);
+            } catch (\Throwable $exception) {
+                logger()->warning('No se pudo encolar el correo de vinculación de hijo.', [
+                    'hijo_id' => $hijo->id,
+                    'user_id' => $hijo->user->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        return response()->json([
+            'message' => 'Hijo vinculado exitosamente.',
+            'hijo' => $hijo,
+        ], 201);
+    }
+
+    /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
+        if (!Auth::user()->is_admin) {
+            throw ValidationException::withMessages([
+                'hijo' => 'Los hijos deben vincularse desde una pre-inscripción registrada por el colegio.',
+            ]);
+        }
+
         $validationRules = [
             'nombres' => 'required|string|max:255',
             'doc_tipo' => 'required|in:DNI,carnet_extranjeria,pasaporte',
@@ -717,5 +865,20 @@ class HijoController extends Controller
             ->orderBy('nombre')
             ->orderBy('token')
             ->get(['id', 'nombre', 'token']);
+    }
+
+    private function ensureParentUser(): void
+    {
+        if (Auth::user()->is_admin || (int) Auth::user()->rol !== 1) {
+            abort(403, 'Solo los padres o apoderados pueden vincular pre-inscripciones.');
+        }
+    }
+
+    private function maskNames(string $names): string
+    {
+        return collect(preg_split('/\s+/', trim($names)))
+            ->filter()
+            ->map(fn (string $name) => mb_substr($name, 0, 4) . '*****')
+            ->implode(' ');
     }
 }

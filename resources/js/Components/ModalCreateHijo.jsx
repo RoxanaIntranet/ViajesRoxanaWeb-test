@@ -7,232 +7,211 @@ import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import { showSuccess, showError } from '@/utils/swal';
 
+const initialData = {
+    doc_tipo: 'DNI',
+    doc_numero: '',
+    fecha_nacimiento: '',
+};
+
 export default function ModalCreateHijo({
     show = false,
     onClose = () => {},
     onHijoCreated = () => {},
-    currentUserId = null
 }) {
     const today = new Date().toISOString().split('T')[0];
-
-    const [data, setData] = useState({
-        user_id: currentUserId || null,
-        nombres: '',
-        doc_tipo: 'DNI',
-        doc_numero: '',
-        codigo_grupo: '',
-        nums_emergencia: [''],
-        fecha_nacimiento: '',
-        foto: '',
-        pasatiempos: '',
-        deportes: '',
-        plato_favorito: '',
-        color_favorito: '',
-        informacion_adicional: ''
-    });
-
+    const [data, setData] = useState(initialData);
+    const [step, setStep] = useState('search');
+    const [participante, setParticipante] = useState(null);
     const [errors, setErrors] = useState({});
+    const [searchError, setSearchError] = useState('');
     const [processing, setProcessing] = useState(false);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setProcessing(true);
-        setErrors({});
+    const requestJson = async (url, payload) => {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
 
-        const nombres = data.nombres.trim();
+        if (!response.ok) {
+            const error = new Error(result.message || 'No se pudo procesar la solicitud.');
+            error.errors = result.errors;
+            throw error;
+        }
+
+        return result;
+    };
+
+    const handleSearch = async (event) => {
+        event.preventDefault();
         const docNumero = data.doc_numero.trim();
-        const codigoGrupo = data.codigo_grupo.trim();
         const localErrors = {};
 
-        if (!nombres) {
-            localErrors.nombres = 'Ingresa los nombres completos.';
-        }
-        if (!docNumero) {
-            localErrors.doc_numero = 'Ingresa el número de documento.';
-        }
-        if (!codigoGrupo) {
-            localErrors.codigo_grupo = 'Ingresa el código de grupo.';
-        }
+        if (!docNumero) localErrors.doc_numero = 'Ingresa el número de documento.';
+        if (!data.fecha_nacimiento) localErrors.fecha_nacimiento = 'Ingresa la fecha de nacimiento.';
+
         if (Object.keys(localErrors).length > 0) {
             setErrors(localErrors);
-            showError('Datos incompletos', 'Revisa los campos marcados e intenta nuevamente.');
-            setProcessing(false);
             return;
         }
 
-        const payload = { ...data, nombres, doc_numero: docNumero, codigo_grupo: codigoGrupo };
-
-        const formData = new FormData();
-        Object.keys(payload).forEach(key => {
-            if (payload[key] !== null && payload[key] !== undefined) {
-                formData.append(key, payload[key]);
-            }
-        });
+        setProcessing(true);
+        setErrors({});
+        setSearchError('');
 
         try {
-            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-
-            const response = await fetch(route('hijos.store'), {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
+            const result = await requestJson(route('hijos.buscar-preinscripcion'), {
+                ...data,
+                doc_numero: docNumero,
             });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                if (result.errors) {
-                    setErrors(result.errors);
-                }
-                showError('Error', 'No se pudo registrar el hijo. Verifica los datos e intenta nuevamente.');
-                return;
-            }
-
-            showSuccess('¡Hijo registrado!', 'El hijo ha sido registrado exitosamente.');
-
-            const newHijo = result.hijo || result;
-
-            const hijoCompleto = {
-                ...newHijo,
-                user_id: currentUserId || newHijo.user_id,
-                user: newHijo.user || {
-                    id: currentUserId || newHijo.user_id,
-                    name: 'Usuario actual'
-                }
-            };
-
-            onHijoCreated(hijoCompleto);
-            handleClose();
+            setData((current) => ({ ...current, doc_numero: docNumero }));
+            setParticipante(result.participante);
+            setStep('confirm');
         } catch (error) {
-            showError('Error', 'Ocurrió un error inesperado. Intenta nuevamente.');
+            setErrors(error.errors || {});
+            setSearchError(error.message);
         } finally {
             setProcessing(false);
         }
     };
 
-    const handleClose = () => {
-        setData({
-            user_id: currentUserId || null,
-            nombres: '',
-            doc_tipo: 'DNI',
-            doc_numero: '',
-            codigo_grupo: '',
-            nums_emergencia: [''],
-            fecha_nacimiento: '',
-            foto: '',
-            pasatiempos: '',
-            deportes: '',
-            plato_favorito: '',
-            color_favorito: '',
-            informacion_adicional: ''
-        });
+    const handleLink = async () => {
+        if (!participante) return;
+
+        setProcessing(true);
         setErrors({});
+
+        try {
+            const result = await requestJson(route('hijos.vincular-preinscripcion'), {
+                participante_id: participante.id,
+                ...data,
+            });
+            showSuccess('¡Hijo vinculado!', 'Tu hijo ha sido vinculado exitosamente al viaje.');
+            onHijoCreated(result.hijo);
+            handleClose();
+        } catch (error) {
+            setErrors(error.errors || {});
+            showError('No se pudo vincular', error.message);
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    const handleBack = () => {
+        setParticipante(null);
+        setErrors({});
+        setSearchError('');
+        setStep('search');
+    };
+
+    const handleClose = () => {
+        setData(initialData);
+        setStep('search');
+        setParticipante(null);
+        setErrors({});
+        setSearchError('');
         onClose();
     };
 
     return (
         <Modal show={show} onClose={handleClose} maxWidth="2xl">
-            <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-xl font-bold text-blue-600">Registrar Nuevo Hijo</h2>
-                    <button
-                        onClick={handleClose}
-                        className="text-gray-400 hover:text-gray-600 transition-colors"
-                    >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
+            <div className="p-6 sm:p-8">
+                <h2 className="text-2xl font-bold text-red-700">Vinculación del hijo</h2>
+                <p className="mt-2 text-gray-700">
+                    Ingresa los datos del documento y la fecha de nacimiento para vincular a tu hijo.
+                </p>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Nombres completos */}
-                    <div>
-                        <InputLabel htmlFor="nombres" value="Nombres completos *" />
-                        <TextInput
-                            id="nombres"
-                            name="nombres"
-                            value={data.nombres}
-                            onChange={(e) => setData({...data, nombres: e.target.value})}
-                            className="mt-1 block w-full"
-                            required
-                        />
-                        <InputError message={errors.nombres} className="mt-2" />
-                    </div>
+                {step === 'search' ? (
+                    <form onSubmit={handleSearch} className="mt-7 space-y-6">
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                            <div>
+                                <InputLabel htmlFor="doc_tipo" value="Tipo de documento *" />
+                                <select
+                                    id="doc_tipo"
+                                    name="doc_tipo"
+                                    value={data.doc_tipo}
+                                    onChange={(event) => setData({ ...data, doc_tipo: event.target.value })}
+                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500"
+                                >
+                                    <option value="DNI">DNI</option>
+                                    <option value="carnet_extranjeria">Carnet de Extranjería</option>
+                                    <option value="pasaporte">Pasaporte</option>
+                                </select>
+                                <InputError message={errors.doc_tipo} className="mt-2" />
+                            </div>
 
-                    {/* Documento */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div>
-                            <InputLabel htmlFor="doc_tipo" value="Tipo de documento *" />
-                            <select
-                                id="doc_tipo"
-                                name="doc_tipo"
-                                value={data.doc_tipo}
-                                onChange={(e) => setData({...data, doc_tipo: e.target.value})}
-                                className="mt-1 block w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-md shadow-sm"
-                                required
-                            >
-                                <option value="DNI">DNI</option>
-                                <option value="carnet_extranjeria">Carnet de Extranjería</option>
-                                <option value="pasaporte">Pasaporte</option>
-                            </select>
-                            <InputError message={errors.doc_tipo} className="mt-2" />
+                            <div className="md:col-span-2">
+                                <InputLabel htmlFor="doc_numero" value="Número de documento *" />
+                                <TextInput
+                                    id="doc_numero"
+                                    name="doc_numero"
+                                    value={data.doc_numero}
+                                    onChange={(event) => setData({ ...data, doc_numero: event.target.value })}
+                                    className="mt-1 block w-full"
+                                    required
+                                />
+                                <InputError message={errors.doc_numero} className="mt-2" />
+                            </div>
                         </div>
 
-                        <div className="md:col-span-2">
-                            <InputLabel htmlFor="doc_numero" value="Número de documento *" />
+                        <div>
+                            <InputLabel htmlFor="fecha_nacimiento" value="Fecha de nacimiento *" />
                             <TextInput
-                                id="doc_numero"
-                                name="doc_numero"
-                                value={data.doc_numero}
-                                onChange={(e) => setData({...data, doc_numero: e.target.value})}
+                                id="fecha_nacimiento"
+                                name="fecha_nacimiento"
+                                type="date"
+                                value={data.fecha_nacimiento}
+                                onChange={(event) => setData({ ...data, fecha_nacimiento: event.target.value })}
                                 className="mt-1 block w-full"
+                                max={today}
                                 required
                             />
-                            <InputError message={errors.doc_numero} className="mt-2" />
+                            <InputError message={errors.fecha_nacimiento} className="mt-2" />
+                        </div>
+
+                        {searchError && <p className="text-sm font-medium text-red-600">{searchError}</p>}
+
+                        <div className="flex justify-end border-t pt-5">
+                            <PrimaryButton type="submit" disabled={processing}>
+                                {processing ? 'Buscando...' : 'Continuar'}
+                            </PrimaryButton>
+                        </div>
+                    </form>
+                ) : (
+                    <div className="mt-7">
+                        <div className="rounded-r-2xl border-l-4 border-red-600 bg-red-50 p-5 shadow-md">
+                            <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-3 text-sm sm:text-base">
+                                <dt className="font-bold text-gray-900">Nombre:</dt>
+                                <dd>{participante?.nombres}</dd>
+                                <dt className="font-bold text-gray-900">Colegio:</dt>
+                                <dd>{participante?.grupo || '—'}</dd>
+                                <dt className="font-bold text-gray-900">Grado:</dt>
+                                <dd>{participante?.grado || '—'}</dd>
+                                <dt className="font-bold text-gray-900">Sección:</dt>
+                                <dd>{participante?.seccion || '—'}</dd>
+                                <dt className="font-bold text-gray-900">Viaje asignado:</dt>
+                                <dd>{[participante?.viaje, participante?.destino].filter(Boolean).join(' · ') || '—'}</dd>
+                            </dl>
+                        </div>
+
+                        <InputError message={errors.participante_id || errors.doc_numero} className="mt-4" />
+
+                        <div className="mt-8 flex items-center justify-between border-t pt-5">
+                            <SecondaryButton type="button" onClick={handleBack} disabled={processing}>
+                                ← Volver
+                            </SecondaryButton>
+                            <PrimaryButton type="button" onClick={handleLink} disabled={processing}>
+                                {processing ? 'Vinculando...' : 'Vincular'}
+                            </PrimaryButton>
                         </div>
                     </div>
-                    <div>
-                        <InputLabel htmlFor="fecha_nacimiento" value="Fecha de nacimiento" />
-                        <TextInput
-                            id="fecha_nacimiento"
-                            name="fecha_nacimiento"
-                            type="date"
-                            value={data.fecha_nacimiento}
-                            onChange={(e) => setData({...data, fecha_nacimiento: e.target.value})}
-                            className="mt-1 block w-full"
-                            max={today}
-                        />
-                        <InputError message={errors.fecha_nacimiento} className="mt-2" />
-                    </div>
-
-                    <div>
-                        <InputLabel htmlFor="codigo_grupo" value="Código de grupo *" />
-                        <TextInput
-                            id="codigo_grupo"
-                            name="codigo_grupo"
-                            value={data.codigo_grupo}
-                            onChange={(e) => setData({...data, codigo_grupo: e.target.value})}
-                            className="mt-1 block w-full"
-                            required
-                        />
-                        <InputError message={errors.codigo_grupo} className="mt-2" />
-                    </div>
-
-                    
-
-                    <div className="flex items-center justify-end gap-3 pt-4 border-t">
-                        <SecondaryButton type="button" onClick={handleClose}>
-                            Cancelar
-                        </SecondaryButton>
-                        <PrimaryButton type="submit" disabled={processing}>
-                            {processing ? 'Registrando...' : 'Registrar Hijo'}
-                        </PrimaryButton>
-                    </div>
-                </form>
+                )}
             </div>
         </Modal>
     );

@@ -57,10 +57,11 @@ flowchart TB
 ```
 
 1. El administrador crea paquetes turísticos, grupos y subgrupos, y asigna el doctor y el TC responsable.
-2. El padre registra hijos y completa su perfil, ficha de salud y ficha nutricional.
-3. El hijo queda vinculado al viaje mediante una inscripción con paquete, grupo y, cuando aplica, subgrupo.
-4. Durante la operación se administran equipaje, pulseras NFC, ubicación y trazabilidad.
-5. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
+2. El administrador carga la lista de participantes pre-inscritos por grupo, con tipo y número de documento, fecha de nacimiento y datos escolares.
+3. El padre ingresa esos tres datos para buscar la pre-inscripción. Si existe una única coincidencia pendiente, revisa los datos enmascarados y confirma la vinculación.
+4. Al confirmar, el sistema crea el hijo y su inscripción con el paquete y grupo pre-asignados; además marca al participante como vinculado. Si no hay coincidencia, falta la fecha de nacimiento o hay resultados duplicados, el padre debe contactar a soporte.
+5. Durante la operación se administran equipaje, pulseras NFC, ubicación y trazabilidad.
+6. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
 
 ## Flujo del padre o apoderado
 
@@ -75,10 +76,11 @@ La documentación detallada de ese envío está en [modulos/whatsapp-registro.md
 
 ### Gestión del hijo y sus fichas
 
-1. Desde la pantalla principal, el padre puede registrar un hijo con `POST /hijos`.
-2. Abre `/perfil/hijo/{hijo}` para editar los datos personales del participante.
-3. Completa o actualiza la ficha de salud y la ficha nutricional desde las rutas del perfil.
-4. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
+1. Desde la pantalla principal, el padre abre “Vincular hijo” e ingresa tipo de documento, número y fecha de nacimiento.
+2. El sistema consulta únicamente pre-inscripciones pendientes que coincidan exactamente. El padre no puede crear hijos manualmente.
+3. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
+4. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales, ficha de salud y ficha nutricional.
+5. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
 Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo los administradores.
 

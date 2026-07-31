@@ -173,7 +173,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/mis-viajes', [MisViajesController::class, 'index'])->name('mis-viajes.index');
     Route::get('/mis-viajes/{grupo}', [MisViajesController::class, 'show'])->name('mis-viajes.show');
 
-    // Permitir que padres autenticados registren hijos desde Welcome/modal
+    // Vinculación de padres con alumnos registrados previamente por el colegio.
+    Route::post('/hijos/buscar-preinscripcion', [HijoController::class, 'buscarPreinscripcion'])->name('hijos.buscar-preinscripcion');
+    Route::post('/hijos/vincular-preinscripcion', [HijoController::class, 'vincularPreinscripcion'])->name('hijos.vincular-preinscripcion');
+
+    // Alta manual reservada para administradores desde el CRUD de hijos.
     Route::post('/hijos', [HijoController::class, 'store'])->name('hijos.store');
 
 

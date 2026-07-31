@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Hijo;
+use App\Models\Grupo;
+use App\Models\Paquete;
+use App\Models\Participante;
 use App\Models\PulseraNfc;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -20,15 +23,18 @@ class HijoControllerTest extends TestCase
 
     private function ensureHijoSchema(): void
     {
-        if (Schema::hasTable('pulseras_nfc')) {
-            return;
-        }
-
         $paths = [
             'database/migrations/0001_01_01_000000_create_users_table.php',
+            'database/migrations/2026_06_23_174425_add_rol_to_users_table.php',
+            'database/migrations/2025_08_20_231506_create_paquetes_table.php',
+            'database/migrations/2025_08_20_231531_create_grupos_table.php',
             'database/migrations/2025_08_20_222336_create_hijos_table.php',
             'database/migrations/2025_09_15_120000_add_password_hijo_to_hijos_table.php',
             'database/migrations/2025_10_04_003239_add_ver_fichas_to_hijos_table.php',
+            'database/migrations/2025_08_20_232712_create_inscripciones_table.php',
+            'database/migrations/2025_08_20_234034_create_notificaciones_table.php',
+            'database/migrations/2026_07_29_000000_create_participantes_table.php',
+            'database/migrations/2026_07_30_000000_update_participantes_campos.php',
             'database/migrations/2026_07_08_000000_create_pulseras_nfc_table.php',
         ];
 
@@ -71,7 +77,35 @@ class HijoControllerTest extends TestCase
 
     private function parentUser(): User
     {
-        return User::factory()->create(['is_admin' => false]);
+        return User::factory()->create(['is_admin' => false, 'rol' => 1]);
+    }
+
+    private function preinscrito(array $attributes = []): Participante
+    {
+        $paquete = Paquete::create([
+            'nombre' => 'Viaje a Ica',
+            'destino' => 'Ica',
+            'activo' => true,
+        ]);
+        $grupo = Grupo::create([
+            'paquete_id' => $paquete->id,
+            'nombre' => 'Colegio Pío X',
+            'fecha_inicio' => '2027-01-10',
+            'fecha_fin' => '2027-01-15',
+            'activo' => true,
+        ]);
+
+        return Participante::create([
+            'grupo_id' => $grupo->id,
+            'paquete_id' => $paquete->id,
+            'doc_tipo' => 'DNI',
+            'doc_numero' => '71655501',
+            'nombres' => 'Leonardo Calderón',
+            'fecha_nacimiento' => '2012-09-29',
+            'grado' => '5to',
+            'seccion' => 'C',
+            ...$attributes,
+        ]);
     }
 
     public function test_admin_can_view_hijos_index(): void
@@ -97,25 +131,108 @@ class HijoControllerTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_parent_can_store_hijo(): void
+    public function test_parent_cannot_store_hijo_manually(): void
     {
         $parent = $this->parentUser();
-
-        $docNumero = (string) fake()->unique()->numerify('##########');
 
         $this->actingAs($parent)->post(route('hijos.store'), [
             'nombres' => 'Ana Pérez',
             'doc_tipo' => 'DNI',
-            'doc_numero' => $docNumero,
+            'doc_numero' => '71655501',
             'nums_emergencia' => ['3001234567'],
             'fecha_nacimiento' => '2012-05-10',
-        ])->assertRedirect(route('hijos.index'));
+        ])->assertSessionHasErrors('hijo');
+    }
+
+    public function test_parent_can_search_and_link_a_pending_preinscription(): void
+    {
+        $parent = $this->parentUser();
+        $participante = $this->preinscrito();
+        $credentials = [
+            'doc_tipo' => 'DNI',
+            'doc_numero' => '71655501',
+            'fecha_nacimiento' => '2012-09-29',
+        ];
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.buscar-preinscripcion'), $credentials)
+            ->assertOk()
+            ->assertJsonPath('participante.id', $participante->id)
+            ->assertJsonPath('participante.nombres', 'Leon***** Cald*****');
+
+        $this->postJson(route('hijos.vincular-preinscripcion'), [
+            'participante_id' => $participante->id,
+            ...$credentials,
+        ])->assertCreated();
+
+        $hijo = Hijo::where('doc_numero', $credentials['doc_numero'])->firstOrFail();
 
         $this->assertDatabaseHas('hijos', [
             'user_id' => $parent->id,
-            'nombres' => 'Ana Pérez',
-            'doc_numero' => $docNumero,
+            'id' => $hijo->id,
+            'nombres' => 'Leonardo Calderón',
         ]);
+        $this->assertDatabaseHas('inscripciones', [
+            'hijo_id' => $hijo->id,
+            'grupo_id' => $participante->grupo_id,
+            'paquete_id' => $participante->paquete_id,
+            'usuario_id' => $parent->id,
+        ]);
+        $this->assertDatabaseHas('participantes', [
+            'id' => $participante->id,
+            'estado' => Participante::ESTADO_VINCULADO,
+            'hijo_id' => $hijo->id,
+            'usuario_id' => $parent->id,
+        ]);
+    }
+
+    public function test_search_requires_an_exact_preinscription_match(): void
+    {
+        $parent = $this->parentUser();
+        $this->preinscrito(['fecha_nacimiento' => null]);
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.buscar-preinscripcion'), [
+                'doc_tipo' => 'DNI',
+                'doc_numero' => '71655501',
+                'fecha_nacimiento' => '2012-09-29',
+            ])
+            ->assertNotFound();
+    }
+
+    public function test_search_sends_duplicate_preinscriptions_to_support(): void
+    {
+        $parent = $this->parentUser();
+        $this->preinscrito();
+        $this->preinscrito();
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.buscar-preinscripcion'), [
+                'doc_tipo' => 'DNI',
+                'doc_numero' => '71655501',
+                'fecha_nacimiento' => '2012-09-29',
+            ])
+            ->assertNotFound();
+    }
+
+    public function test_preinscription_cannot_be_linked_twice(): void
+    {
+        $parent = $this->parentUser();
+        $participante = $this->preinscrito();
+        $payload = [
+            'participante_id' => $participante->id,
+            'doc_tipo' => 'DNI',
+            'doc_numero' => '71655501',
+            'fecha_nacimiento' => '2012-09-29',
+        ];
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.vincular-preinscripcion'), $payload)
+            ->assertCreated();
+
+        $this->postJson(route('hijos.vincular-preinscripcion'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('participante_id');
     }
 
     public function test_admin_can_toggle_ver_fichas(): void
