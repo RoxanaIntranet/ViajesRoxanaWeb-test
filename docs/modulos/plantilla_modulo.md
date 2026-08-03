@@ -64,6 +64,8 @@ Fecha:
 
 ---
 
+
+
 ## Posibles errores
 
 - Error de validación
@@ -72,7 +74,10 @@ Fecha:
 
 ---
 
+
+
 ## Futuras mejoras
 
 - Mejoras pendientes
 - Nuevas funcionalidades
+
