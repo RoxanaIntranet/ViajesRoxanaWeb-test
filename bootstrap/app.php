@@ -31,11 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Disable CSRF verification for all routes
-        $middleware->validateCsrfTokens(except: [
-            '*',
-        ]);
+        // $middleware->validateCsrfTokens(except: [
+        //     '*',
+        // ]);
 
-        //
+        
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

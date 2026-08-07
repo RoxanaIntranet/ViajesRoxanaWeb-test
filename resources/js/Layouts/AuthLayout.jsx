@@ -1,7 +1,7 @@
 function PromoPanel({ className = '' }) {
     return (
         <div
-            className={`relative hidden min-h-screen bg-cover bg-center lg:flex lg:w-1/2 ${className}`}
+            className={`relative hidden min-h-screen bg-cover bg-center lg:flex lg:w-[60%] ${className}`}
             style={{ backgroundImage: "url('/imgs/login-hero.jpg')" }}
         />
     );
@@ -14,7 +14,7 @@ function AuthShell({ children, maxWidth = 'sm' }) {
     };
 
     return (
-        <main className="order-1 flex min-h-screen flex-1 flex-col items-center justify-center bg-surface-cream px-4 py-10 lg:w-1/2">
+        <main className="order-1 flex min-h-screen w-full flex-col items-center justify-center bg-surface-cream px-4 py-10 lg:w-[40%]">
             <div className={`w-full ${widths[maxWidth]}`}>{children}</div>
         </main>
     );

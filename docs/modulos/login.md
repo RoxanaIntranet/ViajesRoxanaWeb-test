@@ -8,10 +8,10 @@ Permitir que usuarios registrados **accedan a la intranet** con correo y contras
 
 ## Descripción general
 
-La pantalla de login usa un layout **split 50/50** en desktop:
+La pantalla de login usa un layout **split 60/40** en desktop (banner publicitario / formulario):
 
 1. **Panel izquierdo** — Imagen promocional (`/imgs/login-hero.jpg`), visible solo desde `lg` en adelante.
-2. **Panel derecho** — Fondo beige (`#F9F7F2`), tarjeta blanca con formulario (correo, contraseña, recordarme, enlace a registro y aviso legal).
+2. **Panel derecho** — Fondo beige (`#F9F7F2`), tarjeta blanca con logo, mensaje de bienvenida, formulario (correo, contraseña, recordarme / olvidé contraseña), enlace a registro y aviso de confianza.
 
 En móvil solo se muestra el panel del formulario.
 
@@ -113,8 +113,8 @@ No forma parte del JSX de login, pero el enlace **Olvidé mi contraseña** apunt
 
 ### Autenticación
 
-- Solo se acepta **correo + contraseña** del guard `web`.
-- Credenciales inválidas: mensaje en `email` (`auth.failed`), sin indicar cuál campo falló.
+- Solo se acepta **correo + contraseña** del guard `web` para usuarios con `estado = true`.
+- Credenciales inválidas o cuenta inactiva: mensaje en `email` (`auth.failed`), sin revelar cuál condición falló.
 - Tras login correcto se **regenera la sesión** para mitigar fijación de sesión.
 
 ### Recordar sesión
@@ -172,6 +172,7 @@ No forma parte del JSX de login, pero el enlace **Olvidé mi contraseña** apunt
 | Situación | Comportamiento |
 | --- | --- |
 | Correo o contraseña incorrectos | Error en `email`, incremento de rate limiter |
+| Usuario con `estado = false` | Se rechaza el acceso con el mismo error genérico y se incrementa el rate limiter |
 | Demasiados intentos | Bloqueo temporal, mensaje con tiempo de espera |
 | Usuario guest accede a ruta `auth` | Redirección a login (middleware) |
 | Ruta `password.request` no registrada | Prop `canResetPassword: false`, oculta enlace de recuperación |

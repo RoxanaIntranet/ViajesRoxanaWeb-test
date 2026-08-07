@@ -70,7 +70,7 @@ flowchart TB
 1. El usuario completa `GET/POST /register`.
 2. Laravel crea el registro en `users`, cifra la contraseña y lo inicia en sesión.
 3. El sistema dispara el correo de bienvenida mediante un job y procura enviar un mensaje de WhatsApp de bienvenida por json.pe. Si WhatsApp falla, el usuario se conserva.
-4. El padre inicia sesión en `/login` y llega a la pantalla principal (`/`).
+4. En accesos posteriores, el padre inicia sesión en `/login` y llega a la pantalla principal (`/`) solo si su cuenta conserva `estado = true`; una cuenta desactivada no puede autenticarse.
 
 La documentación detallada de ese envío está en [modulos/whatsapp-registro.md](modulos/whatsapp-registro.md).
 

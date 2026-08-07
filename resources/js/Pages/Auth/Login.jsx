@@ -1,5 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import AuthBrandHeader from '@/Components/auth/AuthBrandHeader';
 import AuthCard from '@/Components/auth/AuthCard';
+import AuthSectionDivider from '@/Components/auth/AuthSectionDivider';
+import AuthSecurityBadge from '@/Components/auth/AuthSecurityBadge';
 import PasswordInput from '@/Components/auth/PasswordInput';
 import AuthLayout from '@/Layouts/AuthLayout';
 import {
@@ -10,16 +13,6 @@ import {
     Label,
     TextLink,
 } from '@/Components/ui';
-
-const UserIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-        <path
-            fillRule="evenodd"
-            d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"
-            clipRule="evenodd"
-        />
-    </svg>
-);
 
 const MailIcon = () => (
     <svg
@@ -43,6 +36,23 @@ const LockIcon = () => (
         />
     </svg>
 );
+
+const ArrowRightIcon = () => (
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        className="h-5 w-5"
+        aria-hidden="true"
+    >
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+    </svg>
+);
+
+const privacyPolicyUrl = 'https://viajesroxana.com/pdfs/politica-de-seguridad-datos.pdf';
+const termsUrl = 'https://viajesroxana.com/pdfs/terminos-condiciones-intranet.pdf';
 
 export default function Login({ canResetPassword, status }) {
     const { data, setData, post, processing, errors, reset, transform } = useForm({
@@ -70,19 +80,15 @@ export default function Login({ canResetPassword, status }) {
 
             <AuthLayout promoPosition="left">
                 <AuthCard>
+                    <AuthBrandHeader className="mb-8" />
+
+                    <div className="mb-8 text-center">
+                        <h1 className="text-2xl font-bold text-gray-900">¡Bienvenido!</h1>
+                        <div className="mx-auto mt-3 h-1 w-12 rounded-full bg-brand" aria-hidden="true" />
+                        <p className="mt-3 text-sm text-gray-500">Inicia sesión para continuar</p>
+                    </div>
+
                     <form onSubmit={submit}>
-                        <div className="flex justify-center mb-6">
-                            <img
-                                src="/imgs/logo-viajesroxana-min.png"
-                                alt="Viajes Roxana"
-                                className="h-14 w-auto"
-                            />
-                        </div>
-
-                        <h1 className="text-center text-xl font-bold text-brand-dark tracking-wide uppercase mb-8">
-                            Inicia sesión
-                        </h1>
-
                         {status && (
                             <div
                                 className="mb-6 text-sm font-medium text-green-600 text-center"
@@ -93,14 +99,16 @@ export default function Login({ canResetPassword, status }) {
                         )}
 
                         <div className="mb-5">
-                            <Label htmlFor="email">Correo electrónico</Label>
+                            <Label htmlFor="email" className="text-sm font-semibold text-gray-900">
+                                Correo electrónico
+                            </Label>
                             <Input
                                 id="email"
                                 name="email"
                                 type="email"
                                 autoComplete="email"
                                 required
-                                placeholder="Ej. tucorreo@gmail.com"
+                                placeholder="ejemplo@correo.com"
                                 value={data.email}
                                 onChange={(e) => setData('email', e.target.value)}
                                 leftIcon={<MailIcon />}
@@ -108,8 +116,10 @@ export default function Login({ canResetPassword, status }) {
                             <FormError message={errors.email} />
                         </div>
 
-                        <div className="mb-4">
-                            <Label htmlFor="password">Contraseña</Label>
+                        <div className="mb-5">
+                            <Label htmlFor="password" className="text-sm font-semibold text-gray-900">
+                                Contraseña
+                            </Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
@@ -123,71 +133,80 @@ export default function Login({ canResetPassword, status }) {
                             <FormError message={errors.password} />
                         </div>
 
-                        {canResetPassword && (
-                            <div className="mb-4 text-right">
+                        <div className="mb-6 flex items-center justify-between gap-3">
+                            <div className="flex items-center">
+                                <Checkbox
+                                    id="remember_me"
+                                    name="remember"
+                                    checked={data.remember}
+                                    value="1"
+                                    onChange={(e) => setData('remember', e.target.checked)}
+                                />
+                                <label
+                                    htmlFor="remember_me"
+                                    className="ml-2 text-sm text-gray-600 cursor-pointer"
+                                >
+                                    Recordarme
+                                </label>
+                            </div>
+
+                            {canResetPassword && (
                                 <Link
                                     href={route('password.request')}
-                                    className="text-sm font-medium text-brand-dark hover:text-red-700 hover:underline transition-colors duration-200"
+                                    className="text-sm font-medium text-brand hover:text-brand-dark transition-colors duration-200 shrink-0"
                                 >
-                                    Olvidé mi contraseña
+                                    ¿Olvidaste tu contraseña?
                                 </Link>
-                            </div>
-                        )}
-
-                        <div className="flex items-center mb-6">
-                            <Checkbox
-                                id="remember_me"
-                                name="remember"
-                                checked={data.remember}
-                                value="1"
-                                onChange={(e) => setData('remember', e.target.checked)}
-                            />
-                            <label htmlFor="remember_me" className="ml-2 text-sm text-gray-700 cursor-pointer">
-                                Recordar
-                            </label>
+                            )}
                         </div>
 
                         <Button
                             type="submit"
                             fullWidth
                             size="lg"
-                            uppercase
                             loading={processing}
                             loadingText="Ingresando..."
+                            className="relative px-5"
                         >
-                            Ingresar
+                            <span>Iniciar sesión</span>
+                            {!processing && (
+                                <span className="absolute right-5 top-1/2 -translate-y-1/2">
+                                    <ArrowRightIcon />
+                                </span>
+                            )}
                         </Button>
-                    
                     </form>
-                    
+
+                    <AuthSectionDivider />
+
+                    <p className="text-center text-sm text-gray-600">
+                        ¿No tienes cuenta? <TextLink href={route('register')}>Regístrate</TextLink>
+                    </p>
+
+                    <AuthSecurityBadge className="mt-6" />
+
+                    <p className="mt-4 text-center text-[11px] text-gray-500 leading-relaxed">
+                        Consulta las{' '}
+                        <a
+                            target="_blank"
+                            href={privacyPolicyUrl}
+                            className="text-gray-600 underline hover:text-brand transition-colors duration-200"
+                            rel="noreferrer"
+                        >
+                            Políticas de Privacidad
+                        </a>{' '}
+                        y los{' '}
+                        <a
+                            target="_blank"
+                            href={termsUrl}
+                            className="text-gray-600 underline hover:text-brand transition-colors duration-200"
+                            rel="noreferrer"
+                        >
+                            Términos y Condiciones
+                        </a>
+                        .
+                    </p>
                 </AuthCard>
-                
-
-                <p className="text-center text-sm text-gray-600 mt-6">
-                    ¿No tienes cuenta? <TextLink href={route('register')}>Regístrate</TextLink>
-                </p>
-
-                <p className="mt-8 text-center text-[11px] text-gray-500 leading-relaxed px-2">
-                    Consulta las{' '}
-                    <a
-                        target="_blank"
-                        href="https://viajesroxana.com/pdfs/politica-de-seguridad-datos.pdf"
-                        className="text-gray-600 underline hover:text-red-600 transition-colors duration-200"
-                        rel="noreferrer"
-                    >
-                        Políticas de Privacidad
-                    </a>{' '}
-                    y los{' '}
-                    <a
-                        target="_blank"
-                        href="https://viajesroxana.com/pdfs/terminos-condiciones-intranet.pdf"
-                        className="text-gray-600 underline hover:text-red-600 transition-colors duration-200"
-                        rel="noreferrer"
-                    >
-                        Términos y Condiciones
-                    </a>
-                    .
-                </p>
             </AuthLayout>
         </>
     );

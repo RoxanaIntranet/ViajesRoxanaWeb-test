@@ -44,6 +44,9 @@ import { Button, Input, Label } from '@/Components/ui';
 ## Componentes de autenticación
 
 - `Components/auth/AuthCard`: card de Login y Register.
+- `Components/auth/AuthBrandHeader`: logo y slogan en pantallas de auth.
+- `Components/auth/AuthSectionDivider`: separador con círculo central.
+- `Components/auth/AuthSecurityBadge`: mensaje de confianza en pie de auth.
 - `Components/auth/PasswordInput`: composición de `Input` con control de visibilidad.
 - `Components/auth/StepIndicator`: indicador del formulario de registro.
 - `Layouts/AuthLayout`: distribución split con imagen promocional.
