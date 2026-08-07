@@ -150,12 +150,9 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 | `3` | Apoderado |
 | `4` | Tutor(a) |
 | `5` | Abuelo(a) |
-| `6` | Abuela |
-| `7` | Tío(a) |
-| `8` | Tía |
-| `9` | Hermano(a) |
-| `10` | Hermana |
-| `11` | Otro |
+| `6` | Tío(a) |
+| `7` | Hermano(a) |
+| `8` | Otros |
 
 ---
 

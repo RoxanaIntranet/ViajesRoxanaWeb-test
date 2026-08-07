@@ -171,7 +171,7 @@ No forma parte del JSX de login, pero el enlace **Olvidé mi contraseña** apunt
 
 - **Registro:** enlace a `register` bajo la tarjeta.
 - **Registro de hijo:** tras registrarse un apoderado nuevo, el flujo de hijos no pasa por login (ver [register.md](./register.md)).
-- **Políticas legales:** enlaces PDF en pie de página (mismos URLs que registro).
+- **Políticas legales:** enlaces PDF en pie de página (privacidad y términos). No hay integración de reCAPTCHA en login ni registro.
 
 ---
 

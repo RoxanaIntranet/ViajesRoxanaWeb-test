@@ -40,7 +40,7 @@ class RegisteredUserController extends Controller
             'phone' => ['required', 'regex:/^\d{6,15}$/'],
             'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
             'dni' => ['required', 'regex:/^\d+$/', 'max:25', 'unique:'.User::class],
-            'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8,9,10,11'],
+            'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8'],
             'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/'],
             'privacy_policy_accepted' => ['accepted'],
             'terms_accepted' => ['accepted'],

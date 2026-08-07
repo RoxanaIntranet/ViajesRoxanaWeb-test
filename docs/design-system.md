@@ -1,0 +1,73 @@
+# Design System — Viajes Roxana
+
+Capa visual ligera para mantener consistencia en la interfaz. Los tokens viven en
+`tailwind.config.js`.
+
+La organización distingue responsabilidades:
+
+- `resources/js/Components/ui/`: primitivas visuales genéricas.
+- `resources/js/Components/auth/`: composiciones exclusivas de autenticación.
+- `resources/js/Layouts/`: estructura general de las páginas.
+- `resources/js/Components/`: componentes legacy o con lógica de dominio.
+
+## Tokens de marca
+
+| Token | Clase Tailwind | Valor | Uso |
+|---|---|---|---|
+| Brand primary | `bg-brand`, `text-brand` | `#E53935` | Botones, pasos activos |
+| Brand dark | `text-brand-dark`, `hover:bg-brand-dark` | `#D32F2F` | Títulos, hover, links |
+| Brand navbar | `bg-brand-navbar` | `#d52e27` | Navbar autenticada |
+| Surface cream | `bg-surface-cream` | `#F9F7F2` | Fondo de auth |
+| Surface input | `bg-surface-input` | `#F5F5F5` | Inputs y selects |
+| Radius auth | `rounded-auth` | `1.5rem` | Cards de login/registro |
+| Radius input | `rounded-input` | `0.75rem` | Inputs, botones |
+| Shadow auth | `shadow-auth-card` | — | Card flotante de auth |
+
+## Componentes UI
+
+Las primitivas genéricas se importan desde `@/Components/ui`:
+
+```jsx
+import { Button, Input, Label } from '@/Components/ui';
+```
+
+| Componente | Props principales | Cuándo usarlo |
+|---|---|---|
+| `Button` | `variant`, `size`, `fullWidth`, `loading` | Acciones principales y secundarias |
+| `Input` | `leftIcon`, `rightElement`, `isFocused`, `wrapperClassName` | Campos de texto |
+| `Select` | — | Listas desplegables |
+| `Label` | `required` | Etiquetas de formulario |
+| `Checkbox` | — | Casillas de verificación |
+| `FormError` | `message` | Mensajes de validación |
+| `TextLink` | `href` | Links de marca (Inertia) |
+
+## Componentes de autenticación
+
+- `Components/auth/AuthCard`: card de Login y Register.
+- `Components/auth/PasswordInput`: composición de `Input` con control de visibilidad.
+- `Components/auth/StepIndicator`: indicador del formulario de registro.
+- `Layouts/AuthLayout`: distribución split con imagen promocional.
+
+## Variantes de Button
+
+- `primary` — acción principal (rojo marca)
+- `secondary` — acción secundaria (gris, ej. "Volver")
+- `outline` — acción secundaria sobre fondo claro
+- `ghost` — acción terciaria sin fondo
+- `danger` — acción destructiva
+
+## Qué va y qué no va en `ui/`
+
+**Sí:** botones, inputs, labels, mensajes de error y otros controles sin lógica de negocio.
+
+**No:** layouts, componentes exclusivos de una funcionalidad o componentes con lógica de
+negocio (`HijoTypeahead`, `MapboxMap`, `FichaSalud`).
+
+## Migración gradual
+
+Login y Register ya usan el Design System. El resto continúa temporalmente con componentes
+legacy (`PrimaryButton`, `TextInput`, `Card`, etc.) para evitar una migración riesgosa de toda
+la aplicación. Se migrarán módulo a módulo cuando sean modificados.
+
+Durante la migración no se deben crear nuevas versiones duplicadas. Primero se amplía la
+primitiva existente mediante una variante o una prop clara.

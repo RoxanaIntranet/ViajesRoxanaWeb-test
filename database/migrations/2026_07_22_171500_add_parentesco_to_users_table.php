@@ -15,7 +15,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('parentesco')
                 ->nullable()
                 ->after('dni')
-                ->comment('1=Padre, 2=Madre, 3=Apoderado, 4=Tutor(a), 5=Abuelo(a), 6=Abuela, 7=Tío(a), 8=Tía, 9=Hermano(a), 10=Hermana, 11=Otro');
+                ->comment('1=Padre, 2=Madre, 3=Apoderado, 4=Tutor(a), 5=Abuelo(a), 6=Tío(a), 7=Hermano(a), 8=Otros');
         });
     }
 
