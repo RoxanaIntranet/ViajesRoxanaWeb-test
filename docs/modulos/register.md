@@ -118,7 +118,7 @@ useEffect en Register.jsx:
 | `tipo_doc` | `tipo_doc` | integer `1`, `2`, `3` |
 | `dni` | `dni` | DNI (`1`): solo dígitos; carnet (`2`) y pasaporte (`3`): alfanumérico; max 25, unique users |
 | `parentesco` | `parentesco` | integer `1`–`11` |
-| `password` | `password` (hashed) | min 8, regex mayúscula, confirmed |
+| `password` | `password` (hashed) | min 8, mayúscula, número, confirmed |
 | `password_confirmation` | — | debe coincidir con `password` |
 | `privacy_policy_accepted` | `privacy_policy_accepted` | accepted |
 | `terms_accepted` | `terms_accepted` | accepted |
@@ -159,10 +159,10 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 ### Contraseña
 
-- **Frontend:** texto fijo bajo el campo: *“Tu contraseña debe cumplir: mínimo 8 caracteres y al menos una letra mayúscula.”*
+- **Frontend:** lista dinámica bajo el campo con check verde o equis roja: mínimo 8 caracteres, al menos una mayúscula y al menos un número.
 - **Frontend:** botón **Crear cuenta** deshabilitado hasta cumplir reglas, coincidir confirmación y aceptar privacidad + términos.
 - **Frontend:** si la confirmación no coincide, mensaje **“Las contraseñas no coinciden”** debajo del segundo campo (sin esperar al servidor).
-- **Backend:** `min:8` y `regex:/[A-Z]/` con mensajes personalizados en español.
+- **Backend:** `min:8`, `regex:/[A-Z]/` y `regex:/\d/` con mensajes personalizados en español.
 
 ### Consentimientos
 

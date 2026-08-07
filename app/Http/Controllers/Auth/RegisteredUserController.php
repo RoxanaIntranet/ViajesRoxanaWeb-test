@@ -48,13 +48,13 @@ class RegisteredUserController extends Controller
                 $tipoDoc === 1 ? 'regex:/^\d+$/' : 'regex:/^[A-Za-z0-9]+$/',
             ],
             'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8'],
-            'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/'],
+            'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/\d/'],
             'privacy_policy_accepted' => ['accepted'],
             'terms_accepted' => ['accepted'],
             'marketing_accepted' => ['boolean'],
         ], [
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
-            'password.regex' => 'La contraseña debe incluir al menos una letra mayúscula.',
+            'password.regex' => 'La contraseña debe incluir al menos una letra mayúscula y un número.',
             'dni.regex' => $tipoDoc === 1
                 ? 'El documento solo debe contener números.'
                 : 'El documento solo debe contener letras y números.',

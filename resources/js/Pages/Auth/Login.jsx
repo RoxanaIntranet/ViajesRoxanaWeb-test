@@ -183,7 +183,8 @@ export default function Login({ canResetPassword, status }) {
                         ¿No tienes cuenta? <TextLink href={route('register')}>Regístrate</TextLink>
                     </p>
 
-                    <AuthSecurityBadge className="mt-6" />
+                    <AuthSecurityBadge className="mt-6" /> 
+                    
 
                     <p className="mt-4 text-center text-[11px] text-gray-500 leading-relaxed">
                         Consulta las{' '}

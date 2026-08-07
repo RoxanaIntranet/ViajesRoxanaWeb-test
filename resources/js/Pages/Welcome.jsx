@@ -490,12 +490,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                                 <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
                                                 <span className="text-green-700 font-semibold text-sm">Hijo: {selectedChild?.nombres}</span>
                                             </div>
-                                        ) : needsChildRegistration ? (
-                                            <div className="inline-flex items-center gap-3 bg-amber-50 backdrop-blur-sm rounded-2xl px-6 py-3 shadow-lg border border-amber-200">
-                                                <div className="w-3 h-3 bg-amber-500 rounded-full animate-pulse"></div>
-                                                <span className="text-amber-800 font-semibold text-sm">Paso 1: registra a tu hijo o hija para usar la intranet.</span>
-                                            </div>
-                                        ) : null}
+                                        ): null}
                                     </div>
                                     
                                     <h1 className="text-5xl lg:text-6xl font-bold bg-gradient-to-r from-gray-900 via-red-800 to-red-600 bg-clip-text text-transparent leading-tight">
@@ -505,11 +500,11 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     <p className="text-xl lg:text-2xl text-gray-700 leading-relaxed max-w-2xl">
                                         {needsChildRegistration ? (
                                             <>
-                                                Bienvenido al espacio familiar de <span className="font-semibold text-red-600">Viajes Roxana</span>.
+                                                Bienvenid@ a la intranet de <span className="font-semibold text-red-600">Viajes Roxana</span>.
                                             </>
                                         ) : (
                                             <>
-                                                Bienvenido al espacio familiar de <span className="font-semibold text-red-600">Viajes Roxana</span>.
+                                                Bienvenid@ a la intranet de <span className="font-semibold text-red-600">Viajes Roxana</span>.
                                             </>
                                         )}
                                     </p>
@@ -688,41 +683,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                     </>
                     )}
 
-                    {/* CTA Section */}
-                    <div className="mt-20 text-center">
-                        <div className="bg-gradient-to-r from-red-600 to-red-700 rounded-3xl p-12 text-white relative overflow-hidden">
-                            <div className="absolute inset-0 opacity-20">
-                                <div className="w-full h-full bg-repeat" style={{
-                                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='m36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
-                                }}></div>
-                            </div>
-                            <div className="relative z-10 max-w-2xl mx-auto">
-                                <h3 className="text-3xl font-bold mb-4">¿Necesitas ayuda?</h3>
-                                <p className="text-xl text-red-100 mb-8">
-                                    Nuestro equipo está disponible 24/7 para asistirte en todo lo que necesites
-                                </p>
-                                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                                    <a 
-                                        href="https://wa.me/51988868250?text=Hola,%20me%20gustaría%20obtener%20más%20información"
-                                        target="_blank"
-                                        rel="noopener noreferrer" 
-                                        className="bg-white text-red-600 px-8 py-3 rounded-2xl font-semibold hover:bg-gray-50 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 inline-block"
-                                    >
-                                        Chat en vivo
-                                    </a>
-                                    <a 
-                                        href="tel:988868250"
-                                        className="border-2 border-white text-white px-8 py-3 rounded-2xl font-semibold hover:bg-white hover:text-red-600 transition-all duration-200 inline-flex items-center gap-2"
-                                    >
-                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                        </svg>
-                                        Llamar ahora
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                  
                 </section>
 
                 {/* Location Modal */}
