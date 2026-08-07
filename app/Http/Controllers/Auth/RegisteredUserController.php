@@ -33,13 +33,20 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $tipoDoc = (int) $request->input('tipo_doc');
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'phone_country_code' => ['required', 'regex:/^\d{1,4}$/'],
             'phone' => ['required', 'regex:/^\d{6,15}$/'],
             'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
-            'dni' => ['required', 'regex:/^\d+$/', 'max:25', 'unique:'.User::class],
+            'dni' => [
+                'required',
+                'max:25',
+                'unique:'.User::class,
+                $tipoDoc === 1 ? 'regex:/^\d+$/' : 'regex:/^[A-Za-z0-9]+$/',
+            ],
             'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8'],
             'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/'],
             'privacy_policy_accepted' => ['accepted'],
@@ -48,6 +55,9 @@ class RegisteredUserController extends Controller
         ], [
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'password.regex' => 'La contraseña debe incluir al menos una letra mayúscula.',
+            'dni.regex' => $tipoDoc === 1
+                ? 'El documento solo debe contener números.'
+                : 'El documento solo debe contener letras y números.',
         ]);
 
         $fullPhone = preg_replace('/\D/', '', $request->phone_country_code)
@@ -97,9 +107,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        if ($user->is_admin) {
-            return redirect(route('dashboard', absolute: false));
-        }
+        
 
         // Tras el registro, abrir en home el flujo de registrar al primer hijo
         return redirect()->to('/?registrar_hijo=1');

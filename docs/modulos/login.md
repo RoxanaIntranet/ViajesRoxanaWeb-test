@@ -100,6 +100,13 @@ No forma parte del JSX de login, pero el enlace **Olvidé mi contraseña** apunt
 | `password` | Obligatorio | `required`, `string` | Se limpia en cliente tras enviar (`onFinish`) |
 | `remember` | Checkbox | `nullable`, `boolean` | Enviado como `1` o `0` vía `transform` de Inertia |
 
+### Props de página (no formulario)
+
+| Prop | Origen | Uso en UI |
+| --- | --- | --- |
+| `canResetPassword` | `Route::has('password.request')` | Muestra enlace «Olvidé mi contraseña» |
+| `status` | `session('status')` | Mensaje flash de éxito (ej. tras reset de contraseña) |
+
 ---
 
 ## Reglas de negocio
@@ -113,6 +120,11 @@ No forma parte del JSX de login, pero el enlace **Olvidé mi contraseña** apunt
 ### Recordar sesión
 
 - Si `remember` es verdadero, Laravel usa cookie persistente del guard web.
+
+### Mensaje flash (`status`)
+
+- Tras un **reset de contraseña** exitoso, `NewPasswordController` redirige a login con `->with('status', trans('passwords.reset'))`.
+- `Login.jsx` muestra el texto en verde bajo el título (mismo patrón que `ForgotPassword.jsx`).
 
 ### Rate limiting
 

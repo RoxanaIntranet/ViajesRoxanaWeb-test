@@ -26,8 +26,8 @@ class RegistrationTest extends TestCase
             'tipo_doc' => 1,
             'dni' => '12345678',
             'parentesco' => 1,
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'Password1',
+            'password_confirmation' => 'Password1',
             'privacy_policy_accepted' => true,
             'terms_accepted' => true,
         ]);
@@ -37,6 +37,31 @@ class RegistrationTest extends TestCase
             'email' => 'test@example.com',
             'phone' => '51987654321',
         ]);
-        $response->assertRedirect('/');
+        $response->assertRedirect('/?registrar_hijo=1');
+    }
+
+    public function test_users_can_register_with_alphanumeric_passport(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'passport@example.com',
+            'phone_country_code' => '51',
+            'phone' => '912345678',
+            'tipo_doc' => 3,
+            'dni' => 'AB1234567',
+            'parentesco' => 1,
+            'password' => 'Password1',
+            'password_confirmation' => 'Password1',
+            'privacy_policy_accepted' => true,
+            'terms_accepted' => true,
+        ]);
+
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', [
+            'email' => 'passport@example.com',
+            'tipo_doc' => 3,
+            'dni' => 'AB1234567',
+        ]);
+        $response->assertRedirect('/?registrar_hijo=1');
     }
 }

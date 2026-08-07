@@ -71,7 +71,6 @@ Jobs: email + WhatsApp (try/catch, log si falla)
 Auth::login($user)
   ↓
 Redirect:
-  - admin → dashboard
   - apoderado → /?registrar_hijo=1
 ```
 
@@ -117,7 +116,7 @@ useEffect en Register.jsx:
 | `email` | `email` | required, email, unique users |
 | `phone_country_code` + `phone` | `phone` (concatenado, solo dígitos) | código 1–4 dígitos; número 6–15 dígitos; **unique** en `phone` |
 | `tipo_doc` | `tipo_doc` | integer `1`, `2`, `3` |
-| `dni` | `dni` | dígitos, max 25, unique users |
+| `dni` | `dni` | DNI (`1`): solo dígitos; carnet (`2`) y pasaporte (`3`): alfanumérico; max 25, unique users |
 | `parentesco` | `parentesco` | integer `1`–`11` |
 | `password` | `password` (hashed) | min 8, regex mayúscula, confirmed |
 | `password_confirmation` | — | debe coincidir con `password` |
@@ -174,7 +173,6 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 - Login automático del usuario creado.
 - Apoderado típico redirigido a **`/?registrar_hijo=1`** para abrir el flujo del primer hijo en home.
-- Usuario admin (si aplicara en registro público) iría a `dashboard`.
 
 ### Unicidad
 

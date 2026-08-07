@@ -44,7 +44,7 @@ const LockIcon = () => (
     </svg>
 );
 
-export default function Login({ canResetPassword }) {
+export default function Login({ canResetPassword, status }) {
     const { data, setData, post, processing, errors, reset, transform } = useForm({
         email: '',
         password: '',
@@ -82,6 +82,15 @@ export default function Login({ canResetPassword }) {
                         <h1 className="text-center text-xl font-bold text-brand-dark tracking-wide uppercase mb-8">
                             Inicia sesión
                         </h1>
+
+                        {status && (
+                            <div
+                                className="mb-6 text-sm font-medium text-green-600 text-center"
+                                role="status"
+                            >
+                                {status}
+                            </div>
+                        )}
 
                         <div className="mb-5">
                             <Label htmlFor="email">Correo electrónico</Label>

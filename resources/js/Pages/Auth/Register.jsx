@@ -28,12 +28,14 @@ const parentescoOptions = [
     { value: '8', label: 'Otros' },
 ];
 
-// El backend valida todos los documentos como numéricos, incluido el pasaporte.
+// DNI: solo dígitos; carnet y pasaporte: alfanumérico.
 const dniPlaceholderByTipoDoc = {
     '1': 'Ej. 71655501',
     '2': 'Ej. 001578234',
-    '3': 'Ej. 123456789',
+    '3': 'Ej. AB1234567',
 };
+
+const isNumericDocumentType = (tipoDoc) => tipoDoc === '1';
 
 const countryCodes = [
     { code: '51', label: 'Perú (+51)' },
@@ -129,8 +131,10 @@ export default function Register() {
         }
         if (!data.dni.trim()) {
             next.dni = 'Ingresa tu documento de identidad.';
-        } else if (!/^\d+$/.test(data.dni)) {
+        } else if (isNumericDocumentType(data.tipo_doc) && !/^\d+$/.test(data.dni)) {
             next.dni = 'El documento solo debe contener números.';
+        } else if (!isNumericDocumentType(data.tipo_doc) && !/^[A-Za-z0-9]+$/.test(data.dni)) {
+            next.dni = 'El documento solo debe contener letras y números.';
         }
         if (!data.parentesco) {
             next.parentesco = 'Selecciona el parentesco con el alumno.';
@@ -263,8 +267,16 @@ export default function Register() {
                                             autoComplete="off"
                                             placeholder={dniPlaceholderByTipoDoc[data.tipo_doc] || 'Ingresa tu documento'}
                                             value={data.dni}
-                                            inputMode="numeric"
-                                            onChange={(e) => setData('dni', e.target.value.replace(/\D/g, ''))}
+                                            inputMode={isNumericDocumentType(data.tipo_doc) ? 'numeric' : 'text'}
+                                            onChange={(e) => {
+                                                const raw = e.target.value;
+                                                setData(
+                                                    'dni',
+                                                    isNumericDocumentType(data.tipo_doc)
+                                                        ? raw.replace(/\D/g, '')
+                                                        : raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase(),
+                                                );
+                                            }}
                                         />
                                         <FormError message={fieldError('dni')} />
                                     </div>
