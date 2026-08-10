@@ -1,44 +1,673 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro exitoso en Viajes Roxana</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+
+    <title>Registro completado - Viajes Roxana</title>
+
+    <style>
+        @media only screen and (max-width:640px) {
+
+            .email-container {
+                width: 100% !important;
+            }
+
+            .mobile-padding {
+                padding-left: 24px !important;
+                padding-right: 24px !important;
+            }
+
+            .hero-title {
+                font-size: 24px !important;
+                line-height: 31px !important;
+            }
+
+            .main-title {
+                font-size: 22px !important;
+                line-height: 29px !important;
+            }
+
+            .button {
+                display: block !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            .footer-left,
+            .footer-right {
+                display: block !important;
+                width: 100% !important;
+                text-align: center !important;
+            }
+
+            .footer-right {
+                padding-top: 16px !important;
+            }
+        }
+    </style>
 </head>
-<body style="margin:0; padding:24px; font-family:Arial, sans-serif; color:#222222; background-color:#f7f7f7;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        <tr>
-            <td align="center">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px; background-color:#ffffff; border:1px solid #dddddd;">
-                    <tr>
-                        <td style="padding:32px;">
-                            <h1 style="margin:0 0 20px; font-size:24px; color:#d52e27;">Registro exitoso</h1>
 
-                            <p style="margin:0 0 16px;">Hola, {{ $user->name }}.</p>
+<body style="
+    margin:0;
+    padding:0;
+    background-color:#F5F6F8;
+    font-family:Arial,Helvetica,sans-serif;
+">
 
-                            <p style="margin:0 0 16px;">
-                                Tu registro en la intranet de Viajes Roxana se completó correctamente.
-                            </p>
+<table
+    role="presentation"
+    width="100%"
+    cellspacing="0"
+    cellpadding="0"
+    border="0"
+    style="width:100%;background-color:#F5F6F8;"
+>
+    <tr>
+        <td align="center" style="padding:32px 12px;">
 
-                            <p style="margin:0 0 16px;">
-                                Correo registrado: <strong>{{ $user->email }}</strong>
-                            </p>
+            <table
+                role="presentation"
+                width="640"
+                cellspacing="0"
+                cellpadding="0"
+                border="0"
+                class="email-container"
+                style="
+                    width:640px;
+                    max-width:640px;
+                    background:#FFFFFF;
+                    border-radius:20px;
+                    overflow:hidden;
+                    box-shadow:0 4px 24px rgba(0,0,0,0.07);
+                "
+            >
 
-                            <p style="margin:0 0 16px;">
-                                Ya puedes ingresar a tu cuenta con el correo registrado y la contraseña que creaste.
-                            </p>
+                <!-- LOGO -->
+                <tr>
+                    <td
+                        class="mobile-padding"
+                        align="center"
+                        style="
+                            padding:28px 36px;
+                            border-bottom:1px solid #EEEEEE;
+                            text-align:center;
+                        "
+                    >
 
-                            <p style="margin:0 0 16px;">
-                                Accede desde aquí:
-                                <a href="https://grupoviajesroxana.com/" target="_blank" rel="noreferrer">https://grupoviajesroxana.com/</a>
-                            </p>
+                        <table
+                            role="presentation"
+                            width="100%"
+                            cellspacing="0"
+                            cellpadding="0"
+                            border="0"
+                            style="width:100%;border-collapse:collapse;"
+                        >
+                            <tr>
+                                <td
+                                    align="center"
+                                    valign="middle"
+                                    style="padding:0;text-align:center;"
+                                >
+                                    <img
+                                        src="https://cdn.viajesroxana.com/logo-rojo-viajesroxana.png"
+                                        width="200"
+                                        alt="Viajes Roxana"
+                                        style="
+                                            display:block;
+                                            width:200px;
+                                            max-width:200px;
+                                            height:auto;
+                                            margin:0 auto;
+                                            border:0;
+                                            outline:none;
+                                            text-decoration:none;
+                                        "
+                                    >
+                                </td>
+                            </tr>
+                        </table>
 
-                            <p style="margin:24px 0 0;">Gracias,<br>Equipo Viajes Roxana</p>
-                        </td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
-    </table>
+                    </td>
+                </tr>
+
+
+                <!-- CONTENIDO -->
+                <tr>
+                    <td
+                        class="mobile-padding"
+                        style="padding:44px 40px 42px 40px;"
+                    >
+
+                        <table
+                            role="presentation"
+                            width="100%"
+                            cellspacing="0"
+                            cellpadding="0"
+                            border="0"
+                        >
+
+                            <!-- CHECK -->
+                            <tr>
+                                <td align="center">
+
+                                    <div
+                                        style="
+                                            width:72px;
+                                            height:72px;
+                                            line-height:72px;
+                                            text-align:center;
+                                            border-radius:50%;
+                                            background:#EAF8EE;
+                                            border:1px solid #BFE8CC;
+                                            color:#22A447;
+                                            font-size:34px;
+                                            font-weight:700;
+                                        "
+                                    >
+                                        ✓
+                                    </div>
+
+                                </td>
+                            </tr>
+
+
+                            <!-- SALUDO -->
+                            <tr>
+                                <td
+                                    align="center"
+                                    style="padding-top:20px;"
+                                >
+
+                                    <div
+                                        class="hero-title"
+                                        style="
+                                            font-size:26px;
+                                            line-height:34px;
+                                            font-weight:800;
+                                            color:#171717;
+                                            text-align:center;
+                                        "
+                                    >
+                                        ¡Hola, {{ $user->name }}! 👋
+                                    </div>
+
+                                </td>
+                            </tr>
+
+
+                            <!-- TITULO -->
+                            <tr>
+                                <td
+                                    align="center"
+                                    style="padding-top:8px;"
+                                >
+
+                                    <div
+                                        class="main-title"
+                                        style="
+                                            font-size:23px;
+                                            line-height:31px;
+                                            font-weight:800;
+                                            color:#22A447;
+                                            text-align:center;
+                                        "
+                                    >
+                                        Tu registro fue completado correctamente
+                                    </div>
+
+                                </td>
+                            </tr>
+
+
+                            <!-- LINEA VERDE -->
+                            <tr>
+                                <td
+                                    align="center"
+                                    style="padding-top:16px;"
+                                >
+
+                                    <table
+                                        role="presentation"
+                                        cellspacing="0"
+                                        cellpadding="0"
+                                        border="0"
+                                    >
+                                        <tr>
+                                            <td
+                                                width="46"
+                                                height="3"
+                                                bgcolor="#22A447"
+                                                style="
+                                                    width:46px;
+                                                    height:3px;
+                                                    background:#22A447;
+                                                    border-radius:4px;
+                                                    font-size:0;
+                                                    line-height:0;
+                                                "
+                                            >
+                                                &nbsp;
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                </td>
+                            </tr>
+
+
+                            <!-- DESCRIPCION -->
+                            <tr>
+                                <td
+                                    align="center"
+                                    style="padding-top:30px;"
+                                >
+
+                                    <div
+                                        style="
+                                            max-width:520px;
+                                            margin:0 auto;
+                                            font-size:15px;
+                                            line-height:24px;
+                                            font-weight:400;
+                                            color:#303236;
+                                            text-align:center;
+                                        "
+                                    >
+                                        Hemos creado tu cuenta en la plataforma de
+                                        <strong>Viajes Roxana</strong>.
+
+                                        Desde ahora podrás ingresar para revisar y
+                                        completar la información relacionada con
+                                        el viaje escolar.
+                                    </div>
+
+                                </td>
+                            </tr>
+
+
+                            <!-- DATOS REGISTRO -->
+                            <tr>
+                                <td style="padding-top:30px;">
+
+                                    <table
+                                        role="presentation"
+                                        width="100%"
+                                        cellspacing="0"
+                                        cellpadding="0"
+                                        border="0"
+                                        style="
+                                            width:100%;
+                                            background:#F8FAFB;
+                                            border:1px solid #E7EAEE;
+                                            border-radius:14px;
+                                        "
+                                    >
+                                        <tr>
+                                            <td style="padding:22px 24px;">
+
+                                                <div
+                                                    style="
+                                                        font-size:14px;
+                                                        line-height:21px;
+                                                        font-weight:700;
+                                                        color:#171717;
+                                                        margin-bottom:12px;
+                                                    "
+                                                >
+                                                    Tus datos de registro
+                                                </div>
+
+                                                <table
+                                                    role="presentation"
+                                                    width="100%"
+                                                    cellspacing="0"
+                                                    cellpadding="0"
+                                                    border="0"
+                                                >
+                                                    <tr>
+
+                                                        <td
+                                                            style="
+                                                                padding:7px 0;
+                                                                font-size:13px;
+                                                                line-height:20px;
+                                                                color:#6B7280;
+                                                            "
+                                                        >
+                                                            Correo
+                                                        </td>
+
+                                                        <td
+                                                            align="right"
+                                                            style="
+                                                                padding:7px 0;
+                                                                font-size:13px;
+                                                                line-height:20px;
+                                                                font-weight:600;
+                                                                color:#171717;
+                                                                text-align:right;
+                                                            "
+                                                        >
+                                                            {{ $user->email }}
+                                                        </td>
+
+                                                    </tr>
+                                                </table>
+
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                </td>
+                            </tr>
+
+
+                            <!-- BOTON -->
+                            <tr>
+                                <td
+                                    align="center"
+                                    style="padding-top:32px;"
+                                >
+
+                                    <table
+                                        role="presentation"
+                                        cellspacing="0"
+                                        cellpadding="0"
+                                        border="0"
+                                    >
+                                        <tr>
+                                            <td
+                                                align="center"
+                                                bgcolor="#E32620"
+                                                style="
+                                                    border-radius:11px;
+                                                    text-align:center;
+                                                "
+                                            >
+
+                                                <a
+                                                    target="_blank"
+                                                    href="https://grupoviajesroxana.com/"
+                                                    class="button"
+                                                    style="
+                                                        display:inline-block;
+                                                        padding:15px 32px;
+                                                        font-size:15px;
+                                                        line-height:22px;
+                                                        font-weight:700;
+                                                        color:#FFFFFF;
+                                                        text-decoration:none;
+                                                        background:#E32620;
+                                                        border-radius:11px;
+                                                        text-align:center;
+                                                    "
+                                                >
+                                                    Ingresar a mi cuenta
+                                                </a>
+
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                </td>
+                            </tr>
+
+
+                            <!-- AYUDA LOGIN -->
+                            <tr>
+                                <td
+                                    align="center"
+                                    style="padding-top:14px;"
+                                >
+
+                                    <div
+                                        style="
+                                            font-size:12px;
+                                            line-height:19px;
+                                            color:#8A8F98;
+                                            text-align:center;
+                                        "
+                                    >
+                                        Usa el correo con el que realizaste tu registro.
+                                    </div>
+
+                                </td>
+                            </tr>
+
+
+                            <!-- SEGURIDAD -->
+                            <tr>
+                                <td style="padding-top:32px;">
+
+                                    <table
+                                        role="presentation"
+                                        width="100%"
+                                        cellspacing="0"
+                                        cellpadding="0"
+                                        border="0"
+                                        style="
+                                            width:100%;
+                                            background:#FFF7F7;
+                                            border:1px solid #F2D3D2;
+                                            border-radius:12px;
+                                        "
+                                    >
+                                        <tr>
+                                            <td style="padding:18px 20px;">
+
+                                                <div
+                                                    style="
+                                                        font-size:13px;
+                                                        line-height:20px;
+                                                        font-weight:700;
+                                                        color:#171717;
+                                                    "
+                                                >
+                                                    ¿Tú no realizaste este registro?
+                                                </div>
+
+                                                <div
+                                                    style="
+                                                        padding-top:5px;
+                                                        font-size:12px;
+                                                        line-height:19px;
+                                                        color:#666B73;
+                                                    "
+                                                >
+                                                    Si no reconoces esta actividad,
+                                                    comunícate con nuestro equipo de
+                                                    soporte para revisar tu cuenta.
+                                                </div>
+
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                </td>
+                            </tr>
+
+                        </table>
+
+                    </td>
+                </tr>
+
+
+                <!-- FOOTER -->
+                <tr>
+                    <td
+                        class="mobile-padding"
+                        style="
+                            padding:24px 40px 28px 40px;
+                            background:#FAFAFA;
+                            border-top:1px solid #EEEEEE;
+                        "
+                    >
+
+                        <table
+                            role="presentation"
+                            width="100%"
+                            cellspacing="0"
+                            cellpadding="0"
+                            border="0"
+                            style="width:100%;"
+                        >
+                            <tr>
+
+                                <!-- IZQUIERDA -->
+                                <td
+                                    class="footer-left"
+                                    width="60%"
+                                    valign="middle"
+                                    style="
+                                        width:60%;
+                                        font-family:Arial,Helvetica,sans-serif;
+                                        text-align:left;
+                                    "
+                                >
+
+                                    <div
+                                        style="
+                                            font-size:12px;
+                                            line-height:19px;
+                                            font-weight:700;
+                                            color:#171717;
+                                        "
+                                    >
+                                        Tu tranquilidad es nuestra prioridad
+                                    </div>
+
+                                    <div
+                                        style="
+                                            padding-top:3px;
+                                            font-size:11px;
+                                            line-height:18px;
+                                            color:#7B8088;
+                                        "
+                                    >
+                                        ¿Necesitas ayuda?
+
+                                        <a
+                                            href="mailto:soporte@viajesroxana.com"
+                                            style="
+                                                color:#E32620;
+                                                text-decoration:none;
+                                                font-weight:600;
+                                            "
+                                        >
+                                            soporte@viajesroxana.com
+                                        </a>
+                                    </div>
+
+                                </td>
+
+
+                                <!-- REDES -->
+                                <td
+                                    class="footer-right"
+                                    width="40%"
+                                    valign="middle"
+                                    align="right"
+                                    style="
+                                        width:40%;
+                                        font-family:Arial,Helvetica,sans-serif;
+                                        font-size:12px;
+                                        line-height:18px;
+                                        color:#5F6368;
+                                        white-space:nowrap;
+                                        text-align:right;
+                                    "
+                                >
+
+                                    <a
+                                        href="https://www.instagram.com/viajesroxana/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style="
+                                            color:#5F6368;
+                                            text-decoration:none;
+                                            font-weight:500;
+                                        "
+                                    >
+                                        Instagram
+                                    </a>
+
+                                    <span style="color:#C5C7CA;">
+                                        &nbsp;•&nbsp;
+                                    </span>
+
+                                    <a
+                                        href="https://www.facebook.com/viajesroxana/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style="
+                                            color:#5F6368;
+                                            text-decoration:none;
+                                            font-weight:500;
+                                        "
+                                    >
+                                        Facebook
+                                    </a>
+
+                                    <span style="color:#C5C7CA;">
+                                        &nbsp;•&nbsp;
+                                    </span>
+
+                                    <a
+                                        href="https://grupoviajesroxana.com/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style="
+                                            color:#5F6368;
+                                            text-decoration:none;
+                                            font-weight:500;
+                                        "
+                                    >
+                                        Web
+                                    </a>
+
+                                </td>
+
+                            </tr>
+                        </table>
+
+
+                        <!-- COPYRIGHT -->
+                        <table
+                            role="presentation"
+                            width="100%"
+                            cellspacing="0"
+                            cellpadding="0"
+                            border="0"
+                            style="width:100%;"
+                        >
+                            <tr>
+                                <td
+                                    style="
+                                        padding-top:18px;
+                                        font-family:Arial,Helvetica,sans-serif;
+                                        font-size:10px;
+                                        line-height:16px;
+                                        color:#A3A3A3;
+                                        text-align:left;
+                                    "
+                                >
+                                    © 2026 Viajes Roxana · Todos los derechos reservados
+                                </td>
+                            </tr>
+                        </table>
+
+                    </td>
+                </tr>
+
+            </table>
+
+        </td>
+    </tr>
+</table>
+
 </body>
 </html>
+
