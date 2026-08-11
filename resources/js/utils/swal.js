@@ -19,12 +19,16 @@ const swalConfig = {
 const successCheckIcon =
   '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" style="width:0.95rem;height:0.95rem;color:#fff"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
 
+const errorXIcon =
+  '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" style="width:0.95rem;height:0.95rem;color:#fff"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>';
+
 /**
- * Toast de éxito unificado: esquina, barra de carga y estilo verde del design system.
- * Usado por showSuccess y por showToast(type=success).
+ * Toast unificado (esquina + barra de carga).
+ * success → verde; error → rojo (mismo layout).
  */
 export const showToast = (title, type = 'success', position = 'top-end', text = '') => {
   const isSuccess = type === 'success';
+  const isError = type === 'error';
   // Con texto largo damos más tiempo para leer (p. ej. toast post-registro)
   const timer = text ? 5500 : 3000;
 
@@ -35,9 +39,16 @@ export const showToast = (title, type = 'success', position = 'top-end', text = 
     timer,
     timerProgressBar: true,
     customClass: {
-      popup: isSuccess ? 'swal-toast-success' : 'rounded-xl shadow-lg',
-      icon: isSuccess ? 'swal-toast-success__icon' : '',
-      timerProgressBar: isSuccess ? 'swal-toast-success__progress' : '',
+      popup: isSuccess
+        ? 'swal-toast-success'
+        : isError
+          ? 'swal-toast-error'
+          : 'rounded-xl shadow-lg',
+      icon: isSuccess
+        ? 'swal-toast-success__icon'
+        : isError
+          ? 'swal-toast-error__icon'
+          : '',
     },
     didOpen: (toast) => {
       toast.addEventListener('mouseenter', Swal.stopTimer);
@@ -48,6 +59,7 @@ export const showToast = (title, type = 'success', position = 'top-end', text = 
   return Toast.fire({
     icon: type,
     ...(isSuccess ? { iconHtml: successCheckIcon } : {}),
+    ...(isError ? { iconHtml: errorXIcon } : {}),
     title,
     text: text || undefined,
   });

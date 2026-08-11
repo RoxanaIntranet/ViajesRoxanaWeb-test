@@ -25,6 +25,7 @@ import {
     Select,
     TextLink,
 } from "@/Components/ui";
+import { showSuccess, showToast } from "@/utils/swal";
 
 const privacyPolicyUrl =
     "https://viajesroxana.com/pdfs/politica-de-seguridad-datos.pdf";
@@ -236,6 +237,17 @@ export default function Register() {
         if (validateStep1()) {
             setStep1Errors({});
             setStep(2);
+            showSuccess(
+                "¡Datos guardados correctamente!",
+                "Hemos guardado tu información. Continuemos con el siguiente paso.",
+            );
+        } else {
+            showToast(
+                "Hay campos incompletos",
+                "error",
+                "top-end",
+                "Revisa los campos marcados en rojo e inténtalo de nuevo.",
+            );
         }
     };
 
@@ -256,6 +268,29 @@ export default function Register() {
         setStep2Errors({});
         post(route("register"), {
             onFinish: () => reset("password", "password_confirmation"),
+            onError: (errs) => {
+                // Datos ya registrados (email, DNI o teléfono unique)
+                if (
+                    Object.keys(errs).some((key) =>
+                        ["email", "dni", "phone"].includes(key),
+                    )
+                ) {
+                    showToast(
+                        "No se pudo completar el registro",
+                        "error",
+                        "top-end",
+                        "Algunos datos ingresados ya se encuentran registrados.",
+                    );
+                }
+            },
+        }).catch(() => {
+            // Fallo de red / servidor sin respuesta de validación
+            showToast(
+                "Error de conexión",
+                "error",
+                "top-end",
+                "No pudimos procesar tus datos. Inténtalo más tarde.",
+            );
         });
     };
 

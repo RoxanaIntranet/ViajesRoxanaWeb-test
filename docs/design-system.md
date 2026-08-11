@@ -61,16 +61,18 @@ Iconos de Login/Registro y componentes `auth/`: `lucide-react` (misma librería 
 - `ghost` — acción terciaria sin fondo
 - `danger` — acción destructiva
 
-## Feedback de éxito (toast)
+## Feedback toast (éxito / error)
 
-Los mensajes de éxito usan **SweetAlert2 toast** vía `resources/js/utils/swal.js`
-(`showSuccess` / `showToast` con `type: 'success'`):
+Los mensajes feedback usan **SweetAlert2 toast** vía `resources/js/utils/swal.js`
+(`showSuccess`, `showToast`):
 
 - Posición: esquina (`top-end`)
 - Barra de tiempo inferior (timer progress)
-- Estilo verde: fondo `#f0fdf4`, franja izquierda, check circular — clases en `resources/css/app.css` (`.swal-toast-success`)
+- Éxito: fondo verde, franja izquierda, check circular (`.swal-toast-success`)
+- Error: mismo layout en rojo, ícono X (`.swal-toast-error`)
 
-No crear toasts de éxito ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess(title, text)`.
+En registro (paso 1 y errores de envío) se reutilizan estos toasts con los textos de la UI.
+No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast`.
 
 ## Qué va y qué no va en `ui/`
 

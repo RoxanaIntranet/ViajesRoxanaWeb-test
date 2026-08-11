@@ -50,8 +50,14 @@ Usuario completa datos → Continuar
   ↓
 validateStep1() en Register.jsx
   ↓
-step = 2 (estado React; datos en useForm)
+OK → toast éxito («¡Datos guardados correctamente!») + step = 2
+Fallo → toast error («Hay campos incompletos») + errores en campos
 ```
+
+Tras el `POST` final, otros toasts de error reutilizan el mismo diseño:
+
+- Datos duplicados (email/DNI/teléfono) → «No se pudo completar el registro»
+- Fallo de red/servidor → «Error de conexión»
 
 ### Registro definitivo
 
