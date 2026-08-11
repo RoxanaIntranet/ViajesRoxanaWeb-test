@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Head, useForm } from "@inertiajs/react";
 import {
     ArrowLeft,
+    ArrowRight,
+    Building2,
     Check,
     IdCard,
     Lock,
@@ -158,7 +160,7 @@ function FieldLabel({ htmlFor, required, icon, children }) {
 }
 
 
-export default function Register() {
+export default function Register({ groupCodeVerified }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         name: "",
         email: "",
@@ -172,6 +174,9 @@ export default function Register() {
         privacy_policy_accepted: false,
         terms_accepted: false,
         marketing_accepted: false,
+    });
+    const groupCodeForm = useForm({
+        codigo: "",
     });
 
     const [step, setStep] = useState(1);
@@ -251,21 +256,73 @@ export default function Register() {
         }
     };
 
+    const validateStep2 = () => {
+        const password = data.password.trim();
+        const confirmation = data.password_confirmation.trim();
+
+        // 1) Campos vacíos de contraseña
+        if (!password || !confirmation) {
+            setStep2Errors({
+                password: "Ingresa tu contraseña.",
+                password_confirmation: "Repite tu contraseña.",
+            });
+            showToast(
+                "Campos incompletos",
+                "error",
+                "top-end",
+                "Asegúrate de rellenar los campos de contraseña.",
+            );
+            return false;
+        }
+
+        // 2) Contraseña no cumple reglas
+        if (!isPasswordValid(password)) {
+            setStep2Errors({
+                password: "Contraseña insegura.",
+            });
+            showToast(
+                "Contraseña insegura",
+                "error",
+                "top-end",
+                "Asegúrate de que tenga al menos 8 caracteres, al menos un número y una letra mayúscula.",
+            );
+            return false;
+        }
+
+        // 3) Confirmación distinta
+        if (password !== confirmation) {
+            setStep2Errors({
+                password_confirmation: "Las contraseñas no coinciden.",
+            });
+            showToast(
+                "Las contraseñas no coinciden",
+                "error",
+                "top-end",
+                "Verifica que ambos campos de contraseña sean idénticos.",
+            );
+            return false;
+        }
+
+        // 4) Consentimientos obligatorios
+        if (!data.privacy_policy_accepted || !data.terms_accepted) {
+            showToast(
+                "Términos requeridos",
+                "error",
+                "top-end",
+                "Debes aceptar la Política de Privacidad y los Términos de uso para continuar.",
+            );
+            return false;
+        }
+
+        setStep2Errors({});
+        return true;
+    };
+
     const submit = (e) => {
         e.preventDefault();
         if (step !== 2) return;
 
-        const passwordInvalid =
-            !data.password.trim() ||
-            !isPasswordValid(data.password) ||
-            data.password !== data.password_confirmation;
-
-        if (passwordInvalid) {
-            setStep2Errors({ password: "Contraseña incorrecta." });
-            return;
-        }
-
-        setStep2Errors({});
+        if (!validateStep2()) return;
         post(route("register"), {
             onFinish: () => reset("password", "password_confirmation"),
             onError: (errs) => {
@@ -280,6 +337,16 @@ export default function Register() {
                         "error",
                         "top-end",
                         "Algunos datos ingresados ya se encuentran registrados.",
+                    );
+                } else if (
+                    Object.keys(errs).some((key) => STEP2_ERROR_KEYS.includes(key))
+                ) {
+                    // Errores típicos del paso 2 (password/confirmación/aceptación)
+                    showToast(
+                        "No se pudo completar el registro",
+                        "error",
+                        "top-end",
+                        "Revisa que las contraseñas coincidan y acepta los términos requeridos.",
                     );
                 }
             },
@@ -296,8 +363,110 @@ export default function Register() {
 
     const fieldError = (field) => errors[field] || step1Errors[field];
     const step2FieldError = (field) => errors[field] || step2Errors[field];
-    const canCreateAccount =
-        data.privacy_policy_accepted && data.terms_accepted;
+
+    const submitGroupCode = (e) => {
+        e.preventDefault();
+
+        groupCodeForm.post(route("register.verify-group"), {
+            onSuccess: () => {
+                showSuccess(
+                    "Institución verificada!",
+                    "Ya puedes continuar con tu registro.",
+                );
+            },
+            onError: () => {
+                showToast(
+                    "Código no válido",
+                    "error",
+                    "top-end",
+                    "Código de institución inválido. Verifícalo e inténtalo nuevamente.",
+                );
+            },
+        });
+    };
+
+    if (!groupCodeVerified) {
+        return (
+            <>
+                <Head title="Vincula tu institución" />
+
+                <AuthLayout promoPosition="right">
+                    <AuthCard>
+                        <form onSubmit={submitGroupCode}>
+                            <div className="flex justify-center">
+                                <img
+                                    src="/imgs/logo-viajesroxana-min.png"
+                                    alt="Viajes Roxana"
+                                    className="h-16 w-auto"
+                                />
+                            </div>
+
+                            <div className="mt-8 text-center">
+                                <h1 className="text-xl font-bold text-gray-800">
+                                    Para crear tu cuenta, primero verifiquemos tu institución
+                                </h1>
+                                <p className="mt-3 text-sm text-gray-500">
+                                    Ingresa el código proporcionado por tu institución para continuar con el registro.
+                                </p>
+                            </div>
+
+                            <div className="mt-8">
+                                <Label
+                                    htmlFor="codigo"
+                                    required
+                                    className="text-sm font-semibold text-gray-900"
+                                >
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <span className="text-brand">
+                                            <Building2 className={iconClass} aria-hidden="true" />
+                                        </span>
+                                        Código de tu institución
+                                    </span>
+                                </Label>
+                                <p className="mt-1 text-xs text-gray-500">
+                                    Este código es único para cada colegio.
+                                </p>
+                                <Input
+                                    id="codigo"
+                                    name="codigo"
+                                    type="text"
+                                    autoComplete="off"
+                                    required
+                                    placeholder="Escribe tu código"
+                                    value={groupCodeForm.data.codigo}
+                                    onChange={(e) =>
+                                        groupCodeForm.setData("codigo", e.target.value)
+                                    }
+                                />
+                                <FormError message={groupCodeForm.errors.codigo} />
+                            </div>
+
+                            <Button
+                                type="submit"
+                                fullWidth
+                                loading={groupCodeForm.processing}
+                                loadingText="Verificando..."
+                                className="mt-6 relative"
+                            >
+                                <span>Verificar y continuar</span>
+                                {!groupCodeForm.processing && (
+                                    <ArrowRight
+                                        className="absolute right-5 h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                            </Button>
+                        </form>
+
+                        <p className="mt-6 text-center text-sm text-gray-600">
+                            ¿Ya tienes una cuenta?{" "}
+                            <TextLink href={route("login")}>Inicia sesión</TextLink>
+                        </p>
+                    </AuthCard>
+                </AuthLayout>
+            </>
+        );
+    }
 
     return (
         <>
@@ -789,7 +958,7 @@ export default function Register() {
                                     <Button
                                         type="submit"
                                         uppercase
-                                        disabled={!canCreateAccount}
+                                        disabled={processing}
                                         loading={processing}
                                         loadingText="Creando cuenta..."
                                     >

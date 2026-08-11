@@ -10,7 +10,9 @@ Permitir que un **apoderado** cree su cuenta en la intranet con datos personales
 
 ## Descripción general
 
-El registro se presenta en **dos pasos** (UX en una sola pantalla, un solo `POST` al final):
+Antes de mostrar el registro, el visitante debe validar un código existente de `grupos.codigo`. La autorización se conserva temporalmente en la sesión y no se guarda en `users`.
+
+El registro se presenta en **dos pasos** tras la validación del código (UX en una sola pantalla, un solo `POST` al final):
 
 | Paso | Contenido |
 | --- | --- |
@@ -35,6 +37,16 @@ Tras crear el usuario, el sistema encola en segundo plano (no bloquean el regist
 
 ```
 Visitante
+  ↓
+GET /register
+  ↓
+¿Código de grupo verificado en sesión?
+  ↓ no
+Formulario de vinculación (código de institución)
+  ↓
+POST /register/verify-group
+  ↓
+Código existente → sesión registration_group_id
   ↓
 GET /register
   ↓
@@ -102,7 +114,7 @@ useEffect en Register.jsx:
 | Archivo | Rol |
 | --- | --- |
 | `app/Http/Controllers/Auth/RegisteredUserController.php` | Vista, validación, creación de usuario, login, flash toast y redirect |
-| `resources/js/Pages/Auth/Register.jsx` | Wizard 2 pasos, validación cliente, UI |
+| `resources/js/Pages/Auth/Register.jsx` | Formulario de código previo y wizard de 2 pasos, validación cliente, UI |
 | `resources/js/Pages/Welcome.jsx` | Toast post-registro con SweetAlert2 tras la transición |
 | `app/Http/Middleware/HandleInertiaRequests.php` | Comparte `flash.registration_toast` (y otros flash) a Inertia |
 | `app/Jobs/SendWelcomeEmailJob.php` | Correo post-registro |
@@ -115,6 +127,7 @@ useEffect en Register.jsx:
 | Método | URI | Nombre | Middleware |
 | --- | --- | --- | --- |
 | GET | `/register` | `register` | `guest` |
+| POST | `/register/verify-group` | `register.verify-group` | `guest` |
 | POST | `/register` | — | `guest` |
 
 ---
@@ -191,6 +204,12 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 - Correo, DNI y teléfono completo no pueden repetirse en `users`.
 
+### Código de grupo previo
+
+- El código debe existir en `grupos.codigo`; cualquier código existente permite continuar, incluso si el grupo está inactivo.
+- El grupo solo habilita la sesión actual mediante `registration_group_id`; no se asocia ni se persiste en el usuario.
+- El backend exige la sesión tanto para mostrar el wizard como antes de crear la cuenta, evitando omitir la pantalla desde el navegador.
+
 ---
 
 ## Decisiones técnicas
@@ -225,6 +244,8 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 | Contraseña sin mayúscula o &lt; 8 caracteres | 422 en `password`; usuario permanece en paso 2 |
 | Confirmación distinta | Bloqueo en frontend; Laravel también valida `confirmed` |
 | Privacidad/términos no marcados | Botón deshabilitado; backend `accepted` |
+| Código de institución vacío o inexistente | No habilita el registro; muestra «Código de institución inválido. Verifícalo e inténtalo nuevamente.» |
+| POST directo a registro sin código validado | Rechazado por el backend; no se crea usuario |
 | Usuario ya autenticado visita `/register` | Middleware `guest` redirige |
 | Fallo al encolar email/WhatsApp | Log en `storage/logs`; registro y login OK |
 

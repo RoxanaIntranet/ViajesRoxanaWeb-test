@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendWelcomeEmailJob;
 use App\Jobs\SendWelcomeWhatsAppJob;
+use App\Models\Grupo;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -21,9 +22,38 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('Auth/Register');
+        $groupId = $request->session()->get('registration_group_id');
+        $groupCodeVerified = $groupId && Grupo::query()->whereKey($groupId)->exists();
+
+        if (! $groupCodeVerified) {
+            $request->session()->forget('registration_group_id');
+        }
+
+        return Inertia::render('Auth/Register', [
+            'groupCodeVerified' => $groupCodeVerified,
+        ]);
+    }
+
+    /**
+     * Validate the group code before allowing access to registration.
+     */
+    public function verifyGroupCode(Request $request): RedirectResponse
+    {
+        $code = trim((string) $request->input('codigo'));
+        $group = Grupo::query()->where('codigo', $code)->first();
+
+        if (! $group) {
+            throw ValidationException::withMessages([
+                'codigo' => 'Código de institución inválido. Verifícalo e inténtalo nuevamente.',
+            ]);
+        }
+
+        // The group only authorizes this registration session; it is not stored on the user.
+        $request->session()->put('registration_group_id', $group->id);
+
+        return redirect()->route('register');
     }
 
     /**
@@ -33,6 +63,13 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $groupId = $request->session()->get('registration_group_id');
+        if (! $groupId || ! Grupo::query()->whereKey($groupId)->exists()) {
+            throw ValidationException::withMessages([
+                'codigo' => 'Código de institución inválido. Verifícalo e inténtalo nuevamente.',
+            ]);
+        }
+
         $tipoDoc = (int) $request->input('tipo_doc');
 
         $request->validate([
@@ -106,9 +143,10 @@ class RegisteredUserController extends Controller
         }
 
         Auth::login($user);
+        $request->session()->forget('registration_group_id');
 
         // Mensaje para toast en Welcome (tras la transición de pantalla)
-        $toastText = 'Ya puedes iniciar sesión con tu correo y contraseña,';
+        $toastText = 'Ya puedes iniciar sesión con tu correo y contraseña.';
         if ($user->marketing_accepted) {
             $toastText .= ' También recibirás nuestras promociones y novedades.';
         }

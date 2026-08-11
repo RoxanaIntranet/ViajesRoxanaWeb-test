@@ -47,6 +47,10 @@ Auth::attempt(email, password, remember)
   ↓
 session()->regenerate()
   ↓
+Toast SweetAlert2:
+  - success: «Inicio de sesión exitoso» / «Bienvenido nuevamente»
+  - error: «No pudimos iniciar sesión» / «Revisa tu correo y contraseña e inténtalo de nuevo.»
+  ↓
 Redirección según rol:
   - is_admin → dashboard
   - rol 3 → dashboard-tc

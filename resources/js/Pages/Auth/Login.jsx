@@ -14,6 +14,7 @@ import {
     Label,
     TextLink,
 } from '@/Components/ui';
+import { showToast } from '@/utils/swal';
 
 const privacyPolicyUrl = 'https://viajesroxana.com/pdfs/politica-de-seguridad-datos.pdf';
 const termsUrl = 'https://viajesroxana.com/pdfs/terminos-condiciones-intranet.pdf';
@@ -35,6 +36,29 @@ export default function Login({ canResetPassword, status }) {
 
         post(route('login'), {
             onFinish: () => reset('password'),
+            onSuccess: () => {
+                showToast(
+                    'Inicio de sesión exitoso',
+                    'success',
+                    'top-end',
+                    'Bienvenido nuevamente',
+                );
+            },
+            onError: (errs) => {
+                // Para credenciales inválidas usamos mensaje genérico (UX); si hay throttling, mostramos el detalle.
+                const emailError = errs?.email;
+                const text =
+                    typeof emailError === 'string' && emailError.trim()
+                        ? emailError
+                        : 'Revisa tu correo y contraseña e inténtalo de nuevo.';
+
+                showToast(
+                    'No pudimos iniciar sesión',
+                    'error',
+                    'top-end',
+                    text,
+                );
+            },
         });
     };
 
