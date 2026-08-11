@@ -423,9 +423,7 @@ export default function Register({ groupCodeVerified }) {
                                         Código de tu institución
                                     </span>
                                 </Label>
-                                <p className="mt-1 text-xs text-gray-500">
-                                    Este código es único para cada colegio.
-                                </p>
+                    
                                 <Input
                                     id="codigo"
                                     name="codigo"

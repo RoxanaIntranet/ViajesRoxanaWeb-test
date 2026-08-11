@@ -11,21 +11,36 @@ class WhatsAppService
      */
     public static function enviarWhatsApp($phone, $name)
     {
-        $mensaje = "Viajes Roxana – Intranet de Padres\n\n";
-        $mensaje .= "👋 ¡Bienvenido!\n\n";
-        $mensaje .= "✅ Tu registro se completó correctamente.\n\n";
-        $mensaje .= "👤 Usuario: {$name}\n";
-        $mensaje .= "📲 Ingresa aquí : https://grupoviajesroxana.com \n\n";
-        $mensaje .= "👉 Con tu cuenta podrás:\n\n";
-        $mensaje .= "Ver la información y el itinerario de tu hijo.\n";
-        $mensaje .= "* Acceder a comunicados y novedades del viaje.\n";
-        $mensaje .= "* Registrar tus datos de contacto para recibir notificaciones en tiempo real durante el viaje.\n";
-        $mensaje .= "* La intranet es tu canal oficial para mantenerte informado y seguro.\n";
-        $mensaje .= "Si tienes dudas, contáctanos. Estamos para ti. 🤝";
+        $mensaje = "✅ ¡Registro completado!\n";
+        $mensaje .= "¡Bienvenido a *Viajes Roxana*! 👋\n\n";
+
+        $mensaje .= "Tu cuenta ha sido creada correctamente.\n";
+        $mensaje .= "Desde la *Intranet de Padres* podrás consultar el itinerario, recibir comunicados y acceder al monitoreo del viaje de tu hijo cuando se encuentre habilitado.\n\n";
+
+        $mensaje .= "🔗 Accede a tu cuenta:\n";
+        $mensaje .= "*https://grupoviajesroxana.com*\n\n";
+
+        $mensaje .= "🔐 Información segura. Padres conectados.\n";
+        $mensaje .= "Viajes más tranquilos.";
 
         return self::enviarTexto($phone, $mensaje, 'bienvenida', [
             'name' => $name,
         ]);
+    }
+
+    /**
+     * Mensaje de restablecimiento de contraseña (misma solicitud que el correo reset-password).
+     */
+    public static function enviarRestablecerContrasena(string $phone, string $url): bool
+    {
+        $mensaje = "🔐 Restablece tu contraseña\n\n";
+        $mensaje .= "Recibimos una solicitud para cambiar la contraseña de tu cuenta en *Viajes Roxana*.\n\n";
+        $mensaje .= "👉 Crea una nueva contraseña aquí:\n";
+        $mensaje .= "{$url}\n\n";
+        $mensaje .= "⏱️ Por seguridad, este enlace estará disponible por tiempo limitado.\n";
+        $mensaje .= "Si no solicitaste este cambio, puedes ignorar este mensaje.";
+
+        return self::enviarTexto($phone, $mensaje, 'restablecer-contrasena');
     }
 
     public static function enviarMensajeTrazabilidad($phone, $mensaje)
@@ -217,7 +232,7 @@ class WhatsAppService
 
         // Compatibilidad con registros antiguos: 9 dígitos locales de Perú sin código de país.
         if (strlen($digits) === 9) {
-            return '51'.$digits;
+            return '51' . $digits;
         }
 
         return $digits;

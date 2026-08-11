@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, Lock, Mail } from 'lucide-react';
 import AuthBrandHeader from '@/Components/auth/AuthBrandHeader';
@@ -25,6 +26,14 @@ export default function Login({ canResetPassword, status }) {
         password: '',
         remember: false,
     });
+
+    useEffect(() => {
+        if (!status) {
+            return;
+        }
+
+        showToast(status, 'success', 'top-end');
+    }, [status]);
 
     const submit = (e) => {
         e.preventDefault();
@@ -77,15 +86,6 @@ export default function Login({ canResetPassword, status }) {
                     </div>
 
                     <form onSubmit={submit}>
-                        {status && (
-                            <div
-                                className="mb-6 text-sm font-medium text-green-600 text-center"
-                                role="status"
-                            >
-                                {status}
-                            </div>
-                        )}
-
                         <div className="mb-5">
                             <Label htmlFor="email" className="text-sm font-semibold text-gray-900">
                                 Correo electrónico
