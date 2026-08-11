@@ -38,6 +38,35 @@ class RegistrationTest extends TestCase
             'phone' => '51987654321',
         ]);
         $response->assertRedirect('/?registrar_hijo=1');
+        $response->assertSessionHas('registration_toast', [
+            'title' => '¡Cuenta creada con éxito!',
+            'text' => 'Ya puedes iniciar sesión con tu correo y contraseña.',
+        ]);
+    }
+
+    public function test_registration_toast_includes_marketing_when_accepted(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'marketing@example.com',
+            'phone_country_code' => '51',
+            'phone' => '987111222',
+            'tipo_doc' => 1,
+            'dni' => '87654321',
+            'parentesco' => 1,
+            'password' => 'Password1',
+            'password_confirmation' => 'Password1',
+            'privacy_policy_accepted' => true,
+            'terms_accepted' => true,
+            'marketing_accepted' => true,
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect('/?registrar_hijo=1');
+        $response->assertSessionHas('registration_toast', [
+            'title' => '¡Cuenta creada con éxito!',
+            'text' => 'Ya puedes iniciar sesión con tu correo y contraseña. También recibirás nuestras promociones y novedades.',
+        ]);
     }
 
     public function test_users_can_register_with_alphanumeric_passport(): void
@@ -63,5 +92,6 @@ class RegistrationTest extends TestCase
             'dni' => 'AB1234567',
         ]);
         $response->assertRedirect('/?registrar_hijo=1');
+        $response->assertSessionHas('registration_toast.title', '¡Cuenta creada con éxito!');
     }
 }

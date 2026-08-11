@@ -132,7 +132,7 @@ Route::get('/dashboard-doctor/grupos/{grupo}/hijos/{hijo}', [DoctorDashboardCont
     ->middleware(['auth', 'verified', 'doctor'])
     ->name('dashboard-doctor.grupo.hijo.show');
 
-Route::middleware('guest')->group(function () {
+Route::middleware(['guest', 'nocache'])->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 

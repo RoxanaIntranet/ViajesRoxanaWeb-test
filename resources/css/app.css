@@ -35,3 +35,75 @@ input[type='password']::-ms-reveal,
 input[type='password']::-ms-clear {
     display: none;
 }
+
+/*
+ * Toast de éxito unificado (SweetAlert2).
+ * Fondo verde suave, borde + franja izquierda, ícono circular y barra de tiempo.
+ */
+.swal2-popup.swal2-toast.swal-toast-success {
+    background: #f0fdf4 !important;
+    border: 1px solid #86efac;
+    border-left: 5px solid #22c55e;
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.12);
+    padding: 0.9rem 1rem !important;
+    max-width: min(26rem, calc(100vw - 1.5rem));
+    align-items: flex-start !important;
+}
+
+.swal2-popup.swal2-toast.swal-toast-success .swal2-title {
+    color: #111827 !important;
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+}
+
+.swal2-popup.swal2-toast.swal-toast-success .swal2-html-container {
+    color: #4b5563 !important;
+    font-size: 0.8125rem !important;
+    line-height: 1.4 !important;
+    margin: 0.2rem 0 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+}
+
+.swal2-popup.swal2-toast.swal-toast-success .swal2-icon.swal-toast-success__icon {
+    width: 1.75rem !important;
+    height: 1.75rem !important;
+    min-width: 1.75rem;
+    margin: 0.1rem 0.75rem 0 0 !important;
+    border: none !important;
+    border-radius: 9999px;
+    background: #22c55e;
+    color: #fff;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.swal2-popup.swal2-toast.swal-toast-success .swal2-icon.swal-toast-success__icon .swal2-icon-content {
+    font-size: 0.85rem !important;
+    font-weight: 700;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Oculta el dibujo nativo del success de SweetAlert2 (usamos check SVG propio) */
+.swal2-popup.swal2-toast.swal-toast-success .swal2-success-ring,
+.swal2-popup.swal2-toast.swal-toast-success .swal2-success-fix-tip,
+.swal2-popup.swal2-toast.swal-toast-success [class^='swal2-success-circular-line'],
+.swal2-popup.swal2-toast.swal-toast-success .swal2-success-line-tip,
+.swal2-popup.swal2-toast.swal-toast-success .swal2-success-line-long {
+    display: none !important;
+}
+
+.swal2-popup.swal2-toast.swal-toast-success .swal2-timer-progress-bar {
+    background: #22c55e;
+    height: 3px;
+}

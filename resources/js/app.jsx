@@ -7,6 +7,14 @@ import { createRoot } from 'react-dom/client';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Viajes Roxana';
 
+// Si el navegador restaura la página desde bfcache (botón atrás), recarga para
+// sincronizar sesión/CSRF y evitar 419 en formularios auth.
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
+
 createInertiaApp({
     title: (title) => title || appName,
     resolve: (name) =>

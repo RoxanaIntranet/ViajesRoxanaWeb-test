@@ -3,11 +3,9 @@ window.axios = axios;
 
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
-// Configurar token CSRF para todas las peticiones
-let token = document.head.querySelector('meta[name="csrf-token"]');
-
-if (token) {
-    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token.content;
-} else {
-    console.error('CSRF token not found: https://laravel.com/docs/csrf#csrf-x-csrf-token');
+// No fijar X-CSRF-TOKEN desde el <meta>: Laravel prioriza ese header sobre la cookie
+// XSRF-TOKEN. Tras login (session()->regenerate()) o "atrás" del navegador, el meta
+// queda desfasado y provoca 419. Axios ya envía X-XSRF-TOKEN leyendo la cookie.
+if (!document.cookie.split('; ').some((row) => row.startsWith('XSRF-TOKEN='))) {
+    console.error('CSRF cookie not found: https://laravel.com/docs/csrf');
 }

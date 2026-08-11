@@ -35,6 +35,14 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // Flash de sesión para toasts / mensajes en páginas Inertia
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'message' => fn () => $request->session()->get('message'),
+                'hijo' => fn () => $request->session()->get('hijo'),
+                'registration_toast' => fn () => $request->session()->get('registration_toast'),
+            ],
             'notificaciones' => fn () => $this->notificacionesRecientes($request),
         ];
     }

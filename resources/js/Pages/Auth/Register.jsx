@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
 import { Head, useForm } from "@inertiajs/react";
+import {
+    ArrowLeft,
+    Check,
+    IdCard,
+    Lock,
+    Mail,
+    Phone,
+    ShieldCheck,
+    User,
+    X,
+} from "lucide-react";
 import AuthCard from "@/Components/auth/AuthCard";
 import AuthSecurityBadge from "@/Components/auth/AuthSecurityBadge";
 import PasswordInput from "@/Components/auth/PasswordInput";
@@ -86,38 +97,18 @@ const requirementItems = [
 ];
 
 function RequirementCheckIcon({ met }) {
+    // Check/X de Lucide: feedback visual de cada regla de contraseña.
     if (met) {
         return (
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
+            <Check
                 className="h-4 w-4 shrink-0 text-emerald-500"
                 aria-hidden="true"
-            >
-                <path
-                    fillRule="evenodd"
-                    d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.25a1 1 0 0 1-1.414 0l-3.25-3.25a1 1 0 1 1 1.414-1.414l2.543 2.543 6.543-6.543a1 1 0 0 1 1.414 0Z"
-                    clipRule="evenodd"
-                />
-            </svg>
+            />
         );
     }
 
     return (
-        <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-            className="h-4 w-4 shrink-0 text-red-500"
-            aria-hidden="true"
-        >
-            <path
-                fillRule="evenodd"
-                d="M4.293 4.293a1 1 0 0 1 1.414 0L10 8.586l4.293-4.293a1 1 0 1 1 1.414 1.414L11.414 10l4.293 4.293a1 1 0 0 1-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 0 1-1.414-1.414L8.586 10 4.293 5.707a1 1 0 0 1 0-1.414Z"
-                clipRule="evenodd"
-            />
-        </svg>
+        <X className="h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
     );
 }
 
@@ -149,137 +140,6 @@ function PasswordRequirements({ password }) {
 }
 
 const iconClass = "h-4 w-4 shrink-0";
-
-const UserOutlineIcon = ({ className = iconClass }) => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        className={className}
-        aria-hidden="true"
-    >
-        <path
-            d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        />
-    </svg>
-);
-
-const ShieldCheckIcon = () => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        className="h-5 w-5 shrink-0 text-brand"
-        aria-hidden="true"
-    >
-        <path
-            d="M12 3 19 6v5c0 4.6-2.9 8.5-7 10-4.1-1.5-7-5.4-7-10V6l7-3Z"
-            fill="currentColor"
-            fillOpacity="0.15"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        />
-
-        <path
-            d="m8.75 12 2.1 2.1 4.4-4.4"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        />
-    </svg>
-);
-
-
-
-const MailOutlineIcon = () => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        className={iconClass}
-        aria-hidden="true"
-    >
-        <path
-            d="M4 7.5A2.5 2.5 0 0 1 6.5 5h13A2.5 2.5 0 0 1 22 7.5v9A2.5 2.5 0 0 1 19.5 19h-13A2.5 2.5 0 0 1 4 16.5v-9Z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-        />
-        <path
-            d="m5 7.5 7 5.25L19 7.5"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        />
-    </svg>
-);
-
-const IdCardOutlineIcon = () => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        className={iconClass}
-        aria-hidden="true"
-    >
-        <path
-            d="M7.5 5.25h9A2.25 2.25 0 0 1 18.75 7.5v9A2.25 2.25 0 0 1 16.5 18.75h-9A2.25 2.25 0 0 1 5.25 16.5v-9A2.25 2.25 0 0 1 7.5 5.25Z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-        />
-        <path
-            d="M9 10.5h6M9 13.5h4"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-        />
-    </svg>
-);
-
-const LockOutlineIcon = () => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        className={iconClass}
-        aria-hidden="true"
-    >
-        <path
-            d="M7.5 10.5V8.25a4.5 4.5 0 1 1 9 0V10.5M6 10.5h12A1.5 1.5 0 0 1 19.5 12v7.5A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5V12A1.5 1.5 0 0 1 6 10.5Z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        />
-    </svg>
-);
-
-const PhoneOutlineIcon = () => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        className={iconClass}
-        aria-hidden="true"
-    >
-        <path
-            d="M6.75 4.5h3.75l1.5 4.5-2.25 1.5c1.17 2.34 3.06 4.23 5.4 5.4l1.5-2.25 4.5 1.5v3.75c0 .83-.67 1.5-1.5 1.5C10.29 22.5 1.5 13.71 1.5 4.5c0-.83.67-1.5 1.5-1.5Z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        />
-    </svg>
-);
 
 function FieldLabel({ htmlFor, required, icon, children }) {
     return (
@@ -433,7 +293,7 @@ export default function Register() {
                                 <div className="mb-4">
                                     <div className="flex items-start gap-2.5">
                                         <span className="mt-0.5 text-brand">
-                                            <UserOutlineIcon className="h-5 w-5 shrink-0" />
+                                            <User className="h-5 w-5 shrink-0" aria-hidden="true" />
                                         </span>
                                         <div>
                                             <h2 className="text-base font-bold text-gray-900">
@@ -452,7 +312,7 @@ export default function Register() {
                                         <FieldLabel
                                             htmlFor="name"
                                             required
-                                            icon={<UserOutlineIcon />}
+                                            icon={<User className={iconClass} aria-hidden="true" />}
                                         >
                                             Nombre completo
                                         </FieldLabel>
@@ -476,7 +336,7 @@ export default function Register() {
                                         <FieldLabel
                                             htmlFor="email"
                                             required
-                                            icon={<MailOutlineIcon />}
+                                            icon={<Mail className={iconClass} aria-hidden="true" />}
                                         >
                                             Correo electrónico
                                         </FieldLabel>
@@ -500,7 +360,7 @@ export default function Register() {
                                         <FieldLabel
                                             htmlFor="tipo_doc"
                                             required
-                                            icon={<IdCardOutlineIcon />}
+                                            icon={<IdCard className={iconClass} aria-hidden="true" />}
                                         >
                                             Tipo de documento
                                         </FieldLabel>
@@ -533,7 +393,7 @@ export default function Register() {
                                         <FieldLabel
                                             htmlFor="dni"
                                             required
-                                            icon={<IdCardOutlineIcon />}
+                                            icon={<IdCard className={iconClass} aria-hidden="true" />}
                                         >
                                             Documento de identidad
                                         </FieldLabel>
@@ -581,7 +441,7 @@ export default function Register() {
                                         <FieldLabel
                                             htmlFor="parentesco"
                                             required
-                                            icon={<UserOutlineIcon />}
+                                            icon={<User className={iconClass} aria-hidden="true" />}
                                         >
                                             Parentesco con el alumno
                                         </FieldLabel>
@@ -617,7 +477,7 @@ export default function Register() {
                                         <FieldLabel
                                             htmlFor="phone"
                                             required
-                                            icon={<PhoneOutlineIcon />}
+                                            icon={<Phone className={iconClass} aria-hidden="true" />}
                                         >
                                             Teléfono
                                         </FieldLabel>
@@ -713,7 +573,7 @@ export default function Register() {
                                 <div className="mb-4">
                                     <div className="flex items-start gap-2.5">
                                         <span className="mt-0.5 text-brand">
-                                            <ShieldCheckIcon className="h-5 w-5 shrink-0" />
+                                            <ShieldCheck className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
                                         </span>
                                         <div>
                                             <h2 className="text-base font-bold text-gray-900">
@@ -729,7 +589,7 @@ export default function Register() {
                                     <FieldLabel
                                         htmlFor="password"
                                         required
-                                        icon={<LockOutlineIcon />}
+                                        icon={<Lock className={iconClass} aria-hidden="true" />}
                                     >
                                         Ingresa tu contraseña
                                     </FieldLabel>
@@ -756,7 +616,7 @@ export default function Register() {
                                     <FieldLabel
                                         htmlFor="password_confirmation"
                                         required
-                                        icon={<LockOutlineIcon />}
+                                        icon={<Lock className={iconClass} aria-hidden="true" />}
                                     >
                                         Repite tu contraseña
                                     </FieldLabel>
@@ -873,8 +733,7 @@ export default function Register() {
                                             htmlFor="marketing_accepted"
                                             className="text-sm text-gray-700 leading-relaxed"
                                         >
-                                            Deseo recibir novedades, ofertas y
-                                            comunicaciones comerciales.
+                                            Quiero recibir promociones y beneficios exclusivos. (OPCIONAL)
                                         </label>
                                     </div>
                                     <FormError
@@ -889,20 +748,7 @@ export default function Register() {
                                         onClick={() => setStep(1)}
                                         className="inline-flex items-center gap-2"
                                     >
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            strokeWidth={2}
-                                            stroke="currentColor"
-                                            className="w-4 h-4"
-                                        >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
-                                            />
-                                        </svg>
+                                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                                         Volver
                                     </Button>
                                     <Button

@@ -3,7 +3,19 @@ function PromoPanel({ className = '' }) {
         <div
             className={`relative hidden min-h-screen bg-cover bg-center lg:flex lg:w-[60%] ${className}`}
             style={{ backgroundImage: "url('/imgs/login-hero.jpg')" }}
-        />
+        >
+            {/* Oscurece la foto para que el texto destaque */}
+            <div className="absolute inset-0 bg-black/45" aria-hidden="true" />
+
+            <div className="relative z-10 flex flex-1 flex-col justify-end p-10 lg:p-14">
+                <p className="text-5xl font-black leading-none tracking-tight text-white lg:text-6xl">
+                    Tu viaje
+                </p>
+                <p className="text-5xl font-black leading-none tracking-tight text-white lg:text-6xl">
+                    siempre conectado
+                </p>
+            </div>
+        </div>
     );
 }
 

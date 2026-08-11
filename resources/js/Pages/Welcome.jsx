@@ -1,5 +1,5 @@
 import { Link, Head, usePage, router } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Dropdown from '@/Components/Dropdown';
 import AppNavigation from '@/Components/AppNavigation';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
@@ -9,9 +9,11 @@ import LocationModal from '@/Components/LocationModal';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import mapboxService from '@/services/mapboxService';
 import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
+import { showToast } from '@/utils/swal';
 
 export default function Welcome({ auth, laravelVersion, phpVersion, user_with_children }) {
-    const user = usePage().props.auth.user;
+    const { auth: authProps, flash } = usePage().props;
+    const user = authProps.user;
     const userWithChildren = user_with_children || user;
     const hijos = userWithChildren?.hijos ?? [];
     const needsChildRegistration = Boolean(user && !auth.user?.is_admin && hijos.length === 0);
@@ -22,6 +24,8 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const [isLoading, setIsLoading] = useState(false);
     const [selectedChild, setSelectedChild] = useState(null);
     const [selectedGroup, setSelectedGroup] = useState(null);
+    // Evita mostrar el toast de registro más de una vez en el mismo montaje
+    const registrationToastShown = useRef(false);
     
     // Estados para geolocalización
     const [currentAddress, setCurrentAddress] = useState('Obteniendo ubicación...');
@@ -68,6 +72,22 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
             window.history.replaceState({}, '', '/');
         }
     }, [user, hijos.length]);
+
+    // Toast post-registro: aparece después de la transición a Welcome
+    useEffect(() => {
+        const toast = flash?.registration_toast;
+        if (!toast?.title || registrationToastShown.current) {
+            return;
+        }
+
+        registrationToastShown.current = true;
+
+        const timer = setTimeout(() => {
+            showToast(toast.title, 'success', 'top-end', toast.text || '');
+        }, 450);
+
+        return () => clearTimeout(timer);
+    }, [flash?.registration_toast]);
 
     // Inicializar grupo seleccionado cuando cambia el hijo
     useEffect(() => {

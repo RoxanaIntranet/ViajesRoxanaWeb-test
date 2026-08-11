@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowRight, Lock, Mail } from 'lucide-react';
 import AuthBrandHeader from '@/Components/auth/AuthBrandHeader';
 import AuthCard from '@/Components/auth/AuthCard';
 import AuthSectionDivider from '@/Components/auth/AuthSectionDivider';
@@ -13,43 +14,6 @@ import {
     Label,
     TextLink,
 } from '@/Components/ui';
-
-const MailIcon = () => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        className="w-5 h-5"
-        aria-hidden="true"
-    >
-        <path d="M1.5 8.67v8.58a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3V8.67l-8.928 5.493a3 3 0 0 1-3.144 0L1.5 8.67Z" />
-        <path d="M22.5 6.908V6.75a3 3 0 0 0-3-3h-15a3 3 0 0 0-3 3v.158l9.714 5.978a1.5 1.5 0 0 0 1.572 0L22.5 6.908Z" />
-    </svg>
-);
-
-const LockIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-        <path
-            fillRule="evenodd"
-            d="M12 1.5a5.25 5.25 0 0 0-5.25 5.25v3a3 3 0 0 0-3 3v6.75a3 3 0 0 0 3 3h10.5a3 3 0 0 0 3-3v-6.75a3 3 0 0 0-3-3v-3c0-2.9-2.35-5.25-5.25-5.25Zm3.75 8.25v-3a3.75 3.75 0 1 0-7.5 0v3h7.5Z"
-            clipRule="evenodd"
-        />
-    </svg>
-);
-
-const ArrowRightIcon = () => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        className="h-5 w-5"
-        aria-hidden="true"
-    >
-        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-    </svg>
-);
 
 const privacyPolicyUrl = 'https://viajesroxana.com/pdfs/politica-de-seguridad-datos.pdf';
 const termsUrl = 'https://viajesroxana.com/pdfs/terminos-condiciones-intranet.pdf';
@@ -111,7 +75,7 @@ export default function Login({ canResetPassword, status }) {
                                 placeholder="ejemplo@correo.com"
                                 value={data.email}
                                 onChange={(e) => setData('email', e.target.value)}
-                                leftIcon={<MailIcon />}
+                                leftIcon={<Mail className="h-5 w-5" aria-hidden="true" />}
                             />
                             <FormError message={errors.email} />
                         </div>
@@ -128,7 +92,7 @@ export default function Login({ canResetPassword, status }) {
                                 placeholder="Ingresa tu contraseña"
                                 value={data.password}
                                 onChange={(e) => setData('password', e.target.value)}
-                                leftIcon={<LockIcon />}
+                                leftIcon={<Lock className="h-5 w-5" aria-hidden="true" />}
                             />
                             <FormError message={errors.password} />
                         </div>
@@ -171,7 +135,7 @@ export default function Login({ canResetPassword, status }) {
                             <span>Iniciar sesión</span>
                             {!processing && (
                                 <span className="absolute right-5 top-1/2 -translate-y-1/2">
-                                    <ArrowRightIcon />
+                                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
                                 </span>
                             )}
                         </Button>

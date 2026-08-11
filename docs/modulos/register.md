@@ -72,6 +72,9 @@ Auth::login($user)
   ↓
 Redirect:
   - apoderado → /?registrar_hijo=1
+  - flash `registration_toast` (título + texto; incluye marketing si aceptó)
+  ↓
+Welcome.jsx muestra toast SweetAlert2 tras la transición (~450ms)
 ```
 
 ### Errores de validación (servidor)
@@ -92,8 +95,10 @@ useEffect en Register.jsx:
 
 | Archivo | Rol |
 | --- | --- |
-| `app/Http/Controllers/Auth/RegisteredUserController.php` | Vista, validación, creación de usuario, login y redirect |
+| `app/Http/Controllers/Auth/RegisteredUserController.php` | Vista, validación, creación de usuario, login, flash toast y redirect |
 | `resources/js/Pages/Auth/Register.jsx` | Wizard 2 pasos, validación cliente, UI |
+| `resources/js/Pages/Welcome.jsx` | Toast post-registro con SweetAlert2 tras la transición |
+| `app/Http/Middleware/HandleInertiaRequests.php` | Comparte `flash.registration_toast` (y otros flash) a Inertia |
 | `app/Jobs/SendWelcomeEmailJob.php` | Correo post-registro |
 | `app/Jobs/SendWelcomeWhatsAppJob.php` | WhatsApp post-registro |
 | `app/Models/User.php` | Modelo y casts (`tipo_doc`, `parentesco`, flags legales) |
@@ -173,6 +178,8 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 - Login automático del usuario creado.
 - Apoderado típico redirigido a **`/?registrar_hijo=1`** para abrir el flujo del primer hijo en home.
+- Flash `registration_toast` con título **«¡Cuenta creada con éxito!»** y texto base sobre iniciar sesión; si `marketing_accepted` es verdadero, se añade la frase de promociones y novedades.
+- `Welcome.jsx` muestra ese mensaje con `showToast` / diseño success unificado (SweetAlert2 toast en esquina + barra de carga) **después** de la transición de pantalla.
 
 ### Unicidad
 

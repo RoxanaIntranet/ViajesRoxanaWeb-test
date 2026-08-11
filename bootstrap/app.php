@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
             'tc' => \App\Http\Middleware\EnsureTc::class,
             'doctor' => \App\Http\Middleware\EnsureDoctor::class,
+            'nocache' => \App\Http\Middleware\PreventBrowserCache::class,
         ]);
 
         // Configure API middleware

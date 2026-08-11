@@ -43,6 +43,8 @@ import { Button, Input, Label } from '@/Components/ui';
 
 ## Componentes de autenticación
 
+Iconos de Login/Registro y componentes `auth/`: `lucide-react` (misma librería que fichas).
+
 - `Components/auth/AuthCard`: card de Login y Register.
 - `Components/auth/AuthBrandHeader`: logo y slogan en pantallas de auth.
 - `Components/auth/AuthSectionDivider`: separador con círculo central.
@@ -58,6 +60,17 @@ import { Button, Input, Label } from '@/Components/ui';
 - `outline` — acción secundaria sobre fondo claro
 - `ghost` — acción terciaria sin fondo
 - `danger` — acción destructiva
+
+## Feedback de éxito (toast)
+
+Los mensajes de éxito usan **SweetAlert2 toast** vía `resources/js/utils/swal.js`
+(`showSuccess` / `showToast` con `type: 'success'`):
+
+- Posición: esquina (`top-end`)
+- Barra de tiempo inferior (timer progress)
+- Estilo verde: fondo `#f0fdf4`, franja izquierda, check circular — clases en `resources/css/app.css` (`.swal-toast-success`)
+
+No crear toasts de éxito ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess(title, text)`.
 
 ## Qué va y qué no va en `ui/`
 

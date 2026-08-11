@@ -43,7 +43,7 @@ class RegisteredUserController extends Controller
             'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
             'dni' => [
                 'required',
-                'max:25',
+                'max:20',
                 'unique:'.User::class,
                 $tipoDoc === 1 ? 'regex:/^\d+$/' : 'regex:/^[A-Za-z0-9]+$/',
             ],
@@ -107,9 +107,16 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        
+        // Mensaje para toast en Welcome (tras la transición de pantalla)
+        $toastText = 'Ya puedes iniciar sesión con tu correo y contraseña,';
+        if ($user->marketing_accepted) {
+            $toastText .= ' También recibirás nuestras promociones y novedades.';
+        }
 
         // Tras el registro, abrir en home el flujo de registrar al primer hijo
-        return redirect()->to('/?registrar_hijo=1');
+        return redirect()->to('/?registrar_hijo=1')->with('registration_toast', [
+            'title' => '¡Cuenta creada con éxito!',
+            'text' => $toastText,
+        ]);
     }
 }

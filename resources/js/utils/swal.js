@@ -16,18 +16,46 @@ const swalConfig = {
   allowEscapeKey: true,
 };
 
-// Funciones específicas para diferentes tipos de alertas
-export const showSuccess = (title, text = '') => {
-  return Swal.fire({
-    ...swalConfig,
-    icon: 'success',
-    title: title,
-    text: text,
-    confirmButtonText: 'Entendido',
-    timer: 3000,
+const successCheckIcon =
+  '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" style="width:0.95rem;height:0.95rem;color:#fff"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+
+/**
+ * Toast de éxito unificado: esquina, barra de carga y estilo verde del design system.
+ * Usado por showSuccess y por showToast(type=success).
+ */
+export const showToast = (title, type = 'success', position = 'top-end', text = '') => {
+  const isSuccess = type === 'success';
+  // Con texto largo damos más tiempo para leer (p. ej. toast post-registro)
+  const timer = text ? 5500 : 3000;
+
+  const Toast = Swal.mixin({
+    toast: true,
+    position,
+    showConfirmButton: false,
+    timer,
     timerProgressBar: true,
-    showConfirmButton: true,
+    customClass: {
+      popup: isSuccess ? 'swal-toast-success' : 'rounded-xl shadow-lg',
+      icon: isSuccess ? 'swal-toast-success__icon' : '',
+      timerProgressBar: isSuccess ? 'swal-toast-success__progress' : '',
+    },
+    didOpen: (toast) => {
+      toast.addEventListener('mouseenter', Swal.stopTimer);
+      toast.addEventListener('mouseleave', Swal.resumeTimer);
+    },
   });
+
+  return Toast.fire({
+    icon: type,
+    ...(isSuccess ? { iconHtml: successCheckIcon } : {}),
+    title,
+    text: text || undefined,
+  });
+};
+
+// Todos los success usan el mismo toast de esquina (solo cambia el texto)
+export const showSuccess = (title, text = '') => {
+  return showToast(title, 'success', 'top-end', text);
 };
 
 export const showError = (title, text = '') => {
@@ -99,28 +127,6 @@ export const showLoading = (title = 'Procesando...', text = 'Por favor espera un
     didOpen: () => {
       Swal.showLoading();
     }
-  });
-};
-
-export const showToast = (title, type = 'success', position = 'top-end') => {
-  const Toast = Swal.mixin({
-    toast: true,
-    position: position,
-    showConfirmButton: false,
-    timer: 3000,
-    timerProgressBar: true,
-    customClass: {
-      popup: 'rounded-xl shadow-lg',
-    },
-    didOpen: (toast) => {
-      toast.addEventListener('mouseenter', Swal.stopTimer);
-      toast.addEventListener('mouseleave', Swal.resumeTimer);
-    }
-  });
-
-  return Toast.fire({
-    icon: type,
-    title: title
   });
 };
 
