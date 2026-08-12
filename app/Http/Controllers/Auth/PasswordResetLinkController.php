@@ -13,12 +13,27 @@ use Inertia\Response;
 class PasswordResetLinkController extends Controller
 {
     /**
+     * Configuración del broker de restablecimiento (expire, throttle).
+     */
+    private function passwordBrokerConfig(): array
+    {
+        $broker = config('auth.defaults.passwords');
+
+        return config("auth.passwords.{$broker}");
+    }
+
+    /**
      * Display the password reset link request view.
      */
     public function create(): Response
     {
+        $brokerConfig = $this->passwordBrokerConfig();
+
         return Inertia::render('Auth/ForgotPassword', [
             'status' => session('status'),
+            'sentEmail' => session('sentEmail'),
+            'expireMinutes' => $brokerConfig['expire'],
+            'resendThrottleSeconds' => $brokerConfig['throttle'],
         ]);
     }
 
@@ -41,7 +56,22 @@ class PasswordResetLinkController extends Controller
         );
 
         if ($status == Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+            return back()->with([
+                'status' => __($status),
+                'sentEmail' => $request->email,
+            ]);
+        }
+
+        // Mantener la pantalla de éxito si el usuario reenvía antes del throttle.
+        if ($status == Password::RESET_THROTTLED) {
+            return back()
+                ->with([
+                    'status' => session('status', __('passwords.sent')),
+                    'sentEmail' => $request->email,
+                ])
+                ->withErrors([
+                    'email' => trans($status),
+                ]);
         }
 
         throw ValidationException::withMessages([

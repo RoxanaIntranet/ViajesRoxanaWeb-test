@@ -262,6 +262,6 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 ## Futuras mejoras
 
 - Componente compartido `AuthPromoPanel` con login.
-- Reglas de contraseña alineadas con reset de contraseña (`NewPasswordController`) en un solo helper PHP.
+- Reglas de contraseña alineadas con reset de contraseña; ver [recuperacion-contrasena.md](./recuperacion-contrasena.md).
 - Guardar progreso del paso 1 en `sessionStorage` por si el usuario recarga la página.
 - Internacionalización de placeholders y mensajes de `step1Errors` vía `lang/es`.

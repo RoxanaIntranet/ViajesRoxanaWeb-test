@@ -363,6 +363,8 @@ export default function Register({ groupCodeVerified }) {
 
     const fieldError = (field) => errors[field] || step1Errors[field];
     const step2FieldError = (field) => errors[field] || step2Errors[field];
+    const canCreateAccount =
+        data.privacy_policy_accepted && data.terms_accepted;
 
     const submitGroupCode = (e) => {
         e.preventDefault();
@@ -956,7 +958,7 @@ export default function Register({ groupCodeVerified }) {
                                     <Button
                                         type="submit"
                                         uppercase
-                                        disabled={processing}
+                                        disabled={processing || !canCreateAccount}
                                         loading={processing}
                                         loadingText="Creando cuenta..."
                                     >

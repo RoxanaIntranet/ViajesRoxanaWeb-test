@@ -76,6 +76,16 @@ flowchart TB
 
 La documentación detallada de ese envío está en [modulos/whatsapp-registro.md](modulos/whatsapp-registro.md).
 
+### Recuperación de contraseña
+
+1. Desde `/login`, el usuario elige **Olvidé mi contraseña** y abre `/forgot-password`.
+2. Ingresa el correo de su cuenta; el sistema valida el formato y, si el usuario existe, genera un token en `password_reset_tokens`.
+3. Se envía un correo con plantilla propia (`emails.reset-password`) y, si el usuario tiene teléfono, se encola un WhatsApp con el mismo enlace de restablecimiento.
+4. El enlace abre `/reset-password/{token}` con el correo precargado; el usuario define una nueva contraseña (mínimo 8 caracteres, mayúscula y número).
+5. Tras guardar, redirige a `/login` con mensaje de confirmación; **no** inicia sesión automáticamente.
+
+El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md).
+
 ### Gestión del hijo y sus fichas
 
 1. Desde la pantalla principal, el padre abre “Vincular hijo” e ingresa tipo de documento, número y fecha de nacimiento.
@@ -236,7 +246,7 @@ Las rutas posteriores al login están declaradas con `auth:sanctum`.
 | WhatsApp json.pe | Registro, inscripción, equipaje, trazabilidad y mensajes masivos. Requiere `WHATSAPP_API_URL` y `WHATSAPP_TOKEN`. |
 | Twilio WhatsApp | Comando de procesamiento de notificaciones pendientes, incluidas solicitudes NFC. |
 | Mapbox | Mapas, geocodificación, rutas y distancias. Requiere `MAPBOX_ACCESS_TOKEN`. |
-| Laravel Mail | Correos de bienvenida y procesos de recuperación; depende de SMTP operativo. |
+| Laravel Mail | Correos de bienvenida y recuperación de contraseña; depende de SMTP operativo. Ver [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md). |
 | DomPDF | Exportación de equipaje. |
 
 ## Limitaciones conocidas

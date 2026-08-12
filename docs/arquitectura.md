@@ -129,6 +129,8 @@ La ficha pública NFC limita los datos por nivel de acceso: un visitante ve iden
 
 El alta de un apoderado requiere antes un código existente de `grupos.codigo`. Tras validarlo, Laravel guarda `registration_group_id` exclusivamente en la sesión del visitante. `RegisteredUserController` comprueba esa sesión antes de mostrar el wizard y antes de crear el usuario; al finalizar elimina la clave, sin persistir el grupo en `users`.
 
+La recuperación de contraseña web usa el broker estándar de Laravel (`password_reset_tokens`), notificación personalizada por correo y, si el usuario tiene teléfono, un job de WhatsApp con el mismo enlace. Detalle funcional en [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md).
+
 ## Ubicación y trazabilidad
 
 La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.

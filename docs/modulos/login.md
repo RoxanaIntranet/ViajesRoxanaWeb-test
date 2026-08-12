@@ -74,6 +74,8 @@ redirect → login
 
 No forma parte del JSX de login, pero el enlace **Olvidé mi contraseña** apunta a `password.request` cuando la ruta existe (`canResetPassword`).
 
+Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva contraseña y redirect de vuelta a login): [recuperacion-contrasena.md](./recuperacion-contrasena.md).
+
 ---
 
 ## Archivos importantes

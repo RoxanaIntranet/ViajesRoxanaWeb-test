@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, Mail } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Mail, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import AuthCard from '@/Components/auth/AuthCard';
 import AuthSectionDivider from '@/Components/auth/AuthSectionDivider';
 import AuthLayout from '@/Layouts/AuthLayout';
@@ -10,16 +11,65 @@ import {
     Label,
 } from '@/Components/ui';
 
-export default function ForgotPassword({ status }) {
+export default function ForgotPassword({
+    status,
+    sentEmail = '',
+    expireMinutes = 60,
+    resendThrottleSeconds = 60,
+}) {
     const { data, setData, post, processing, errors } = useForm({
-        email: '',
+        email: sentEmail || '',
     });
+    const [secondsLeft, setSecondsLeft] = useState(resendThrottleSeconds);
+
+    useEffect(() => {
+        if (sentEmail) {
+            setData('email', sentEmail);
+        }
+    }, [sentEmail, setData]);
+
+    useEffect(() => {
+        if (!status) {
+            return;
+        }
+
+        setSecondsLeft(resendThrottleSeconds);
+    }, [status, resendThrottleSeconds]);
+
+    useEffect(() => {
+        if (!status || secondsLeft <= 0) {
+            return undefined;
+        }
+
+        const timer = window.setInterval(() => {
+            setSecondsLeft((current) => Math.max(current - 1, 0));
+        }, 1000);
+
+        return () => window.clearInterval(timer);
+    }, [status, secondsLeft]);
+
+    useEffect(() => {
+        if (errors.email) {
+            setSecondsLeft(resendThrottleSeconds);
+        }
+    }, [errors.email, resendThrottleSeconds]);
 
     const submit = (e) => {
         e.preventDefault();
 
         post(route('password.email'));
     };
+
+    const resend = useCallback(() => {
+        if (secondsLeft > 0 || processing || !data.email) {
+            return;
+        }
+
+        post(route('password.email'), {
+            preserveScroll: true,
+            onSuccess: () => setSecondsLeft(resendThrottleSeconds),
+        });
+    }, [data.email, post, processing, resendThrottleSeconds, secondsLeft]);
 
     return (
         <AuthLayout promoPosition="left">
@@ -110,7 +160,8 @@ export default function ForgotPassword({ status }) {
                                 te enviaremos un enlace para restablecer tu contraseña.
                             </p>
                             <p className="mt-4 text-base text-gray-700">
-                                El enlace expirará en <span className="font-bold">15 minutos.</span>
+                                El enlace expirará en{' '}
+                                <span className="font-bold">{expireMinutes} minutos.</span>
                             </p>
                         </div>
 
@@ -121,12 +172,35 @@ export default function ForgotPassword({ status }) {
                             </p>
                         </div>
 
+                        <FormError message={errors.email} className="mt-4 text-center" />
+
                         <Link
                             href={route('login')}
                             className="mt-8 inline-flex w-full items-center justify-center rounded-input bg-brand px-4 py-3.5 text-base font-bold text-white transition-colors duration-200 hover:bg-brand-dark"
                         >
                             Aceptar
                         </Link>
+
+                        <AuthSectionDivider className="mb-2" />
+
+                        <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-gray-700">
+                            <RefreshCw className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                            <span>¿No recibiste el correo?</span>
+                            {secondsLeft > 0 ? (
+                                <span className="font-semibold text-brand">
+                                    Reenviar en {secondsLeft} s
+                                </span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={resend}
+                                    disabled={processing}
+                                    className="font-semibold text-brand transition-colors duration-200 hover:text-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {processing ? 'Reenviando...' : 'Reenviar'}
+                                </button>
+                            )}
+                        </div>
                     </>
                 )}
             </AuthCard>
