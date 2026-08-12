@@ -1,17 +1,83 @@
 import React, { useState } from 'react';
+import {
+    ArrowRight,
+    Briefcase,
+    Calendar,
+    GraduationCap,
+    IdCard,
+    Link2,
+    ShieldCheck,
+    Smile,
+    Star,
+    User,
+    Users,
+    X,
+} from 'lucide-react';
 import Modal from '@/Components/Modal';
-import PrimaryButton from '@/Components/PrimaryButton';
-import SecondaryButton from '@/Components/SecondaryButton';
-import InputLabel from '@/Components/InputLabel';
-import TextInput from '@/Components/TextInput';
-import InputError from '@/Components/InputError';
-import { showSuccess, showError } from '@/utils/swal';
+import { Button, FormError, Input, Label, Select } from '@/Components/ui';
+import { showSuccess, showToast } from '@/utils/swal';
 
 const initialData = {
     doc_tipo: 'DNI',
     doc_numero: '',
     fecha_nacimiento: '',
 };
+
+const LINK_TOAST = {
+    found: {
+        type: 'success',
+        title: 'Datos encontrados',
+        text: 'Revisa la información del menor antes de confirmar.',
+    },
+    not_found: {
+        type: 'error',
+        title: 'No se encontró al Estudiante',
+        text: 'Verifica que el número de documento y la fecha de nacimiento sean correctos.',
+    },
+    ambiguous: {
+        type: 'error',
+        title: 'No se pudo completar la vinculación',
+        text: 'Comunícate con soporte para revisar que los datos existan en el sistema.',
+    },
+    already_linked: {
+        type: 'warning',
+        title: 'Estudiante ya vinculado',
+        text: 'Este número de documento ya está asociado a una cuenta.',
+    },
+};
+
+function toastForLinkError(error) {
+    if (error.code === 'already_linked' || error.status === 409) {
+        return LINK_TOAST.already_linked;
+    }
+    if (error.code === 'ambiguous') {
+        return LINK_TOAST.ambiguous;
+    }
+
+    return LINK_TOAST.not_found;
+}
+
+const DOC_HELP = {
+    DNI: 'Ingresa el número de DNI del menor de edad.',
+    carnet_extranjeria: 'Ingresa el número de carnet de extranjería del menor.',
+    pasaporte: 'Ingresa el número de pasaporte del menor.',
+};
+
+function DetailRow({ icon: Icon, label, value, isLast = false }) {
+    return (
+        <div
+            className={`flex items-center gap-4 px-5 py-3.5 ${isLast ? '' : 'border-b border-gray-100'}`}
+        >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#fff1f2]">
+                <Icon className="h-4 w-4 text-brand" strokeWidth={2} />
+            </div>
+            <dt className="w-32 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-400">
+                {label}
+            </dt>
+            <dd className="font-semibold text-gray-900">{value || '—'}</dd>
+        </div>
+    );
+}
 
 export default function ModalCreateHijo({
     show = false,
@@ -42,6 +108,8 @@ export default function ModalCreateHijo({
         if (!response.ok) {
             const error = new Error(result.message || 'No se pudo procesar la solicitud.');
             error.errors = result.errors;
+            error.code = result.code;
+            error.status = response.status;
             throw error;
         }
 
@@ -73,9 +141,12 @@ export default function ModalCreateHijo({
             setData((current) => ({ ...current, doc_numero: docNumero }));
             setParticipante(result.participante);
             setStep('confirm');
+            showToast(LINK_TOAST.found.title, LINK_TOAST.found.type, 'top-end', LINK_TOAST.found.text);
         } catch (error) {
             setErrors(error.errors || {});
-            setSearchError(error.message);
+            setSearchError('');
+            const toast = toastForLinkError(error);
+            showToast(toast.title, toast.type, 'top-end', toast.text);
         } finally {
             setProcessing(false);
         }
@@ -92,12 +163,13 @@ export default function ModalCreateHijo({
                 participante_id: participante.id,
                 ...data,
             });
-            showSuccess('¡Hijo vinculado!', 'Tu hijo ha sido vinculado exitosamente al viaje.');
+            showSuccess('¡Hijo vinculado con éxito!', 'El estudiante ha sido asociado a tu cuenta correctamente.');
             onHijoCreated(result.hijo);
             handleClose();
         } catch (error) {
             setErrors(error.errors || {});
-            showError('No se pudo vincular', error.message);
+            const toast = toastForLinkError(error);
+            showToast(toast.title, toast.type, 'top-end', toast.text);
         } finally {
             setProcessing(false);
         }
@@ -119,98 +191,196 @@ export default function ModalCreateHijo({
         onClose();
     };
 
+    const viajeAsignado =
+        [participante?.viaje, participante?.destino].filter(Boolean).join(' · ') || '—';
+
+    const studentRows = [
+        { icon: User, label: 'Nombre', value: participante?.nombres },
+        { icon: GraduationCap, label: 'Colegio', value: participante?.grupo },
+        { icon: Star, label: 'Grado', value: participante?.grado },
+        { icon: Users, label: 'Sección', value: participante?.seccion },
+        { icon: Briefcase, label: 'Viaje asignado', value: viajeAsignado },
+    ];
+
     return (
         <Modal show={show} onClose={handleClose} maxWidth="2xl">
-            <div className="p-6 sm:p-8">
-                <h2 className="text-2xl font-bold text-red-700">Vinculación del hijo</h2>
-                <p className="mt-2 text-gray-700">
-                    Ingresa los datos del documento y la fecha de nacimiento para vincular a tu hijo.
-                </p>
+            <div className="flex flex-col">
+                <div className="px-6 pt-6 pb-2 sm:px-8">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff1f2]">
+                                <Link2 className="h-5 w-5 text-brand" strokeWidth={2} />
+                            </div>
+                            <h2 className="text-xl font-bold text-gray-900">
+                            {step === 'search'
+                            ? 'Vinculación de estudiante'
+                            : 'Confirma los datos del estudiante '}
+                            </h2>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handleClose}
+                            className="rounded-lg bg-gray-100 p-1.5 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700"
+                            aria-label="Cerrar"
+                        >
+                            <X className="h-4 w-4" strokeWidth={2} />
+                        </button>
+                    </div>
+                    <p className="mt-3 text-sm text-gray-500">
+                        {step === 'search'
+                            ? 'Ingresa los datos del documento de identidad y la fecha de nacimiento para vincular a tu hijo a tu cuenta.'
+                            : 'Verifica que la información corresponda al estudiante  que deseas vincular  a tu cuenta. '}
+                    </p>
+                </div>
 
                 {step === 'search' ? (
-                    <form onSubmit={handleSearch} className="mt-7 space-y-6">
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                            <div>
-                                <InputLabel htmlFor="doc_tipo" value="Tipo de documento *" />
-                                <select
-                                    id="doc_tipo"
-                                    name="doc_tipo"
-                                    value={data.doc_tipo}
-                                    onChange={(event) => setData({ ...data, doc_tipo: event.target.value })}
-                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500"
-                                >
-                                    <option value="DNI">DNI</option>
-                                    <option value="carnet_extranjeria">Carnet de Extranjería</option>
-                                    <option value="pasaporte">Pasaporte</option>
-                                </select>
-                                <InputError message={errors.doc_tipo} className="mt-2" />
+                    <form onSubmit={handleSearch}>
+                        <div className="space-y-5 px-6 py-5 sm:px-8">
+                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                                <div>
+                                    <Label htmlFor="doc_tipo" required>
+                                        Tipo de documento
+                                    </Label>
+                                    <Select
+                                        id="doc_tipo"
+                                        name="doc_tipo"
+                                        value={data.doc_tipo}
+                                        onChange={(event) =>
+                                            setData({ ...data, doc_tipo: event.target.value })
+                                        }
+                                        leftIcon={<IdCard className="h-4 w-4" />}
+                                    >
+                                        <option value="DNI">DNI</option>
+                                        <option value="carnet_extranjeria">Carnet de Extranjería</option>
+                                        <option value="pasaporte">Pasaporte</option>
+                                    </Select>
+                                    <FormError message={errors.doc_tipo} />
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="doc_numero" required>
+                                        Número de documento
+                                    </Label>
+                                    <Input
+                                        id="doc_numero"
+                                        name="doc_numero"
+                                        value={data.doc_numero}
+                                        onChange={(event) =>
+                                            setData({ ...data, doc_numero: event.target.value })
+                                        }
+                                        placeholder="Ej. 12345678"
+                                        leftIcon={<User className="h-4 w-4" />}
+                                        required
+                                    />
+                                    <p className="mt-1.5 text-xs text-gray-400">
+                                        {DOC_HELP[data.doc_tipo] || DOC_HELP.DNI}
+                                    </p>
+                                    <FormError message={errors.doc_numero} />
+                                </div>
                             </div>
 
-                            <div className="md:col-span-2">
-                                <InputLabel htmlFor="doc_numero" value="Número de documento *" />
-                                <TextInput
-                                    id="doc_numero"
-                                    name="doc_numero"
-                                    value={data.doc_numero}
-                                    onChange={(event) => setData({ ...data, doc_numero: event.target.value })}
-                                    className="mt-1 block w-full"
+                            <div>
+                                <Label htmlFor="fecha_nacimiento" required>
+                                    Fecha de nacimiento
+                                </Label>
+                                <Input
+                                    id="fecha_nacimiento"
+                                    name="fecha_nacimiento"
+                                    type="date"
+                                    value={data.fecha_nacimiento}
+                                    onChange={(event) =>
+                                        setData({ ...data, fecha_nacimiento: event.target.value })
+                                    }
+                                    max={today}
+                                    leftIcon={<Calendar className="h-4 w-4" />}
                                     required
                                 />
-                                <InputError message={errors.doc_numero} className="mt-2" />
+                                <p className="mt-1.5 text-xs text-gray-400">
+                                    Selecciona o escribe la fecha de nacimiento del menor.
+                                </p>
+                                <FormError message={errors.fecha_nacimiento} />
                             </div>
+
+                            {searchError && (
+                                <p className="text-sm font-medium text-red-600" role="alert">
+                                    {searchError}
+                                </p>
+                            )}
                         </div>
 
-                        <div>
-                            <InputLabel htmlFor="fecha_nacimiento" value="Fecha de nacimiento *" />
-                            <TextInput
-                                id="fecha_nacimiento"
-                                name="fecha_nacimiento"
-                                type="date"
-                                value={data.fecha_nacimiento}
-                                onChange={(event) => setData({ ...data, fecha_nacimiento: event.target.value })}
-                                className="mt-1 block w-full"
-                                max={today}
-                                required
-                            />
-                            <InputError message={errors.fecha_nacimiento} className="mt-2" />
-                        </div>
-
-                        {searchError && <p className="text-sm font-medium text-red-600">{searchError}</p>}
-
-                        <div className="flex justify-end border-t pt-5">
-                            <PrimaryButton type="submit" disabled={processing}>
-                                {processing ? 'Buscando...' : 'Continuar'}
-                            </PrimaryButton>
+                        <div className="flex flex-col gap-4 bg-[#fff1f2] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+                            <div className="flex items-start gap-2">
+                                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />
+                                <div>
+                                    <p className="text-sm font-semibold text-gray-900">
+                                        Tu información está segura
+                                    </p>
+                                    <p className="text-xs text-gray-500">
+                                        Estos datos son utilizados únicamente para la vinculación y
+                                        protección.
+                                    </p>
+                                </div>
+                            </div>
+                            <Button
+                                type="submit"
+                                
+                                loading={processing}
+                                loadingText="Buscando..."
+                                className="shrink-0 gap-2"
+                            >
+                                Continuar
+                                <ArrowRight className="h-4 w-4" />
+                            </Button>
                         </div>
                     </form>
                 ) : (
-                    <div className="mt-7">
-                        <div className="rounded-r-2xl border-l-4 border-red-600 bg-red-50 p-5 shadow-md">
-                            <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-3 text-sm sm:text-base">
-                                <dt className="font-bold text-gray-900">Nombre:</dt>
-                                <dd>{participante?.nombres}</dd>
-                                <dt className="font-bold text-gray-900">Colegio:</dt>
-                                <dd>{participante?.grupo || '—'}</dd>
-                                <dt className="font-bold text-gray-900">Grado:</dt>
-                                <dd>{participante?.grado || '—'}</dd>
-                                <dt className="font-bold text-gray-900">Sección:</dt>
-                                <dd>{participante?.seccion || '—'}</dd>
-                                <dt className="font-bold text-gray-900">Viaje asignado:</dt>
-                                <dd>{[participante?.viaje, participante?.destino].filter(Boolean).join(' · ') || '—'}</dd>
-                            </dl>
+                    <>
+                        <div className="px-6 py-5 sm:px-8">
+                            <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
+                                <div className="flex items-center gap-3 border-b border-gray-100 px-5 py-4">
+                                    <Smile className="h-6 w-6 text-brand" strokeWidth={2} />
+                                    <h3 className="font-bold text-gray-900">Datos del estudiante</h3>
+                                </div>
+                                <dl>
+                                    {studentRows.map((row, index) => (
+                                        <DetailRow
+                                            key={row.label}
+                                            icon={row.icon}
+                                            label={row.label}
+                                            value={row.value}
+                                            isLast={index === studentRows.length - 1}
+                                        />
+                                    ))}
+                                </dl>
+                            </div>
+                            <FormError
+                                message={errors.participante_id || errors.doc_numero}
+                                className="mt-4"
+                            />
                         </div>
 
-                        <InputError message={errors.participante_id || errors.doc_numero} className="mt-4" />
-
-                        <div className="mt-8 flex items-center justify-between border-t pt-5">
-                            <SecondaryButton type="button" onClick={handleBack} disabled={processing}>
-                                ← Volver
-                            </SecondaryButton>
-                            <PrimaryButton type="button" onClick={handleLink} disabled={processing}>
-                                {processing ? 'Vinculando...' : 'Vincular'}
-                            </PrimaryButton>
+                        <div className="flex items-center justify-between gap-4 bg-[#fff1f2] px-6 py-4 sm:px-8">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={handleBack}
+                                disabled={processing}
+                            >
+                                Volver
+                            </Button>
+                            <Button
+                                type="button"
+                    
+                                onClick={handleLink}
+                                loading={processing}
+                                loadingText="Vinculando..."
+                                className="gap-2"
+                            >
+                                <Link2 className="h-4 w-4" />
+                                Confirmar Vinculación
+                            </Button>
                         </div>
-                    </div>
+                    </>
                 )}
             </div>
         </Modal>

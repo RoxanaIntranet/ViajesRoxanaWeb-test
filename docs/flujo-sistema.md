@@ -90,9 +90,11 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 
 1. Desde la pantalla principal, el padre abre “Vincular hijo” e ingresa tipo de documento, número y fecha de nacimiento.
 2. El sistema consulta únicamente pre-inscripciones pendientes que coincidan exactamente. El padre no puede crear hijos manualmente.
-3. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
-4. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales, ficha de salud y ficha nutricional.
-5. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
+3. El resultado se comunica con el toast unificado: coincidencia única (éxito), sin coincidencia (error), varias coincidencias (error a soporte) o ya vinculado (advertencia).
+4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
+5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
+6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales, ficha de salud y ficha nutricional.
+7. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
 Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo los administradores.
 

@@ -22,13 +22,33 @@ const successCheckIcon =
 const errorXIcon =
   '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" style="width:0.95rem;height:0.95rem;color:#fff"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>';
 
+const warningExclamationIcon =
+  '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" style="width:0.95rem;height:0.95rem;color:#fff"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.166-.17 2.63-1.516 2.63H3.72c-1.347 0-2.189-1.464-1.515-2.63l6.28-10.875zM10 6a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 6zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>';
+
+const TOAST_POPUP_CLASS = {
+  success: 'swal-toast-success',
+  error: 'swal-toast-error',
+  warning: 'swal-toast-warning',
+};
+
+const TOAST_ICON_CLASS = {
+  success: 'swal-toast-success__icon',
+  error: 'swal-toast-error__icon',
+  warning: 'swal-toast-warning__icon',
+};
+
+const TOAST_ICON_HTML = {
+  success: successCheckIcon,
+  error: errorXIcon,
+  warning: warningExclamationIcon,
+};
+
 /**
  * Toast unificado (esquina + barra de carga).
- * success → verde; error → rojo (mismo layout).
+ * success → verde; error → rojo; warning → ámbar (mismo layout).
  */
 export const showToast = (title, type = 'success', position = 'top-end', text = '') => {
-  const isSuccess = type === 'success';
-  const isError = type === 'error';
+  const toastType = TOAST_POPUP_CLASS[type] ? type : 'success';
   // Con texto largo damos más tiempo para leer (p. ej. toast post-registro)
   const timer = text ? 5500 : 3000;
 
@@ -39,16 +59,8 @@ export const showToast = (title, type = 'success', position = 'top-end', text = 
     timer,
     timerProgressBar: true,
     customClass: {
-      popup: isSuccess
-        ? 'swal-toast-success'
-        : isError
-          ? 'swal-toast-error'
-          : 'rounded-xl shadow-lg',
-      icon: isSuccess
-        ? 'swal-toast-success__icon'
-        : isError
-          ? 'swal-toast-error__icon'
-          : '',
+      popup: TOAST_POPUP_CLASS[toastType],
+      icon: TOAST_ICON_CLASS[toastType],
     },
     didOpen: (toast) => {
       toast.addEventListener('mouseenter', Swal.stopTimer);
@@ -57,9 +69,8 @@ export const showToast = (title, type = 'success', position = 'top-end', text = 
   });
 
   return Toast.fire({
-    icon: type,
-    ...(isSuccess ? { iconHtml: successCheckIcon } : {}),
-    ...(isError ? { iconHtml: errorXIcon } : {}),
+    icon: toastType,
+    iconHtml: TOAST_ICON_HTML[toastType],
     title,
     text: text || undefined,
   });

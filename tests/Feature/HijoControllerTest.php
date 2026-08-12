@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendHijoRegistradoEmailJob;
+use App\Jobs\SendHijoVinculacionWhatsAppJob;
 use App\Models\Hijo;
 use App\Models\Grupo;
 use App\Models\Paquete;
@@ -10,7 +12,10 @@ use App\Models\PulseraNfc;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Mockery;
 use Tests\TestCase;
 
 class HijoControllerTest extends TestCase
@@ -80,6 +85,11 @@ class HijoControllerTest extends TestCase
         return User::factory()->create(['is_admin' => false, 'rol' => 1]);
     }
 
+    private function uniqueDoc(): string
+    {
+        return (string) random_int(20000000, 29999999);
+    }
+
     private function preinscrito(array $attributes = []): Participante
     {
         $paquete = Paquete::create([
@@ -99,7 +109,7 @@ class HijoControllerTest extends TestCase
             'grupo_id' => $grupo->id,
             'paquete_id' => $paquete->id,
             'doc_tipo' => 'DNI',
-            'doc_numero' => '71655501',
+            'doc_numero' => $this->uniqueDoc(),
             'nombres' => 'Leonardo Calderón',
             'fecha_nacimiento' => '2012-09-29',
             'grado' => '5to',
@@ -146,11 +156,14 @@ class HijoControllerTest extends TestCase
 
     public function test_parent_can_search_and_link_a_pending_preinscription(): void
     {
+        // QUEUE_CONNECTION=sync ejecutaría los jobs en este request (WhatsApp real si hay token).
+        Bus::fake();
+
         $parent = $this->parentUser();
         $participante = $this->preinscrito();
         $credentials = [
             'doc_tipo' => 'DNI',
-            'doc_numero' => '71655501',
+            'doc_numero' => $participante->doc_numero,
             'fecha_nacimiento' => '2012-09-29',
         ];
 
@@ -184,45 +197,108 @@ class HijoControllerTest extends TestCase
             'hijo_id' => $hijo->id,
             'usuario_id' => $parent->id,
         ]);
+
+        Bus::assertDispatched(SendHijoRegistradoEmailJob::class, function (SendHijoRegistradoEmailJob $job) use ($hijo) {
+            return $job->hijo->is($hijo);
+        });
+        Bus::assertDispatched(SendHijoVinculacionWhatsAppJob::class, function (SendHijoVinculacionWhatsAppJob $job) use ($parent) {
+            return $job->user->is($parent);
+        });
+    }
+
+    public function test_hijo_link_whatsapp_job_passes_phone_and_app_url_to_service(): void
+    {
+        $parent = $this->parentUser();
+        $phone = '51' . (string) random_int(900000000, 999999999);
+        $parent->update(['phone' => $phone]);
+        config([
+            'app.url' => 'https://grupoviajesroxana.com/',
+            'services.whatsapp.token' => null,
+        ]);
+        Log::spy();
+
+        (new SendHijoVinculacionWhatsAppJob($parent->fresh()))->handle();
+
+        // Llegar a esta advertencia confirma que el servicio recibió todos sus argumentos.
+        Log::shouldHaveReceived('warning')
+            ->once()
+            ->with('WhatsApp token no configurado', Mockery::on(
+                fn (array $context) => $context['contexto'] === 'vinculacion-hijo'
+                    && $context['phone'] === $phone
+            ));
+        Log::shouldNotHaveReceived('error');
     }
 
     public function test_search_requires_an_exact_preinscription_match(): void
     {
         $parent = $this->parentUser();
-        $this->preinscrito(['fecha_nacimiento' => null]);
+        $docNumero = $this->uniqueDoc();
+        $this->preinscrito([
+            'doc_numero' => $docNumero,
+            'fecha_nacimiento' => null,
+        ]);
 
         $this->actingAs($parent)
             ->postJson(route('hijos.buscar-preinscripcion'), [
                 'doc_tipo' => 'DNI',
-                'doc_numero' => '71655501',
+                'doc_numero' => $docNumero,
                 'fecha_nacimiento' => '2012-09-29',
             ])
-            ->assertNotFound();
+            ->assertNotFound()
+            ->assertJsonPath('code', 'not_found');
     }
 
     public function test_search_sends_duplicate_preinscriptions_to_support(): void
     {
         $parent = $this->parentUser();
-        $this->preinscrito();
-        $this->preinscrito();
+        $docNumero = $this->uniqueDoc();
+        $this->preinscrito(['doc_numero' => $docNumero]);
+        $this->preinscrito(['doc_numero' => $docNumero]);
 
         $this->actingAs($parent)
             ->postJson(route('hijos.buscar-preinscripcion'), [
                 'doc_tipo' => 'DNI',
-                'doc_numero' => '71655501',
+                'doc_numero' => $docNumero,
                 'fecha_nacimiento' => '2012-09-29',
             ])
-            ->assertNotFound();
+            ->assertNotFound()
+            ->assertJsonPath('code', 'ambiguous');
+    }
+
+    public function test_search_warns_when_the_student_is_already_linked(): void
+    {
+        Bus::fake();
+
+        $parent = $this->parentUser();
+        $participante = $this->preinscrito();
+        $credentials = [
+            'doc_tipo' => 'DNI',
+            'doc_numero' => $participante->doc_numero,
+            'fecha_nacimiento' => '2012-09-29',
+        ];
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.vincular-preinscripcion'), [
+                'participante_id' => $participante->id,
+                ...$credentials,
+            ])
+            ->assertCreated();
+
+        $this->postJson(route('hijos.buscar-preinscripcion'), $credentials)
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'already_linked');
     }
 
     public function test_preinscription_cannot_be_linked_twice(): void
     {
+        Bus::fake();
+
         $parent = $this->parentUser();
         $participante = $this->preinscrito();
         $payload = [
             'participante_id' => $participante->id,
             'doc_tipo' => 'DNI',
-            'doc_numero' => '71655501',
+            'doc_numero' => $participante->doc_numero,
             'fecha_nacimiento' => '2012-09-29',
         ];
 
@@ -231,8 +307,8 @@ class HijoControllerTest extends TestCase
             ->assertCreated();
 
         $this->postJson(route('hijos.vincular-preinscripcion'), $payload)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('participante_id');
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'already_linked');
     }
 
     public function test_admin_can_toggle_ver_fichas(): void

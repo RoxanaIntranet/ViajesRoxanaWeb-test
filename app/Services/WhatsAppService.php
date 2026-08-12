@@ -29,6 +29,22 @@ class WhatsAppService
     }
 
     /**
+     * Aviso al padre cuando vincula un estudiante a su cuenta.
+     */
+    public static function enviarVinculacionHijo(string $phone, string $url): bool
+    {
+
+        $mensaje = "🎉 ¡Vinculación completada!\n";
+        $mensaje .= "El estudiante ya está vinculado a tu cuenta. ✅\n\n";
+        $mensaje .= "Ahora podrás consultar la información de su viaje y recibir novedades importantes.\n\n";
+        $mensaje .= "👉 Ver información del viaje:\n";
+        $mensaje .= "{$url}\n";
+        $mensaje .= "Viajes Roxana 🤍";
+
+        return self::enviarTexto($phone, $mensaje, 'vinculacion-hijo');
+    }
+
+    /**
      * Mensaje de restablecimiento de contraseña (misma solicitud que el correo reset-password).
      */
     public static function enviarRestablecerContrasena(string $phone, string $url): bool

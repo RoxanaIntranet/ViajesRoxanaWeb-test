@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\SendHijoRegistradoEmailJob;
+use App\Jobs\SendHijoVinculacionWhatsAppJob;
 use App\Models\Hijo;
 use App\Models\Grupo;
 use App\Models\Inscripcion;
@@ -127,37 +128,49 @@ class HijoController extends Controller
             'fecha_nacimiento' => 'required|date|before:today',
         ]);
 
-        $participantes = Participante::query()
+        $credentials = $this->preinscripcionCredentials($validated);
+
+        $participantes = $this->preinscripcionQuery($credentials)
             ->pendientes()
-            ->where('doc_tipo', $validated['doc_tipo'])
-            ->where('doc_numero', trim($validated['doc_numero']))
-            ->whereDate('fecha_nacimiento', $validated['fecha_nacimiento'])
             ->with([
                 'grupo:id,nombre',
                 'paquete:id,nombre,destino',
             ])
             ->get();
 
-        // No se exponen datos si no hay una única coincidencia verificable.
-        if ($participantes->count() !== 1) {
+        if ($participantes->count() === 1) {
+            $participante = $participantes->first();
+
             return response()->json([
-                'message' => 'Los datos ingresados no se encuentran en el sistema. Verifique o contáctese con soporte.',
+                'code' => 'found',
+                'participante' => [
+                    'id' => $participante->id,
+                    'nombres' => $this->maskNames($participante->nombres),
+                    'grado' => $participante->grado,
+                    'seccion' => $participante->seccion,
+                    'grupo' => $participante->grupo?->nombre,
+                    'viaje' => $participante->paquete?->nombre,
+                    'destino' => $participante->paquete?->destino,
+                ],
+            ]);
+        }
+
+        // Varias coincidencias pendientes: no se revela cuál es la correcta.
+        if ($participantes->count() > 1) {
+            return response()->json([
+                'code' => 'ambiguous',
+                'message' => 'No se encuentran esos datos en el sistema. Comunícate con soporte para revisar que los datos existan en el sistema.',
             ], 404);
         }
 
-        $participante = $participantes->first();
+        if ($this->preinscripcionAlreadyLinked($credentials)) {
+            return $this->alreadyLinkedJsonResponse();
+        }
 
         return response()->json([
-            'participante' => [
-                'id' => $participante->id,
-                'nombres' => $this->maskNames($participante->nombres),
-                'grado' => $participante->grado,
-                'seccion' => $participante->seccion,
-                'grupo' => $participante->grupo?->nombre,
-                'viaje' => $participante->paquete?->nombre,
-                'destino' => $participante->paquete?->destino,
-            ],
-        ]);
+            'code' => 'not_found',
+            'message' => 'No se encontró al estudiante. Verifica que el número de documento y la fecha de nacimiento sean correctos.',
+        ], 404);
     }
 
     /**
@@ -174,27 +187,28 @@ class HijoController extends Controller
             'fecha_nacimiento' => 'required|date|before:today',
         ]);
 
+        $credentials = $this->preinscripcionCredentials($validated);
+
+        if ($this->preinscripcionAlreadyLinked($credentials, $validated['participante_id'])) {
+            return $this->alreadyLinkedJsonResponse();
+        }
+
         try {
-            $hijo = DB::transaction(function () use ($validated) {
+            $hijo = DB::transaction(function () use ($validated, $credentials) {
                 // El bloqueo evita que dos padres vinculen al mismo participante al mismo tiempo.
-                $participante = Participante::query()
+                $participante = $this->preinscripcionQuery($credentials)
                     ->lockForUpdate()
                     ->whereKey($validated['participante_id'])
                     ->pendientes()
-                    ->where('doc_tipo', $validated['doc_tipo'])
-                    ->where('doc_numero', trim($validated['doc_numero']))
-                    ->whereDate('fecha_nacimiento', $validated['fecha_nacimiento'])
                     ->first();
 
                 if (!$participante) {
+                    if ($this->preinscripcionAlreadyLinked($credentials, $validated['participante_id'])) {
+                        throw new \RuntimeException('already_linked');
+                    }
+
                     throw ValidationException::withMessages([
                         'participante_id' => 'Esta pre-inscripción ya no está disponible para vincular.',
-                    ]);
-                }
-
-                if (Hijo::where('doc_numero', $participante->doc_numero)->exists()) {
-                    throw ValidationException::withMessages([
-                        'doc_numero' => 'Este alumno ya se encuentra vinculado a una cuenta.',
                     ]);
                 }
 
@@ -225,6 +239,12 @@ class HijoController extends Controller
             });
         } catch (ValidationException $exception) {
             throw $exception;
+        } catch (\RuntimeException $exception) {
+            if ($exception->getMessage() === 'already_linked') {
+                return $this->alreadyLinkedJsonResponse();
+            }
+
+            throw $exception;
         } catch (\Throwable $exception) {
             logger()->error('No se pudo vincular la pre-inscripción.', [
                 'participante_id' => $validated['participante_id'],
@@ -233,20 +253,13 @@ class HijoController extends Controller
             ]);
 
             return response()->json([
+                'code' => 'link_failed',
                 'message' => 'No se pudo completar la vinculación. Intenta nuevamente o contacta a soporte.',
             ], 500);
         }
 
-        if ($hijo->user && (int) $hijo->user->rol === 1 && !empty($hijo->user->email)) {
-            try {
-                SendHijoRegistradoEmailJob::dispatch($hijo);
-            } catch (\Throwable $exception) {
-                logger()->warning('No se pudo encolar el correo de vinculación de hijo.', [
-                    'hijo_id' => $hijo->id,
-                    'user_id' => $hijo->user->id,
-                    'error' => $exception->getMessage(),
-                ]);
-            }
+        if ($hijo->user && (int) $hijo->user->rol === 1) {
+            $this->notifyParentHijoLinked($hijo);
         }
 
         return response()->json([
@@ -323,17 +336,8 @@ class HijoController extends Controller
                 }
             }
 
-            if ($hijo->user && (int) $hijo->user->rol === 1 && !empty($hijo->user->email)) {
-                try {
-                    SendHijoRegistradoEmailJob::dispatch($hijo);
-                } catch (\Throwable $exception) {
-                    logger()->warning('No se pudo encolar el correo de registro de hijo.', [
-                        'hijo_id' => $hijo->id,
-                        'user_id' => $hijo->user->id,
-                        'email' => $hijo->user->email,
-                        'error' => $exception->getMessage(),
-                    ]);
-                }
+            if ($hijo->user && (int) $hijo->user->rol === 1) {
+                $this->notifyParentHijoLinked($hijo);
             }
 
             if ($request->wantsJson()) {
@@ -865,6 +869,84 @@ class HijoController extends Controller
             ->orderBy('nombre')
             ->orderBy('token')
             ->get(['id', 'nombre', 'token']);
+    }
+
+    private function preinscripcionCredentials(array $validated): array
+    {
+        return [
+            'doc_tipo' => $validated['doc_tipo'],
+            'doc_numero' => trim($validated['doc_numero']),
+            'fecha_nacimiento' => $validated['fecha_nacimiento'],
+        ];
+    }
+
+    private function preinscripcionQuery(array $credentials)
+    {
+        return Participante::query()
+            ->where('doc_tipo', $credentials['doc_tipo'])
+            ->where('doc_numero', $credentials['doc_numero'])
+            ->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento']);
+    }
+
+    private function preinscripcionAlreadyLinked(array $credentials, ?int $participanteId = null): bool
+    {
+        $participanteVinculado = $this->preinscripcionQuery($credentials)
+            ->vinculados()
+            ->when($participanteId, fn ($query) => $query->whereKey($participanteId))
+            ->exists();
+
+        $hijoVinculado = Hijo::query()
+            ->where('doc_numero', $credentials['doc_numero'])
+            ->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento'])
+            ->exists();
+
+        return $participanteVinculado || $hijoVinculado;
+    }
+
+    private function alreadyLinkedJsonResponse()
+    {
+        return response()->json([
+            'code' => 'already_linked',
+            'message' => 'Este número de documento ya está asociado a una cuenta.',
+        ], 409);
+    }
+
+    /**
+     * Correo y WhatsApp al padre tras vincular; no bloquean la vinculación si fallan.
+     */
+    private function notifyParentHijoLinked(Hijo $hijo): void
+    {
+        $user = $hijo->user;
+
+        if (!$user) {
+            return;
+        }
+
+        if (!empty($user->email)) {
+            try {
+                SendHijoRegistradoEmailJob::dispatch($hijo);
+            } catch (\Throwable $exception) {
+                logger()->warning('No se pudo encolar el correo de vinculación de hijo.', [
+                    'hijo_id' => $hijo->id,
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        if (!empty($user->phone)) {
+            try {
+                SendHijoVinculacionWhatsAppJob::dispatch($user);
+            } catch (\Throwable $exception) {
+                logger()->warning('No se pudo encolar WhatsApp de vinculación de hijo.', [
+                    'hijo_id' => $hijo->id,
+                    'user_id' => $user->id,
+                    'phone' => $user->phone,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
     }
 
     private function ensureParentUser(): void

@@ -1,5 +1,7 @@
 import { Link, Head, usePage, router } from '@inertiajs/react';
 import { useState, useEffect, useRef } from 'react';
+import { Bell, ShieldCheck, MapPin, User, UserPlus } from 'lucide-react';
+import { Button } from '@/Components/ui';
 import Dropdown from '@/Components/Dropdown';
 import AppNavigation from '@/Components/AppNavigation';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
@@ -10,6 +12,31 @@ import { useGeolocation } from '@/hooks/useGeolocation';
 import mapboxService from '@/services/mapboxService';
 import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
 import { showToast } from '@/utils/swal';
+
+// Beneficios informativos del empty state (padre sin hijos). No son acciones: anticipan lo que se habilita al vincular.
+const EMPTY_STATE_BENEFITS = [
+    {
+        title: 'Notificaciones en tiempo real',
+        description: 'Recibe avisos importantes sobre los viajes y actividades.',
+        icon: Bell,
+        iconBg: 'bg-red-50',
+        iconColor: 'text-brand',
+    },
+    {
+        title: 'Seguridad y confianza',
+        description: 'Información médica, contactos de emergencia y más.',
+        icon: ShieldCheck,
+        iconBg: 'bg-emerald-50',
+        iconColor: 'text-emerald-600',
+    },
+    {
+        title: 'Seguimiento de viajes',
+        description: 'Consulta itinerarios, ubicaciones y actividades programadas.',
+        icon: MapPin,
+        iconBg: 'bg-orange-50',
+        iconColor: 'text-orange-500',
+    },
+];
 
 export default function Welcome({ auth, laravelVersion, phpVersion, user_with_children }) {
     const { auth: authProps, flash } = usePage().props;
@@ -286,7 +313,9 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
     return (
         <>
-            <Head title="Bienvenido - Viajes Roxana" />
+            <Head title="Bienvenido - Viajes Roxana">
+                <style>{`html, body { background-color: #fff1f2; }`}</style>
+            </Head>
             
             {/* Loading overlay */}
             {isLoading && (
@@ -298,7 +327,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                 </div>
             )}
 
-            <div className="min-h-screen bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50">
+            <div className="min-h-screen bg-[#fff1f2]">
                 
                 {/* Header original simple (SIN banda azul) */}
                 <nav className="bg-[#d52e27] backdrop-blur border-b border-gray-200 shadow-sm sticky top-0 z-50">
@@ -474,17 +503,11 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                 </nav>
 
                 {/* Hero Section completamente rediseñado */}
-                <section className="relative overflow-hidden">
-                    {/* Elementos decorativos animados */}
-                    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                        <div className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-red-200/30 to-pink-200/30 rounded-full blur-3xl animate-pulse"></div>
-                        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-gradient-to-br from-orange-200/30 to-yellow-200/30 rounded-full blur-3xl animate-pulse delay-1000"></div>
-                    </div>
-
-                    <div className="relative mx-auto max-w-7xl px-6 py-20">
-                        <div className="flex flex-col lg:flex-row items-center gap-16">
-                            <div className="flex-1 space-y-8 text-center lg:text-left">
-                                <div className="space-y-6">
+                <section className="relative">
+                    <div className={`relative mx-auto max-w-7xl px-6 ${needsChildRegistration ? 'pt-8 pb-10 lg:pt-10' : 'py-20'}`}>
+                        <div className={`flex flex-col lg:flex-row gap-16 ${needsChildRegistration ? 'items-start' : 'items-center'}`}>
+                            <div className={`flex-1 space-y-8 ${needsChildRegistration ? 'text-left' : 'text-center lg:text-left'}`}>
+                                <div className={needsChildRegistration ? 'space-y-3' : 'space-y-6'}>
                                     <div className="space-y-3">
                                         {/* Selector de hijo con animación */}
                                         {userWithChildren && userWithChildren.hijos && userWithChildren.hijos.length > 1 ? (
@@ -513,21 +536,36 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                         ): null}
                                     </div>
                                     
-                                    <h1 className="text-5xl lg:text-6xl font-bold bg-gradient-to-r from-gray-900 via-red-800 to-red-600 bg-clip-text text-transparent leading-tight">
-                                        ¡Hola {user?.name || 'Usuario'}!
+                                    <h1 className="text-5xl lg:text-6xl font-extrabold text-brand leading-tight">
+                                        ¡Hola, {user?.name || 'Usuario'}!
                                     </h1>
                                     
-                                    <p className="text-xl lg:text-2xl text-gray-700 leading-relaxed max-w-2xl">
-                                        {needsChildRegistration ? (
-                                            <>
-                                                Bienvenid@ a la intranet de <span className="font-semibold text-red-600">Viajes Roxana</span>.
-                                            </>
-                                        ) : (
-                                            <>
-                                                Bienvenid@ a la intranet de <span className="font-semibold text-red-600">Viajes Roxana</span>.
-                                            </>
-                                        )}
+                                    <p className="text-lg text-gray-600 leading-relaxed max-w-2xl">
+                                        Bienvenid@ a la intranet de <span className="font-semibold text-brand">Viajes Roxana</span>.
                                     </p>
+
+                                    {needsChildRegistration && (
+                                        <div className="max-w-lg rounded-3xl bg-white p-8 shadow-xl border border-gray-100 text-left mt-6">
+                                            <div className="flex items-start gap-4">
+                                                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-50">
+                                                    <User className="h-7 w-7 text-brand" strokeWidth={2} />
+                                                </div>
+                                                <div>
+                                                    <h2 className="text-xl font-bold text-gray-900">Comienza Aquí</h2>
+                                                    <p className="mt-1 text-gray-500">
+                                                        Registra al estudiante para acceder a la información de su viaje.
+                                                    </p>
+                                                    <Button
+                                                        className="mt-5 gap-2 rounded-2xl"
+                                                        onClick={() => setShowCreateHijoModal(true)}
+                                                    >
+                                                        <UserPlus className="h-5 w-5" />
+                                                        Vincular Estudiante
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {!needsChildRegistration && (
                                     <div className="flex flex-wrap gap-6 justify-center lg:justify-start pt-4">
@@ -590,20 +628,20 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     {/* Imagen principal */}
                                     <div className="relative z-10">
                                         <img 
-                                            src="/imgs/rox.png" 
+                                            src="/imgs/family_welcome.png" 
                                             alt="Roxana - Tu asistente de viajes" 
-                                            className="h-72 w-72 lg:h-96 lg:w-96 rounded-full border-8 border-white shadow-2xl object-cover mx-auto hover:scale-105 transition-transform duration-500"
+                                            className="h-72 w-72 lg:h-50 lg:w-96 rounded-full border-8 border-white shadow-2xl object-cover mx-auto hover:scale-105 transition-transform duration-500"
                                         />
                                         
                                         {/* Badge de estado */}
-                                        <div className="absolute -bottom-4 -right-4 bg-gradient-to-r from-green-400 to-green-500 w-16 h-16 rounded-full border-4 border-white flex items-center justify-center shadow-lg">
+                                        {/* <div className="absolute -bottom-4 -right-4 bg-gradient-to-r from-green-400 to-green-500 w-16 h-16 rounded-full border-4 border-white flex items-center justify-center shadow-lg">
                                             <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                                             </svg>
-                                        </div>
+                                        </div> */}
 
                                         {/* Floating elements */}
-                                        <div className="absolute -top-6 -left-6 bg-blue-500 w-12 h-12 rounded-full flex items-center justify-center shadow-lg animate-bounce">
+                                        {/* <div className="absolute -top-6 -left-6 bg-blue-500 w-12 h-12 rounded-full flex items-center justify-center shadow-lg animate-bounce">
                                             <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                             </svg>
@@ -613,7 +651,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                             </svg>
-                                        </div>
+                                        </div> */}
                                     </div>
                                 </div>
                             </div>
@@ -624,23 +662,25 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                 {/* Services Grid mejorada */}
                 <section className="mx-auto max-w-7xl px-6 pb-20">
                     {needsChildRegistration ? (
-                        <div className="max-w-2xl mx-auto rounded-3xl bg-white p-10 shadow-xl border border-gray-100 text-center">
-                            <h2 className="text-3xl font-bold text-gray-900 mb-3">Vincula a tu hijo o hija</h2>
-                            <p className="text-gray-600 mb-8">
-                                Perfil, ubicación, equipaje y viajes se habilitan cuando exista al menos un participante vinculado a tu cuenta.
-                            </p>
-                            <ol className="text-left text-sm text-gray-600 space-y-2 mb-8 max-w-md mx-auto list-decimal list-inside">
-                                <li>Tipo y número de documento</li>
-                                <li>Fecha de nacimiento</li>
-                                <li>Completa ficha de salud desde su perfil</li>
-                            </ol>
-                            <button
-                                type="button"
-                                onClick={() => setShowCreateHijoModal(true)}
-                                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 px-8 py-3 text-white font-semibold shadow-lg hover:from-red-700 hover:to-red-800"
-                            >
-                                Vincular hijo
-                            </button>
+                        <div className="space-y-8">
+                            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                                {EMPTY_STATE_BENEFITS.map(({ title, description, icon: Icon, iconBg, iconColor }) => (
+                                    <div
+                                        key={title}
+                                        className="group rounded-3xl bg-white p-10 shadow-xl border border-gray-100 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:border-red-200"
+                                    >
+                                        <div className="flex items-center gap-5">
+                                            <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${iconBg} transition-transform duration-300 group-hover:scale-110`}>
+                                                <Icon className={`h-8 w-8 ${iconColor}`} strokeWidth={2} />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold text-gray-900">{title}</h3>
+                                                <p className="mt-2 text-gray-600">{description}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     ) : (
                     <>
