@@ -5,7 +5,9 @@ namespace Tests\Feature\Api;
 use App\Models\Hijo;
 use App\Models\Paquete;
 use App\Models\User;
+use App\Services\GeolocalizacionRedisService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Mockery;
 use Tests\TestCase;
 
 class GeolocalizacionEndpointTest extends TestCase
@@ -30,41 +32,45 @@ class GeolocalizacionEndpointTest extends TestCase
             'activo' => true,
         ]);
 
+        $this->mock(GeolocalizacionRedisService::class, function ($mock) use ($hijo, $paquete) {
+            $mock->shouldReceive('storeLocation')
+                ->once()
+                ->with($hijo->id, -12.0464, -77.0428, $paquete->id)
+                ->andReturn([
+                    'hijo_id' => $hijo->id,
+                    'paquete_id' => $paquete->id,
+                    'latitud' => -12.0464,
+                    'longitud' => -77.0428,
+                    'timestamp' => now()->toISOString(),
+                    'unix_timestamp' => time(),
+                ]);
+        });
+
         $payload = [
             'paquete_id' => $paquete->id,
-            'hijo_id' => $hijo->id,
+            'hijo_id' => $hijo->doc_numero,
             'latitud' => -12.0464,
             'longitud' => -77.0428,
         ];
 
-        $response = $this->postJson('/api/v1/endpoint/geolocalizacion', $payload);
+        $response = $this->actingAs($user)->postJson('/api/v1/endpoint/geolocalizacion', $payload);
 
         $response->assertStatus(201)
             ->assertJson([
                 'success' => true,
-                'message' => 'Location saved successfully',
-            ])
-            ->assertJsonStructure([
-                'success',
-                'message',
+                'message' => 'Location saved successfully in Redis',
                 'data' => [
-                    'id',
-                    'paquete_id',
-                    'hijo_id',
-                    'latitud',
-                    'longitud',
-                    'created_at',
-                    'updated_at',
-                    'paquete',
-                    'hijo',
+                    'hijo_id' => $hijo->id,
+                    'doc_numero' => $hijo->doc_numero,
+                    'paquete_id' => $paquete->id,
+                    'stored_in' => 'redis',
                 ],
             ]);
+    }
 
-        $this->assertDatabaseHas('geolocalizacion', [
-            'paquete_id' => $paquete->id,
-            'hijo_id' => $hijo->id,
-            'latitud' => (string) $payload['latitud'],
-            'longitud' => (string) $payload['longitud'],
-        ]);
+    protected function tearDown(): void
+    {
+        Mockery::close();
+        parent::tearDown();
     }
 }

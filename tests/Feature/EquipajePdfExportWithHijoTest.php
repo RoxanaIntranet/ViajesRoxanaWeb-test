@@ -46,7 +46,7 @@ class EquipajePdfExportWithHijoTest extends TestCase
 
         // Hacer la petición con parámetro hijo específico
         $response = $this->actingAs($user)
-                        ->get('/equipaje/export-pdf?hijo=' . $hijo->doc_numero);
+                        ->get('/equipaje/export-pdf?hijo=' . $hijo->id);
 
         // Verificar que la respuesta es exitosa
         $response->assertStatus(200);

@@ -12,8 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // StartSession already belongs to the web group; appending it again can reset the session.
         $middleware->web(append: [
-            \Illuminate\Session\Middleware\StartSession::class,
             \App\Http\Middleware\PreventSearchIndexing::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
@@ -31,12 +31,6 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Session\Middleware\StartSession::class,
         ]);
 
-        // Disable CSRF verification for all routes
-        // $middleware->validateCsrfTokens(except: [
-        //     '*',
-        // ]);
-
-        
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
