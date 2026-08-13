@@ -1,6 +1,6 @@
 import { Link, Head, usePage, router } from '@inertiajs/react';
 import { useState, useEffect, useRef } from 'react';
-import { Bell, ShieldCheck, MapPin, User, UserPlus } from 'lucide-react';
+import { Bell, ShieldCheck, MapPin, User, UserPlus, Briefcase, Users, Calendar, ChevronDown, Plus, UserRoundCheck, Navigation } from 'lucide-react';
 import { Button } from '@/Components/ui';
 import Dropdown from '@/Components/Dropdown';
 import AppNavigation from '@/Components/AppNavigation';
@@ -12,6 +12,7 @@ import { useGeolocation } from '@/hooks/useGeolocation';
 import mapboxService from '@/services/mapboxService';
 import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
 import { showToast } from '@/utils/swal';
+import { UsersIcon } from '@heroicons/react/24/outline';
 
 // Beneficios informativos del empty state (padre sin hijos). No son acciones: anticipan lo que se habilita al vincular.
 const EMPTY_STATE_BENEFITS = [
@@ -37,6 +38,92 @@ const EMPTY_STATE_BENEFITS = [
         iconColor: 'text-orange-500',
     },
 ];
+
+const getInitials = (name) => {
+    if (!name) return '??';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+};
+
+const ChildDetailRow = ({ icon: Icon, label, value }) => (
+    <div className="flex items-center gap-2.5">
+        <Icon className="h-4 w-4 shrink-0 text-brand" strokeWidth={2} />
+        <p className="text-sm text-gray-800">
+            <span className="font-semibold">{label}:</span>{' '}
+            <span>{value || 'No definido'}</span>
+        </p>
+    </div>
+);
+
+const SERVICE_CARD_THEMES = {
+    red: {
+        iconBg: 'bg-red-50',
+        iconColor: 'text-brand',
+        button: 'bg-brand hover:bg-brand-dark',
+    },
+    orange: {
+        iconBg: 'bg-orange-50',
+        iconColor: 'text-orange-500',
+        button: 'bg-orange-500 hover:bg-orange-600',
+    },
+    blue: {
+        iconBg: 'bg-blue-50',
+        iconColor: 'text-blue-600',
+        button: 'bg-blue-600 hover:bg-blue-700',
+    },
+    green: {
+        iconBg: 'bg-green-50',
+        iconColor: 'text-green-600',
+        button: 'bg-green-600 hover:bg-green-700',
+    },
+};
+
+const ServiceCard = ({ icon: Icon, title, description, status, link, color = 'red', buttonLabel = 'Entrar', onClick = null }) => {
+    const theme = SERVICE_CARD_THEMES[color] ?? SERVICE_CARD_THEMES.red;
+    const buttonClassName = 'block w-full rounded-xl py-2.5 text-sm font-semibold text-white transition-colors';
+
+    if (status === 'disabled') {
+        return (
+            <div className="relative flex h-full flex-col rounded-2xl border border-gray-200 bg-gray-50 p-6 text-center shadow-sm">
+                <span className="absolute right-3 top-3 rounded-full bg-red-300 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                    Próximamente
+                </span>
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-gray-200">
+                    <Icon className="h-7 w-7 text-gray-500" strokeWidth={2} />
+                </div>
+                <h2 className="mb-2 text-lg font-bold text-gray-500">{title}</h2>
+                <p className="mb-6 flex-1 text-sm leading-relaxed text-gray-400">{description}</p>
+                <div className={`${buttonClassName} cursor-not-allowed bg-gray-300 text-white`}>
+                    No Disponible
+                </div>
+            </div>
+        );
+    }
+
+    const actionClassName = `${buttonClassName} ${theme.button}`;
+
+    return (
+        <div className="flex h-full flex-col rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm">
+            <div className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl ${theme.iconBg}`}>
+                <Icon className={`h-7 w-7 ${theme.iconColor}`} strokeWidth={2} />
+            </div>
+            <h2 className="mb-2 text-lg font-bold text-gray-900">{title}</h2>
+            <p className="mb-6 flex-1 text-sm leading-relaxed text-gray-500">{description}</p>
+            {link ? (
+                <Link href={link} className={actionClassName}>
+                    {buttonLabel}
+                </Link>
+            ) : (
+                <button type="button" onClick={onClick} className={actionClassName}>
+                    {buttonLabel}
+                </button>
+            )}
+        </div>
+    );
+};
 
 export default function Welcome({ auth, laravelVersion, phpVersion, user_with_children }) {
     const { auth: authProps, flash } = usePage().props;
@@ -130,6 +217,18 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         return null;
     }
 
+    const selectedInscripcion = selectedChild?.inscripciones?.find(
+        (inscripcion) => inscripcion.grupo?.id === selectedGroup?.id
+    ) ?? selectedChild?.inscripciones?.[0] ?? null;
+    const activeGrupo = selectedInscripcion?.grupo ?? selectedGroup;
+    const activePaquete = activeGrupo?.paquete;
+    const destinoLabel = activePaquete?.nombre
+        || (activePaquete?.destino ? `Viaje a ${activePaquete.destino}` : null);
+    const tcName = selectedInscripcion?.subgrupo?.tc?.name;
+    const fechaViaje = activeGrupo
+        ? `${formatDateSafe(activeGrupo.fecha_inicio)} – ${formatDateSafe(activeGrupo.fecha_fin)}`
+        : null;
+
     // Efecto para animaciones de carga
     useEffect(() => {
         const timer = setTimeout(() => setIsLoading(false), 1000);
@@ -198,118 +297,6 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         window.mapboxToken = 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA';
     }, []);
 
-
-    // Componente de tarjeta mejorado
-    const ServiceCard = ({ icon, title, description, status, link, color = "red", badge = null, onClick = null }) => {
-        const colorClasses = {
-            red: "from-red-500 to-red-600 hover:from-red-600 hover:to-red-700",
-            orange: "from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700",
-            blue: "from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700",
-            green: "from-green-500 to-green-600 hover:from-green-600 hover:to-green-700",
-            purple: "from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700"
-        };
-
-        const bgColorClasses = {
-            red: "from-red-100 to-red-200",
-            orange: "from-orange-100 to-orange-200",
-            blue: "from-blue-100 to-blue-200",
-            green: "from-green-100 to-green-200",
-            purple: "from-purple-100 to-purple-200"
-        };
-
-        if (status === 'disabled') {
-            return (
-                <div className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-gray-50 to-gray-100 p-8 shadow-lg border border-gray-200 cursor-not-allowed">
-                    <div className="absolute inset-0 bg-gray-200/30"></div>
-                    <div className="absolute top-4 right-4 transform rotate-12">
-                        <div className="bg-red-500 text-white px-3 py-1 text-xs font-bold rounded-full shadow-lg">
-                            PRÓXIMAMENTE
-                        </div>
-                    </div>
-                    <div className="relative z-10 opacity-40">
-                        <div className="flex flex-col items-center text-center space-y-4">
-                            <div className="w-20 h-20 bg-gradient-to-br from-gray-300 to-gray-400 rounded-2xl flex items-center justify-center shadow-lg">
-                                {typeof icon === 'string' ? 
-                                    <img src={icon} alt={title} className="w-12 h-12 object-contain" /> : 
-                                    icon
-                                }
-                            </div>
-                            <h2 className="text-2xl font-bold text-gray-600">{title}</h2>
-                            <p className="text-gray-500 text-sm leading-relaxed">{description}</p>
-                            <div className="px-6 py-3 bg-gray-300 rounded-2xl text-gray-600 font-semibold text-sm">
-                                No Disponible
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            );
-        }
-
-        const handleClick = () => {
-            if (onClick) {
-                onClick();
-            }
-        };
-
-        return (
-            <div className={`group relative overflow-hidden rounded-3xl bg-white p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:scale-105 cursor-pointer ${badge ? 'ring-4 ring-opacity-50 ring-' + color + '-200' : ''}`}>
-                {/* Fondo decorativo animado */}
-                <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${bgColorClasses[color]} rounded-full -translate-y-16 translate-x-16 opacity-50 group-hover:opacity-70 transition-opacity duration-500`}></div>
-                
-                {/* Badge si existe */}
-                {badge && (
-                    <div className="absolute top-4 right-4">
-                        <div className={`bg-${color}-500 text-white px-3 py-1 text-xs font-bold rounded-full shadow-lg animate-pulse`}>
-                            {badge}
-                        </div>
-                    </div>
-                )}
-                
-                <div className="relative z-10">
-                    <div className="flex flex-col items-center text-center space-y-6">
-                        <div className={`w-20 h-20 bg-gradient-to-br ${colorClasses[color]} rounded-2xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-110`}>
-                            {typeof icon === 'string' ? 
-                                <img src={icon} alt={title} className="w-12 h-12 object-contain" /> : 
-                                icon
-                            }
-                        </div>
-                        <div className="space-y-2">
-                            <h2 className="text-2xl font-bold text-gray-900 group-hover:text-gray-800 transition-colors duration-300">{title}</h2>
-                            <p className="text-gray-600 text-sm leading-relaxed px-2">{description}</p>
-                        </div>
-                        
-                        {link ? (
-                            <Link
-                                href={link}
-                                className={`inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r ${colorClasses[color]} px-8 py-3 text-white font-semibold transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105`}
-                            >
-                                Entrar
-                                <svg viewBox="0 0 24 24" className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M5 12h14M12 5l7 7-7 7" />
-                                </svg>
-                            </Link>
-                        ) : (
-                            <button
-                                onClick={handleClick}
-                                className={`inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r ${colorClasses[color]} px-8 py-3 text-white font-semibold transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105`}
-                            >
-                                {title === 'Ubicación' ? 'Ver Mapa' : 'Entrar'}
-                                <svg viewBox="0 0 24 24" className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2">
-                                    {title === 'Ubicación' ? 
-                                        <path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" /> :
-                                        <path d="M5 12h14M12 5l7 7-7 7" />
-                                    }
-                                </svg>
-                            </button>
-                        )}
-                    </div>
-                </div>
-
-                {/* Efecto hover adicional */}
-                <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-3xl"></div>
-            </div>
-        );
-    };
 
     return (
         <>
@@ -504,44 +491,67 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
                 {/* Hero Section completamente rediseñado */}
                 <section className="relative">
-                    <div className={`relative mx-auto max-w-7xl px-6 ${needsChildRegistration ? 'pt-8 pb-10 lg:pt-10' : 'py-20'}`}>
-                        <div className={`flex flex-col lg:flex-row gap-16 ${needsChildRegistration ? 'items-start' : 'items-center'}`}>
-                            <div className={`flex-1 space-y-8 ${needsChildRegistration ? 'text-left' : 'text-center lg:text-left'}`}>
-                                <div className={needsChildRegistration ? 'space-y-3' : 'space-y-6'}>
-                                    <div className="space-y-3">
-                                        {/* Selector de hijo con animación */}
-                                        {userWithChildren && userWithChildren.hijos && userWithChildren.hijos.length > 1 ? (
-                                            <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 shadow-lg">
-                                                <div className="w-3 h-3 bg-blue-400 rounded-full animate-pulse"></div>
-                                                <select 
-                                                    value={selectedChild?.id || ''} 
-                                                    onChange={(e) => {
-                                                        const child = userWithChildren.hijos.find(hijo => hijo.id == e.target.value);
-                                                        setSelectedChild(child);
-                                                    }}
-                                                    className="text-blue-700 font-semibold text-sm bg-transparent border-none focus:outline-none cursor-pointer"
-                                                >
-                                                    {userWithChildren.hijos.map(hijo => (
-                                                        <option key={hijo.id} value={hijo.id}>
-                                                            Seleccionar hijo: {hijo.nombres}
-                                                        </option>
-                                                    ))}
-                                                </select>
+                    <div className={`relative mx-auto max-w-7xl px-6 ${needsChildRegistration ? 'pt-8 pb-10 lg:pt-10' : 'py-12 lg:py-16'}`}>
+                        <div className={`flex flex-col lg:flex-row gap-10 lg:gap-16 ${needsChildRegistration ? 'items-start' : 'items-start lg:items-center'}`}>
+                            <div className="flex-1 space-y-6 text-left">
+                                {!needsChildRegistration && selectedChild && (
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <div className="inline-flex items-center gap-3 rounded-full border border-brand/30 bg-white px-3 py-2 shadow-sm">
+                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-red-50 text-xs font-bold text-brand">
+                                                {getInitials(selectedChild.nombres)}
                                             </div>
-                                        ) : userWithChildren && userWithChildren.hijos && userWithChildren.hijos.length === 1 ? (
-                                            <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 shadow-lg">
-                                                <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
-                                                <span className="text-green-700 font-semibold text-sm">Hijo: {selectedChild?.nombres}</span>
-                                            </div>
-                                        ): null}
+                                            {hijos.length > 1 ? (
+                                                <div className="relative inline-flex items-center">
+                                                    <select
+                                                        value={selectedChild.id}
+                                                        onChange={(e) => {
+                                                            const child = hijos.find((hijo) => hijo.id == e.target.value);
+                                                            setSelectedChild(child);
+                                                        }}
+                                                        className="cursor-pointer appearance-none border-none bg-transparent pr-6 text-sm font-medium text-gray-800 focus:outline-none"
+                                                    >
+                                                        {hijos.map((hijo) => (
+                                                            <option key={hijo.id} value={hijo.id}>
+                                                                {hijo.nombres}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                            ) : (
+                                                <span className="text-sm font-medium text-gray-800">{selectedChild.nombres}</span>
+                                            )}
+                                        </div>
+
+                                        {canAddAnotherChild && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowCreateHijoModal(true)}
+                                                className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-4 py-2 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-50"
+                                            >
+                                                <Plus className="h-4 w-4" />
+                                                Agregar otro hijo
+                                            </button>
+                                        )}
                                     </div>
-                                    
-                                    <h1 className="text-5xl lg:text-6xl font-extrabold text-brand leading-tight">
+                                )}
+
+                                <div className={needsChildRegistration ? 'space-y-3' : 'space-y-3'}>
+                                    <h1 className="text-4xl lg:text-5xl font-extrabold text-brand leading-tight">
                                         ¡Hola, {user?.name || 'Usuario'}!
                                     </h1>
-                                    
+
                                     <p className="text-lg text-gray-600 leading-relaxed max-w-2xl">
-                                        Bienvenid@ a la intranet de <span className="font-semibold text-brand">Viajes Roxana</span>.
+                                        {needsChildRegistration ? (
+                                            <>
+                                                Bienvenid@ a la intranet de{' '}
+                                                <span className="font-semibold text-brand">Viajes Roxana</span>.
+                                            </>
+                                        ) : (
+                                            <>
+                                                Te damos la bienvenida a{' '}
+                                                <span className="font-semibold text-brand">Viajes Roxana</span>.
+                                            </>
+                                        )}
                                     </p>
 
                                     {needsChildRegistration && (
@@ -566,95 +576,59 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             </div>
                                         </div>
                                     )}
-
-                                    {!needsChildRegistration && (
-                                    <div className="flex flex-wrap gap-6 justify-center lg:justify-start pt-4">
-                                        {selectedChild && selectedChild.inscripciones && selectedChild.inscripciones.length > 0 && (
-                                            selectedChild.inscripciones.length > 1 ? (
-                                                <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 shadow-lg">
-                                                    <div className="w-3 h-3 bg-purple-400 rounded-full animate-pulse"></div>
-                                                    <select 
-                                                        value={selectedGroup?.id || ''} 
-                                                        onChange={(e) => {
-                                                            const group = selectedChild.inscripciones.find(insc => insc.grupo.id == e.target.value)?.grupo;
-                                                            setSelectedGroup(group);
-                                                        }}
-                                                        className="text-purple-700 font-semibold text-sm bg-transparent border-none focus:outline-none cursor-pointer"
-                                                    >
-                                                        {selectedChild.inscripciones.map(inscripcion => (
-                                                            <option key={inscripcion.grupo.id} value={inscripcion.grupo.id}>
-                                                                Grupo: {inscripcion.grupo.nombre}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </div>
-                                            ) : (
-                                                <div className="inline-flex flex-col items-start gap-1 bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 shadow-lg">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
-                                                        <span className="text-red-500 font-semibold text-sm">
-                                                            Grupo: {selectedChild.inscripciones[0].grupo.nombre}
-                                                        </span>
-                                                    </div>
-                                                    <div className="text-xs text-gray-600 ml-6">
-                                                        Paquete: {selectedChild.inscripciones[0].grupo.paquete?.nombre}
-                                                    </div>
-                                                    <div className="text-xs text-gray-600 ml-6">
-                                                        Fecha: {formatDateSafe(selectedChild.inscripciones[0].grupo.fecha_inicio)} - {formatDateSafe(selectedChild.inscripciones[0].grupo.fecha_fin)}
-                                                    </div>
-                                                </div>
-                                            )
-                                        )}
-                                        <div className="bg-white/80 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-lg">
-                                            <div className="text-2xl font-bold text-green-600">100%</div>
-                                            <div className="text-sm text-gray-600">Satisfacción</div>
-                                        </div>
-                                        <div className="bg-white/80 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-lg">
-                                            <div className="text-2xl font-bold text-blue-600">24/7</div>
-                                            <div className="text-sm text-gray-600">Soporte</div>
-                                        </div>
-                                    </div>
-                                    )}
                                 </div>
                             </div>
-                            
-                            {/* Roxana con mejor presentación */}
-                            <div className="flex-shrink-0 lg:w-96">
-                                <div className="relative">
-                                    {/* Anillos decorativos animados */}
-                                    <div className="absolute inset-0 rounded-full border-4 border-red-200/50 animate-ping"></div>
-                                    <div className="absolute inset-4 rounded-full border-2 border-orange-200/50 animate-pulse delay-500"></div>
-                                    
-                                    {/* Imagen principal */}
-                                    <div className="relative z-10">
-                                        <img 
-                                            src="/imgs/family_welcome.png" 
-                                            alt="Roxana - Tu asistente de viajes" 
-                                            className="h-72 w-72 lg:h-50 lg:w-96 rounded-full border-8 border-white shadow-2xl object-cover mx-auto hover:scale-105 transition-transform duration-500"
-                                        />
-                                        
-                                        {/* Badge de estado */}
-                                        {/* <div className="absolute -bottom-4 -right-4 bg-gradient-to-r from-green-400 to-green-500 w-16 h-16 rounded-full border-4 border-white flex items-center justify-center shadow-lg">
-                                            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                            </svg>
-                                        </div> */}
 
-                                        {/* Floating elements */}
-                                        {/* <div className="absolute -top-6 -left-6 bg-blue-500 w-12 h-12 rounded-full flex items-center justify-center shadow-lg animate-bounce">
-                                            <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                            </svg>
+                            {!needsChildRegistration && selectedChild && (
+                                <div className="w-full shrink-0 lg:max-w-sm">
+                                    <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg">
+                                        <div className="absolute inset-y-0 left-0 w-1.5 bg-brand" />
+                                        <div className="flex flex-col gap-6 p-6 pl-8 sm:flex-row sm:items-center">
+                                            <div className="flex h-20 w-20 shrink-0 items-center justify-center self-start rounded-full bg-red-50 sm:self-center">
+                                                <Briefcase className="h-9 w-9 text-brand" strokeWidth={1.5} />
+                                            </div>
+                                            <div className="min-w-0 space-y-3">
+                                                <ChildDetailRow
+                                                    icon={Users}
+                                                    label="Grupo"
+                                                    value={activeGrupo?.nombre}
+                                                />
+                                                <ChildDetailRow
+                                                    icon={MapPin}
+                                                    label="Destino"
+                                                    value={destinoLabel}
+                                                />
+                                                <ChildDetailRow
+                                                    icon={User}
+                                                    label="TC"
+                                                    value={tcName}
+                                                />
+                                                <ChildDetailRow
+                                                    icon={Calendar}
+                                                    label="Fecha"
+                                                    value={fechaViaje}
+                                                />
+                                            </div>
                                         </div>
-
-                                        <div className="absolute -top-2 -right-8 bg-yellow-400 w-10 h-10 rounded-full flex items-center justify-center shadow-lg animate-bounce delay-300">
-                                            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
-                                        </div> */}
                                     </div>
                                 </div>
-                            </div>
+                            )}
+
+                            {needsChildRegistration && (
+                                <div className="flex-shrink-0 lg:w-96">
+                                    <div className="relative">
+                                        <div className="absolute inset-0 rounded-full border-4 border-red-200/50 animate-ping" />
+                                        <div className="absolute inset-4 rounded-full border-2 border-orange-200/50 animate-pulse delay-500" />
+                                        <div className="relative z-10">
+                                            <img
+                                                src="/imgs/family_welcome.png"
+                                                alt="Roxana - Tu asistente de viajes"
+                                                className="mx-auto h-72 w-72 rounded-full border-8 border-white object-cover shadow-2xl transition-transform duration-500 hover:scale-105 lg:h-50 lg:w-96"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </section>
@@ -691,52 +665,45 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                         </p>
                     </div>
 
-                    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                         <ServiceCard
-                            icon="/imgs/perfilvr.png"
-                            title={selectedChild ? `Perfil` : "Perfil hijo"}
-                            description="Gestiona tus datos personales, ficha médica y nutricional de forma segura."
+                            icon={Users}
+                            title="Perfil"
+                            description="Información personal y contactos de emergencia."
                             link={selectedChild ? route('perfil.hijo', selectedChild.id) : undefined}
                             color="red"
                         />
 
                         <ServiceCard
-                            icon={
-                                <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                            }
+                            icon={MapPin}
                             title="Ubicación"
-                            description="Rastrea la ubicación de tu hijo  durante el viaje con GPS de precisión."
+                            description="Consulta la ubicación durante el viaje."
+                            buttonLabel="Ver Mapa"
                             onClick={() => selectedChild && setShowLocationModal(true)}
                             color="orange"
-                            badge="LIVE"
                         />
 
                         <ServiceCard
-                            icon="/imgs/avion.png"
+                            icon={Navigation}
                             title="Mis Viajes"
-                            description="Consulta itinerarios, horarios, destinos y toda la información de tus viajes."
+                            description="Itinerario, documentos y comunicados."
                             color="blue"
-                            status="enabled"
                             link="/mis-viajes"
-                            badge="Nuevo"
                         />
 
                         <ServiceCard
-                            icon="/imgs/maletavr.png"
+                            icon={Briefcase}
                             title="Equipaje"
-                            description="Registra y consulta el equipaje para tus próximos destinos de manera digital."
+                            description="Registro y control de su equipaje"
                             color="green"
                             link={selectedChild ? route('equipaje.index', { hijo: selectedChild.id }) : route('equipaje.index')}
                         />
 
                         <ServiceCard
-                            icon="/imgs/pagovr.png"
-                            title="Mis Pagos"
-                            description="Gestiona pagos, consulta estados, descarga comprobantes y facturas."
-                            color="purple"
+                            icon={Users}
+                            title="Pagos"
+                            description="Vouchers, estado de pagos y comprobantes"
+                            color="red"
                             status="disabled"
                         />
                     </div>

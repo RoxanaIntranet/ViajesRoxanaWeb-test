@@ -49,7 +49,7 @@ Route::get('/', function () {
             return redirect()->route('dashboard-doctor');
         }
 
-        $userData = $user->load(['hijos.inscripciones.grupo.paquete']);
+        $userData = $user->load(['hijos.inscripciones.grupo.paquete', 'hijos.inscripciones.subgrupo.tc']);
     }
 
     return Inertia::render('Welcome', [
