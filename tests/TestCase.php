@@ -2,22 +2,42 @@
 
 namespace Tests;
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
+    private const TEST_DATABASE = 'viajesroxana_testing';
 
-        // php artisan test boots .env first (APP_ENV=local), so Laravel does not
-        // skip CSRF like it would in a real "testing" environment. HTTP tests
-        // do not submit the form token, which would otherwise return 419.
-        $this->withoutMiddleware([
-            ValidateCsrfToken::class,
-            VerifyCsrfToken::class,
-        ]);
+    public function createApplication(): Application
+    {
+        $app = parent::createApplication();
+
+        $this->guardAgainstNonTestDatabase($app);
+
+        return $app;
+    }
+
+    /**
+     * Abort before any test can drop/migrate the local development database.
+     */
+    private function guardAgainstNonTestDatabase(Application $app): void
+    {
+        $connection = $app['config']->get('database.default');
+        $database = $app['config']->get("database.connections.{$connection}.database");
+
+        if (
+            $app->environment('testing')
+            && $connection === 'mysql'
+            && $database === self::TEST_DATABASE
+        ) {
+            return;
+        }
+
+        throw new RuntimeException(
+            "Tests aborted: environment [{$app->environment()}], connection [{$connection}], ".
+            "database [{$database}]. Expected testing/mysql/".self::TEST_DATABASE.'.'
+        );
     }
 }

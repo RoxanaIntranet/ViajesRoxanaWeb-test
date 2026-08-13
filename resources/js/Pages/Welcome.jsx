@@ -212,23 +212,6 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         }
     }, [selectedChild]);
 
-    // Si no hay usuario, no renderizar nada mientras se redirige
-    if (!user) {
-        return null;
-    }
-
-    const selectedInscripcion = selectedChild?.inscripciones?.find(
-        (inscripcion) => inscripcion.grupo?.id === selectedGroup?.id
-    ) ?? selectedChild?.inscripciones?.[0] ?? null;
-    const activeGrupo = selectedInscripcion?.grupo ?? selectedGroup;
-    const activePaquete = activeGrupo?.paquete;
-    const destinoLabel = activePaquete?.nombre
-        || (activePaquete?.destino ? `Viaje a ${activePaquete.destino}` : null);
-    const tcName = selectedInscripcion?.subgrupo?.tc?.name;
-    const fechaViaje = activeGrupo
-        ? `${formatDateSafe(activeGrupo.fecha_inicio)} – ${formatDateSafe(activeGrupo.fecha_fin)}`
-        : null;
-
     // Efecto para animaciones de carga
     useEffect(() => {
         const timer = setTimeout(() => setIsLoading(false), 1000);
@@ -296,6 +279,23 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     useEffect(() => {
         window.mapboxToken = 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA';
     }, []);
+
+    // Si no hay usuario, no renderizar nada mientras se redirige
+    if (!user) {
+        return null;
+    }
+
+    const selectedInscripcion = selectedChild?.inscripciones?.find(
+        (inscripcion) => inscripcion.grupo?.id === selectedGroup?.id
+    ) ?? selectedChild?.inscripciones?.[0] ?? null;
+    const activeGrupo = selectedInscripcion?.grupo ?? selectedGroup;
+    const activePaquete = activeGrupo?.paquete;
+    const destinoLabel = activePaquete?.nombre
+        || (activePaquete?.destino ? `Viaje a ${activePaquete.destino}` : null);
+    const tcName = selectedInscripcion?.subgrupo?.tc?.name;
+    const fechaViaje = activeGrupo
+        ? `${formatDateSafe(activeGrupo.fecha_inicio)} – ${formatDateSafe(activeGrupo.fecha_fin)}`
+        : null;
 
 
     return (
@@ -617,8 +617,8 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             {needsChildRegistration && (
                                 <div className="flex-shrink-0 lg:w-96">
                                     <div className="relative">
-                                        <div className="absolute inset-0 rounded-full border-4 border-red-200/50 animate-ping" />
-                                        <div className="absolute inset-4 rounded-full border-2 border-orange-200/50 animate-pulse delay-500" />
+                                        {/* <div className="absolute inset-0 rounded-full border-4 border-red-200/50 animate-ping" />
+                                        <div className="absolute inset-4 rounded-full border-2 border-orange-200/50 animate-pulse delay-500" /> */}
                                         <div className="relative z-10">
                                             <img
                                                 src="/imgs/family_welcome.png"

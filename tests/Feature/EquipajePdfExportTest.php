@@ -5,54 +5,59 @@ namespace Tests\Feature;
 use App\Models\Equipaje;
 use App\Models\Hijo;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class EquipajePdfExportTest extends TestCase
 {
+    use RefreshDatabase;
 
-    public function test_pdf_export_returns_successful_response()
+    public function test_pdf_export_returns_successful_response(): void
     {
-        // Usar usuario existente de los seeders
-        $user = User::where('email', 'test@example.com')->first();
+        [$user] = $this->createUserWithEquipaje();
 
-        if (!$user) {
-            // Crear usuario si no existe
-            $user = User::factory()->create([
-                'email' => 'test@example.com',
-                'name' => 'Test User'
-            ]);
-        }
-
-        // Crear hijo para el usuario
-        $hijo = Hijo::create([
-            'user_id' => $user->id,
-            'nombres' => 'Test Hijo',
-            'doc_tipo' => 'CC',
-            'doc_numero' => '1234567890',
-            'password_hijo' => bcrypt('password'),
-            'nums_emergencia' => ['3101234567'],
-            'fecha_nacimiento' => '2010-01-01',
-        ]);
-
-        // Crear equipaje para el hijo
-        Equipaje::create([
-            'hijo_id' => $hijo->id,
-            'tip_maleta' => 'Maleta de 23 kg',
-            'num_etiqueta' => 'ABC123',
-            'color' => 'Azul',
-            'caracteristicas' => 'Maleta grande',
-            'peso' => 15.5,
-            'lugar_regis' => 'Bogotá',
-        ]);
-
-        // Hacer la petición como usuario autenticado
         $response = $this->actingAs($user)
-                        ->get('/equipaje/export-pdf');
+            ->get(route('equipaje.export-pdf'));
 
-        // Verificar que la respuesta es exitosa
         $response->assertStatus(200);
-
-        // Verificar que el contenido es un PDF
         $response->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_pdf_export_with_specific_hijo_returns_successful_response(): void
+    {
+        [$user, $hijo] = $this->createUserWithEquipaje();
+
+        $response = $this->actingAs($user)
+            ->get(route('equipaje.export-pdf', ['hijo' => $hijo->id]));
+
+        $response->assertStatus(200);
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString(
+            $hijo->doc_numero,
+            $response->headers->get('Content-Disposition')
+        );
+    }
+
+    public function test_pdf_export_with_nonexistent_hijo_returns_404(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->get(route('equipaje.export-pdf', ['hijo' => 'nonexistent123']));
+
+        $response->assertStatus(404);
+    }
+
+    /**
+     * @return array{0: User, 1: Hijo}
+     */
+    private function createUserWithEquipaje(): array
+    {
+        $user = User::factory()->create();
+        $hijo = Hijo::factory()->for($user)->create();
+
+        Equipaje::factory()->for($hijo)->create();
+
+        return [$user, $hijo];
     }
 }

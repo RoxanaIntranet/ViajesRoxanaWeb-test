@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import {
     ArrowRight,
     Briefcase,
@@ -44,9 +45,17 @@ const LINK_TOAST = {
         title: 'Estudiante ya vinculado',
         text: 'Este número de documento ya está asociado a una cuenta.',
     },
+    session: {
+        type: 'error',
+        title: 'No se pudo completar la búsqueda',
+        text: 'Recarga la página e inténtalo de nuevo.',
+    },
 };
 
 function toastForLinkError(error) {
+    if (error.status === 419) {
+        return LINK_TOAST.session;
+    }
     if (error.code === 'already_linked' || error.status === 409) {
         return LINK_TOAST.already_linked;
     }
@@ -92,28 +101,20 @@ export default function ModalCreateHijo({
     const [searchError, setSearchError] = useState('');
     const [processing, setProcessing] = useState(false);
 
+    // Axios lee la cookie XSRF-TOKEN (se actualiza al login). El <meta csrf-token>
+    // queda desfasado en navegaciones Inertia y Laravel lo prioriza → 419.
     const requestJson = async (url, payload) => {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify(payload),
-        });
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            const error = new Error(result.message || 'No se pudo procesar la solicitud.');
-            error.errors = result.errors;
-            error.code = result.code;
-            error.status = response.status;
-            throw error;
+        try {
+            const { data: result } = await axios.post(url, payload);
+            return result;
+        } catch (error) {
+            const result = error.response?.data || {};
+            const requestError = new Error(result.message || 'No se pudo procesar la solicitud.');
+            requestError.errors = result.errors;
+            requestError.code = result.code;
+            requestError.status = error.response?.status;
+            throw requestError;
         }
-
-        return result;
     };
 
     const handleSearch = async (event) => {

@@ -18,7 +18,7 @@
         </include>
     </source>
     <php>
-        <!-- force=true: php artisan test already loaded .env (APP_ENV=local), so without force CSRF stays on and tests get 419. -->
+        <!-- Test-only runtime settings; MySQL credentials live in .env.testing. -->
         <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -74,8 +73,10 @@ class PasswordResetLinkController extends Controller
                 ]);
         }
 
-        throw ValidationException::withMessages([
-            'email' => [trans($status)],
+        // Misma respuesta de éxito si el correo no existe: evita enumerar cuentas.
+        return back()->with([
+            'status' => __('passwords.sent'),
+            'sentEmail' => $request->email,
         ]);
     }
 }
