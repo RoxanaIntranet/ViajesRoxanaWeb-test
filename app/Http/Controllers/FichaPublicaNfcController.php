@@ -387,6 +387,8 @@ class FichaPublicaNfcController extends Controller
             'especificar_dieta',
             'tiene_preferencia_alimentaria',
             'detalle_preferencia_alimentaria',
+            'restriccion_cultural',
+            'necesidades_comidas',
         ])->all();
 
         if (!$this->tieneDatosNutricion($data)) {

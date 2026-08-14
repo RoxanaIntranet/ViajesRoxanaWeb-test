@@ -76,6 +76,8 @@ export default function Show({
     { key: 'especificar_dieta', label: 'Detalle de dieta' },
     { key: 'tiene_preferencia_alimentaria', label: 'Preferencia alimentaria' },
     { key: 'detalle_preferencia_alimentaria', label: 'Detalle de preferencia alimentaria' },
+    { key: 'restriccion_cultural', label: 'Restricción cultural o religiosa' },
+    { key: 'necesidades_comidas', label: 'Necesidades durante las comidas' },
   ];
 
   const visibleSaludFields = saludFields.filter(({ key }) => isValueVisible(saludFicha?.[key]));

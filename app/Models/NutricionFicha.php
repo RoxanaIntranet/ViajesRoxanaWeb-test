@@ -19,6 +19,8 @@ class NutricionFicha extends Model
         'alimento_evitar',
         'especificar_dieta',
         'detalle_preferencia_alimentaria',
+        'restriccion_cultural',
+        'necesidades_comidas',
         'porcentaje_nutricion'
     ];
 

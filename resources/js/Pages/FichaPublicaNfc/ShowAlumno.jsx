@@ -451,6 +451,8 @@ function NutritionCard({ nutricion }) {
 
   const tienePreferencias =
     hasValue(nutricion.detalle_preferencia_alimentaria) ||
+    hasValue(nutricion.restriccion_cultural) ||
+    hasValue(nutricion.necesidades_comidas) ||
     nutricion.tiene_preferencia_alimentaria === 'Sí' ||
     nutricion.tiene_preferencia_alimentaria === 'No';
 
@@ -516,6 +518,8 @@ function NutritionCard({ nutricion }) {
             <div className="sm:col-span-2">
               <InfoField label="Detalle" value={nutricion.detalle_preferencia_alimentaria} />
             </div>
+            <InfoField label="Restricción cultural o religiosa" value={nutricion.restriccion_cultural} />
+            <InfoField label="Necesidades durante las comidas" value={nutricion.necesidades_comidas} />
           </NutritionSection>
         </div>
       )}
