@@ -44,6 +44,45 @@ export function formatMissingHint(missingItems) {
     };
 }
 
+export function calculateAge(birthDate) {
+    if (!birthDate) return '';
+
+    const today = new Date();
+    const birth = new Date(birthDate.includes('T') ? birthDate : `${birthDate}T00:00:00`);
+    if (Number.isNaN(birth.getTime())) return '';
+
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+        age -= 1;
+    }
+
+    return `${age} ${age === 1 ? 'año' : 'años'}`;
+}
+
+export const GENEROS = [
+    { value: 'masculino', label: 'Masculino' },
+    { value: 'femenino', label: 'Femenino' },
+    { value: 'otro', label: 'Otro' },
+];
+
+export const PAISES_ORIGEN = [
+    'Perú',
+    'Argentina',
+    'Bolivia',
+    'Brasil',
+    'Chile',
+    'Colombia',
+    'Ecuador',
+    'España',
+    'Estados Unidos',
+    'México',
+    'Paraguay',
+    'Uruguay',
+    'Venezuela',
+    'Otro',
+];
+
 const STATUS_STYLES = {
     red: {
         text: 'text-brand',

@@ -45,10 +45,9 @@ class PerfilHijoController extends Controller
         }
 
         $request->validate([
-            'nombres' => 'required|string|max:255',
-
-            'doc_numero' => 'required|string|max:20',
-            'fecha_nacimiento' => 'nullable|date|before_or_equal:today',
+            'genero' => 'nullable|string|in:masculino,femenino,otro',
+            'pais_origen' => 'nullable|string|max:100',
+            'celular' => 'nullable|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
             'foto' => 'nullable|string',
             'pasatiempos' => 'nullable|string|max:500',
             'deportes' => 'nullable|string|max:500',
@@ -58,10 +57,8 @@ class PerfilHijoController extends Controller
             'nums_emergencia' => 'nullable|array|max:2',
             'nums_emergencia.*' => 'required|string|regex:/^[\d\s\+\-\(\)]+$/|max:20'
         ], [
-            'nombres.required' => 'El nombre es obligatorio',
-
-            'doc_numero.required' => 'El número de documento es obligatorio',
-            'fecha_nacimiento.before_or_equal' => 'La fecha de nacimiento no puede ser futura',
+            'genero.in' => 'Selecciona un género válido',
+            'celular.regex' => 'El celular del alumno solo admite números',
             'nums_emergencia.max' => 'Máximo 2 números de emergencia permitidos',
             'nums_emergencia.*.regex' => 'Los números de emergencia solo admiten números',
             'pasatiempos.max' => 'Los pasatiempos no pueden exceder 500 caracteres',
@@ -69,7 +66,16 @@ class PerfilHijoController extends Controller
             'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres'
         ]);
 
-        $data = $request->except(['doc_tipo']);
+        // Nombre, documento y fecha vienen de la pre-inscripción; no se editan aquí.
+        $data = $request->except([
+            'doc_tipo',
+            'nombres',
+            'doc_numero',
+            'fecha_nacimiento',
+            'grado',
+            'seccion',
+            'pasaporte',
+        ]);
 
         // Filtrar números de emergencia vacíos si existen
         if (isset($data['nums_emergencia'])) {

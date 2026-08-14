@@ -74,6 +74,15 @@ flowchart TB
 5. Redirige a `/` con `registrar_hijo=1` y un flash `registration_toast`; en Welcome aparece un toast SweetAlert2 tras la transición (incluye mención de promociones si aceptó marketing).
 6. En accesos posteriores, el padre inicia sesión en `/login` y llega a la pantalla principal (`/`) solo si su cuenta conserva `estado = true`; una cuenta desactivada no puede autenticarse.
 
+Como alternativa a la contraseña, desde `/login` el usuario puede solicitar un código de 6 dígitos:
+
+1. Ingresa su correo y el sistema muestra los destinos disponibles enmascarados.
+2. Elige correo o WhatsApp; el código anterior se reemplaza y el nuevo vence en 5 minutos.
+3. Puede verificarlo hasta 5 veces. Un acierto consume el código, regenera la sesión y aplica la redirección habitual por rol.
+4. Debe esperar 60 segundos para reenviar. Los resultados se presentan con el toast unificado.
+
+El OTP es exclusivo de la sesión web y no modifica el login de la API móvil.
+
 La documentación detallada de ese envío está en [modulos/whatsapp-registro.md](modulos/whatsapp-registro.md).
 
 ### Recuperación de contraseña

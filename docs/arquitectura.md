@@ -108,7 +108,7 @@ erDiagram
     SUBGRUPO ||--o{ TRAZABILIDAD : contextualiza
 ```
 
-Las entidades activas principales son `User`, `Hijo`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
+Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
 
 Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete, grupo y, cuando corresponde, subgrupo.
 
@@ -131,6 +131,8 @@ El alta de un apoderado requiere antes un código existente de `grupos.codigo`. 
 
 La recuperación de contraseña web usa el broker estándar de Laravel (`password_reset_tokens`), notificación personalizada por correo y, si el usuario tiene teléfono, un job de WhatsApp con el mismo enlace. Detalle funcional en [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md).
 
+El login web también admite un OTP de 6 dígitos por correo o WhatsApp. `login_otps` conserva un solo hash por usuario activo, con expiración de 5 minutos y máximo 5 intentos; un reenvío reemplaza el código anterior. La selección del usuario se mantiene temporalmente en sesión y la verificación correcta usa el mismo guard `web`, regeneración de sesión y redirección por rol que el acceso con contraseña. Este flujo no modifica la autenticación de la API móvil.
+
 ## Ubicación y trazabilidad
 
 La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.
@@ -142,6 +144,8 @@ La trazabilidad es un flujo independiente: el administrador selecciona un subgru
 | Componente | Función |
 | --- | --- |
 | `WhatsAppService` | Centraliza mensajes de bienvenida, vinculación de hijo, inscripción, equipaje, trazabilidad y envíos masivos a través de json.pe. |
+| `LoginOtpService` | Genera, cifra, entrega y verifica códigos temporales de acceso por correo o WhatsApp. |
+| `PostLoginRedirector` | Mantiene una sola regla de redirección por rol para login con contraseña y OTP. |
 | `GeolocalizacionRedisService` | Mantiene la última ubicación temporal y su vigencia. |
 | `SendWelcomeEmailJob` | Envía correo de bienvenida tras registrar un usuario. |
 | `SendHijoRegistradoEmailJob` | Envía el correo de vinculación de hijo (`emails.hijo-vinculacion`). |

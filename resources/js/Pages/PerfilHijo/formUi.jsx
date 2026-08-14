@@ -1,14 +1,19 @@
-import { Lock, Save } from 'lucide-react';
+import { Info, Lock, Save } from 'lucide-react';
 import { Button, FormError, Input, Label, Select } from '@/Components/ui';
 import { formatDateSafe } from '@/utils/dateUtils';
 
-export function Field({ label, htmlFor, hint, optional = false, error, className = '', children }) {
+export function Field({ label, htmlFor, hint, optional = false, info, error, className = '', children }) {
     return (
         <div className={className}>
             <Label htmlFor={htmlFor} className="mb-1.5 text-sm font-semibold text-gray-800">
                 {label}
                 {optional && (
                     <span className="ml-1 text-xs font-medium text-gray-400">• Opcional</span>
+                )}
+                {info && (
+                    <span title={info} className="ml-1 inline-flex align-middle text-brand">
+                        <Info className="h-3.5 w-3.5" strokeWidth={2.25} />
+                    </span>
                 )}
             </Label>
             {children}
@@ -20,6 +25,17 @@ export function Field({ label, htmlFor, hint, optional = false, error, className
 
 export function FormInput(props) {
     return <Input {...props} />;
+}
+
+export function LockedInput(props) {
+    return (
+        <FormInput
+            disabled
+            rightElement={<Lock className="h-4 w-4 text-gray-400" strokeWidth={2} />}
+            className="cursor-not-allowed text-gray-700"
+            {...props}
+        />
+    );
 }
 
 export function FormSelect({ children, ...props }) {

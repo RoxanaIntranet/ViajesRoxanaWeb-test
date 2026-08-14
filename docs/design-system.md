@@ -50,6 +50,7 @@ Iconos de Login/Registro y componentes `auth/`: `lucide-react` (misma librería 
 - `Components/auth/AuthSectionDivider`: separador con círculo central.
 - `Components/auth/AuthSecurityBadge`: mensaje de confianza en pie de auth.
 - `Components/auth/PasswordInput`: composición de `Input` con control de visibilidad.
+- `Components/auth/OtpCodeInput`: seis casillas numéricas accesibles con avance, retroceso y pegado de código.
 - `Components/auth/StepIndicator`: indicador del formulario de registro (pasos con etiquetas debajo).
 - `Layouts/AuthLayout`: distribución split con imagen promocional.
 
@@ -73,6 +74,7 @@ Los mensajes feedback usan **SweetAlert2 toast** vía `resources/js/utils/swal.j
 - Advertencia: mismo layout en ámbar, ícono de alerta (`.swal-toast-warning`)
 
 En registro (paso 1 y errores de envío) y en vinculación de hijo se reutilizan estos toasts.
+El login OTP también los usa para código enviado, verificado, incorrecto, expirado, intentos agotados y errores del proveedor.
 No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast`.
 `showWarning` sigue siendo un modal; la advertencia en esquina usa `showToast(..., 'warning')`.
 

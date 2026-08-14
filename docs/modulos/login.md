@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Permitir que usuarios registrados **accedan a la intranet** con correo y contraseña, con opción de sesión persistente (“Recordar”), recuperación de contraseña y redirección según el rol (admin, TC, doctor o apoderado).
+Permitir que usuarios registrados **accedan a la intranet** con correo y contraseña o con un código OTP temporal enviado por correo/WhatsApp, manteniendo recuperación de contraseña y redirección según el rol (admin, TC, doctor o apoderado).
 
 ---
 
@@ -15,7 +15,7 @@ La pantalla de login usa un layout **split 60/40** en desktop (banner publicitar
 
 En móvil solo se muestra el panel del formulario.
 
-El flujo de autenticación sigue el stack **Laravel Breeze + Inertia + React**: una sola petición `POST /login`, validación en `LoginRequest` y sesión web regenerada al éxito.
+El flujo de contraseña sigue **Laravel Breeze + Inertia + React** mediante `POST /login`. El método OTP usa endpoints JSON bajo `/login/otp/*` y el mismo guard web; ambos regeneran la sesión al autenticarse.
 
 ---
 
@@ -37,6 +37,32 @@ Inertia: Auth/Login.jsx
 ### Iniciar sesión
 
 ```
+
+### Iniciar sesión con código OTP
+
+```
+Usuario escribe correo
+  ↓
+POST /login/otp/channels
+  ↓
+Cuenta activa + destinos enmascarados guardados temporalmente en sesión
+  ↓
+Usuario elige correo o WhatsApp
+  ↓
+POST /login/otp/send
+  ↓
+Código aleatorio de 6 dígitos, hash en login_otps, vigencia 5 minutos
+  ↓
+Mail directo o WhatsApp json.pe
+  ↓
+POST /login/otp/verify
+  ↓
+Máximo 5 intentos → Auth::login → session()->regenerate()
+  ↓
+Toast y misma redirección por rol del login con contraseña
+```
+
+Cada envío reemplaza el registro OTP del usuario, por lo que el código anterior deja de funcionar. Un código correcto se consume; uno expirado o con cinco fallos se elimina. El usuario debe esperar 60 segundos antes de solicitar otro envío.
 Usuario → Ingresar
   ↓
 POST /login (Inertia useForm)
@@ -83,8 +109,14 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | Archivo | Rol |
 | --- | --- |
 | `app/Http/Controllers/Auth/AuthenticatedSessionController.php` | Vista login, store, logout y redirecciones por rol |
+| `app/Http/Controllers/Auth/LoginOtpController.php` | Consulta de canales, envío y verificación OTP |
 | `app/Http/Requests/Auth/LoginRequest.php` | Reglas, intento de login, rate limiting |
+| `app/Services/LoginOtpService.php` | Generación, hash, entrega, expiración e intentos OTP |
+| `app/Services/PostLoginRedirector.php` | Destino compartido por rol para ambos métodos |
+| `app/Models/LoginOtp.php` | Código temporal único asociado al usuario |
 | `resources/js/Pages/Auth/Login.jsx` | UI split-screen, formulario Inertia |
+| `resources/js/Components/auth/OtpCodeInput.jsx` | Entrada accesible de seis dígitos |
+| `resources/views/emails/login-otp.blade.php` | Correo OTP con estilo de registro |
 | `routes/web.php` | Rutas `login`, `logout` (grupo guest) |
 | `lang/es/auth.php` | Mensajes de credenciales incorrectas y bloqueo |
 
@@ -94,6 +126,9 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | --- | --- | --- | --- |
 | GET | `/login` | `login` | `guest` |
 | POST | `/login` | — | `guest` |
+| POST | `/login/otp/channels` | `login.otp.channels` | `guest` |
+| POST | `/login/otp/send` | `login.otp.send` | `guest` |
+| POST | `/login/otp/verify` | `login.otp.verify` | `guest` |
 | POST | `/logout` | `logout` | `auth` |
 
 ---
@@ -119,9 +154,11 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 
 ### Autenticación
 
-- Solo se acepta **correo + contraseña** del guard `web` para usuarios con `estado = true`.
+- Se acepta **correo + contraseña** o **OTP** del guard `web`, únicamente para usuarios con `estado = true`.
 - Credenciales inválidas o cuenta inactiva: mensaje en `email` (`auth.failed`), sin revelar cuál condición falló.
 - Tras login correcto se **regenera la sesión** para mitigar fijación de sesión.
+- El OTP se persiste solo como hash; nunca se devuelve al navegador ni se incluye como dato estructurado en logs.
+- El OTP no marca el correo como verificado y no se aplica al login de la API móvil.
 
 ### Recordar sesión
 
@@ -137,6 +174,9 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 - Máximo **5 intentos fallidos** por combinación `email|IP` (`LoginRequest::throttleKey`).
 - Al superar el límite: evento `Lockout` y mensaje `auth.throttle` con segundos/minutos restantes.
 - Un login exitoso **limpia** el contador de intentos.
+- La consulta de canales OTP admite 10 solicitudes por minuto por `email|IP`.
+- El envío OTP admite uno cada 60 segundos por `user|IP`.
+- Cada código tiene su propio contador de 5 verificaciones incorrectas, independiente del límite de contraseña.
 
 ### Redirección post-login
 
@@ -180,6 +220,11 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | Correo o contraseña incorrectos | Error en `email`, incremento de rate limiter |
 | Usuario con `estado = false` | Se rechaza el acceso con el mismo error genérico y se incrementa el rate limiter |
 | Demasiados intentos | Bloqueo temporal, mensaje con tiempo de espera |
+| Código OTP incorrecto | Toast de error con intentos restantes |
+| Código OTP expirado | Se elimina y se solicita uno nuevo |
+| Quinto error OTP | Se invalida el código y se exige otro envío |
+| Reenvío antes de 60 segundos | Respuesta 429 y contador visible |
+| Falla correo/WhatsApp | Se elimina el OTP recién creado y se muestra toast |
 | Usuario guest accede a ruta `auth` | Redirección a login (middleware) |
 | Ruta `password.request` no registrada | Prop `canResetPassword: false`, oculta enlace de recuperación |
 | Sesión expirada / CSRF | Recarga o nuevo token según configuración Laravel |

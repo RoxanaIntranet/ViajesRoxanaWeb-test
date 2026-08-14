@@ -59,6 +59,22 @@ class WhatsAppService
         return self::enviarTexto($phone, $mensaje, 'restablecer-contrasena');
     }
 
+    /**
+     * Código temporal para iniciar sesión sin contraseña.
+     */
+    public static function enviarCodigoAcceso(string $phone, string $code, int $expiresInMinutes): bool
+    {
+        $mensaje = "🔐 Código de acceso - Viajes Roxana\n\n";
+        $mensaje .= "Tu código de verificación es:\n";
+        $mensaje .= "*{$code}*\n\n";
+        $mensaje .= "⏱️ Vence en {$expiresInMinutes} minutos y solo puede usarse una vez.\n";
+        $mensaje .= "No compartas este código con nadie.\n\n";
+        $mensaje .= 'Si no solicitaste este acceso, ignora este mensaje.';
+
+        // El código no se agrega al contexto de logs.
+        return self::enviarTexto($phone, $mensaje, 'login-otp');
+    }
+
     public static function enviarMensajeTrazabilidad($phone, $mensaje)
     {
         return self::enviarTexto($phone, $mensaje, 'trazabilidad');

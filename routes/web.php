@@ -29,6 +29,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -125,6 +126,12 @@ Route::middleware(['guest', 'nocache'])->group(function () {
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::prefix('login/otp')->name('login.otp.')->group(function () {
+        Route::post('channels', [LoginOtpController::class, 'channels'])->name('channels');
+        Route::post('send', [LoginOtpController::class, 'send'])->name('send');
+        Route::post('verify', [LoginOtpController::class, 'verify'])->name('verify');
+    });
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');

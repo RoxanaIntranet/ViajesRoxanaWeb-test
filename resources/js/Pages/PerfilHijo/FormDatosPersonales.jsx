@@ -1,15 +1,18 @@
 import { useEffect, useMemo } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Field, FormCard, FormFooter, FormInput, FormTextarea } from '@/Pages/PerfilHijo/formUi';
+import { Field, FormCard, FormFooter, FormInput, FormSelect, FormTextarea, LockedInput, } from '@/Pages/PerfilHijo/formUi';
 import { Button } from '@/Components/ui';
+import { formatDateSafe } from '@/utils/dateUtils';
 import {
+    calculateAge,
     formatMissingHint,
+    GENEROS,
     hasFormError,
-    maskDocumentNumber,
     notifyError,
     notifyPerfilSaved,
     notifySaveFailed,
     notifyWarning,
+    PAISES_ORIGEN,
 } from '@/Pages/PerfilHijo/utils';
 
 export default function FormDatosPersonales({ hijo, onProgressChange }) {
@@ -21,6 +24,9 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         foto: hijo?.foto || '',
         informacion_adicional: hijo?.informacion_adicional || '',
         nums_emergencia: Array.isArray(hijo?.nums_emergencia) ? hijo.nums_emergencia : [],
+        genero: hijo?.genero || '',
+        pais_origen: hijo?.pais_origen || 'Perú',
+        celular: hijo?.celular || '',
     });
 
     const { percentage, missingHint } = useMemo(() => {
@@ -51,6 +57,14 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
             notifyError(
                 'Error en contactos de emergencia',
                 'Verifica que los datos de tus contactos estén completos y correctos.'
+            );
+            return;
+        }
+
+        if ((data.celular || '').trim() !== '' && !phonePattern.test(String(data.celular).trim())) {
+            notifyError(
+                'Celular del alumno inválido',
+                'Verifica que el celular del alumno solo contenga números.'
             );
             return;
         }
@@ -87,6 +101,9 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                         nums_emergencia: Array.isArray(hijoActualizado.nums_emergencia)
                             ? hijoActualizado.nums_emergencia
                             : prevData.nums_emergencia,
+                        genero: hijoActualizado.genero ?? prevData.genero,
+                        pais_origen: hijoActualizado.pais_origen || prevData.pais_origen,
+                        celular: hijoActualizado.celular ?? prevData.celular,
                     }));
                 }
             },
@@ -95,6 +112,14 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                     notifyError(
                         'Error en contactos de emergencia',
                         'Verifica que los datos de tus contactos estén completos y correctos.'
+                    );
+                    return;
+                }
+
+                if (hasFormError(formErrors, ['celular'])) {
+                    notifyError(
+                        'Celular del alumno inválido',
+                        'Verifica que el celular del alumno solo contenga números.'
                     );
                     return;
                 }
@@ -142,19 +167,72 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
             <FormCard>
                 <div className="space-y-8">
                     <section>
-                        <h3 className="mb-4 text-lg font-bold text-gray-900">Datos básicos</h3>
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <Field label="Nombres completos" htmlFor="nombres" error={errors.nombres}>
-                                <FormInput id="nombres" value={data.nombres} disabled />
+                        <h3 className="mb-4 text-lg font-bold text-gray-900">Datos del estudiante</h3>
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <Field label="Nombres y apellidos" htmlFor="nombres" error={errors.nombres}>
+                                <LockedInput id="nombres" value={data.nombres} />
+                            </Field>
+                            <Field label="Documento" htmlFor="doc_numero" error={errors.doc_numero}>
+                                <LockedInput
+                                    id="doc_numero"
+                                    value={[data.doc_tipo || 'DNI', data.doc_numero].filter(Boolean).join(' ')}
+                                />
                             </Field>
                             <Field label="Fecha de nacimiento" htmlFor="fecha_nacimiento" error={errors.fecha_nacimiento}>
-                                <FormInput id="fecha_nacimiento" type="date" value={data.fecha_nacimiento} disabled />
+                                <LockedInput
+                                    id="fecha_nacimiento"
+                                    value={data.fecha_nacimiento ? formatDateSafe(data.fecha_nacimiento) : ''}
+                                />
                             </Field>
-                            <Field label="Tipo de documento" htmlFor="doc_tipo" error={errors.doc_tipo}>
-                                <FormInput id="doc_tipo" value="DNI" disabled />
+                            <Field label="Edad calculada">
+                                <LockedInput
+                                    value={calculateAge(data.fecha_nacimiento) || '—'}
+                                    rightElement={null}
+                                />
                             </Field>
-                            <Field label="Número de documento" htmlFor="doc_numero" error={errors.doc_numero}>
-                                <FormInput id="doc_numero" value={maskDocumentNumber(data.doc_numero)} disabled />
+                        </div>
+
+                        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <Field label="Género" htmlFor="genero" optional error={errors.genero}>
+                                <FormSelect
+                                    id="genero"
+                                    value={data.genero}
+                                    onChange={(e) => setData('genero', e.target.value)}
+                                >
+                                    <option value="">Seleccionar género</option>
+                                    {GENEROS.map((genero) => (
+                                        <option key={genero.value} value={genero.value}>
+                                            {genero.label}
+                                        </option>
+                                    ))}
+                                </FormSelect>
+                            </Field>
+                            <Field label="País de origen" htmlFor="pais_origen" error={errors.pais_origen}>
+                                <FormSelect
+                                    id="pais_origen"
+                                    value={data.pais_origen}
+                                    onChange={(e) => setData('pais_origen', e.target.value)}
+                                >
+                                    {PAISES_ORIGEN.map((pais) => (
+                                        <option key={pais} value={pais}>
+                                            {pais}
+                                        </option>
+                                    ))}
+                                </FormSelect>
+                            </Field>
+                            <Field
+                                label="Celular del alumno"
+                                htmlFor="celular"
+                                info="Número personal del alumno para contactarlo durante el viaje."
+                                error={errors.celular}
+                            >
+                                <FormInput
+                                    id="celular"
+                                    type="tel"
+                                    value={data.celular}
+                                    onChange={(e) => setData('celular', e.target.value)}
+                                    placeholder="912 345 678"
+                                />
                             </Field>
                         </div>
                     </section>
@@ -200,7 +278,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                                         onClick={() => removeEmergencyNumber(index)}
                                         className="mb-1 rounded-input bg-red-50 px-3 py-3 text-brand hover:bg-red-100"
                                     >
-                                        Quitar
+                                        X
                                     </button>
                                 </div>
                             ))}
@@ -208,7 +286,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                     </section>
 
                     <Field
-                        label="Notas especiales"
+                        label="Indicaciones adicionales para una emergencia"
                         htmlFor="informacion_adicional"
                         optional
                         error={errors.informacion_adicional}
