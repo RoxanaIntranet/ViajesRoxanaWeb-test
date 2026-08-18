@@ -17,7 +17,17 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\PreventSearchIndexing::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            \App\Http\Middleware\PreventBrowserCache::class,
         ]);
+
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(function (\Illuminate\Http\Request $request) {
+            $user = $request->user();
+
+            return $user
+                ? app(\App\Services\PostLoginRedirector::class)->homeFor($user)
+                : '/';
+        });
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,

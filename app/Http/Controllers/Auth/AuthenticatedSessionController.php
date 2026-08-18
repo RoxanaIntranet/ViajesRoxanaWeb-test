@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -31,12 +32,16 @@ class AuthenticatedSessionController extends Controller
 
     /**
      * Handle an incoming authentication request.
+     *
+     * Auth::attempt sustituye al usuario de la sesión si ya había uno.
+     * No cerramos sesión antes: un intento fallido debe dejar al usuario actual.
      */
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->authenticate();
 
         $request->session()->regenerate();
+        Inertia::clearHistory();
 
         return redirect()->to(
             $this->postLoginRedirector->destination($request, $request->user())
@@ -45,15 +50,19 @@ class AuthenticatedSessionController extends Controller
 
     /**
      * Destroy an authenticated session.
+     *
+     * Inertia::location fuerza recarga completa para que "Atrás" no restaure
+     * páginas privadas desde el historial del cliente.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request): SymfonyResponse
     {
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        Inertia::clearHistory();
+
+        return Inertia::location(route('login'));
     }
 }

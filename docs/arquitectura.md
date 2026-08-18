@@ -115,7 +115,9 @@ Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. C
 
 ## Identidad y autorización
 
-La web usa sesión de Laravel. Las rutas administrativas y los paneles especializados combinan `auth` con middlewares propios:
+La web usa sesión de Laravel. `GET /login`, registro y recuperación están en `guest`; el `POST /login` no, para poder cambiar de cuenta si el formulario reaparece con sesión activa. El resto de la intranet usa `auth`. Un usuario ya autenticado que abre `/login` (GET) no ve el formulario: `guest` lo envía a su destino por rol mediante `PostLoginRedirector::homeFor()`. Tras el login, el cliente sustituye `/login` en el historial; tras el logout, `Inertia::location` recarga el navegador. `PreventBrowserCache` añade `Cache-Control: no-store` a las respuestas web.
+
+Las rutas administrativas y los paneles especializados combinan `auth` con middlewares propios:
 
 | Rol | Identificación | Middleware | Alcance principal |
 | --- | --- | --- | --- |

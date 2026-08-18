@@ -126,9 +126,9 @@ useEffect en Register.jsx:
 
 | Método | URI | Nombre | Middleware |
 | --- | --- | --- | --- |
-| GET | `/register` | `register` | `guest` |
-| POST | `/register/verify-group` | `register.verify-group` | `guest` |
-| POST | `/register` | — | `guest` |
+| GET | `/register` | `register` | `guest`, `nocache` |
+| POST | `/register/verify-group` | `register.verify-group` | `guest`, `nocache` |
+| POST | `/register` | — | `guest`, `nocache` |
 
 ---
 
@@ -246,7 +246,7 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 | Privacidad/términos no marcados | Botón deshabilitado; backend `accepted` |
 | Código de institución vacío o inexistente | No habilita el registro; muestra «Código de institución inválido. Verifícalo e inténtalo nuevamente.» |
 | POST directo a registro sin código validado | Rechazado por el backend; no se crea usuario |
-| Usuario ya autenticado visita `/register` | Middleware `guest` redirige |
+| Usuario ya autenticado visita `/register` | Middleware `guest` redirige al destino del rol |
 | Fallo al encolar email/WhatsApp | Log en `storage/logs`; registro y login OK |
 
 ---

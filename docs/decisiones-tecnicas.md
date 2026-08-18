@@ -25,7 +25,8 @@
 | Código de grupo solo en sesión | Habilita registro sin persistir el grupo en `users` | [register.md](./modulos/register.md) |
 | Wizard de registro en un solo POST | UX de 2 pasos sin borradores en servidor | register |
 | OTP de login con hash en `login_otps` | Acceso sin contraseña; un código vigente por usuario | [login.md](./modulos/login.md) |
-| `PostLoginRedirector` compartido | Misma redirección por rol para password y OTP | login |
+| `PostLoginRedirector` compartido | Misma redirección por rol para password, OTP y middleware `guest` | login |
+| `guest` en GET login + POST sin `guest` | GET redirige si hay sesión; POST permite cambiar de cuenta si Atrás restauró el formulario | login, arquitectura |
 | Reset sin auto-login + respuesta ambigua | Estándar Breeze + anti-enumeración de correos | [recuperacion-contrasena.md](./modulos/recuperacion-contrasena.md) |
 | WhatsApp de reset/bienvenida en job | No bloquea la respuesta HTTP | recuperacion, [whatsapp-registro.md](./modulos/whatsapp-registro.md) |
 

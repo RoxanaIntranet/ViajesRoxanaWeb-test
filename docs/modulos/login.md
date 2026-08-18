@@ -93,8 +93,14 @@ POST /logout
   ↓
 AuthenticatedSessionController@destroy
   ↓
-redirect → login
+Auth::logout + session invalidate + regenerateToken
+  ↓
+Inertia::clearHistory + Inertia::location → /login
 ```
+
+Al recargar el navegador, **Atrás** vuelve a pedir la URL privada al servidor; `auth` redirige a `/login` en lugar de mostrar la página cacheada.
+
+Tras iniciar sesión ocurre lo inverso: `Inertia::clearHistory` y `guest` + `nocache` impiden volver al formulario de login.
 
 ### Recuperación de contraseña (relacionado)
 
@@ -112,24 +118,25 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | `app/Http/Controllers/Auth/LoginOtpController.php` | Consulta de canales, envío y verificación OTP |
 | `app/Http/Requests/Auth/LoginRequest.php` | Reglas, intento de login, rate limiting |
 | `app/Services/LoginOtpService.php` | Generación, hash, entrega, expiración e intentos OTP |
-| `app/Services/PostLoginRedirector.php` | Destino compartido por rol para ambos métodos |
+| `app/Services/PostLoginRedirector.php` | Destino compartido por rol para ambos métodos y para `guest` |
+| `app/Http/Middleware/PreventBrowserCache.php` | `Cache-Control: no-store` para no reutilizar HTML con **Atrás** |
 | `app/Models/LoginOtp.php` | Código temporal único asociado al usuario |
 | `resources/js/Pages/Auth/Login.jsx` | UI split-screen, formulario Inertia |
 | `resources/js/Components/auth/OtpCodeInput.jsx` | Entrada accesible de seis dígitos |
 | `resources/views/emails/login-otp.blade.php` | Plantilla HTML del correo OTP |
 | `app/Mail/LoginOtpMail.php` | Mailable que envía la plantilla |
-| `routes/web.php` | Rutas `login`, `logout` (grupo guest) |
+| `routes/web.php` | `GET login` (`guest` + `nocache`); `POST login` y OTP solo `nocache`; `logout` (`auth`) |
 | `lang/es/auth.php` | Mensajes de credenciales incorrectas y bloqueo |
 
 ### Rutas
 
 | Método | URI | Nombre | Middleware |
 | --- | --- | --- | --- |
-| GET | `/login` | `login` | `guest` |
-| POST | `/login` | — | `guest` |
-| POST | `/login/otp/channels` | `login.otp.channels` | `guest` |
-| POST | `/login/otp/send` | `login.otp.send` | `guest` |
-| POST | `/login/otp/verify` | `login.otp.verify` | `guest` |
+| GET | `/login` | `login` | `guest`, `nocache` |
+| POST | `/login` | — | `nocache` |
+| POST | `/login/otp/channels` | `login.otp.channels` | `nocache` |
+| POST | `/login/otp/send` | `login.otp.send` | `nocache` |
+| POST | `/login/otp/verify` | `login.otp.verify` | `nocache` |
 | POST | `/logout` | `logout` | `auth` |
 
 ---
@@ -157,7 +164,7 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 
 - Se acepta **correo + contraseña** o **OTP** del guard `web`, únicamente para usuarios con `estado = true`.
 - Credenciales inválidas o cuenta inactiva: mensaje en `email` (`auth.failed`), sin revelar cuál condición falló.
-- Tras login correcto se **regenera la sesión** para mitigar fijación de sesión.
+- Tras login correcto se **regenera la sesión** para mitigar fijación de sesión y se limpia el historial Inertia (`clearHistory`) para que **Atrás** no vuelva al formulario.
 - El OTP se persiste solo como hash; nunca se devuelve al navegador ni se incluye como dato estructurado en logs.
 - El OTP no marca el correo como verificado y no se aplica al login de la API móvil.
 
@@ -188,6 +195,8 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | `user.rol === 4` | `dashboard-doctor` (misma lógica con prefijo permitido) |
 | Apoderado / resto | `/` (home) |
 
+El mismo destino (sin `url.intended`) se usa cuando un usuario ya autenticado abre `/login` o `/forgot-password` (`PostLoginRedirector::homeFor`).
+
 ---
 
 ## Decisiones técnicas
@@ -212,6 +221,16 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 
 **Por qué:** La intranet usa sesión Inertia; el login móvil/API vive en rutas separadas (`routes/api.php`) si aplica.
 
+### Historial Inertia y cambio de cuenta
+
+**Fecha:** Agosto 2026
+
+**Por qué:** Inertia guarda `/login` en el historial. **Atrás** restaura el formulario sin consultar al servidor, con la sesión anterior todavía activa. Si `POST /login` usa `guest`, Laravel ignora las credenciales nuevas y redirige con el usuario que ya estaba logueado.
+
+**Qué se hace:** `GET /login` sigue con `guest`. El POST (contraseña y OTP) no usa `guest`, para que `Auth::attempt` / `Auth::login` sustituyan al usuario. En el cliente, `replace: true` (contraseña) y `location.replace` (OTP) quitan `/login` del historial. Tras logout, `Inertia::location` recarga el navegador.
+
+**Alternativa descartada:** Dejar `guest` también en el POST (impide cambiar de cuenta) o cerrar sesión antes de validar (un intento fallido dejaría al usuario deslogueado).
+
 ---
 
 ## Posibles errores
@@ -227,6 +246,8 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | Reenvío antes de 60 segundos | Respuesta 429 y contador visible |
 | Falla correo/WhatsApp | Se elimina el OTP recién creado y se muestra toast |
 | Usuario guest accede a ruta `auth` | Redirección a login (middleware) |
+| Usuario autenticado visita `/login` | Middleware `guest` redirige al destino del rol |
+| Login con otro usuario y sesión previa activa | El POST autentica al nuevo usuario y sustituye la sesión |
 | Ruta `password.request` no registrada | Prop `canResetPassword: false`, oculta enlace de recuperación |
 | Sesión expirada / CSRF | Recarga o nuevo token según configuración Laravel |
 

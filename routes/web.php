@@ -61,18 +61,16 @@ Route::get('/', function () {
     ]);
 });
 
-// Rutas públicas para formulario de inscripción
-Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupos', [InscripcionController::class, 'showSubgrupoSelection'])->name('inscripcion.subgrupos')->middleware('auth');
-Route::get('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'showForm'])->name('inscripcion.form')->middleware('auth');
-Route::post('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'storeForm'])->name('inscripcion.store');
-Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupo/{subgrupo}/form', [InscripcionController::class, 'showFormSubgrupo'])->name('inscripcion.subgrupo.form');
-Route::post('/paquete/{paquete}/grupo/{grupo}/subgrupo/{subgrupo}/form', [InscripcionController::class, 'storeFormSubgrupo'])->name('inscripcion.subgrupo.store');
-
-// Ruta para verificar si existe un usuario
-Route::post('/check-user-exists', [InscripcionController::class, 'checkUserExists'])->name('check.user.exists');
-
-// Ruta para buscar apoderados existentes
-Route::post('/search-guardians', [InscripcionController::class, 'searchGuardians'])->name('search.guardians');
+// Inscripción: el padre autenticado elige paquete/grupo (y subgrupo si aplica).
+Route::middleware(['auth', 'nocache'])->group(function () {
+    Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupos', [InscripcionController::class, 'showSubgrupoSelection'])->name('inscripcion.subgrupos');
+    Route::get('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'showForm'])->name('inscripcion.form');
+    Route::post('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'storeForm'])->name('inscripcion.store');
+    Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupo/{subgrupo}/form', [InscripcionController::class, 'showFormSubgrupo'])->name('inscripcion.subgrupo.form');
+    Route::post('/paquete/{paquete}/grupo/{grupo}/subgrupo/{subgrupo}/form', [InscripcionController::class, 'storeFormSubgrupo'])->name('inscripcion.subgrupo.store');
+    Route::post('/check-user-exists', [InscripcionController::class, 'checkUserExists'])->name('check.user.exists');
+    Route::post('/search-guardians', [InscripcionController::class, 'searchGuardians'])->name('search.guardians');
+});
 
 // Ficha pública al escanear pulsera NFC (token único de 32 caracteres hex)
 Route::get('/ficha/{token}', [FichaPublicaNfcController::class, 'show'])
@@ -91,26 +89,26 @@ Route::get('/tag/{dni_hijo}', [EquipajeController::class, 'showByDni'])
 
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified', 'admin'])->name('dashboard');
+})->middleware(['auth', 'verified', 'admin', 'nocache'])->name('dashboard');
 
 Route::get('/dashboard-tc', [TcDashboardController::class, 'index'])
-    ->middleware(['auth', 'verified', 'tc'])
+    ->middleware(['auth', 'verified', 'tc', 'nocache'])
     ->name('dashboard-tc');
 
 Route::get('/dashboard-tc/subgrupos/{subgrupo}', [TcDashboardController::class, 'show'])
-    ->middleware(['auth', 'verified', 'tc'])
+    ->middleware(['auth', 'verified', 'tc', 'nocache'])
     ->name('dashboard-tc.subgrupo.show');
 
 Route::get('/dashboard-doctor', [DoctorDashboardController::class, 'index'])
-    ->middleware(['auth', 'verified', 'doctor'])
+    ->middleware(['auth', 'verified', 'doctor', 'nocache'])
     ->name('dashboard-doctor');
 
 Route::get('/dashboard-doctor/grupos/{grupo}', [DoctorDashboardController::class, 'show'])
-    ->middleware(['auth', 'verified', 'doctor'])
+    ->middleware(['auth', 'verified', 'doctor', 'nocache'])
     ->name('dashboard-doctor.grupo.show');
 
 Route::get('/dashboard-doctor/grupos/{grupo}/hijos/{hijo}', [DoctorDashboardController::class, 'showHijo'])
-    ->middleware(['auth', 'verified', 'doctor'])
+    ->middleware(['auth', 'verified', 'doctor', 'nocache'])
     ->name('dashboard-doctor.grupo.hijo.show');
 
 Route::middleware(['guest', 'nocache'])->group(function () {
@@ -125,14 +123,6 @@ Route::middleware(['guest', 'nocache'])->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
-
-    Route::prefix('login/otp')->name('login.otp.')->group(function () {
-        Route::post('channels', [LoginOtpController::class, 'channels'])->name('channels');
-        Route::post('send', [LoginOtpController::class, 'send'])->name('send');
-        Route::post('verify', [LoginOtpController::class, 'verify'])->name('verify');
-    });
-
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 
@@ -146,7 +136,20 @@ Route::middleware(['guest', 'nocache'])->group(function () {
         ->name('password.store');
 });
 
-Route::middleware('auth')->group(function () {
+// POST de login sin guest: si Atrás dejó el formulario en pantalla con sesión
+// activa, las credenciales nuevas deben autenticar a ese usuario (no redirigir
+// en silencio con la sesión anterior).
+Route::middleware('nocache')->group(function () {
+    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::prefix('login/otp')->name('login.otp.')->group(function () {
+        Route::post('channels', [LoginOtpController::class, 'channels'])->name('channels');
+        Route::post('send', [LoginOtpController::class, 'send'])->name('send');
+        Route::post('verify', [LoginOtpController::class, 'verify'])->name('verify');
+    });
+});
+
+Route::middleware(['auth', 'nocache'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

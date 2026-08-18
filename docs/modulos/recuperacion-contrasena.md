@@ -127,10 +127,10 @@ flowchart TB
 
 | Método | URI | Nombre | Middleware |
 | --- | --- | --- | --- |
-| GET | `/forgot-password` | `password.request` | `guest` |
-| POST | `/forgot-password` | `password.email` | `guest` |
-| GET | `/reset-password/{token}` | `password.reset` | `guest` |
-| POST | `/reset-password` | `password.store` | `guest` |
+| GET | `/forgot-password` | `password.request` | `guest`, `nocache` |
+| POST | `/forgot-password` | `password.email` | `guest`, `nocache` |
+| GET | `/reset-password/{token}` | `password.reset` | `guest`, `nocache` |
+| POST | `/reset-password` | `password.store` | `guest`, `nocache` |
 
 ---
 
@@ -217,7 +217,7 @@ Alineada con el registro (`NewPasswordController` y `Register.jsx`):
 
 ### Seguridad y alcance
 
-- Rutas bajo middleware `guest`: un usuario autenticado no debería usar este flujo (Breeze redirige según configuración).
+- Rutas bajo middleware `guest` + `nocache`: un usuario autenticado se redirige a su destino por rol (`PostLoginRedirector::homeFor`), no al formulario.
 - El reset aplica al guard `web` sobre la tabla `users` (padres, administradores, TC y doctores).
 - **No aplica** a la contraseña del hijo en la app móvil (`hijos.password_hijo`); ese flujo es independiente.
 

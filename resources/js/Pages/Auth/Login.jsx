@@ -134,6 +134,8 @@ export default function Login({ canResetPassword, status }) {
         }));
 
         post(route('login'), {
+            // Sustituye /login en el historial para que Atrás no restaure el formulario.
+            replace: true,
             onFinish: () => reset('password'),
             onSuccess: () => {
                 showToast(
@@ -258,7 +260,7 @@ export default function Login({ canResetPassword, status }) {
                 'Iniciando sesión automáticamente.',
             );
             window.setTimeout(() => {
-                window.location.assign(response.data.redirect);
+                window.location.replace(response.data.redirect);
             }, 650);
         } catch (error) {
             const attemptsRemaining = error.response?.data?.attempts_remaining;

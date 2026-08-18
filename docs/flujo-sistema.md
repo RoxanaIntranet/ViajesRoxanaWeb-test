@@ -73,6 +73,9 @@ flowchart TB
 4. El sistema dispara el correo de bienvenida mediante un job y procura enviar un mensaje de WhatsApp de bienvenida por json.pe. Si WhatsApp falla, el usuario se conserva.
 5. Redirige a `/` con `registrar_hijo=1` y un flash `registration_toast`; en Welcome aparece un toast SweetAlert2 tras la transición (incluye mención de promociones si aceptó marketing).
 6. En accesos posteriores, el padre inicia sesión en `/login` y llega a la pantalla principal (`/`) solo si su cuenta conserva `estado = true`; una cuenta desactivada no puede autenticarse.
+7. `GET /login`, registro y recuperación usan middleware `guest`: si la sesión ya existe, Laravel redirige al destino del rol (admin → `/dashboard`, TC → `/dashboard-tc`, doctor → `/dashboard-doctor`, padre → `/`). El `POST /login` no usa `guest`, para que un formulario restaurado con **Atrás** pueda autenticar a otro usuario.
+8. Las páginas privadas usan `auth`. Tras cerrar sesión (`POST /logout`) se invalida la sesión y se fuerza una recarga completa hacia `/login`.
+9. Las respuestas web envían `Cache-Control: no-store` para que el botón **Atrás** no muestre login ni pantallas privadas desde la caché del navegador.
 
 Como alternativa a la contraseña, desde `/login` el usuario puede solicitar un código de 6 dígitos:
 
@@ -115,7 +118,7 @@ Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo lo
 3. El formulario crea o actualiza al apoderado y al hijo cuando corresponde, y registra la `inscripcion`.
 4. El sistema envía una confirmación por WhatsApp mediante `WhatsAppService`.
 
-Las rutas de este flujo se encuentran bajo `/paquete/{paquete}/grupo/{grupo}`. El administrador también puede gestionar inscripciones desde el CRUD de `inscripciones`.
+Las rutas de este flujo se encuentran bajo `/paquete/{paquete}/grupo/{grupo}` y requieren sesión (`auth`). El administrador también puede gestionar inscripciones desde el CRUD de `inscripciones`.
 
 ### Viajes, equipaje y ubicación
 

@@ -144,6 +144,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
         $request->session()->forget('registration_group_id');
+        Inertia::clearHistory();
 
         // Mensaje para toast en Welcome (tras la transición de pantalla)
         $toastText = 'Ya puedes iniciar sesión con tu correo y contraseña.';

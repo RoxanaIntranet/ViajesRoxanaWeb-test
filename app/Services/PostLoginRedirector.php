@@ -7,13 +7,31 @@ use Illuminate\Http\Request;
 
 class PostLoginRedirector
 {
+    /**
+     * Destino estable por rol. Lo usa el middleware guest cuando alguien
+     * ya autenticado intenta abrir /login o recuperación de contraseña.
+     */
+    public function homeFor(User $user): string
+    {
+        if ($user->is_admin) {
+            return route('dashboard', absolute: false);
+        }
+
+        if ((int) $user->rol === 3) {
+            return route('dashboard-tc', absolute: false);
+        }
+
+        if ((int) $user->rol === 4) {
+            return route('dashboard-doctor', absolute: false);
+        }
+
+        return '/';
+    }
+
     public function destination(Request $request, User $user): string
     {
         if ($user->is_admin) {
-            return $request->session()->pull(
-                'url.intended',
-                route('dashboard', absolute: false)
-            );
+            return $request->session()->pull('url.intended', $this->homeFor($user));
         }
 
         if ((int) $user->rol === 3) {
@@ -24,7 +42,7 @@ class PostLoginRedirector
             return $this->roleDestination($request, '/dashboard-doctor', 'dashboard-doctor');
         }
 
-        return '/';
+        return $this->homeFor($user);
     }
 
     private function roleDestination(Request $request, string $allowedPathPrefix, string $defaultRoute): string

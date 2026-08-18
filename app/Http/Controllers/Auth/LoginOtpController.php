@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 class LoginOtpController extends Controller
 {
@@ -124,6 +125,7 @@ class LoginOtpController extends Controller
         Auth::guard('web')->login($user);
         $request->session()->forget(self::SESSION_USER_KEY);
         $request->session()->regenerate();
+        Inertia::clearHistory();
 
         return response()->json([
             'status' => 'verified',
