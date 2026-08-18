@@ -19,7 +19,7 @@ La aplicación web funciona con Laravel, Inertia.js y React. Los formularios y p
 | Documentos | DomPDF para exportación de equipaje |
 | Autenticación API | Laravel Sanctum en las rutas protegidas |
 
-Para la estructura técnica, responsabilidades de carpetas y decisiones de seguridad vigentes, consultar [arquitectura.md](arquitectura.md).
+Para la estructura técnica, responsabilidades de carpetas y decisiones de seguridad vigentes, consultar [arquitectura.md](arquitectura.md) y [decisiones-tecnicas.md](decisiones-tecnicas.md).
 
 ## Actores y permisos
 
@@ -103,7 +103,8 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
 5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
 6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales, ficha de salud y ficha nutricional.
-7. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
+7. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre ya recibe avisos por `users.phone`; los extra no necesitan cuenta.
+8. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
 Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo los administradores.
 
@@ -158,7 +159,7 @@ flowchart LR
     Formulario --> Registros
 ```
 
-El administrador elige un subgrupo activo, redacta un mensaje con ubicación y lo confirma. Por cada padre inscrito con teléfono se envía un único WhatsApp, incluso si tiene más de un hijo en el subgrupo. El sistema crea un registro de trazabilidad por hijo y una notificación por intento de envío.
+El administrador elige un subgrupo activo, redacta un mensaje con ubicación y lo confirma. Por cada padre inscrito se envía WhatsApp a su teléfono y, si el hijo tiene contactos de emergencia con notificaciones activas, también a esos números (sin repetir el mismo teléfono). El sistema crea un registro de trazabilidad por hijo y una notificación por cada intento de envío.
 
 La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md](modulos/trazabilidad.md).
 
@@ -181,13 +182,13 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 
 ### Pulsera NFC
 
-1. Una persona escanea una pulsera y abre `GET /pulsera/{token}`.
-2. El sistema valida que la pulsera esté asignada y en estado operativo.
-3. Un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje.
-4. Una sesión autenticada puede ver información de salud; administrador y doctor pueden ver también información nutricional.
-5. El visitante puede enviar `POST /pulsera/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
+1. Una persona escanea una pulsera y abre `GET /ficha/{token}` (token hex de 32 caracteres).
+2. El sistema valida que la pulsera esté asignada (`estado = Asignada`) a un hijo o a un equipaje según el tipo.
+3. **Alumno:** un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje. Una sesión autenticada puede ver salud; administrador, rol 2 o doctor pueden ver también nutrición.
+4. **Maleta:** muestra datos del equipaje, del participante y del viaje (sin solicitud de asistencia).
+5. En ficha de alumno, el visitante puede enviar `POST /ficha/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
 
-La asistencia se registra en la base de datos. Su entrega posterior depende del procesamiento de notificaciones pendientes configurado con Twilio.
+La asistencia se registra en la base de datos. Su entrega posterior depende del procesamiento de notificaciones pendientes configurado con Twilio. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 
 ### Consulta pública de equipaje
 
@@ -240,6 +241,7 @@ Las rutas posteriores al login están declaradas con `auth:sanctum`.
 | --- | --- |
 | `users` | Padres, administradores, TC y doctores. |
 | `hijos` | Participantes registrados por un padre. |
+| `contactos_emergencia` | Familiares del hijo que pueden recibir avisos del viaje sin tener cuenta. |
 | `paquetes`, `grupos`, `subgrupos` | Estructura operativa del viaje. |
 | `inscripciones` | Vínculo entre participante, apoderado y viaje. |
 | `salud_fichas`, `nutricion_fichas` | Información de salud y alimentación del hijo. |
@@ -264,8 +266,8 @@ Las rutas posteriores al login están declaradas con `auth:sanctum`.
 
 Estas observaciones reflejan el código actual y ayudan a evitar que la documentación describa funciones como completamente operativas cuando requieren corrección:
 
-- Las pantallas Inertia requeridas por el flujo público de inscripción no están presentes en `resources/js/Pages/Inscripciones/`.
-- `MisViajesController@show` referencia `MisViajes/Show`, archivo que no está presente actualmente.
+- El CRUD admin de inscripciones tiene `Index`/`Create`/`Edit`, pero faltan pantallas Inertia del flujo padre (`Inscripciones/form`, `SubgrupoSelection`, `Show`) referenciadas por el controlador.
+- `MisViajesController@index` usa `MisViajes.jsx`; `show` referencia `MisViajes/Show`, archivo que no está presente actualmente.
 - El login de la API genera tokens de prueba manualmente y no tokens personales de Sanctum; por tanto, no se debe asumir que autentican correctamente las rutas `auth:sanctum`.
 - El login de hijo compara `password_hijo` como texto plano y requiere fortalecimiento de seguridad.
 - El correo y la verificación de email requieren validación operativa de SMTP y del contrato `verified`.
@@ -276,4 +278,4 @@ Estas observaciones reflejan el código actual y ayudan a evitar que la document
 - Definir la política de respaldos, restauración y responsables.
 - Completar el diccionario de datos y un DER detallado a partir de las migraciones.
 - Documentar los campos clínicos y nutricionales en un módulo específico.
-- Completar la documentación funcional de pulseras NFC, inscripciones, equipaje y geolocalización.
+- Completar la documentación funcional de inscripciones, equipaje y geolocalización (pulseras: ver [modulos/pulseraNFC.md](modulos/pulseraNFC.md)).

@@ -71,7 +71,7 @@ class TrazabilidadController extends Controller
         $subgrupo->load(['grupo.paquete']);
 
         $inscripciones = $subgrupo->inscripciones()
-            ->with(['hijo', 'user'])
+            ->with(['hijo.contactosEmergencia', 'user'])
             ->whereHas('user', fn ($query) => $query->where('rol', self::ROL_PADRE))
             ->get();
 
@@ -81,14 +81,14 @@ class TrazabilidadController extends Controller
             ])->withInput();
         }
 
-        $padresSinTelefono = $inscripciones
+        $padresSinDestinatario = $inscripciones
             ->groupBy('usuario_id')
-            ->filter(fn (Collection $items) => blank($items->first()->user?->phone))
+            ->filter(fn (Collection $items) => $this->destinatariosWhatsApp($items, $items->first()->user) === [])
             ->count();
 
-        if ($padresSinTelefono === $inscripciones->groupBy('usuario_id')->count()) {
+        if ($padresSinDestinatario === $inscripciones->groupBy('usuario_id')->count()) {
             return back()->withErrors([
-                'descripcion' => 'Ningún padre del subgrupo tiene teléfono registrado.',
+                'descripcion' => 'Nadie del subgrupo tiene teléfono para recibir el mensaje.',
             ])->withInput();
         }
 
@@ -100,8 +100,9 @@ class TrazabilidadController extends Controller
 
             foreach ($inscripciones->groupBy('usuario_id') as $inscripcionesPadre) {
                 $padre = $inscripcionesPadre->first()->user;
+                $destinatarios = $this->destinatariosWhatsApp($inscripcionesPadre, $padre);
 
-                if (!$padre || blank($padre->phone)) {
+                if ($destinatarios === []) {
                     $fallidos++;
                     continue;
                 }
@@ -110,24 +111,31 @@ class TrazabilidadController extends Controller
                     ->map(fn ($inscripcion) => trim("{$inscripcion->hijo->nombres}"))
                     ->implode(', ');
 
-                $mensajeWhatsApp = $this->construirMensajeWhatsApp(
-                    $padre->name,
-                    $nombresHijos,
-                    $validated['descripcion'],
-                    $subgrupo,
-                    $validated['latitud'],
-                    $validated['longitud']
-                );
+                foreach ($destinatarios as $destinatario) {
+                    $mensajeWhatsApp = $this->construirMensajeWhatsApp(
+                        $destinatario['nombre'],
+                        $nombresHijos,
+                        $validated['descripcion'],
+                        $subgrupo,
+                        $validated['latitud'],
+                        $validated['longitud']
+                    );
 
-                $whatsappEnviado = WhatsAppService::enviarMensajeTrazabilidad($padre->phone, $mensajeWhatsApp);
+                    $whatsappEnviado = WhatsAppService::enviarMensajeTrazabilidad(
+                        $destinatario['telefono'],
+                        $mensajeWhatsApp
+                    );
 
-                Notificacion::create([
-                    'hijo_id' => $inscripcionesPadre->first()->hijo_id,
-                    'user_id' => $padre->id,
-                    'mensaje' => $validated['descripcion'],
-                    'celular' => $padre->phone,
-                    'estado' => $whatsappEnviado ? 'enviado' : 'fallo',
-                ]);
+                    Notificacion::create([
+                        'hijo_id' => $inscripcionesPadre->first()->hijo_id,
+                        'user_id' => $padre->id,
+                        'mensaje' => $validated['descripcion'],
+                        'celular' => $destinatario['telefono'],
+                        'estado' => $whatsappEnviado ? 'enviado' : 'fallo',
+                    ]);
+
+                    $whatsappEnviado ? $enviados++ : $fallidos++;
+                }
 
                 foreach ($inscripcionesPadre as $inscripcion) {
                     Trazabilidad::create([
@@ -140,15 +148,13 @@ class TrazabilidadController extends Controller
                         'longitud' => $validated['longitud'],
                     ]);
                 }
-
-                $whatsappEnviado ? $enviados++ : $fallidos++;
             }
 
             DB::commit();
 
-            $mensajeResultado = "Mensaje enviado a {$enviados} padre(s).";
+            $mensajeResultado = "Mensaje enviado a {$enviados} destinatario(s).";
             if ($fallidos > 0) {
-                $mensajeResultado .= " {$fallidos} padre(s) no recibieron el mensaje (sin teléfono o error de envío).";
+                $mensajeResultado .= " {$fallidos} destinatario(s) no recibieron el mensaje (sin teléfono o error de envío).";
             }
 
             return redirect()
@@ -175,12 +181,13 @@ class TrazabilidadController extends Controller
     private function padresDelSubgrupo(Subgrupo $subgrupo): array
     {
         return $subgrupo->inscripciones()
-            ->with(['hijo:id,nombres', 'user:id,name,phone,rol'])
+            ->with(['hijo:id,nombres', 'hijo.contactosEmergencia', 'user:id,name,phone,rol'])
             ->whereHas('user', fn ($query) => $query->where('rol', self::ROL_PADRE))
             ->get()
             ->groupBy('usuario_id')
             ->map(function (Collection $inscripciones) {
                 $padre = $inscripciones->first()->user;
+                $destinatarios = $this->destinatariosWhatsApp($inscripciones, $padre);
 
                 return [
                     'id' => $padre->id,
@@ -189,10 +196,54 @@ class TrazabilidadController extends Controller
                     'hijos' => $inscripciones->map(
                         fn ($inscripcion) => trim("{$inscripcion->hijo->nombres}")
                     )->values(),
+                    'contactos_extra' => collect($destinatarios)
+                        ->reject(fn ($destinatario) => $this->normalizarTelefono($destinatario['telefono']) === $this->normalizarTelefono((string) ($padre->phone ?? '')))
+                        ->values()
+                        ->all(),
                 ];
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * Padre de la cuenta + contactos del hijo con notificaciones activas, sin repetir teléfono.
+     */
+    private function destinatariosWhatsApp(Collection $inscripcionesPadre, $padre): array
+    {
+        $destinatarios = [];
+
+        if ($padre && filled($padre->phone)) {
+            $destinatarios[$this->normalizarTelefono($padre->phone)] = [
+                'nombre' => $padre->name,
+                'telefono' => $padre->phone,
+            ];
+        }
+
+        foreach ($inscripcionesPadre as $inscripcion) {
+            foreach ($inscripcion->hijo?->contactosEmergencia ?? [] as $contacto) {
+                if (!$contacto->recibe_notificaciones || blank($contacto->telefono)) {
+                    continue;
+                }
+
+                $clave = $this->normalizarTelefono($contacto->telefono);
+                if ($clave === '' || isset($destinatarios[$clave])) {
+                    continue;
+                }
+
+                $destinatarios[$clave] = [
+                    'nombre' => $contacto->nombre,
+                    'telefono' => $contacto->telefono,
+                ];
+            }
+        }
+
+        return array_values($destinatarios);
+    }
+
+    private function normalizarTelefono(string $telefono): string
+    {
+        return preg_replace('/\D+/', '', $telefono) ?: '';
     }
 
     private function construirMensajeWhatsApp(

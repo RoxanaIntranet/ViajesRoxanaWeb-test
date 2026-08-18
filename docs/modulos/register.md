@@ -141,7 +141,7 @@ useEffect en Register.jsx:
 | `phone_country_code` + `phone` | `phone` (concatenado, solo dígitos) | código 1–4 dígitos; número 6–15 dígitos; **unique** en `phone` |
 | `tipo_doc` | `tipo_doc` | integer `1`, `2`, `3` |
 | `dni` | `dni` | DNI (`1`): solo dígitos; carnet (`2`) y pasaporte (`3`): alfanumérico; max 25, unique users |
-| `parentesco` | `parentesco` | integer `1`–`11` |
+| `parentesco` | `parentesco` | integer `1`–`8` |
 | `password` | `password` (hashed) | min 8, mayúscula, número, confirmed |
 | `password_confirmation` | — | debe coincidir con `password` |
 | `privacy_policy_accepted` | `privacy_policy_accepted` | accepted |

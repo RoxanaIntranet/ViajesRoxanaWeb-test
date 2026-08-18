@@ -28,6 +28,7 @@ class FichaPublicaTest extends TestCase
                 'database/migrations/2025_09_15_120000_add_password_hijo_to_hijos_table.php',
                 'database/migrations/2025_10_04_003239_add_ver_fichas_to_hijos_table.php',
                 'database/migrations/2026_07_08_000000_create_pulseras_nfc_table.php',
+                'database/migrations/2026_08_18_000000_create_contactos_emergencia_table.php',
             ];
 
             foreach ($paths as $path) {

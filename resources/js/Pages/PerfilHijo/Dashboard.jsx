@@ -6,6 +6,8 @@ import {
     getInitials,
     getStatusMeta,
     getStatusStyles,
+    hasCompleteEmergencyContact,
+    normalizeContactosEmergencia,
 } from '@/Pages/PerfilHijo/utils';
 
 function FichaCard({
@@ -105,8 +107,7 @@ export default function Dashboard({ hijo, sectionCompletion, onOpenFicha }) {
     const saludPct = sectionCompletion.salud;
     const nutricionPct = sectionCompletion.nutricion;
 
-    const hasEmergencyContact = Array.isArray(hijo?.nums_emergencia)
-        && hijo.nums_emergencia.some((number) => number && String(number).trim() !== '');
+    const hasEmergencyContact = hasCompleteEmergencyContact(normalizeContactosEmergencia(hijo));
 
     const trackedSections = hijo?.ver_fichas
         ? [perfilPct, saludPct, nutricionPct]

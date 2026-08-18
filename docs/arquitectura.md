@@ -82,7 +82,7 @@ Se usan respuestas JSON cuando la pantalla necesita datos sin navegar:
 - `hijo-location/*`: última posición, historial, métricas y simulación de ubicación.
 - `geolocalizacion/{grupo}/history`: historial usado por el panel administrativo.
 - `send-message/bulk/users-by-groups`: selección de destinatarios para mensajería masiva.
-- `pulsera/{token}/asistencia`: registro público de una solicitud de asistencia.
+- `ficha/{token}/asistencia`: registro público de una solicitud de asistencia NFC.
 
 ## Dominio y relaciones principales
 
@@ -104,11 +104,12 @@ erDiagram
     HIJO ||--o{ TRAZABILIDAD : recibe_eventos
     HIJO ||--o{ GEOLOCALIZACION : genera_historial
     HIJO ||--o{ NOTIFICACION : origina
+    HIJO ||--o{ CONTACTO_EMERGENCIA : registra
     GRUPO ||--o{ TRAZABILIDAD : contextualiza
     SUBGRUPO ||--o{ TRAZABILIDAD : contextualiza
 ```
 
-Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
+Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
 
 Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete, grupo y, cuando corresponde, subgrupo.
 
@@ -125,7 +126,7 @@ La web usa sesión de Laravel. Las rutas administrativas y los paneles especiali
 
 Los controladores aplican validaciones de pertenencia para recursos sensibles. Por ejemplo, un padre solo puede consultar su hijo y el dashboard de TC o doctor comprueba que el recurso esté asignado al usuario autenticado.
 
-La ficha pública NFC limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador o doctor.
+La ficha pública NFC (`/ficha/{token}`) limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador, rol 2 o doctor. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 
 El alta de un apoderado requiere antes un código existente de `grupos.codigo`. Tras validarlo, Laravel guarda `registration_group_id` exclusivamente en la sesión del visitante. `RegisteredUserController` comprueba esa sesión antes de mostrar el wizard y antes de crear el usuario; al finalizar elimina la clave, sin persistir el grupo en `users`.
 
@@ -137,13 +138,13 @@ El login web también admite un OTP de 6 dígitos por correo o WhatsApp. `login_
 
 La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.
 
-La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, envía un mensaje con coordenadas y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp a los padres.
+La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, envía un mensaje con coordenadas y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a los contactos de emergencia con avisos activados.
 
 ## Servicios, jobs e integraciones
 
 | Componente | Función |
 | --- | --- |
-| `WhatsAppService` | Centraliza mensajes de bienvenida, vinculación de hijo, inscripción, equipaje, trazabilidad y envíos masivos a través de json.pe. |
+| `WhatsAppService` | Centraliza mensajes de bienvenida, vinculación de hijo, restablecer contraseña, OTP de login, inscripción, equipaje, trazabilidad y envíos masivos a través de json.pe. |
 | `LoginOtpService` | Genera, cifra, entrega y verifica códigos temporales de acceso por correo o WhatsApp. |
 | `PostLoginRedirector` | Mantiene una sola regla de redirección por rol para login con contraseña y OTP. |
 | `GeolocalizacionRedisService` | Mantiene la última ubicación temporal y su vigencia. |
@@ -167,6 +168,5 @@ Esta sección describe el estado actual del código; no representa comportamient
 - Las tablas `g_*` y el documento `API_INTEGRATION.md` pertenecen a un dominio de gimnasio sin modelos, rutas ni controladores activos en esta aplicación.
 - La API devuelve tokens de prueba construidos manualmente en lugar de emitir tokens personales de Sanctum; por ello no son compatibles de forma verificable con las rutas protegidas por `auth:sanctum`.
 - `Hijo.password_hijo` se compara como texto plano en el login móvil y requiere una mejora de seguridad.
-- La verificación de CSRF está excluida globalmente en `bootstrap/app.php`; debe revisarse antes de exponer el sistema a un contexto no confiable.
 - Las rutas de dashboards exigen `verified`, pero el modelo `User` no implementa actualmente `MustVerifyEmail`; ese flujo requiere validación funcional.
 - El correo cuenta con jobs implementados, pero su operación depende de una configuración SMTP que todavía debe validarse en el servidor.

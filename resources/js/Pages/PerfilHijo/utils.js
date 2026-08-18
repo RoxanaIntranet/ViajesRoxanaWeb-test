@@ -66,6 +66,73 @@ export const GENEROS = [
     { value: 'otro', label: 'Otro' },
 ];
 
+export const PARENTESCOS_CONTACTO = [
+    'Padre',
+    'Madre',
+    'Apoderado',
+    'Tutor(a)',
+    'Abuelo(a)',
+    'Tío(a)',
+    'Hermano(a)',
+    'Otros',
+];
+
+export const MAX_CONTACTOS_EMERGENCIA = 2;
+
+export function normalizeTelefono(telefono) {
+    return String(telefono || '').replace(/\D+/g, '');
+}
+
+export function telefonoCoincide(telefonoA, telefonoB) {
+    const a = normalizeTelefono(telefonoA);
+    const b = normalizeTelefono(telefonoB);
+    return a !== '' && a === b;
+}
+
+export function emptyContactoEmergencia(esPrincipal = false, defaults = {}) {
+    return {
+        id: defaults.id ?? null,
+        nombre: defaults.nombre || '',
+        parentesco: defaults.parentesco || '',
+        telefono: defaults.telefono || '',
+        recibe_notificaciones: defaults.recibe_notificaciones !== false,
+        es_principal: esPrincipal,
+    };
+}
+
+export function normalizeContactosEmergencia(hijo) {
+    const contactos = Array.isArray(hijo?.contactos_emergencia) ? hijo.contactos_emergencia : [];
+
+    if (contactos.length > 0) {
+        return contactos.map((contacto, index) => emptyContactoEmergencia(index === 0 || Boolean(contacto.es_principal), contacto));
+    }
+
+    const telefonoPadre = hijo?.padre?.phone;
+    const numeros = Array.isArray(hijo?.nums_emergencia)
+        ? hijo.nums_emergencia.filter((numero) => {
+            const valor = numero && String(numero).trim();
+            return valor && !telefonoCoincide(valor, telefonoPadre);
+        })
+        : [];
+
+    return numeros.map((telefono, index) => emptyContactoEmergencia(index === 0, {
+        telefono,
+        recibe_notificaciones: true,
+    }));
+}
+
+export function hasCompleteEmergencyContact(contactos) {
+    return (contactos || []).some((contacto) => {
+        const nombre = String(contacto?.nombre || '').trim();
+        const telefono = String(contacto?.telefono || '').trim();
+        return nombre !== '' && telefono !== '';
+    });
+}
+
+export function countNotificacionesActivas(contactos) {
+    return (contactos || []).filter((contacto) => contacto?.recibe_notificaciones !== false).length;
+}
+
 export const PAISES_ORIGEN = [
     'Perú',
     'Argentina',

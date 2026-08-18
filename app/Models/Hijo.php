@@ -92,6 +92,33 @@ class Hijo extends Model
         return $this->hasOne(PulseraNfc::class);
     }
 
+    public function contactosEmergencia()
+    {
+        return $this->hasMany(ContactoEmergencia::class)
+            ->orderByDesc('es_principal')
+            ->orderBy('id');
+    }
+
+    /**
+     * Teléfonos para ficha NFC y avisos: prioriza la tabla nueva y cae a nums_emergencia.
+     */
+    public function telefonosEmergencia(): array
+    {
+        $desdeContactos = $this->relationLoaded('contactosEmergencia')
+            ? $this->contactosEmergencia
+                ->pluck('telefono')
+                ->filter(fn ($telefono) => filled($telefono))
+                ->values()
+                ->all()
+            : [];
+
+        if ($desdeContactos !== []) {
+            return $desdeContactos;
+        }
+
+        return $this->nums_emergencia ?? [];
+    }
+
     protected static function booted()
     {
         static::deleting(function ($hijo) {
@@ -100,6 +127,7 @@ class Hijo extends Model
                 'estado' => PulseraNfc::ESTADO_DISPONIBLE,
             ]);
 
+            $hijo->contactosEmergencia()->delete();
             $hijo->inscripciones()->delete();
             $hijo->saludFichas()->delete();
             $hijo->nutricionFichas()->delete();

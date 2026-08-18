@@ -12,7 +12,7 @@ El coordinador o administrador:
 
 1. Entra a **Trazabilidad** y ve los subgrupos con viaje en curso hoy.
 2. Elige un subgrupo y redacta un mensaje con su ubicación GPS.
-3. Al confirmar, el sistema envía WhatsApp a cada **padre** (`users.rol = 1`) con hijos inscritos en ese subgrupo.
+3. Al confirmar, el sistema envía WhatsApp al **padre de la cuenta** (`users.rol = 1`) y, aparte, a los **contactos de emergencia extra** del hijo que tengan notificaciones activas.
 4. Se registra un evento en la tabla `trazabilidad` por cada hijo y una notificación en `notificaciones`.
 
 **Ya no existe** el flujo por DNI/NFC (`/nfc/{dni}`) ni el escáner NFC del panel admin.
@@ -39,8 +39,9 @@ Formulario: mensaje + GPS + vista previa de padres
 POST /trazabilidad/mensaje/{subgrupo}
         ↓
 Por cada padre inscrito:
-  - WhatsAppService::enviarMensajeTrazabilidad()  → API json.pe
-  - Notificacion (estado enviado / fallo)
+  - WhatsApp al teléfono del padre
+  - WhatsApp a contactos de emergencia con recibe_notificaciones
+  - Notificacion (estado enviado / fallo) por cada envío
   - Trazabilidad por cada hijo del padre en el subgrupo
 ```
 
@@ -55,6 +56,7 @@ Por cada padre inscrito:
 | ------------------------------------------------- | -------------------------------------------- |
 | `app/Http/Controllers/TrazabilidadController.php` | Lógica del módulo                            |
 | `app/Models/Trazabilidad.php`                     | Modelo con `subgrupo_id`                     |
+| `app/Models/ContactoEmergencia.php`               | Familiares extra con opt-in de WhatsApp      |
 | `app/Services/WhatsAppService.php`                | Envío vía `WHATSAPP_TOKEN` / json.pe         |
 | `resources/js/Pages/Trazabilidad/Index.jsx`       | Lista de subgrupos                           |
 | `resources/js/Pages/Trazabilidad/Mensaje.jsx`     | Formulario de envío                          |
@@ -68,6 +70,7 @@ Por cada padre inscrito:
 ## Tablas relacionadas
 
 - `trazabilidad` — historial de eventos (mensaje + GPS por hijo)
+- `contactos_emergencia` — familiares extra del hijo (opt-in de avisos)
 - `subgrupos` — unidad operativa del mensaje
 - `grupos` — fechas del viaje
 - `inscripciones` — vínculo hijo ↔ subgrupo ↔ padre (`usuario_id`)
@@ -81,11 +84,12 @@ Por cada padre inscrito:
 ## Reglas de negocio
 
 1. Solo subgrupos **activos** cuyo grupo tenga `fecha_inicio <= hoy <= fecha_fin`.
-2. Solo usuarios con **rol padre** (`rol = 1`) reciben WhatsApp.
-3. El padre debe tener **teléfono** en `users.phone`.
+2. El padre de la cuenta (`rol = 1`) recibe WhatsApp si tiene `users.phone`.
+3. Los contactos de emergencia son **familiares extra** (máximo 2), distintos del padre que llena la ficha. Reciben WhatsApp solo con `recibe_notificaciones = true`.
 4. Si un padre tiene varios hijos en el mismo subgrupo, recibe **un solo mensaje** con todos los nombres.
-5. Se crea **un registro de trazabilidad por hijo**, aunque el WhatsApp sea uno por padre.
-6. El mensaje de WhatsApp incluye enlace a Google Maps con las coordenadas GPS.
+5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
+6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp.
+7. El mensaje de WhatsApp incluye enlace a Google Maps con las coordenadas GPS.
 
 ---
 
@@ -113,8 +117,6 @@ Sin `WHATSAPP_TOKEN`, el envío falla y la notificación queda en estado `fallo`
 | GET    | `/trazabilidad/mensaje/{subgrupo}` | `trazabilidad.mensaje`        |
 | POST   | `/trazabilidad/mensaje/{subgrupo}` | `trazabilidad.enviar-mensaje` |
 
-
-Prueba de API: `GET /probarwhatsapp/{numero}`
 
 ---
 
@@ -145,7 +147,7 @@ Requiere autenticación Sanctum.
 
 ## Relación con pulseras NFC
 
-Las pulseras físicas usan `/pulsera/{token}` (ficha pública). Ese flujo es independiente de trazabilidad.
+Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es independiente de trazabilidad; ver [pulseraNFC.md](./pulseraNFC.md).
 
 ---
 
@@ -157,7 +159,7 @@ Las pulseras físicas usan `/pulsera/{token}` (ficha pública). Ese flujo es ind
 | Síntoma                   | Causa probable                                    |
 | ------------------------- | ------------------------------------------------- |
 | “No hay padres inscritos” | Inscripciones sin `usuario_id` con rol padre      |
-| “Sin teléfono”            | `users.phone` vacío                               |
+| “Nadie … tiene teléfono”  | `users.phone` vacío y contactos sin teléfono      |
 | WhatsApp no llega         | `WHATSAPP_TOKEN` inválido o API caída             |
 | Lista vacía               | Ningún subgrupo activo con grupo en fechas de hoy |
 
@@ -171,4 +173,14 @@ Las pulseras físicas usan `/pulsera/{token}` (ficha pública). Ese flujo es ind
 - Permitir que el **Tour Coordinador** (`rol = 3`) envíe mensajes solo a sus subgrupos asignados.
 - Historial de envíos por subgrupo en el panel.
 - Reintentar envíos fallidos desde notificaciones.
+
+## Decisiones técnicas
+
+**Fecha:** Agosto 2026
+
+### Contactos de emergencia sin cuenta de usuario
+
+**Por qué:** Los familiares extra solo necesitan el WhatsApp del viaje. Registrarlos como `users` implicaría login, roles y permisos que no usan.
+
+**Alternativa descartada:** Vincular el hijo a varios padres. Rompe la regla de un `user_id` por hijo y complica inscripciones.
 

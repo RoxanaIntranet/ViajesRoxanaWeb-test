@@ -51,6 +51,7 @@ class FichaPublicaNfcController extends Controller
         $puedeVerNutricion = $this->puedeVerNutricion();
 
         $relaciones = $this->relacionesViaje();
+        $relaciones[] = 'contactosEmergencia';
 
         if ($autenticado) {
             $relaciones[] = 'saludFicha';
@@ -83,7 +84,7 @@ class FichaPublicaNfcController extends Controller
             'ficha' => [
                 'nombre_completo' => $hijo->nombres,
                 'fecha_nacimiento' => $hijo->fecha_nacimiento?->format('Y-m-d'),
-                'telefonos_emergencia' => $this->telefonosEmergencia($hijo->nums_emergencia),
+                'telefonos_emergencia' => $hijo->telefonosEmergencia(),
                 'pasatiempos' => $hijo->pasatiempos,
                 'deportes' => $hijo->deportes,
                 'plato_favorito' => $hijo->plato_favorito,
@@ -134,7 +135,7 @@ class FichaPublicaNfcController extends Controller
         }
 
         $hijo = $equipaje->hijo()
-            ->with($this->relacionesViaje())
+            ->with(array_merge($this->relacionesViaje(), ['contactosEmergencia']))
             ->first([
                 'id',
                 'nombres',
@@ -170,7 +171,7 @@ class FichaPublicaNfcController extends Controller
                 ],
                 'participante' => [
                     'nombre_completo' => $hijo->nombres,
-                    'telefonos_emergencia' => $this->telefonosEmergencia($hijo->nums_emergencia),
+                    'telefonos_emergencia' => $hijo->telefonosEmergencia(),
                 ],
                 'viaje' => $this->datosViaje($inscripcion),
             ],
@@ -205,7 +206,7 @@ class FichaPublicaNfcController extends Controller
             'descripcion' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $hijo = $pulsera->hijo()->with('user')->first();
+        $hijo = $pulsera->hijo()->with(['user', 'contactosEmergencia'])->first();
 
         if (!$hijo) {
             return response()->json(['message' => 'Participante no encontrado.'], 404);
@@ -216,7 +217,7 @@ class FichaPublicaNfcController extends Controller
             ? "Solicitud de asistencia por NFC: - {$hijo->nombres}: {$descripcion}"
             : "Solicitud de asistencia por NFC: - {$hijo->nombres} reporta una emergencia o incidente.";
 
-        $telefonosEmergencia = $this->telefonosEmergencia($hijo->nums_emergencia);
+        $telefonosEmergencia = $hijo->telefonosEmergencia();
         $celular = $hijo->user?->phone ?? ($telefonosEmergencia[0] ?? 'N/D');
 
         Notificacion::create([

@@ -1,0 +1,202 @@
+# Módulo de pulseras NFC
+
+## Objetivo
+
+Administrar el inventario de pulseras NFC (alta masiva, estados y asignación) y exponer una **ficha pública** al escanear el token: identificación del alumno o de la maleta, contactos de emergencia y, según el rol de sesión, datos de salud o nutrición.
+
+---
+
+## Descripción general
+
+El módulo tiene dos superficies:
+
+1. **Admin (`/pulseras-nfc`)** — CRUD de inventario: crear N pulseras a la vez, buscar, editar nombre/estado/tipo y asignar a hijo o a equipaje.
+2. **Ficha pública (`/ficha/{token}`)** — Página Inertia sin autenticación obligatoria. El token es un UUID hex de 32 caracteres (sin guiones).
+
+Tipos de destino (`pulseras_nfc.tipo`):
+
+| Valor | Destino | Asignación | Vista pública |
+| --- | --- | --- | --- |
+| `1` | Alumno | `hijo_id` | `FichaPublicaNfc/ShowAlumno` |
+| `2` | Maleta | `equipaje_id` | `FichaPublicaNfc/ShowEquipaje` |
+
+Estados:
+
+| Valor | Etiqueta |
+| --- | --- |
+| `1` | Disponible |
+| `2` | Asignada |
+| `3` | Perdida |
+| `4` | Bloqueada |
+| `5` | Dañada |
+
+La ficha solo se muestra si hay destino asignado **y** el estado es **Asignada**.
+
+---
+
+## Flujo del módulo
+
+### Inventario (admin)
+
+```
+Admin
+  ↓
+GET /pulseras-nfc
+  ↓
+PulseraNfcController@index
+  ↓
+PulseraNfc/Index.jsx
+  ↓
+Crear: POST /pulseras-nfc (nombre físico + cantidad 1–500)
+  ↓
+N filas con token único y estado Disponible
+  ↓
+Editar: PUT /pulseras-nfc/{id} (tipo, hijo o equipaje, estado)
+  ↓
+Si hay destino → estado Asignada; si se desasigna → Disponible
+```
+
+### Escaneo público (alumno)
+
+```
+Visitante escanea NFC
+  ↓
+GET /ficha/{token}
+  ↓
+FichaPublicaNfcController@show
+  ↓
+tipo = Alumno → ShowAlumno
+  ↓
+Anónimo: identificación, emergencias, viaje
+Autenticado: + salud
+Admin / rol 2 / doctor: + nutrición
+  ↓
+Opcional: POST /ficha/{token}/asistencia → notificación pendiente
+```
+
+### Escaneo público (maleta)
+
+```
+GET /ficha/{token}
+  ↓
+tipo = Maleta → ShowEquipaje
+  ↓
+Datos de equipaje, participante y viaje
+(sin solicitud de asistencia)
+```
+
+---
+
+## Archivos importantes
+
+| Archivo | Rol |
+| --- | --- |
+| `app/Http/Controllers/PulseraNfcController.php` | Inventario admin |
+| `app/Http/Controllers/FichaPublicaNfcController.php` | Ficha pública y asistencia |
+| `app/Models/PulseraNfc.php` | Modelo, constantes, `url_publica` |
+| `resources/js/Pages/PulseraNfc/Index.jsx` | Lista admin |
+| `resources/js/Pages/PulseraNfc/PulseraFormModal.jsx` | Alta / edición |
+| `resources/js/Pages/FichaPublicaNfc/ShowAlumno.jsx` | Ficha alumno |
+| `resources/js/Pages/FichaPublicaNfc/ShowEquipaje.jsx` | Ficha maleta |
+| `routes/web.php` | Rutas admin y públicas |
+
+### Rutas
+
+| Método | URI | Nombre | Middleware |
+| --- | --- | --- | --- |
+| GET/POST/PUT/DELETE | `/pulseras-nfc`… | `pulseras-nfc.*` | `auth` + `admin` |
+| GET | `/ficha/{token}` | `ficha-publica.show` | Público (`token` hex 32) |
+| POST | `/ficha/{token}/asistencia` | `ficha-publica.asistencia` | Público |
+
+> Relacionado pero distinto: `GET /tag/{dni_hijo}` consulta equipaje por DNI (no usa token de pulsera).
+
+---
+
+## Tablas relacionadas
+
+### `pulseras_nfc`
+
+| Columna | Descripción |
+| --- | --- |
+| `nombre` | Tipo físico al crear: Correa, Sin correa, Con hueco |
+| `token` | Identificador único (32 hex, mayúsculas) |
+| `tipo` | `1` alumno / `2` maleta |
+| `hijo_id` | FK opcional a `hijos` (solo tipo alumno) |
+| `equipaje_id` | FK opcional a `equipajes` (solo tipo maleta) |
+| `estado` | Disponible, Asignada, Perdida, Bloqueada, Dañada |
+
+### Otras
+
+- `hijos`, `equipajes` — destinos de asignación
+- `contactos_emergencia` — teléfonos de emergencia en la ficha pública (con respaldo de `hijos.nums_emergencia`)
+- `salud_fichas`, `nutricion_fichas` — datos sensibles en ficha alumno
+- `notificaciones` — solicitudes de asistencia NFC (`estado = pendiente`)
+- `inscripciones` / `grupos` / `subgrupos` — contexto de viaje en la ficha
+
+---
+
+## Reglas de negocio
+
+### Inventario
+
+- Alta masiva: mismo `nombre` físico, tokens distintos, estado inicial Disponible.
+- Una pulsera no puede tener hijo y equipaje a la vez.
+- Tipo alumno limpia `equipaje_id`; tipo maleta limpia `hijo_id`.
+- Una maleta no puede tener dos pulseras NFC asignadas.
+- Al asignar destino el estado pasa a Asignada; al quitar destino, a Disponible (si antes estaba asignada).
+
+### Ficha pública
+
+- Token inexistente → `404`.
+- Sin destino o estado distinto de Asignada → pantalla “no disponible” con motivo.
+- Visitante anónimo: sin salud ni nutrición.
+- Sesión autenticada: puede ver salud.
+- Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
+- Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
+
+---
+
+## Decisiones técnicas
+
+**Fecha:** Julio–Agosto 2026
+
+### Ruta `/ficha/{token}` en lugar de `/pulsera/...`
+
+**Por qué:** La URL pública describe el recurso mostrado (ficha), no el hardware.
+
+### Token UUID hex de 32 caracteres
+
+**Por qué:** Único, apto para etiquetas NFC y validable con regex en la ruta.
+
+### Dos vistas Inertia según tipo
+
+**Por qué:** Alumno y maleta exponen campos distintos; evita un único componente con ramas confusas.
+
+---
+
+## Posibles errores
+
+| Situación | Comportamiento |
+| --- | --- |
+| Token inválido o inexistente | `404` |
+| Pulsera disponible / perdida / bloqueada / dañada | Ficha no disponible con mensaje |
+| Maleta ya con otra pulsera | Error de validación al asignar |
+| Asistencia en pulsera de maleta | `422` |
+| Usuario sin permiso de nutrición | Prop `nutricion` en `null` |
+
+---
+
+## Relación con otros módulos
+
+- **Equipaje:** destino de pulseras tipo maleta; también existe consulta pública por DNI (`/tag/{dni_hijo}`).
+- **Trazabilidad:** independiente; no usa el escaneo de ficha ([trazabilidad.md](./trazabilidad.md)).
+- **Notificaciones:** acumulan solicitudes NFC en estado pendiente.
+- **Perfil hijo:** origen de fichas de salud y nutrición mostradas en la ficha alumno.
+
+---
+
+## Futuras mejoras
+
+- CRUD de tipos físicos de pulsera (hoy hardcodeados: Correa / Sin correa / Con hueco).
+- Historial de reasignaciones de token.
+- Entrega automática de la notificación de asistencia (hoy solo persiste en BD).

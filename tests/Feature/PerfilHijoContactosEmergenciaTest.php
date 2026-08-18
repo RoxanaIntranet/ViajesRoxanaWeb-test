@@ -1,0 +1,283 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ContactoEmergencia;
+use App\Models\Grupo;
+use App\Models\Hijo;
+use App\Models\Inscripcion;
+use App\Models\Notificacion;
+use App\Models\Paquete;
+use App\Models\PulseraNfc;
+use App\Models\Subgrupo;
+use App\Models\Trazabilidad;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PerfilHijoContactosEmergenciaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_perfil_muestra_al_padre_aparte_de_los_contactos_extra(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo();
+
+        $this->actingAs($padre)
+            ->get(route('perfil.hijo', $hijo))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('PerfilHijo')
+                ->where('hijo.padre.name', 'María López')
+                ->where('hijo.padre.phone', '987654321')
+                ->where('hijo.contactos_emergencia', [])
+            );
+    }
+
+    public function test_padre_puede_guardar_familiares_extra_distintos_a_su_cuenta(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo();
+
+        $this->actingAs($padre)
+            ->post(route('perfil.hijo.update', $hijo), [
+                'pais_origen' => 'Perú',
+                'contactos_emergencia' => [
+                    [
+                        'nombre' => 'Rosa Pérez',
+                        'parentesco' => 'Abuelo(a)',
+                        'telefono' => '912345678',
+                        'recibe_notificaciones' => true,
+                    ],
+                    [
+                        'nombre' => 'Luis Pérez',
+                        'parentesco' => 'Tío(a)',
+                        'telefono' => '911222333',
+                        'recibe_notificaciones' => false,
+                    ],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('contactos_emergencia', 2);
+        $this->assertDatabaseHas('contactos_emergencia', [
+            'hijo_id' => $hijo->id,
+            'nombre' => 'Rosa Pérez',
+            'telefono' => '912345678',
+            'es_principal' => 1,
+            'recibe_notificaciones' => 1,
+        ]);
+        $this->assertDatabaseHas('contactos_emergencia', [
+            'hijo_id' => $hijo->id,
+            'nombre' => 'Luis Pérez',
+            'recibe_notificaciones' => 0,
+        ]);
+
+        $hijo->refresh();
+        $this->assertSame(['912345678', '911222333'], $hijo->nums_emergencia);
+        $this->assertSame(100, $hijo->porcentaje_perfil);
+    }
+
+    public function test_no_permite_usar_el_telefono_del_padre_como_contacto_extra(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo();
+
+        $this->actingAs($padre)
+            ->from(route('perfil.hijo', $hijo))
+            ->post(route('perfil.hijo.update', $hijo), [
+                'contactos_emergencia' => [
+                    [
+                        'nombre' => 'María López',
+                        'parentesco' => 'Madre',
+                        'telefono' => '987 654 321',
+                        'recibe_notificaciones' => true,
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertSessionHasErrors('contactos_emergencia.0.telefono');
+
+        $this->assertDatabaseCount('contactos_emergencia', 0);
+    }
+
+    public function test_otro_padre_no_puede_editar_el_perfil(): void
+    {
+        [, $hijo] = $this->padreConHijo();
+        $otroPadre = User::factory()->create(['rol' => 1]);
+
+        $this->actingAs($otroPadre)
+            ->post(route('perfil.hijo.update', $hijo), [
+                'contactos_emergencia' => [
+                    [
+                        'nombre' => 'Intruso',
+                        'parentesco' => 'Otros',
+                        'telefono' => '900111222',
+                        'recibe_notificaciones' => true,
+                    ],
+                ],
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_ficha_nfc_prioriza_contactos_extra_sobre_nums_emergencia(): void
+    {
+        [, $hijo] = $this->padreConHijo([
+            'nombres' => 'Pedro López',
+            'nums_emergencia' => ['999888777'],
+        ]);
+
+        ContactoEmergencia::create([
+            'hijo_id' => $hijo->id,
+            'nombre' => 'Rosa Pérez',
+            'parentesco' => 'Abuelo(a)',
+            'telefono' => '912345678',
+            'recibe_notificaciones' => true,
+            'es_principal' => true,
+        ]);
+
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+        ]);
+
+        $this->get(route('ficha-publica.show', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('FichaPublicaNfc/ShowAlumno')
+                ->where('ficha.telefonos_emergencia', ['912345678'])
+            );
+    }
+
+    public function test_ficha_nfc_usa_nums_emergencia_si_no_hay_contactos_extra(): void
+    {
+        [, $hijo] = $this->padreConHijo([
+            'nombres' => 'Pedro López',
+            'nums_emergencia' => ['999888777', '988777666'],
+        ]);
+
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+        ]);
+
+        $this->get(route('ficha-publica.show', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('FichaPublicaNfc/ShowAlumno')
+                ->where('ficha.telefonos_emergencia', ['999888777', '988777666'])
+            );
+    }
+
+    public function test_borrar_hijo_tambien_borra_contactos_extra(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        [, $hijo] = $this->padreConHijo();
+
+        ContactoEmergencia::create([
+            'hijo_id' => $hijo->id,
+            'nombre' => 'Rosa Pérez',
+            'parentesco' => 'Abuelo(a)',
+            'telefono' => '912345678',
+            'recibe_notificaciones' => true,
+            'es_principal' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('hijos.destroy', $hijo))
+            ->assertRedirect(route('hijos.index'));
+
+        $this->assertDatabaseMissing('hijos', ['id' => $hijo->id]);
+        $this->assertDatabaseMissing('contactos_emergencia', ['hijo_id' => $hijo->id]);
+    }
+
+    public function test_trazabilidad_notifica_al_padre_y_al_familiar_con_avisos_activos(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo();
+        $subgrupo = $this->subgrupoActivoConInscripcion($padre, $hijo);
+
+        ContactoEmergencia::create([
+            'hijo_id' => $hijo->id,
+            'nombre' => 'Rosa Pérez',
+            'parentesco' => 'Abuelo(a)',
+            'telefono' => '912345678',
+            'recibe_notificaciones' => true,
+            'es_principal' => true,
+        ]);
+
+        ContactoEmergencia::create([
+            'hijo_id' => $hijo->id,
+            'nombre' => 'Luis Pérez',
+            'parentesco' => 'Tío(a)',
+            'telefono' => '911222333',
+            'recibe_notificaciones' => false,
+            'es_principal' => false,
+        ]);
+
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)
+            ->post(route('trazabilidad.enviar-mensaje', $subgrupo), [
+                'descripcion' => 'Llegamos al hotel.',
+                'latitud' => -12.0464,
+                'longitud' => -77.0428,
+            ])
+            ->assertRedirect(route('trazabilidad.index'))
+            ->assertSessionHasNoErrors();
+
+        $celulares = Notificacion::query()->pluck('celular')->all();
+        $this->assertEqualsCanonicalizing(['987654321', '912345678'], $celulares);
+        $this->assertCount(1, Trazabilidad::all());
+        $this->assertDatabaseHas('trazabilidad', ['hijo_id' => $hijo->id]);
+    }
+
+    /**
+     * @return array{0: User, 1: Hijo}
+     */
+    private function padreConHijo(array $hijoAttrs = []): array
+    {
+        $padre = User::factory()->create([
+            'name' => 'María López',
+            'phone' => '987654321',
+            'rol' => 1,
+            'parentesco' => 2,
+        ]);
+
+        $hijo = Hijo::factory()->for($padre)->create($hijoAttrs);
+
+        return [$padre, $hijo];
+    }
+
+    private function subgrupoActivoConInscripcion(User $padre, Hijo $hijo): Subgrupo
+    {
+        $paquete = Paquete::create([
+            'nombre' => 'Viaje Cusco',
+            'destino' => 'Cusco',
+            'activo' => true,
+        ]);
+
+        $grupo = Grupo::create([
+            'paquete_id' => $paquete->id,
+            'nombre' => 'Grupo A',
+            'fecha_inicio' => now()->subDay()->toDateString(),
+            'fecha_fin' => now()->addDay()->toDateString(),
+            'activo' => true,
+        ]);
+
+        $subgrupo = Subgrupo::create([
+            'grupo_id' => $grupo->id,
+            'nombre' => 'Subgrupo 1',
+            'tipo_encargado_principal' => 'padre',
+            'nombre_encargado_principal' => 'Carlos',
+            'celular_encargado_principal' => '900000000',
+            'activo' => true,
+        ]);
+
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'subgrupo_id' => $subgrupo->id,
+            'usuario_id' => $padre->id,
+        ]);
+
+        return $subgrupo;
+    }
+}

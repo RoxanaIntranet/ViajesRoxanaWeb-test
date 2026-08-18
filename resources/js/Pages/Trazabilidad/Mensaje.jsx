@@ -240,6 +240,11 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
                       <p className="text-sm text-gray-500">
                         Hijo(s): {padre.hijos?.join(', ') || '—'}
                       </p>
+                      {padre.contactos_extra?.length > 0 && (
+                        <p className="text-sm text-gray-500">
+                          También recibe: {padre.contactos_extra.map((contacto) => contacto.nombre).join(', ')}
+                        </p>
+                      )}
                     </div>
                     <p className="text-sm text-gray-600 mt-1 sm:mt-0">
                       {padre.phone || <span className="text-red-500">Sin teléfono</span>}

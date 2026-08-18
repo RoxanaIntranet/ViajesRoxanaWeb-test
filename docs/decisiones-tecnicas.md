@@ -1,0 +1,62 @@
+# Decisiones técnicas
+
+Índice de decisiones de diseño vigentes en Viajes Roxana. El detalle por módulo vive en cada documento de `docs/modulos/`.
+
+**Última revisión:** Agosto 2026
+
+---
+
+## Transversales
+
+| Decisión | Por qué | Dónde se aplica |
+| --- | --- | --- |
+| Monolito Laravel + Inertia + React | Una sola app desplegable; CRUD sin API REST duplicada para la web | [arquitectura.md](./arquitectura.md) |
+| Roles por flags/campos en `users` | Padres (`rol=1`), admin (`is_admin`), TC (`rol=3`), doctor (`rol=4`) sin tablas de rol separadas | Arquitectura, flujo-sistema |
+| WhatsApp vía jobs / try-catch | Fallos de json.pe no deben impedir altas ni flujos críticos | Registro, reset, vinculación |
+| Design System gradual (`Components/ui` + `auth/`) | Consistencia en auth sin migrar toda la app de golpe | [design-system.md](./design-system.md) |
+| Toasts SweetAlert2 unificados (`swal.js`) | Mismo feedback en registro, login OTP y vinculación | Design system |
+
+---
+
+## Autenticación y cuentas
+
+| Decisión | Resumen | Doc |
+| --- | --- | --- |
+| Código de grupo solo en sesión | Habilita registro sin persistir el grupo en `users` | [register.md](./modulos/register.md) |
+| Wizard de registro en un solo POST | UX de 2 pasos sin borradores en servidor | register |
+| OTP de login con hash en `login_otps` | Acceso sin contraseña; un código vigente por usuario | [login.md](./modulos/login.md) |
+| `PostLoginRedirector` compartido | Misma redirección por rol para password y OTP | login |
+| Reset sin auto-login + respuesta ambigua | Estándar Breeze + anti-enumeración de correos | [recuperacion-contrasena.md](./modulos/recuperacion-contrasena.md) |
+| WhatsApp de reset/bienvenida en job | No bloquea la respuesta HTTP | recuperacion, [whatsapp-registro.md](./modulos/whatsapp-registro.md) |
+
+---
+
+## Dominio operativo
+
+| Decisión | Resumen | Doc |
+| --- | --- | --- |
+| Vinculación por pre-inscripción | El padre no crea hijos libres; confirma coincidencia única | [flujo-sistema.md](./flujo-sistema.md) |
+| Trazabilidad por subgrupo activo | WhatsApp al padre y a contactos de emergencia con opt-in; un registro `trazabilidad` por hijo | [trazabilidad.md](./modulos/trazabilidad.md) |
+| Ubicación en Redis + job 03:00 | Última posición temporal; historial en MySQL | arquitectura, flujo-sistema |
+| Ficha pública en `/ficha/{token}` | Token NFC; vistas alumno vs maleta; datos por nivel de acceso | [pulseraNFC.md](./modulos/pulseraNFC.md) |
+| Pagos + subtabla `pago_cuotas` | Obligación vs abonos; estado sincronizado por suma | [pago.md](./modulos/pago.md) |
+| Proveedores como catálogo mínimo | Select en pagos sin CRUD de proveedores aún | pago |
+
+---
+
+## Limitaciones aceptadas (con seguimiento)
+
+Documentadas también en arquitectura / flujo-sistema:
+
+- Tokens de API móvil construidos manualmente (no Sanctum personales).
+- `password_hijo` comparado en texto plano.
+- `MustVerifyEmail` no implementado pese a middleware `verified` en dashboards.
+- Pantallas Inertia faltantes en inscripción pública y `MisViajes/Show`.
+
+---
+
+## Cómo documentar una decisión nueva
+
+1. Añadir sección «Decisiones técnicas» en el módulo correspondiente (usar [plantilla_modulo.md](./modulos/plantilla_modulo.md)).
+2. Incluir fecha, por qué, y alternativa descartada.
+3. Enlazar o resumir aquí si es transversal o afecta a más de un módulo.

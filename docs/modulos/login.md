@@ -34,8 +34,28 @@ Inertia: Auth/Login.jsx
   (props: canResetPassword, status)
 ```
 
-### Iniciar sesión
+### Iniciar sesión con contraseña
 
+```
+Usuario → Ingresar
+  ↓
+POST /login (Inertia useForm)
+  ↓
+LoginRequest (validación + authenticate)
+  ↓
+Auth::attempt(email, password, remember)
+  ↓
+session()->regenerate()
+  ↓
+Toast SweetAlert2:
+  - success: «Inicio de sesión exitoso» / «Bienvenido nuevamente»
+  - error: «No pudimos iniciar sesión» / «Revisa tu correo y contraseña e inténtalo de nuevo.»
+  ↓
+Redirección según rol:
+  - is_admin → dashboard
+  - rol 3 → dashboard-tc
+  - rol 4 → dashboard-doctor
+  - resto → /
 ```
 
 ### Iniciar sesión con código OTP
@@ -63,26 +83,6 @@ Toast y misma redirección por rol del login con contraseña
 ```
 
 Cada envío reemplaza el registro OTP del usuario, por lo que el código anterior deja de funcionar. Un código correcto se consume; uno expirado o con cinco fallos se elimina. El usuario debe esperar 60 segundos antes de solicitar otro envío.
-Usuario → Ingresar
-  ↓
-POST /login (Inertia useForm)
-  ↓
-LoginRequest (validación + authenticate)
-  ↓
-Auth::attempt(email, password, remember)
-  ↓
-session()->regenerate()
-  ↓
-Toast SweetAlert2:
-  - success: «Inicio de sesión exitoso» / «Bienvenido nuevamente»
-  - error: «No pudimos iniciar sesión» / «Revisa tu correo y contraseña e inténtalo de nuevo.»
-  ↓
-Redirección según rol:
-  - is_admin → dashboard
-  - rol 3 → dashboard-tc
-  - rol 4 → dashboard-doctor
-  - resto → /
-```
 
 ### Cerrar sesión
 
@@ -116,7 +116,8 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | `app/Models/LoginOtp.php` | Código temporal único asociado al usuario |
 | `resources/js/Pages/Auth/Login.jsx` | UI split-screen, formulario Inertia |
 | `resources/js/Components/auth/OtpCodeInput.jsx` | Entrada accesible de seis dígitos |
-| `resources/views/emails/login-otp.blade.php` | Correo OTP con estilo de registro |
+| `resources/views/emails/login-otp.blade.php` | Plantilla HTML del correo OTP |
+| `app/Mail/LoginOtpMail.php` | Mailable que envía la plantilla |
 | `routes/web.php` | Rutas `login`, `logout` (grupo guest) |
 | `lang/es/auth.php` | Mensajes de credenciales incorrectas y bloqueo |
 

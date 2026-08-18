@@ -219,6 +219,12 @@ Catálogo mínimo para el select del formulario (sin pantallas de administració
 
 ---
 
+## Comportamiento del voucher
+
+Las imágenes del voucher se optimizan en el navegador (canvas) antes del envío, igual que en equipaje, con tope de 5 MB (JPG, PNG o PDF).
+
+---
+
 ## Futuras mejoras
 
 - Editar cuotas ya registradas (fecha, monto, descripción).
@@ -226,4 +232,4 @@ Catálogo mínimo para el select del formulario (sin pantallas de administració
 - Reporte o exportación de pagos pendientes por grupo o proveedor.
 - Notificación cuando un pago entra en prioridad alta.
 - Adjuntar comprobante (PDF/imagen) por cuota.
-- Las imágenes del voucher se optimizan en el navegador (canvas) antes del envío, igual que en equipaje, con tope de 5 MB.
+- Pantalla CRUD de proveedores (hoy solo catálogo en BD).

@@ -43,13 +43,15 @@ Validación: email required|email
   ↓
 Password::sendResetLink(email)
   ↓
-User::sendPasswordResetNotification(token)
+Si el correo existe:
+  User::sendPasswordResetNotification(token)
   ├─ ResetPasswordNotification → correo (plantilla emails.reset-password)
   └─ SendResetPasswordWhatsAppJob (solo si users.phone no está vacío)
+Si el correo no existe: no se envía nada (el broker no crea token)
   ↓
-Redirect back con flash status
+Redirect back con flash status + sentEmail (siempre pantalla de éxito si el email es válido)
   ↓
-UI de confirmación «Revisa tu correo»
+UI «Revisa tu correo» (mensaje ambiguo; expireMinutes + reenvío con throttle)
 ```
 
 ### 2. Abrir enlace y definir nueva contraseña
@@ -163,6 +165,9 @@ flowchart TB
 | Prop | Pantalla | Origen | Uso |
 | --- | --- | --- | --- |
 | `status` | ForgotPassword | `session('status')` | Alterna formulario ↔ confirmación de envío |
+| `sentEmail` | ForgotPassword | `session('sentEmail')` | Correo usado en el reenvío y precarga |
+| `expireMinutes` | ForgotPassword | `config/auth.php` (`passwords.*.expire`) | Texto de vigencia del enlace |
+| `resendThrottleSeconds` | ForgotPassword | `config/auth.php` (`passwords.*.throttle`) | Contador de espera para reenviar |
 | `token` | ResetPassword | `$request->route('token')` | Token del enlace |
 | `email` | ResetPassword | `$request->email` | Correo asociado al token |
 
@@ -205,9 +210,8 @@ Alineada con el registro (`NewPasswordController` y `Register.jsx`):
 
 | Momento | Comportamiento |
 | --- | --- |
-| Enlace enviado correctamente | Flash `status` con texto de `passwords.sent`; UI genérica «Si existe una cuenta…» |
-| Correo no registrado | Error de validación en `email` (`passwords.user`) |
-| Demasiadas solicitudes | Error en `email` (`passwords.throttled`) |
+| Solicitud aceptada (correo exista o no) | Flash `status` + `sentEmail`; UI genérica «Si existe una cuenta…» (anti-enumeración) |
+| Demasiadas solicitudes (throttle) | Mantiene pantalla de éxito; error en `email` (`passwords.throttled`) y contador de reenvío |
 | Token inválido o expirado | Error en `email` al enviar el formulario de reset (`passwords.token`) |
 | Reset exitoso | Redirect a login con `passwords.reset` |
 
@@ -225,7 +229,7 @@ Alineada con el registro (`NewPasswordController` y `Register.jsx`):
 
 **Estado inicial:** título «Restablecer contraseña», campo de correo, botón «Enviar enlace», enlace «Volver al inicio de sesión».
 
-**Estado con `status`:** icono de éxito, título «¡Revisa tu correo!», aviso de carpeta spam y botón «Aceptar» hacia login.
+**Estado con `status`:** icono de éxito, título «¡Revisa tu correo!», texto ambiguo si existe cuenta, vigencia con `expireMinutes`, aviso de spam, botón «Aceptar» hacia login y opción «¿No recibiste el correo?» con contador `resendThrottleSeconds` para reenviar.
 
 Componentes reutilizados: `AuthLayout`, `AuthCard`, `AuthSectionDivider`, primitivas `@/Components/ui`.
 
@@ -258,6 +262,14 @@ Componentes reutilizados: `AuthLayout`, `AuthCard`, `AuthSectionDivider`, primit
 
 **Por qué:** Comportamiento estándar de Breeze; el usuario confirma la nueva contraseña al iniciar sesión.
 
+### Respuesta ambigua si el correo no existe
+
+**Por qué:** Evita enumerar cuentas. `PasswordResetLinkController` siempre redirige con pantalla de éxito salvo errores de formato; el throttle se maneja sin volver al formulario vacío.
+
+### Props de vigencia y throttle desde backend
+
+**Por qué:** La UI lee `expireMinutes` y `resendThrottleSeconds` de `config/auth.php`, igual que la plantilla de correo, para no hardcodear tiempos.
+
 ### Reglas de contraseña duplicadas en controlador
 
 **Por qué:** Validación explícita en `NewPasswordController` con mensajes en español.
@@ -270,8 +282,8 @@ Componentes reutilizados: `AuthLayout`, `AuthCard`, `AuthSectionDivider`, primit
 
 | Situación | Comportamiento |
 | --- | --- |
-| Correo no registrado | Error en `email`: «No encontramos ningún usuario con ese correo electrónico.» |
-| Solicitudes muy seguidas | Error en `email`: «Por favor espere antes de intentar de nuevo.» |
+| Correo no registrado | Misma pantalla de éxito que un envío real (no revela si la cuenta existe) |
+| Solicitudes muy seguidas | Error en `email` en la pantalla de éxito; contador de reenvío activo |
 | Token expirado o ya usado | Error en `email` al POST reset |
 | Contraseña débil | Error en `password` con mensaje de longitud o regex |
 | Confirmación distinta | Error de validación `confirmed` |
@@ -292,15 +304,12 @@ Componentes reutilizados: `AuthLayout`, `AuthCard`, `AuthSectionDivider`, primit
 
 ## Limitaciones conocidas
 
-- La pantalla de éxito en `ForgotPassword.jsx` indica que el enlace expira en **15 minutos**, pero la configuración real en `config/auth.php` es **60 minutos**. El correo sí muestra el valor correcto desde `$expireMinutes`.
 - La operación depende de **SMTP funcional**; en producción aún debe validarse (ver [arquitectura.md](../arquitectura.md)).
-- Si el correo no existe, el backend devuelve un error explícito en `email`, lo que permite enumeración de cuentas; unificar mensaje ambiguo sería una mejora de seguridad.
+- El broker de Laravel no envía correo si el usuario no existe; la UI igualmente muestra éxito para no filtrar cuentas.
 
 ---
 
 ## Futuras mejoras
 
 - Unificar reglas de contraseña en un solo helper PHP compartido con registro.
-- Corregir el texto de expiración en `ForgotPassword.jsx` para leer el valor desde backend.
-- Mensaje ambiguo también cuando el correo no está registrado (solo flash de éxito).
 - Tests de integración con cola real de WhatsApp en entorno de staging.

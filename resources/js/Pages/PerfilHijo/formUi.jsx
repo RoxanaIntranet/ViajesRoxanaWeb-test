@@ -80,6 +80,28 @@ export function YesNoToggle({ question, value, onChange, name }) {
     );
 }
 
+export function SwitchToggle({ checked, onChange, label, name }) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            name={name}
+            aria-checked={checked}
+            aria-label={label}
+            onClick={onChange}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                checked ? 'bg-emerald-500' : 'bg-gray-300'
+            }`}
+        >
+            <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                    checked ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+            />
+        </button>
+    );
+}
+
 export function FormCard({ children }) {
     return (
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8">

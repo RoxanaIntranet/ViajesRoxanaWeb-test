@@ -41,6 +41,7 @@ class HijoControllerTest extends TestCase
             'database/migrations/2026_07_29_000000_create_participantes_table.php',
             'database/migrations/2026_07_30_000000_update_participantes_campos.php',
             'database/migrations/2026_07_08_000000_create_pulseras_nfc_table.php',
+            'database/migrations/2026_08_18_000000_create_contactos_emergencia_table.php',
         ];
 
         foreach ($paths as $path) {

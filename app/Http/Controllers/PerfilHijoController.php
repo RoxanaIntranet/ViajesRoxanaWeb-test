@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContactoEmergencia;
 use App\Models\Hijo;
 use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
@@ -13,27 +14,19 @@ class PerfilHijoController extends Controller
 {
     public function show(Hijo $hijo)
     {
-        // Verificar que el hijo pertenece al usuario autenticado
         if ($hijo->user_id !== auth()->id()) {
             abort(403, 'No tienes permisos para ver este perfil.');
         }
 
-        // Formatear datos para la vista
-        $hijoArray = $hijo->toArray();
+        $hijo->load(['contactosEmergencia', 'user:id,name,phone,parentesco']);
 
-        // Asegurar que fecha_nacimiento esté en formato Y-m-d para el input date
-        if ($hijo->fecha_nacimiento) {
-            $hijoArray['fecha_nacimiento'] = $hijo->fecha_nacimiento->format('Y-m-d');
-        }
-
-        // Cargar las fichas de salud y nutrición si existen
         $saludFicha = SaludFicha::where('hijo_id', $hijo->id)->first();
         $nutricionFicha = NutricionFicha::where('hijo_id', $hijo->id)->first();
 
         return Inertia::render('PerfilHijo', [
-            'hijo' => $hijoArray,
+            'hijo' => $this->hijoParaVista($hijo),
             'saludFicha' => $saludFicha,
-            'nutricionFicha' => $nutricionFicha
+            'nutricionFicha' => $nutricionFicha,
         ]);
     }
 
@@ -54,13 +47,21 @@ class PerfilHijoController extends Controller
             'plato_favorito' => 'nullable|string|max:200',
             'color_favorito' => 'nullable|string|max:100',
             'informacion_adicional' => 'nullable|string|max:1000',
-            'nums_emergencia' => 'nullable|array|max:2',
-            'nums_emergencia.*' => 'required|string|regex:/^[\d\s\+\-\(\)]+$/|max:20'
+            'contactos_emergencia' => 'nullable|array|max:2',
+            'contactos_emergencia.*.nombre' => 'required|string|max:120',
+            'contactos_emergencia.*.parentesco' => 'required|string|in:' . implode(',', ContactoEmergencia::PARENTESCOS),
+            'contactos_emergencia.*.telefono' => 'required|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
+            'contactos_emergencia.*.recibe_notificaciones' => 'sometimes|boolean',
+            'contactos_emergencia.*.es_principal' => 'sometimes|boolean',
         ], [
             'genero.in' => 'Selecciona un género válido',
             'celular.regex' => 'El celular del alumno solo admite números',
-            'nums_emergencia.max' => 'Máximo 2 números de emergencia permitidos',
-            'nums_emergencia.*.regex' => 'Los números de emergencia solo admiten números',
+            'contactos_emergencia.max' => 'Máximo 2 contactos de emergencia permitidos',
+            'contactos_emergencia.*.nombre.required' => 'El nombre del contacto es obligatorio',
+            'contactos_emergencia.*.parentesco.required' => 'Selecciona el parentesco del contacto',
+            'contactos_emergencia.*.parentesco.in' => 'Selecciona un parentesco válido',
+            'contactos_emergencia.*.telefono.required' => 'El teléfono del contacto es obligatorio',
+            'contactos_emergencia.*.telefono.regex' => 'El teléfono del contacto solo admite números',
             'pasatiempos.max' => 'Los pasatiempos no pueden exceder 500 caracteres',
             'deportes.max' => 'Los deportes no pueden exceder 500 caracteres',
             'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres'
@@ -75,35 +76,27 @@ class PerfilHijoController extends Controller
             'grado',
             'seccion',
             'pasaporte',
+            'contactos_emergencia',
         ]);
 
-        // Filtrar números de emergencia vacíos si existen
-        if (isset($data['nums_emergencia'])) {
-            // Filtrar números vacíos y limpiar espacios
-            $data['nums_emergencia'] = array_filter($data['nums_emergencia'], function ($num) {
-                return !empty(trim($num));
-            });
-
-            // Reindexar array para evitar índices faltantes
-            $data['nums_emergencia'] = array_values($data['nums_emergencia']);
-        } else {
-            // Si no hay números, guardar array vacío
-            $data['nums_emergencia'] = [];
+        $contactos = $request->input('contactos_emergencia', []);
+        if (!is_array($contactos)) {
+            $contactos = [];
         }
 
+        if ($errorTelefonoPadre = $this->errorTelefonoIgualAlPadre($hijo, $contactos)) {
+            return back()->withErrors($errorTelefonoPadre)->withInput();
+        }
+
+        $data['nums_emergencia'] = $this->syncContactosEmergencia($hijo, $contactos);
         $data['porcentaje_perfil'] = $this->calculatePerfilPercentage($hijo, $data);
 
         $hijo->update($data);
-
-        // Refrescar el modelo para obtener los datos actualizados de la base de datos
-        $hijo->refresh();
-
-        // El cast automático del modelo ya maneja la conversión a array
-        $hijoArray = $hijo->toArray();
+        $hijo->refresh()->load(['contactosEmergencia', 'user:id,name,phone,parentesco']);
 
         return redirect()->back()->with([
             'message' => '✅ Perfil actualizado correctamente',
-            'hijo' => $hijoArray
+            'hijo' => $this->hijoParaVista($hijo),
         ]);
     }
 
@@ -376,7 +369,101 @@ class PerfilHijoController extends Controller
         return Redirect::back()->with('error', 'No se encontró la ficha nutricional.');
     }
 
-     private function calculatePerfilPercentage(Hijo $hijo, array $data): int
+    private function hijoParaVista(Hijo $hijo): array
+    {
+        $hijoArray = $hijo->toArray();
+
+        if ($hijo->fecha_nacimiento) {
+            $hijoArray['fecha_nacimiento'] = $hijo->fecha_nacimiento->format('Y-m-d');
+        }
+
+        $hijoArray['contactos_emergencia'] = $hijo->contactosEmergencia
+            ->map(fn (ContactoEmergencia $contacto) => [
+                'id' => $contacto->id,
+                'nombre' => $contacto->nombre,
+                'parentesco' => $contacto->parentesco,
+                'telefono' => $contacto->telefono,
+                'recibe_notificaciones' => $contacto->recibe_notificaciones,
+                'es_principal' => $contacto->es_principal,
+            ])
+            ->values()
+            ->all();
+
+        $hijoArray['padre'] = [
+            'name' => $hijo->user?->name ?? '',
+            'phone' => $hijo->user?->phone ?? '',
+            'parentesco' => ContactoEmergencia::parentescoDesdeUsuario($hijo->user?->parentesco),
+        ];
+
+        return $hijoArray;
+    }
+
+    /**
+     * Los 2 contactos extra no pueden repetir el teléfono de la cuenta del padre.
+     */
+    private function errorTelefonoIgualAlPadre(Hijo $hijo, array $contactos): ?array
+    {
+        $hijo->loadMissing('user:id,phone');
+        $telefonoPadre = $this->soloDigitos((string) ($hijo->user?->phone ?? ''));
+
+        if ($telefonoPadre === '') {
+            return null;
+        }
+
+        foreach (array_values($contactos) as $index => $contacto) {
+            $telefono = $this->soloDigitos((string) ($contacto['telefono'] ?? ''));
+
+            if ($telefono !== '' && $telefono === $telefonoPadre) {
+                return [
+                    "contactos_emergencia.{$index}.telefono" =>
+                        'Este número ya recibe avisos porque es el de tu cuenta. Agrega un familiar distinto.',
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    private function soloDigitos(string $telefono): string
+    {
+        return preg_replace('/\D+/', '', $telefono) ?: '';
+    }
+
+    /**
+     * Reemplaza los contactos extra del hijo y devuelve los teléfonos para nums_emergencia (ficha NFC).
+     */
+    private function syncContactosEmergencia(Hijo $hijo, array $contactos): array
+    {
+        $hijo->contactosEmergencia()->delete();
+
+        $telefonos = [];
+
+        foreach (array_values($contactos) as $index => $contacto) {
+            $telefono = trim((string) ($contacto['telefono'] ?? ''));
+            $nombre = trim((string) ($contacto['nombre'] ?? ''));
+
+            if ($telefono === '' || $nombre === '') {
+                continue;
+            }
+
+            $hijo->contactosEmergencia()->create([
+                'nombre' => $nombre,
+                'parentesco' => trim((string) ($contacto['parentesco'] ?? 'Otros')),
+                'telefono' => $telefono,
+                'recibe_notificaciones' => filter_var(
+                    $contacto['recibe_notificaciones'] ?? true,
+                    FILTER_VALIDATE_BOOLEAN
+                ),
+                'es_principal' => $index === 0,
+            ]);
+
+            $telefonos[] = $telefono;
+        }
+
+        return $telefonos;
+    }
+
+    private function calculatePerfilPercentage(Hijo $hijo, array $data): int
     {
         $numsEmergencia = $data['nums_emergencia'] ?? $hijo->nums_emergencia ?? [];
         $hasEmergencyContact = collect($numsEmergencia)

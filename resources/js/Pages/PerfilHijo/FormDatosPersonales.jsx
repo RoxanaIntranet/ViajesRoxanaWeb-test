@@ -1,18 +1,21 @@
 import { useEffect, useMemo } from 'react';
 import { useForm } from '@inertiajs/react';
 import { Field, FormCard, FormFooter, FormInput, FormSelect, FormTextarea, LockedInput, } from '@/Pages/PerfilHijo/formUi';
-import { Button } from '@/Components/ui';
+import ContactosEmergencia from '@/Pages/PerfilHijo/ContactosEmergencia';
 import { formatDateSafe } from '@/utils/dateUtils';
 import {
     calculateAge,
     formatMissingHint,
     GENEROS,
+    hasCompleteEmergencyContact,
     hasFormError,
+    normalizeContactosEmergencia,
     notifyError,
     notifyPerfilSaved,
     notifySaveFailed,
     notifyWarning,
     PAISES_ORIGEN,
+    telefonoCoincide,
 } from '@/Pages/PerfilHijo/utils';
 
 export default function FormDatosPersonales({ hijo, onProgressChange }) {
@@ -23,23 +26,20 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         fecha_nacimiento: hijo?.fecha_nacimiento || '',
         foto: hijo?.foto || '',
         informacion_adicional: hijo?.informacion_adicional || '',
-        nums_emergencia: Array.isArray(hijo?.nums_emergencia) ? hijo.nums_emergencia : [],
+        contactos_emergencia: normalizeContactosEmergencia(hijo),
         genero: hijo?.genero || '',
         pais_origen: hijo?.pais_origen || 'Perú',
         celular: hijo?.celular || '',
     });
 
     const { percentage, missingHint } = useMemo(() => {
-        const emergencyNumbers = Array.isArray(data.nums_emergencia) ? data.nums_emergencia : [];
-        const hasEmergencyContact = emergencyNumbers.some(
-            (number) => number && String(number).trim() !== ''
-        );
+        const hasEmergencyContact = hasCompleteEmergencyContact(data.contactos_emergencia);
 
         return {
             percentage: hasEmergencyContact ? 100 : 0,
             missingHint: hasEmergencyContact ? null : formatMissingHint(['contacto de emergencia']),
         };
-    }, [data.nums_emergencia]);
+    }, [data.contactos_emergencia]);
 
     useEffect(() => {
         onProgressChange?.({ percentage, missingHint });
@@ -48,15 +48,35 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        const emergencyNumbers = Array.isArray(data.nums_emergencia) ? data.nums_emergencia : [];
-        const filledNumbers = emergencyNumbers.filter((number) => number && String(number).trim() !== '');
+        const contactos = Array.isArray(data.contactos_emergencia) ? data.contactos_emergencia : [];
         const phonePattern = /^[\d\s+\-()]+$/;
-        const hasInvalidPhone = filledNumbers.some((number) => !phonePattern.test(String(number).trim()));
+        const hasInvalidPhone = contactos.some((contacto) => {
+            const telefono = String(contacto.telefono || '').trim();
+            return telefono !== '' && !phonePattern.test(telefono);
+        });
+        const usaTelefonoDelPadre = contactos.some((contacto) =>
+            telefonoCoincide(contacto.telefono, hijo?.padre?.phone)
+        );
+        const hasIncompleteContact = contactos.some((contacto) => {
+            const nombre = String(contacto.nombre || '').trim();
+            const parentesco = String(contacto.parentesco || '').trim();
+            const telefono = String(contacto.telefono || '').trim();
+            const filled = [nombre, parentesco, telefono].filter(Boolean).length;
+            return filled > 0 && filled < 3;
+        });
 
-        if (hasInvalidPhone) {
+        if (hasInvalidPhone || hasIncompleteContact) {
             notifyError(
                 'Error en contactos de emergencia',
                 'Verifica que los datos de tus contactos estén completos y correctos.'
+            );
+            return;
+        }
+
+        if (usaTelefonoDelPadre) {
+            notifyError(
+                'Ese número ya está en tu cuenta',
+                'Los contactos de emergencia deben ser otros familiares. Tú ya recibirás los avisos como padre o apoderado.'
             );
             return;
         }
@@ -77,10 +97,10 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
             return;
         }
 
-        if (filledNumbers.length === 0) {
+        if (!hasCompleteEmergencyContact(contactos)) {
             notifyWarning(
                 'Falta el contacto de emergencia',
-                'Puedes guardar ahora, pero el perfil quedará incompleto hasta agregar un número.'
+                'Puedes guardar ahora, pero el perfil quedará incompleto hasta agregar un contacto.'
             );
         }
 
@@ -98,9 +118,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                         fecha_nacimiento: hijoActualizado.fecha_nacimiento || prevData.fecha_nacimiento,
                         foto: hijoActualizado.foto || prevData.foto,
                         informacion_adicional: hijoActualizado.informacion_adicional || prevData.informacion_adicional,
-                        nums_emergencia: Array.isArray(hijoActualizado.nums_emergencia)
-                            ? hijoActualizado.nums_emergencia
-                            : prevData.nums_emergencia,
+                        contactos_emergencia: normalizeContactosEmergencia(hijoActualizado),
                         genero: hijoActualizado.genero ?? prevData.genero,
                         pais_origen: hijoActualizado.pais_origen || prevData.pais_origen,
                         celular: hijoActualizado.celular ?? prevData.celular,
@@ -108,7 +126,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                 }
             },
             onError: (formErrors) => {
-                if (hasFormError(formErrors, ['nums_emergencia'])) {
+                if (hasFormError(formErrors, ['contactos_emergencia'])) {
                     notifyError(
                         'Error en contactos de emergencia',
                         'Verifica que los datos de tus contactos estén completos y correctos.'
@@ -135,31 +153,6 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                 notifySaveFailed();
             },
         });
-    };
-
-    const addEmergencyNumber = () => {
-        if (data.nums_emergencia.length >= 2) {
-            notifyWarning(
-                'Límite de contactos alcanzado',
-                'Ya tienes registrados los 2 contactos de emergencia permitidos.'
-            );
-            return;
-        }
-
-        setData('nums_emergencia', [...data.nums_emergencia, '']);
-    };
-
-    const updateEmergencyNumber = (index, value) => {
-        const newNumbers = [...data.nums_emergencia];
-        newNumbers[index] = value;
-        setData('nums_emergencia', newNumbers);
-    };
-
-    const removeEmergencyNumber = (index) => {
-        setData(
-            'nums_emergencia',
-            data.nums_emergencia.filter((_, i) => i !== index)
-        );
     };
 
     return (
@@ -237,53 +230,12 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                         </div>
                     </section>
 
-                    <section>
-                        <div className="mb-4 flex flex-wrap items-center gap-3">
-                            <h3 className="text-lg font-bold text-gray-900">Contactos de emergencia</h3>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={addEmergencyNumber}
-                                className="ml-auto"
-                            >
-                                {data.nums_emergencia.length >= 2 ? 'Máximo 2 números' : '+ Agregar número'}
-                            </Button>
-                        </div>
-                        <p className="mb-4 text-sm text-gray-500">
-                            Puedes agregar hasta 2 números de contacto para emergencias.
-                        </p>
-
-                        <div className="space-y-4">
-                            {data.nums_emergencia.length === 0 && (
-                                <p className="rounded-input bg-surface-input px-4 py-6 text-center text-sm italic text-gray-500">
-                                    No hay números de emergencia registrados.
-                                </p>
-                            )}
-
-                            {data.nums_emergencia.map((numero, index) => (
-                                <div key={index} className="flex items-end gap-3">
-                                    <div className="flex-1">
-                                        <Field label={`Contacto ${index + 1}`}>
-                                            <FormInput
-                                                type="text"
-                                                value={numero}
-                                                onChange={(e) => updateEmergencyNumber(index, e.target.value)}
-                                                placeholder="Número de teléfono"
-                                            />
-                                        </Field>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => removeEmergencyNumber(index)}
-                                        className="mb-1 rounded-input bg-red-50 px-3 py-3 text-brand hover:bg-red-100"
-                                    >
-                                        X
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
+                    <ContactosEmergencia
+                        contactos={data.contactos_emergencia}
+                        padre={hijo?.padre}
+                        errors={errors}
+                        onChange={(contactos) => setData('contactos_emergencia', contactos)}
+                    />
 
                     <Field
                         label="Indicaciones adicionales para una emergencia"
