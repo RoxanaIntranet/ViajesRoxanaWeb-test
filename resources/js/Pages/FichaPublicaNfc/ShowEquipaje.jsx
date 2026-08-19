@@ -4,6 +4,7 @@ import {
   Briefcase,
   Calendar,
   CheckCircle2,
+  FileText,
   GraduationCap,
   Image as ImageIcon,
   Info,
@@ -165,26 +166,38 @@ function StatusBadge({ disponible }) {
   );
 }
 
-function SuitcaseCard({ ficha }) {
+function SuitcaseCard({ ficha, token }) {
   const equipaje = ficha.equipaje;
-  const creado = formatDateTime(equipaje?.creado_en);
-  const actualizado = formatDateTime(equipaje?.actualizado_en);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
       <div className="p-5 sm:p-6">
-        <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-            <Briefcase className="h-6 w-6" strokeWidth={1.75} />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+              <Briefcase className="h-6 w-6" strokeWidth={1.75} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="break-words text-2xl font-bold text-gray-900">
+                {equipaje?.tipo_maleta || 'Maleta registrada'}
+              </h2>
+              {hasValue(equipaje?.num_etiqueta) && (
+                <p className="mt-1 text-sm text-gray-500">Etiqueta: {equipaje.num_etiqueta}</p>
+              )}
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="text-2xl font-bold text-gray-900 break-words">
-              {equipaje?.tip_maleta || 'Maleta registrada'}
-            </h2>
-            {hasValue(equipaje?.num_etiqueta) && (
-              <p className="mt-1 text-sm text-gray-500">Etiqueta: {equipaje.num_etiqueta}</p>
-            )}
-          </div>
+
+          {token && (
+            <a
+              href={`/ficha/${token}/pdf`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#108948] px-3 py-1.5 text-sm font-medium text-[#108948] transition hover:bg-green-50"
+            >
+              <FileText className="h-4 w-4" strokeWidth={1.75} />
+              Ver PDF
+            </a>
+          )}
         </div>
 
         <div className="mt-5 space-y-3">
@@ -390,7 +403,7 @@ export default function Show({ disponible, token = null, ficha = null, motivo = 
       <div className="mx-auto max-w-lg space-y-4 px-4 pb-8 sm:px-6">
         {disponible ? (
           <>
-            <SuitcaseCard ficha={ficha} />
+            <SuitcaseCard ficha={ficha} token={token} />
             <JourneyCard viaje={viaje} />
 
             <div className="space-y-3 pt-1">

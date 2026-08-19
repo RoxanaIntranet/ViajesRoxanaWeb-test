@@ -83,6 +83,8 @@ tipo = Maleta → ShowEquipaje
   ↓
 Datos de equipaje, participante y viaje
 (sin solicitud de asistencia)
+  ↓
+Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para incrustar fotos)
 ```
 
 ---
@@ -106,6 +108,7 @@ Datos de equipaje, participante y viaje
 | --- | --- | --- | --- |
 | GET/POST/PUT/DELETE | `/Fichas-nfc`… | `Fichas-nfc.*` | `auth` + `admin` |
 | GET | `/ficha/{token}` | `ficha-publica.show` | Público (`token` hex 32) |
+| GET | `/ficha/{token}/pdf` | `ficha-publica.pdf` | Público (solo pulseras tipo maleta) |
 | POST | `/ficha/{token}/asistencia` | `ficha-publica.asistencia` | Público |
 
 > Relacionado pero distinto: `GET /tag/{dni_hijo}` consulta equipaje por DNI (no usa token de pulsera).

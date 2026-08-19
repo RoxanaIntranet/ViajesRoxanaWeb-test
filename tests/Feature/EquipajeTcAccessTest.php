@@ -1,0 +1,176 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Equipaje;
+use App\Models\Grupo;
+use App\Models\Hijo;
+use App\Models\Inscripcion;
+use App\Models\Paquete;
+use App\Models\Subgrupo;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class EquipajeTcAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_tc_can_view_luggage_of_student_in_assigned_subgrupo(): void
+    {
+        [$tc, $hijo] = $this->tcWithEnrolledStudent();
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 8 kg']);
+
+        $this->actingAs($tc)
+            ->get(route('equipaje.index', ['hijo' => $hijo->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Equipaje/Index')
+                ->where('isTc', true)
+                ->where('selectedHijo.id', $hijo->id)
+                ->has('hijos', 1)
+            );
+    }
+
+    public function test_tc_cannot_view_luggage_of_student_outside_assigned_subgrupo(): void
+    {
+        [$tc] = $this->tcWithEnrolledStudent();
+        $otroHijo = Hijo::factory()->create();
+
+        $this->actingAs($tc)
+            ->get(route('equipaje.index', ['hijo' => $otroHijo->id]))
+            ->assertNotFound();
+    }
+
+    public function test_tc_can_create_luggage_for_assigned_student(): void
+    {
+        [$tc, $hijo, $subgrupo] = $this->tcWithEnrolledStudent();
+
+        $this->actingAs($tc)
+            ->post(route('equipaje.store', [
+                'hijo' => $hijo->id,
+                'subgrupo' => $subgrupo->id,
+            ]), [
+                'tip_maleta' => 'Maleta de 23 kg',
+                'color' => 'Rojo',
+                'marca' => 'Samsonite',
+                'lugar_regis' => 'aeropuerto',
+            ])
+            ->assertRedirect(route('equipaje.index', [
+                'hijo' => $hijo->id,
+                'subgrupo' => $subgrupo->id,
+            ]));
+
+        $this->assertDatabaseHas('equipajes', [
+            'hijo_id' => $hijo->id,
+            'tip_maleta' => 'Maleta de 23 kg',
+            'color' => 'Rojo',
+            'marca' => 'Samsonite',
+        ]);
+    }
+
+    public function test_tc_can_update_luggage_of_assigned_student(): void
+    {
+        [$tc, $hijo] = $this->tcWithEnrolledStudent();
+        $equipaje = Equipaje::factory()->for($hijo)->create([
+            'tip_maleta' => 'Maleta de 8 kg',
+            'color' => 'Azul',
+        ]);
+
+        $this->actingAs($tc)
+            ->put(route('equipaje.update', $equipaje), [
+                'tip_maleta' => 'Maleta de 23 kg',
+                'color' => 'Verde',
+                'marca' => 'American',
+                'lugar_regis' => 'colegio',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('equipajes', [
+            'id' => $equipaje->id,
+            'tip_maleta' => 'Maleta de 23 kg',
+            'color' => 'Verde',
+            'marca' => 'American',
+        ]);
+    }
+
+    public function test_tc_can_delete_luggage_of_assigned_student(): void
+    {
+        [$tc, $hijo] = $this->tcWithEnrolledStudent();
+        $equipaje = Equipaje::factory()->for($hijo)->create();
+
+        $this->actingAs($tc)
+            ->delete(route('equipaje.destroy', $equipaje))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('equipajes', [
+            'id' => $equipaje->id,
+        ]);
+    }
+
+    public function test_parent_can_still_manage_own_child_luggage(): void
+    {
+        $padre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($padre)->create();
+
+        $this->actingAs($padre)
+            ->post(route('equipaje.store'), [
+                'hijo_id' => $hijo->id,
+                'tip_maleta' => 'Maleta de 8 kg',
+                'color' => 'Negro',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('equipajes', [
+            'hijo_id' => $hijo->id,
+            'color' => 'Negro',
+        ]);
+    }
+
+    /**
+     * @return array{0: User, 1: Hijo, 2: Subgrupo}
+     */
+    private function tcWithEnrolledStudent(): array
+    {
+        $padre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($padre)->create();
+        $tc = User::factory()->create([
+            'is_admin' => false,
+            'rol' => 3,
+        ]);
+
+        $paquete = Paquete::create([
+            'nombre' => 'Viaje Cusco',
+            'destino' => 'Cusco',
+            'activo' => true,
+        ]);
+
+        $grupo = Grupo::create([
+            'paquete_id' => $paquete->id,
+            'nombre' => 'Grupo A',
+            'fecha_inicio' => now()->subDay()->toDateString(),
+            'fecha_fin' => now()->addDay()->toDateString(),
+            'activo' => true,
+        ]);
+
+        $subgrupo = Subgrupo::create([
+            'grupo_id' => $grupo->id,
+            'tc_id' => $tc->id,
+            'nombre' => 'Subgrupo 1',
+            'tipo_encargado_principal' => 'padre',
+            'nombre_encargado_principal' => 'Carlos',
+            'celular_encargado_principal' => '900000000',
+            'activo' => true,
+        ]);
+
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'subgrupo_id' => $subgrupo->id,
+            'usuario_id' => $padre->id,
+        ]);
+
+        return [$tc, $hijo, $subgrupo];
+    }
+}

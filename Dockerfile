@@ -6,10 +6,15 @@ RUN apt-get update && apt-get install -y \
     unzip \
     zip \
     libzip-dev \
+    libpng-dev \
+    libjpeg62-turbo-dev \
+    libfreetype6-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install \
-    bcmath \
-    pdo_mysql \
-    zip
+        bcmath \
+        pdo_mysql \
+        zip \
+        gd
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

@@ -91,6 +91,34 @@ class User extends Authenticatable
         return $this->hasMany(Subgrupo::class, 'tc_id');
     }
 
+    public function isTc(): bool
+    {
+        return (int) $this->rol === 3;
+    }
+
+    /**
+     * Alumnos cuyo equipaje puede gestionar: los propios (padre) o los inscritos
+     * en subgrupos donde este usuario es Tour Coordinador.
+     */
+    public function hijosGestionablesEquipaje()
+    {
+        if ($this->isTc()) {
+            return Hijo::query()->whereHas(
+                'inscripciones.subgrupo',
+                fn ($query) => $query->where('tc_id', $this->id)
+            );
+        }
+
+        return $this->hijos();
+    }
+
+    public function canManageHijoEquipaje(Hijo $hijo): bool
+    {
+        return $this->hijosGestionablesEquipaje()
+            ->where('hijos.id', $hijo->id)
+            ->exists();
+    }
+
     public function gruposComoDoctor()
     {
         return $this->hasMany(Grupo::class,'doctor_id');

@@ -7,6 +7,7 @@ use App\Models\NutricionFicha;
 use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -109,73 +110,65 @@ class FichaPublicaNfcController extends Controller
             ]);
         }
 
-        $equipaje = $pulsera->equipaje()->first([
-            'id',
-            'hijo_id',
-            'tip_maleta',
-            'num_etiqueta',
-            'color',
-            'marca',
-            'caracteristicas',
-            'images',
-            'images1',
-            'images2',
-            'lugar_regis',
-            'created_at',
-            'updated_at',
-        ]);
+        $ficha = $this->datosFichaEquipaje($pulsera);
 
-        if (!$equipaje) {
+        if (!$ficha) {
             return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
                 'disponible' => false,
                 'token' => strtoupper($token),
-                'motivo' => 'La maleta asociada ya no está disponible.',
+                'motivo' => $this->motivoFichaEquipajeNoDisponible($pulsera),
                 'ficha' => null,
             ]);
         }
-
-        $hijo = $equipaje->hijo()
-            ->with(array_merge($this->relacionesViaje(), ['contactosEmergencia']))
-            ->first([
-                'id',
-                'nombres',
-                'nums_emergencia',
-            ]);
-
-        if (!$hijo) {
-            return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
-                'disponible' => false,
-                'token' => strtoupper($token),
-                'motivo' => 'No se encontró el participante asociado a esta maleta.',
-                'ficha' => null,
-            ]);
-        }
-
-        $inscripcion = $hijo->inscripciones->first();
 
         return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
             'disponible' => true,
             'token' => strtoupper($token),
-            'ficha' => [
-                'equipaje' => [
-                    'id' => $equipaje->id,
-                    'tipo_maleta' => $equipaje->tip_maleta,
-                    'num_etiqueta' => $equipaje->num_etiqueta,
-                    'color' => $equipaje->color,
-                    'marca' => $equipaje->marca,
-                    'caracteristicas' => $equipaje->caracteristicas,
-                    'lugar_registro' => $equipaje->lugar_regis,
-                    'imagenes' => array_values($equipaje->imagenes),
-                    'creado_en' => $equipaje->created_at?->format('Y-m-d H:i:s'),
-                    'actualizado_en' => $equipaje->updated_at?->format('Y-m-d H:i:s'),
-                ],
-                'participante' => [
-                    'nombre_completo' => $hijo->nombres,
-                    'telefonos_emergencia' => $hijo->telefonosEmergencia(),
-                ],
-                'viaje' => $this->datosViaje($inscripcion),
-            ],
+            'ficha' => $ficha,
         ]);
+    }
+
+    /**
+     * PDF de la ficha pública de maleta (acceso anónimo vía token NFC).
+     */
+    public function exportEquipajePdf(string $token)
+    {
+        $pulsera = PulseraNfc::query()
+            ->where('token', strtoupper($token))
+            ->first();
+
+        if (!$pulsera || !$this->esPulseraMaleta($pulsera)) {
+            abort(404);
+        }
+
+        if (!$this->puedeMostrarFicha($pulsera)) {
+            abort(404, $this->motivoNoDisponible($pulsera));
+        }
+
+        $ficha = $this->datosFichaEquipaje($pulsera);
+
+        if (!$ficha) {
+            abort(404, $this->motivoFichaEquipajeNoDisponible($pulsera));
+        }
+
+        $etiqueta = $ficha['equipaje']['num_etiqueta'] ?? $ficha['equipaje']['id'];
+        $filename = 'maleta_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $etiqueta) . '_' . now()->format('Y-m-d') . '.pdf';
+        $imagenesRegistradas = $ficha['equipaje']['imagenes'] ?? [];
+        $soportaImagenes = extension_loaded('gd');
+
+        $pdf = Pdf::loadView('equipaje.ficha-publica-pdf', [
+            'ficha' => $ficha,
+            'fecha_generacion' => now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY, HH:mm'),
+            // DomPDF requiere GD para incrustar fotos; sin la extensión el PDF sigue generándose.
+            'imagenes_pdf' => $soportaImagenes ? $this->imagenesParaPdf($imagenesRegistradas) : [],
+            'logo_src' => $soportaImagenes ? $this->imagenPublicaParaPdf('imgs/logo-viajesroxana.png') : null,
+            'tiene_imagenes_registradas' => count($imagenesRegistradas) > 0,
+            'soporta_imagenes' => $soportaImagenes,
+        ]);
+
+        $pdf->setPaper('A4', 'portrait');
+
+        return $pdf->stream($filename);
     }
 
     /**
@@ -487,5 +480,115 @@ class FichaPublicaNfcController extends Controller
     private function esPulseraMaleta(PulseraNfc $pulsera): bool
     {
         return (int) $pulsera->tipo === PulseraNfc::TIPO_MALETA;
+    }
+
+    private function datosFichaEquipaje(PulseraNfc $pulsera): ?array
+    {
+        $equipaje = $pulsera->equipaje()->first([
+            'id',
+            'hijo_id',
+            'tip_maleta',
+            'num_etiqueta',
+            'color',
+            'marca',
+            'caracteristicas',
+            'images',
+            'images1',
+            'images2',
+            'lugar_regis',
+            'created_at',
+            'updated_at',
+        ]);
+
+        if (!$equipaje) {
+            return null;
+        }
+
+        $hijo = $equipaje->hijo()
+            ->with(array_merge($this->relacionesViaje(), ['contactosEmergencia']))
+            ->first([
+                'id',
+                'nombres',
+                'nums_emergencia',
+            ]);
+
+        if (!$hijo) {
+            return null;
+        }
+
+        $inscripcion = $hijo->inscripciones->first();
+
+        return [
+            'equipaje' => [
+                'id' => $equipaje->id,
+                'tipo_maleta' => $equipaje->tip_maleta,
+                'num_etiqueta' => $equipaje->num_etiqueta,
+                'color' => $equipaje->color,
+                'marca' => $equipaje->marca,
+                'caracteristicas' => $equipaje->caracteristicas,
+                'lugar_registro' => $equipaje->lugar_regis,
+                'imagenes' => array_values($equipaje->imagenes),
+                'creado_en' => $equipaje->created_at?->format('Y-m-d H:i:s'),
+                'actualizado_en' => $equipaje->updated_at?->format('Y-m-d H:i:s'),
+            ],
+            'participante' => [
+                'nombre_completo' => $hijo->nombres,
+                'telefonos_emergencia' => $hijo->telefonosEmergencia(),
+            ],
+            'viaje' => $this->datosViaje($inscripcion),
+        ];
+    }
+
+    private function motivoFichaEquipajeNoDisponible(PulseraNfc $pulsera): string
+    {
+        if (!$pulsera->equipaje()->exists()) {
+            return 'La maleta asociada ya no está disponible.';
+        }
+
+        return 'No se encontró el participante asociado a esta maleta.';
+    }
+
+    /**
+     * Prepara imágenes en base64 para DomPDF (requiere extensión GD en PHP).
+     *
+     * @param  array<int, string>  $paths
+     * @return array<int, array{label: string, src: string}>
+     */
+    private function imagenesParaPdf(array $paths): array
+    {
+        $labels = ['Vista principal', 'Vista lateral', 'Cierres / candado'];
+        $imagenes = [];
+
+        foreach (array_values($paths) as $index => $path) {
+            $src = $this->imagenPublicaParaPdf($path);
+
+            if ($src === null) {
+                continue;
+            }
+
+            $imagenes[] = [
+                'label' => $labels[$index] ?? 'Imagen ' . ($index + 1),
+                'src' => $src,
+            ];
+        }
+
+        return $imagenes;
+    }
+
+    private function imagenPublicaParaPdf(string $path): ?string
+    {
+        $imagePath = public_path(ltrim($path, '/'));
+
+        if (!is_file($imagePath)) {
+            return null;
+        }
+
+        $imageInfo = @getimagesize($imagePath);
+
+        if ($imageInfo === false) {
+            return null;
+        }
+
+        return 'data:' . ($imageInfo['mime'] ?? 'image/jpeg') . ';base64,' . base64_encode(file_get_contents($imagePath));
     }
 }

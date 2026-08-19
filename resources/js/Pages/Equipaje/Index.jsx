@@ -124,7 +124,7 @@ const compressImageToMaxSize = async (file) => {
     throw new Error('No se pudo reducir la imagen hasta 2MB. Prueba con una foto más liviana.');
 };
 
-export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
+export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = false, subgrupoParam = null }) {
     const [showEditModal, setShowEditModal] = useState(false);
     const [selectedEquipaje, setSelectedEquipaje] = useState(null);
     const [deletingEquipaje, setDeletingEquipaje] = useState(null);
@@ -150,6 +150,16 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
         images2: null,
         lugar_regis: ''
     });
+
+    const queryParams = {
+        ...(hijoParam ? { hijo: hijoParam } : {}),
+        ...(subgrupoParam ? { subgrupo: subgrupoParam } : {}),
+    };
+    const volverHref = isTc
+        ? (subgrupoParam
+            ? route('dashboard-tc.subgrupo.show', subgrupoParam)
+            : route('dashboard-tc'))
+        : '/';
 
     const resetForm = () => {
         reset();
@@ -261,10 +271,9 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
             console.log('Adding images2 file:', data.images2.name);
         }
 
-        const routeParams = hijoParam ? { hijo: hijoParam } : {};
-        const routeUrl = route('equipaje.store', routeParams);
+        const routeUrl = route('equipaje.store', queryParams);
 
-        console.log('Route params:', routeParams);
+        console.log('Route params:', queryParams);
         console.log('Final route URL:', routeUrl);
         console.log('FormData entries:');
         for (let [key, value] of formData.entries()) {
@@ -295,7 +304,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
 
         if (result.isConfirmed) {
             setDeletingEquipaje(equipaje.id);
-            destroy(route('equipaje.destroy', equipaje.id), {
+            destroy(route('equipaje.destroy', { equipaje: equipaje.id, ...queryParams }), {
                 onSuccess: () => {
                     showSuccess('¡Equipaje eliminado!', 'El equipaje ha sido eliminado exitosamente.');
                     closeModals();
@@ -390,6 +399,9 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                  if (hijoParam) {
                                      params.append('hijo', hijoParam);
                                  }
+                                 if (subgrupoParam) {
+                                     params.append('subgrupo', subgrupoParam);
+                                 }
                                  window.open(`/equipaje/export-pdf?${params.toString()}`, '_blank');
                              }}
                              className="inline-flex items-center gap-2 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition-colors duration-200"
@@ -411,7 +423,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                              Descargar Normas de Equipaje
                          </a>
                          <Link
-                             href="/"
+                             href={volverHref}
                              className="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors duration-200"
                          >
                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -440,10 +452,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                     </span>
                                 </div>
                                 <Link
-                                    href={route('equipaje.index')}
+                                    href={route('equipaje.index', subgrupoParam ? { subgrupo: subgrupoParam } : {})}
                                     className="inline-flex items-center px-3 py-2 border border-green-300 rounded-md text-sm font-medium text-green-700 bg-white hover:bg-green-50 transition-colors duration-200 ml-4"
                                 >
-                                    Ver todos los hijos
+                                    {isTc ? 'Ver todos los alumnos' : 'Ver todos los hijos'}
                                 </Link>
                             </div>
                         </div>
@@ -476,7 +488,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                  {/* Selector de hijo solo cuando no hay un hijo específico seleccionado */}
                                  {!selectedHijo && (
                                      <div>
-                                         <InputLabel htmlFor="hijo_id" value="Seleccionar Hijo" />
+                                         <InputLabel htmlFor="hijo_id" value={isTc ? 'Seleccionar alumno' : 'Seleccionar Hijo'} />
                                          <SelectInput
                                              id="hijo_id"
                                              value={data.hijo_id || ''}
@@ -484,7 +496,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                                              className="mt-1 block w-full"
                                              required
                                          >
-                                             <option value="">Seleccionar hijo</option>
+                                             <option value="">{isTc ? 'Seleccionar alumno' : 'Seleccionar hijo'}</option>
                                              {hijos.map((hijo) => (
                                                  <option key={hijo.id} value={hijo.id}>
                                                      {hijo.nombres} - {hijo.doc_numero}
@@ -902,7 +914,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam }) {
                     if (data.images1 instanceof File) formData.append('images1', data.images1);
                     if (data.images2 instanceof File) formData.append('images2', data.images2);
 
-                    router.post(route('equipaje.update', selectedEquipaje.id), formData, {
+                    router.post(route('equipaje.update', { equipaje: selectedEquipaje.id, ...queryParams }), formData, {
                         onSuccess: () => {
                             showSuccess('¡Equipaje actualizado!', 'El equipaje ha sido actualizado exitosamente.');
                             closeModals();

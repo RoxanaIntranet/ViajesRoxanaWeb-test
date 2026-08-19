@@ -55,12 +55,10 @@ const PercentagePill = ({ label, value, colorClass }) => (
     </span>
 );
 
-const LuggageIcons = ({ smallCount = 0, largeCount = 0 }) => {
-    if (smallCount === 0 && largeCount === 0) {
-        return <span className="text-xs text-gray-400">—</span>;
-    }
+const LuggageIcons = ({ smallCount = 0, largeCount = 0, href }) => {
+    const hasLuggage = smallCount > 0 || largeCount > 0;
 
-    return (
+    const icons = hasLuggage ? (
         <div className="flex items-center gap-1">
             {Array.from({ length: smallCount }).map((_, index) => (
                 <span key={`small-${index}`} title="Maleta de 8 kg">
@@ -76,7 +74,31 @@ const LuggageIcons = ({ smallCount = 0, largeCount = 0 }) => {
                     </svg>
                 </span>
             ))}
+            {href && (
+                <span className="text-[10px] font-medium text-blue-600">Editar</span>
+            )}
         </div>
+    ) : (
+        <span className="inline-flex items-center gap-1 text-xs text-blue-600">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2zm3-2h4v2h-4V5zM9 11v4m6-4v4" />
+            </svg>
+            Gestionar
+        </span>
+    );
+
+    if (!href) {
+        return hasLuggage ? icons : <span className="text-xs text-gray-400">—</span>;
+    }
+
+    return (
+        <Link
+            href={href}
+            className="inline-flex items-center rounded px-1 py-0.5 hover:bg-blue-50"
+            title="Registrar o editar equipaje"
+        >
+            {icons}
+        </Link>
     );
 };
 
@@ -137,6 +159,10 @@ export default function Show({ auth, subgrupo, inscripciones, filters = {} }) {
     const totalInscritos = inscripciones.total || 0;
     const capacidad = subgrupo.capacidad_maxima || 0;
     const ocupacion = capacidad > 0 ? Math.min((totalInscritos / capacidad) * 100, 100) : 0;
+    const equipajeHref = (hijoId) => route('equipaje.index', {
+        hijo: hijoId,
+        subgrupo: subgrupo.id,
+    });
 
     return (
         <AuthenticatedLayout
@@ -308,6 +334,7 @@ export default function Show({ auth, subgrupo, inscripciones, filters = {} }) {
                                                     <LuggageIcons
                                                         smallCount={inscripcion.hijo?.maletas_pequenas_count || 0}
                                                         largeCount={inscripcion.hijo?.maletas_grandes_count || 0}
+                                                        href={inscripcion.hijo?.id ? equipajeHref(inscripcion.hijo.id) : null}
                                                     />
                                                 </div>
                                                 <div className="mt-1.5 flex flex-wrap gap-1">
@@ -353,6 +380,7 @@ export default function Show({ auth, subgrupo, inscripciones, filters = {} }) {
                                                         <LuggageIcons
                                                             smallCount={inscripcion.hijo?.maletas_pequenas_count || 0}
                                                             largeCount={inscripcion.hijo?.maletas_grandes_count || 0}
+                                                            href={inscripcion.hijo?.id ? equipajeHref(inscripcion.hijo.id) : null}
                                                         />
                                                     </td>
                                                 </tr>

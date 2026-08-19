@@ -132,6 +132,45 @@ class FichaPublicaEquipajeNfcTest extends TestCase
             );
     }
 
+    public function test_bag_bracelet_pdf_returns_pdf(): void
+    {
+        $hijo = Hijo::factory()->create([
+            'nombres' => 'Mateo Ruiz',
+            'nums_emergencia' => ['988777666'],
+        ]);
+
+        $equipaje = Equipaje::factory()->create([
+            'hijo_id' => $hijo->id,
+            'tip_maleta' => 'Maleta de 23 kg',
+            'num_etiqueta' => 'VR-101',
+            'color' => 'Azul',
+            'marca' => 'Samsonite',
+        ]);
+
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => null,
+            'equipaje_id' => $equipaje->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->get(route('ficha-publica.pdf', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_unavailable_bag_bracelet_pdf_returns_404(): void
+    {
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'equipaje_id' => null,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+
+        $this->get(route('ficha-publica.pdf', ['token' => $pulsera->token]))
+            ->assertNotFound();
+    }
+
     public function test_cannot_assign_same_bag_to_two_bracelets(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);

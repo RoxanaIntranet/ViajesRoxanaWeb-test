@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Hijo;
 use App\Models\Equipaje;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Services\WhatsAppService;
 
@@ -18,30 +19,29 @@ class EquipajeController extends Controller
     {
         $user = auth()->user();
         $selectedHijo = null;
+        $equipajesQuery = fn ($query) => $query->orderBy('created_at', 'desc');
 
-        // Si se pasa el parámetro hijo (id), filtrar por ese hijo específico
-        if ($request->has('hijo')) {
-            $selectedHijo = $user->hijos()->where('id', $request->hijo)->first();
+        if ($request->filled('hijo')) {
+            $selectedHijo = $this->findManagedHijo($user, $request->hijo);
 
             if (!$selectedHijo) {
                 abort(404, 'Hijo no encontrado o no autorizado');
             }
 
-            // Obtener solo el hijo seleccionado con sus equipajes
-            $hijos = collect([$selectedHijo->load(['equipajes' => function($query) {
-                $query->orderBy('created_at', 'desc');
-            }])]);
+            $hijos = collect([$selectedHijo->load(['equipajes' => $equipajesQuery])]);
         } else {
-            // Obtener todos los hijos del usuario con sus equipajes
-            $hijos = $user->hijos()->with(['equipajes' => function($query) {
-                $query->orderBy('created_at', 'desc');
-            }])->get();
+            $hijos = $this->hijosGestionablesQuery($user, $request)
+                ->with(['equipajes' => $equipajesQuery])
+                ->orderBy('nombres')
+                ->get();
         }
 
         return Inertia::render('Equipaje/Index', [
             'hijos' => $hijos,
             'selectedHijo' => $selectedHijo,
             'hijoParam' => $request->hijo,
+            'subgrupoParam' => $request->subgrupo,
+            'isTc' => $user->isTc(),
         ]);
     }
 
@@ -51,7 +51,7 @@ class EquipajeController extends Controller
     public function create()
     {
         $user = auth()->user();
-        $hijos = $user->hijos;
+        $hijos = $user->hijosGestionablesEquipaje()->orderBy('nombres')->get();
 
         return Inertia::render('Equipaje/Create', [
             'hijos' => $hijos,
@@ -73,35 +73,22 @@ class EquipajeController extends Controller
         $user = auth()->user();
         \Log::info('Authenticated user ID: ' . $user->id);
 
-        // Obtener el hijo_id enviado desde el frontend
-        $hijoId = null;
-        if ($request->has('hijo') && $request->hijo) {
-            \Log::info('Processing with hijo parameter from URL: ' . $request->hijo);
-            $hijo = $user->hijos()->where('id', $request->hijo)->first();
-            if (!$hijo) {
-                \Log::error('Hijo not found with id: ' . $request->hijo);
-                return back()->withErrors(['hijo' => 'Hijo no encontrado o no autorizado']);
-            }
-            $hijoId = $hijo->id;
-            \Log::info('Found hijo ID: ' . $hijoId);
-        } elseif ($request->has('hijo_id') && $request->hijo_id) {
-            \Log::info('Processing with hijo_id: ' . $request->hijo_id);
-            $hijoId = $request->hijo_id;
-        } elseif ($request->has('hijo_doc_numero') && $request->hijo_doc_numero) {
-            // Compatibilidad temporal con payloads antiguos
+        $hijoId = $request->hijo ?: $request->hijo_id;
+        $hijo = $hijoId ? $this->findManagedHijo($user, $hijoId) : null;
+
+        if (!$hijo && $request->filled('hijo_doc_numero')) {
             \Log::info('Processing with legacy hijo_doc_numero from form data: ' . $request->hijo_doc_numero);
-            $hijo = $user->hijos()->where('doc_numero', $request->hijo_doc_numero)->first();
-            if (!$hijo) {
-                \Log::error('Hijo not found with legacy doc_numero: ' . $request->hijo_doc_numero);
-                return back()->withErrors(['hijo_doc_numero' => 'Hijo no encontrado o no autorizado']);
-            }
-            $hijoId = $hijo->id;
-            \Log::info('Found hijo ID from legacy doc_numero: ' . $hijoId);
-        } else {
-            \Log::error('No hijo information provided');
-            return back()->withErrors(['hijo' => 'Debe seleccionar un hijo']);
+            $hijo = $user->hijosGestionablesEquipaje()
+                ->where('doc_numero', $request->hijo_doc_numero)
+                ->first();
         }
 
+        if (!$hijo) {
+            \Log::error('No authorized hijo information provided');
+            return back()->withErrors(['hijo' => 'Debe seleccionar un alumno autorizado']);
+        }
+
+        $hijoId = $hijo->id;
         \Log::info('Final hijo ID to use: ' . $hijoId);
 
         // Validación actualizada - ya no necesitamos validar hijo_id porque lo obtenemos del doc_numero
@@ -134,11 +121,6 @@ class EquipajeController extends Controller
             \Log::error('❌ No hijo ID could be determined');
             abort(400, 'No se pudo determinar el hijo para el equipaje');
         }
-
-        // Verificar que el hijo pertenece al usuario autenticado
-        $hijo = Hijo::where('id', $finalHijoId)
-                    ->where('user_id', auth()->id())
-                    ->firstOrFail();
 
         \Log::info('✅ Hijo verification passed for ID: ' . $finalHijoId);
 
@@ -183,7 +165,7 @@ class EquipajeController extends Controller
 
             // Enviar notificación por WhatsApp
             try {
-                $equipajeConHijo = $equipaje->load('hijo');
+                $equipajeConHijo = $equipaje->load('hijo.user');
 
                 // Preparar datos para el WhatsApp
                 $whatsappData = [
@@ -196,8 +178,8 @@ class EquipajeController extends Controller
                     'caracteristicas' => $equipaje->caracteristicas,
                 ];
 
-                // Obtener el número de teléfono del usuario
-                $userPhone = $user->phone;
+                // Avisar al padre del alumno (también cuando el TC registra el equipaje)
+                $userPhone = $equipajeConHijo->hijo->user?->phone;
 
                 if ($userPhone) {
                     // Limpiar el número de teléfono (eliminar prefijo +51 si existe)
@@ -232,17 +214,11 @@ class EquipajeController extends Controller
             throw $e;
         }
 
-        // Mantener el parámetro hijo en la redirección si existe
-        $redirectRoute = 'equipaje.index';
-        $redirectParams = [];
-        if ($request->has('hijo')) {
-            $redirectParams['hijo'] = $request->hijo;
-        }
-
-        \Log::info('Redirecting to: ' . $redirectRoute . ' with params:', $redirectParams);
         \Log::info('=== END EQUIPAJE CONTROLLER DEBUG ===');
 
-        return redirect()->route($redirectRoute, $redirectParams)->with('success', 'Equipaje agregado correctamente.');
+        return redirect()
+            ->route('equipaje.index', $this->equipajeRedirectParams($request, $hijo->id))
+            ->with('success', 'Equipaje agregado correctamente.');
     }
 
     /**
@@ -251,11 +227,7 @@ class EquipajeController extends Controller
     public function show(string $id)
     {
         $equipaje = Equipaje::with('hijo')->findOrFail($id);
-        
-        // Verificar que el equipaje pertenece a un hijo del usuario autenticado
-        if ($equipaje->hijo->user_id !== auth()->id()) {
-            abort(403);
-        }
+        $this->authorizeEquipaje(auth()->user(), $equipaje);
 
         return Inertia::render('Equipaje/Show', [
             'equipaje' => $equipaje,
@@ -268,14 +240,10 @@ class EquipajeController extends Controller
     public function edit(string $id)
     {
         $equipaje = Equipaje::with('hijo')->findOrFail($id);
-        
-        // Verificar que el equipaje pertenece a un hijo del usuario autenticado
-        if ($equipaje->hijo->user_id !== auth()->id()) {
-            abort(403);
-        }
-
         $user = auth()->user();
-        $hijos = $user->hijos;
+        $this->authorizeEquipaje($user, $equipaje);
+
+        $hijos = $user->hijosGestionablesEquipaje()->orderBy('nombres')->get();
 
         return Inertia::render('Equipaje/Edit', [
             'equipaje' => $equipaje,
@@ -289,11 +257,8 @@ class EquipajeController extends Controller
     public function update(Request $request, string $id)
     {
         $equipaje = Equipaje::with('hijo')->findOrFail($id);
-
-        // Verificar que el equipaje pertenece a un hijo del usuario autenticado
-        if ($equipaje->hijo->user_id !== auth()->id()) {
-            abort(403);
-        }
+        $user = auth()->user();
+        $this->authorizeEquipaje($user, $equipaje);
 
         $request->validate([
             'hijo_id' => 'sometimes|exists:hijos,id', // Not required for updates
@@ -308,11 +273,9 @@ class EquipajeController extends Controller
             'lugar_regis' => 'nullable|string|max:255',
         ]);
 
-        // Verificar que el hijo pertenece al usuario si se proporciona uno nuevo
-        if ($request->has('hijo_id')) {
-            $hijo = Hijo::where('id', $request->hijo_id)
-                         ->where('user_id', auth()->id())
-                         ->firstOrFail();
+        if ($request->filled('hijo_id')) {
+            $hijoDestino = $this->findManagedHijo($user, $request->hijo_id);
+            abort_unless($hijoDestino, 403);
         }
 
         // Procesar las imágenes
@@ -355,14 +318,9 @@ class EquipajeController extends Controller
 
         $equipaje->update($updateData);
 
-        // Mantener el parámetro hijo en la redirección si existe en la URL actual
-        $redirectRoute = 'equipaje.index';
-        $redirectParams = [];
-        if (request()->has('hijo')) {
-            $redirectParams['hijo'] = request()->hijo;
-        }
-
-        return redirect()->route($redirectRoute, $redirectParams)->with('success', 'Equipaje actualizado correctamente.');
+        return redirect()
+            ->route('equipaje.index', $this->equipajeRedirectParams($request, $equipaje->hijo_id))
+            ->with('success', 'Equipaje actualizado correctamente.');
     }
 
     /**
@@ -371,11 +329,8 @@ class EquipajeController extends Controller
     public function destroy(string $id)
     {
         $equipaje = Equipaje::with('hijo')->findOrFail($id);
-
-        // Verificar que el equipaje pertenece a un hijo del usuario autenticado
-        if ($equipaje->hijo->user_id !== auth()->id()) {
-            abort(403);
-        }
+        $this->authorizeEquipaje(auth()->user(), $equipaje);
+        $hijoId = $equipaje->hijo_id;
 
         // Eliminar imágenes asociadas
         $imageFields = ['images', 'images1', 'images2'];
@@ -387,14 +342,9 @@ class EquipajeController extends Controller
 
         $equipaje->delete();
 
-        // Mantener el parámetro hijo en la redirección si existe en la URL actual
-        $redirectRoute = 'equipaje.index';
-        $redirectParams = [];
-        if (request()->has('hijo')) {
-            $redirectParams['hijo'] = request()->hijo;
-        }
-
-        return redirect()->route($redirectRoute, $redirectParams)->with('success', 'Equipaje eliminado correctamente.');
+        return redirect()
+            ->route('equipaje.index', $this->equipajeRedirectParams(request(), $hijoId))
+            ->with('success', 'Equipaje eliminado correctamente.');
     }
 
     /**
@@ -425,24 +375,21 @@ class EquipajeController extends Controller
     {
         $user = auth()->user();
         $selectedHijo = null;
+        $equipajesQuery = fn ($query) => $query->orderBy('created_at', 'desc');
 
-        // Si se pasa el parámetro hijo (id), filtrar por ese hijo específico
-        if ($request->has('hijo')) {
-            $selectedHijo = $user->hijos()->where('id', $request->hijo)->first();
+        if ($request->filled('hijo')) {
+            $selectedHijo = $this->findManagedHijo($user, $request->hijo);
 
             if (!$selectedHijo) {
                 abort(404, 'Hijo no encontrado o no autorizado');
             }
 
-            // Obtener solo el hijo seleccionado con sus equipajes
-            $hijos = collect([$selectedHijo->load(['equipajes' => function($query) {
-                $query->orderBy('created_at', 'desc');
-            }])]);
+            $hijos = collect([$selectedHijo->load(['equipajes' => $equipajesQuery])]);
         } else {
-            // Obtener todos los hijos del usuario con sus equipajes
-            $hijos = $user->hijos()->with(['equipajes' => function($query) {
-                $query->orderBy('created_at', 'desc');
-            }])->get();
+            $hijos = $this->hijosGestionablesQuery($user, $request)
+                ->with(['equipajes' => $equipajesQuery])
+                ->orderBy('nombres')
+                ->get();
         }
 
         // Generar el PDF
@@ -460,5 +407,58 @@ class EquipajeController extends Controller
         $filename = 'equipajes_' . ($selectedHijo ? $selectedHijo->doc_numero : 'todos') . '_' . now()->format('Y-m-d_H-i-s') . '.pdf';
 
         return $pdf->download($filename);
+    }
+
+    private function findManagedHijo(User $user, $hijoId): ?Hijo
+    {
+        $hijo = Hijo::find($hijoId);
+
+        if (!$hijo || !$user->canManageHijoEquipaje($hijo)) {
+            return null;
+        }
+
+        return $hijo;
+    }
+
+    private function hijosGestionablesQuery(User $user, Request $request)
+    {
+        $query = $user->hijosGestionablesEquipaje();
+
+        if ($user->isTc() && $request->filled('subgrupo')) {
+            $subgrupoId = $request->subgrupo;
+            abort_unless(
+                $user->subgruposComoTc()->whereKey($subgrupoId)->exists(),
+                403
+            );
+
+            $query->whereHas(
+                'inscripciones',
+                fn ($inscripcionQuery) => $inscripcionQuery->where('subgrupo_id', $subgrupoId)
+            );
+        }
+
+        return $query;
+    }
+
+    private function authorizeEquipaje(User $user, Equipaje $equipaje): void
+    {
+        abort_unless($equipaje->hijo && $user->canManageHijoEquipaje($equipaje->hijo), 403);
+    }
+
+    private function equipajeRedirectParams(Request $request, $hijoId = null): array
+    {
+        $params = [];
+
+        if ($request->filled('hijo')) {
+            $params['hijo'] = $request->hijo;
+        } elseif ($hijoId) {
+            $params['hijo'] = $hijoId;
+        }
+
+        if ($request->filled('subgrupo')) {
+            $params['subgrupo'] = $request->subgrupo;
+        }
+
+        return $params;
     }
 }
