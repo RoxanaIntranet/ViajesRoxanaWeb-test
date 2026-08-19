@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Tag,
   UserRound,
+  Plane,
 } from 'lucide-react';
 
 function formatShortDate(dateString) {
@@ -269,13 +270,24 @@ function JourneyCard({ viaje }) {
         <div className="mt-4 space-y-3">
           {viaje?.grupo_nombre && (
             <DetailRow icon={GraduationCap}>
-              <span className="font-medium text-gray-900">{viaje.grupo_nombre}</span>
+              <span>
+                Institución: <span className="font-medium text-gray-900">{viaje.grupo_nombre}</span>
+              </span>
+            </DetailRow>
+          )}
+          {viaje?.aerolinea && (
+            <DetailRow icon={Plane}>
+              <span>
+                Vuelo: <span className="font-medium text-gray-900">{viaje.aerolinea} - {viaje.codigo_vuelo}</span>
+              </span>
             </DetailRow>
           )}
 
           {paqueteLabel && (
             <DetailRow icon={Briefcase}>
-              <span>{paqueteLabel}</span>
+              <span>
+                Paquete: <span className="font-medium text-gray-900">{paqueteLabel}</span>
+              </span>
             </DetailRow>
           )}
 

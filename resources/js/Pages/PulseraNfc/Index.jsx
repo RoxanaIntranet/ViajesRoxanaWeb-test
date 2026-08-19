@@ -88,7 +88,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    router.get(route('pulseras-nfc.index'), { search }, {
+    router.get(route('Fichas-nfc.index'), { search }, {
       preserveState: true,
       replace: true,
     });
@@ -96,7 +96,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
 
   const clearSearch = () => {
     setSearch('');
-    router.get(route('pulseras-nfc.index'), {}, {
+    router.get(route('Fichas-nfc.index'), {}, {
       preserveState: true,
       replace: true,
     });
@@ -109,9 +109,9 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
     );
 
     if (result.isConfirmed) {
-      router.delete(route('pulseras-nfc.destroy', pulsera.id), {
-        onSuccess: () => showSuccess('Pulsera eliminada', 'La pulsera NFC fue eliminada exitosamente.'),
-        onError: () => showError('Error', 'No se pudo eliminar la pulsera NFC.'),
+      router.delete(route('Fichas-nfc.destroy', pulsera.id), {
+        onSuccess: () => showSuccess('Pulsera eliminada', 'La Fichas NFC fue eliminada exitosamente.'),
+        onError: () => showError('Error', 'No se pudo eliminar la Fichas NFC.'),
       });
     }
   };
@@ -138,7 +138,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
       <div className="px-3 sm:px-4 md:px-5 py-5 sm:py-6">
         <div className="mx-auto w-full max-w-screen-xl">
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-xl sm:text-2xl font-bold text-red-600">Gestión de Pulsera NFC</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-red-600">Gestión de Fichas NFC</h2>
             <PrimaryButton
               type="button"
               size="lg"
@@ -268,7 +268,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
                       {search ? 'No se encontraron pulseras' : 'No hay pulseras registradas'}
                     </p>
                     <p className="text-sm">
-                      {search ? 'Intenta con otros términos de búsqueda.' : 'Comienza creando tu primera pulsera NFC.'}
+                      {search ? 'Intenta con otros términos de búsqueda.' : 'Comienza creando tu primera Fichas NFC.'}
                     </p>
                   </div>
                 )}

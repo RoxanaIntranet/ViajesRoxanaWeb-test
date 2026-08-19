@@ -87,11 +87,11 @@ export default function PulseraFormModal({
     };
 
     if (isEditing) {
-      put(route('pulseras-nfc.update', pulsera.id), options);
+      put(route('Fichas-nfc.update', pulsera.id), options);
       return;
     }
 
-    post(route('pulseras-nfc.store'), options);
+    post(route('Fichas-nfc.store'), options);
   };
 
   const handleHijoChange = (hijo) => {
@@ -116,7 +116,7 @@ export default function PulseraFormModal({
       <form onSubmit={handleSubmit} className="max-h-[85vh] overflow-y-auto">
         <div className="border-b border-gray-100 px-6 py-4">
           <h2 className="text-lg font-semibold text-gray-900">
-            {isEditing ? 'Editar Pulsera NFC' : 'Registrar Pulseras NFC'}
+            {isEditing ? 'Editar Fichas NFC' : 'Registrar Pulseras NFC'}
           </h2>
           
         </div>

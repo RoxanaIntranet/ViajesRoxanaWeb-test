@@ -10,7 +10,7 @@ Administrar el inventario de pulseras NFC (alta masiva, estados y asignación) y
 
 El módulo tiene dos superficies:
 
-1. **Admin (`/pulseras-nfc`)** — CRUD de inventario: crear N pulseras a la vez, buscar, editar nombre/estado/tipo y asignar a hijo o a equipaje.
+1. **Admin (`/Fichas-nfc`)** — CRUD de inventario: crear N pulseras a la vez, buscar, editar nombre/estado/tipo y asignar a hijo o a equipaje.
 2. **Ficha pública (`/ficha/{token}`)** — Página Inertia sin autenticación obligatoria. El token es un UUID hex de 32 caracteres (sin guiones).
 
 Tipos de destino (`pulseras_nfc.tipo`):
@@ -41,17 +41,17 @@ La ficha solo se muestra si hay destino asignado **y** el estado es **Asignada**
 ```
 Admin
   ↓
-GET /pulseras-nfc
+GET /Fichas-nfc
   ↓
 PulseraNfcController@index
   ↓
 PulseraNfc/Index.jsx
   ↓
-Crear: POST /pulseras-nfc (nombre físico + cantidad 1–500)
+Crear: POST /Fichas-nfc (nombre físico + cantidad 1–500)
   ↓
 N filas con token único y estado Disponible
   ↓
-Editar: PUT /pulseras-nfc/{id} (tipo, hijo o equipaje, estado)
+Editar: PUT /Fichas-nfc/{id} (tipo, hijo o equipaje, estado)
   ↓
 Si hay destino → estado Asignada; si se desasigna → Disponible
 ```
@@ -104,7 +104,7 @@ Datos de equipaje, participante y viaje
 
 | Método | URI | Nombre | Middleware |
 | --- | --- | --- | --- |
-| GET/POST/PUT/DELETE | `/pulseras-nfc`… | `pulseras-nfc.*` | `auth` + `admin` |
+| GET/POST/PUT/DELETE | `/Fichas-nfc`… | `Fichas-nfc.*` | `auth` + `admin` |
 | GET | `/ficha/{token}` | `ficha-publica.show` | Público (`token` hex 32) |
 | POST | `/ficha/{token}/asistencia` | `ficha-publica.asistencia` | Público |
 

@@ -141,14 +141,14 @@ class FichaPublicaEquipajeNfcTest extends TestCase
         $segundaPulsera = PulseraNfc::factory()->create();
 
         $this->actingAs($admin)
-            ->put(route('pulseras-nfc.update', $primeraPulsera->id), [
+            ->put(route('Fichas-nfc.update', $primeraPulsera->id), [
                 'nombre' => $primeraPulsera->nombre,
                 'estado' => PulseraNfc::ESTADO_DISPONIBLE,
                 'tipo' => PulseraNfc::TIPO_MALETA,
                 'hijo_id' => '',
                 'equipaje_id' => $equipaje->id,
             ])
-            ->assertRedirect(route('pulseras-nfc.index'));
+            ->assertRedirect(route('Fichas-nfc.index'));
 
         $primeraPulsera->refresh();
         $this->assertSame(PulseraNfc::TIPO_MALETA, $primeraPulsera->tipo);
@@ -156,15 +156,15 @@ class FichaPublicaEquipajeNfcTest extends TestCase
         $this->assertSame(PulseraNfc::ESTADO_ASIGNADA, $primeraPulsera->estado);
 
         $this->actingAs($admin)
-            ->from(route('pulseras-nfc.index'))
-            ->put(route('pulseras-nfc.update', $segundaPulsera->id), [
+            ->from(route('Fichas-nfc.index'))
+            ->put(route('Fichas-nfc.update', $segundaPulsera->id), [
                 'nombre' => $segundaPulsera->nombre,
                 'estado' => PulseraNfc::ESTADO_DISPONIBLE,
                 'tipo' => PulseraNfc::TIPO_MALETA,
                 'hijo_id' => '',
                 'equipaje_id' => $equipaje->id,
             ])
-            ->assertRedirect(route('pulseras-nfc.index'))
+            ->assertRedirect(route('Fichas-nfc.index'))
             ->assertSessionHasErrors('equipaje_id');
     }
 
@@ -176,15 +176,15 @@ class FichaPublicaEquipajeNfcTest extends TestCase
         $pulsera = PulseraNfc::factory()->create();
 
         $this->actingAs($admin)
-            ->from(route('pulseras-nfc.index'))
-            ->put(route('pulseras-nfc.update', $pulsera->id), [
+            ->from(route('Fichas-nfc.index'))
+            ->put(route('Fichas-nfc.update', $pulsera->id), [
                 'nombre' => $pulsera->nombre,
                 'estado' => PulseraNfc::ESTADO_DISPONIBLE,
                 'tipo' => PulseraNfc::TIPO_MALETA,
                 'hijo_id' => $hijo->id,
                 'equipaje_id' => $equipaje->id,
             ])
-            ->assertRedirect(route('pulseras-nfc.index'))
+            ->assertRedirect(route('Fichas-nfc.index'))
             ->assertSessionHasErrors(['hijo_id', 'equipaje_id']);
     }
 }

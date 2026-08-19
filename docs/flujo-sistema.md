@@ -29,7 +29,7 @@ Para la estructura técnica, responsabilidades de carpetas y decisiones de segur
 | Administrador | `users.is_admin = true` | Operación completa, pulseras, seguimiento y mensajería. |
 | Tour Coordinador (TC) | `users.rol = 3` | Sus subgrupos asignados y sus participantes. |
 | Doctor | `users.rol = 4` | Sus grupos asignados y fichas de participantes. |
-| Visitante público | Sin sesión | Consulta limitada mediante pulsera NFC o DNI de equipaje. |
+| Visitante público | Sin sesión | Consulta limitada mediante Fichas NFC o DNI de equipaje. |
 | Aplicación móvil | API `/api/v1` | Autenticación, ubicación, consultas de participantes, trazabilidad y notificaciones. |
 
 ## Flujo general del negocio
@@ -183,7 +183,7 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 
 ## Flujos públicos
 
-### Pulsera NFC
+### Fichas NFC
 
 1. Una persona escanea una pulsera y abre `GET /ficha/{token}` (token hex de 32 caracteres).
 2. El sistema valida que la pulsera esté asignada (`estado = Asignada`) a un hijo o a un equipaje según el tipo.

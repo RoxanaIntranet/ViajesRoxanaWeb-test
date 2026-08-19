@@ -798,7 +798,7 @@ class HijoController extends Controller
     }
 
     /**
-     * Asignar o desasignar pulsera NFC a un hijo.
+     * Asignar o desasignar Fichas NFC a un hijo.
      */
     public function assignPulsera(Request $request, Hijo $hijo)
     {
@@ -836,7 +836,7 @@ class HijoController extends Controller
             }
         });
 
-        return back()->with('success', 'Pulsera NFC actualizada exitosamente.');
+        return back()->with('success', 'Fichas NFC actualizada exitosamente.');
     }
 
     private function searchTerm(Request $request): ?string

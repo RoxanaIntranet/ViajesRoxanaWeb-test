@@ -14,7 +14,7 @@ use Inertia\Inertia;
 class FichaPublicaNfcController extends Controller
 {
     /**
-     * Ficha pública al escanear la pulsera NFC.
+     * Ficha pública al escanear la Fichas NFC.
      * Visitante anónimo: datos básicos de identificación y contacto.
      * Usuario autenticado: además, información médica de emergencia.
      */
@@ -295,6 +295,8 @@ class FichaPublicaNfcController extends Controller
         return [
             'grupo_nombre' => $grupo?->nombre,
             'grupo_codigo' => $grupo?->codigo,
+            'codigo_vuelo' => $grupo?->codigo_vuelo,
+            'aerolinea' => $grupo?->aerolinea,
             'subgrupo_nombre' => $subgrupo?->nombre,
             'paquete_nombre' => $paquete?->nombre,
             'paquete_destino' => $paquete?->destino,

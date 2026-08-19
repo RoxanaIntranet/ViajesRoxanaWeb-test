@@ -340,7 +340,7 @@ export default function Index({ users, filters, isAdmin, pulserasDisponibles = [
 
                                   {isAdmin && (
                                     <div className="mt-3 pt-3 border-t border-gray-200">
-                                      <label className="mb-1 block text-sm font-medium text-gray-700">Pulsera NFC</label>
+                                      <label className="mb-1 block text-sm font-medium text-gray-700">Fichas NFC</label>
                                       <select
                                         value={hijo.pulsera_nfc?.id ?? ''}
                                         onChange={(e) => handleAssignPulsera(hijo, e.target.value)}

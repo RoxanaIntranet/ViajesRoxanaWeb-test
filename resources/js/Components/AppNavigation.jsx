@@ -20,12 +20,12 @@ const intranetMenu = [
     },
     {
         label: 'Personas',
-        active: ['hijos.*', 'users.*', 'pulseras-nfc.*'],
+        active: ['hijos.*', 'users.*', 'Fichas-nfc.*'],
         items: [
             { label: 'Usuarios', routeName: 'users.index', active: 'users.*' },
             { label: 'Padres', routeName: 'hijos.index', active: 'hijos.index' },
             { label: 'Hijos', routeName: 'hijos.all', active: 'hijos.all' },
-            { label: 'Pulsera NFC', routeName: 'pulseras-nfc.index', active: 'pulseras-nfc.*' },
+            { label: 'Fichas NFC', routeName: 'Fichas-nfc.index', active: 'Fichas-nfc.*' },
         ],
     },
     {

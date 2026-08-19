@@ -72,7 +72,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/search-guardians', [InscripcionController::class, 'searchGuardians'])->name('search.guardians');
 });
 
-// Ficha pública al escanear pulsera NFC (token único de 32 caracteres hex)
+// Ficha pública al escanear Fichas NFC (token único de 32 caracteres hex)
 Route::get('/ficha/{token}', [FichaPublicaNfcController::class, 'show'])
     ->name('ficha-publica.show')
     ->where('token', '[A-Fa-f0-9]{32}');
@@ -181,7 +181,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::resource('hijos', HijoController::class)->except(['store']);
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
             Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);
-            Route::resource('pulseras-nfc', PulseraNfcController::class)->except(['show', 'create', 'edit']);
+            Route::resource('Fichas-nfc', PulseraNfcController::class)->except(['show', 'create', 'edit']);
             Route::resource('pagos', PagoController::class)->except(['show', 'create', 'edit']);
             Route::post('pagos/{pago}/cuotas', [PagoCuotaController::class, 'store'])->name('pagos.cuotas.store');
             Route::delete('pagos/{pago}/cuotas/{pagoCuota}', [PagoCuotaController::class, 'destroy'])->name('pagos.cuotas.destroy');

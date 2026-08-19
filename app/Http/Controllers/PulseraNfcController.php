@@ -93,10 +93,10 @@ class PulseraNfcController extends Controller
         });
 
         $mensaje = $cantidad === 1
-            ? 'Pulsera NFC creada exitosamente.'
+            ? 'Fichas NFC creada exitosamente.'
             : "{$cantidad} pulseras NFC creadas exitosamente.";
 
-        return Redirect::route('pulseras-nfc.index')
+        return Redirect::route('Fichas-nfc.index')
             ->with('success', $mensaje);
     }
 
@@ -138,16 +138,16 @@ class PulseraNfcController extends Controller
 
         $pulseras_nfc->update($validated);
 
-        return Redirect::route('pulseras-nfc.index')
-            ->with('success', 'Pulsera NFC actualizada exitosamente.');
+        return Redirect::route('Fichas-nfc.index')
+            ->with('success', 'Fichas NFC actualizada exitosamente.');
     }
 
     public function destroy(PulseraNfc $pulseras_nfc)
     {
         $pulseras_nfc->delete();
 
-        return Redirect::route('pulseras-nfc.index')
-            ->with('success', 'Pulsera NFC eliminada exitosamente.');
+        return Redirect::route('Fichas-nfc.index')
+            ->with('success', 'Fichas NFC eliminada exitosamente.');
     }
 
     private function generateUniqueToken(): string
@@ -281,7 +281,7 @@ class PulseraNfcController extends Controller
 
             if ($existeOtraPulsera) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'equipaje_id' => 'La maleta seleccionada ya tiene una pulsera NFC asignada.',
+                    'equipaje_id' => 'La maleta seleccionada ya tiene una Fichas NFC asignada.',
                 ]);
             }
         }
