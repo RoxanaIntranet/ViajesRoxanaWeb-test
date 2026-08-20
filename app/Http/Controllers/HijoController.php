@@ -146,6 +146,7 @@ class HijoController extends Controller
                 'participante' => [
                     'id' => $participante->id,
                     'nombres' => $this->maskNames($participante->nombres),
+                    'genero' => $participante->genero,
                     'grado' => $participante->grado,
                     'seccion' => $participante->seccion,
                     'grupo' => $participante->grupo?->nombre,
@@ -214,10 +215,7 @@ class HijoController extends Controller
 
                 $hijo = Hijo::create([
                     'user_id' => Auth::id(),
-                    'nombres' => $participante->nombres,
-                    'doc_tipo' => $participante->doc_tipo,
-                    'doc_numero' => $participante->doc_numero,
-                    'fecha_nacimiento' => $participante->fecha_nacimiento,
+                    ...$participante->datosParaHijo(),
                 ]);
 
                 $inscripcion = Inscripcion::create([

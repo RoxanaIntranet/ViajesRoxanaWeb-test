@@ -66,6 +66,12 @@ function toastForLinkError(error) {
     return LINK_TOAST.not_found;
 }
 
+const GENERO_LABEL = {
+    masculino: 'Masculino',
+    femenino: 'Femenino',
+    otro: 'Otro',
+};
+
 const DOC_HELP = {
     DNI: 'Ingresa el número de DNI del menor de edad.',
     carnet_extranjeria: 'Ingresa el número de carnet de extranjería del menor.',
@@ -197,6 +203,7 @@ export default function ModalCreateHijo({
 
     const studentRows = [
         { icon: User, label: 'Nombre', value: participante?.nombres },
+        { icon: User, label: 'Género', value: GENERO_LABEL[participante?.genero] },
         { icon: GraduationCap, label: 'Colegio', value: participante?.grupo },
         { icon: Star, label: 'Grado', value: participante?.grado },
         { icon: Users, label: 'Sección', value: participante?.seccion },

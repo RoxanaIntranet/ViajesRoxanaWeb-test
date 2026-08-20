@@ -18,7 +18,11 @@ class PerfilHijoController extends Controller
             abort(403, 'No tienes permisos para ver este perfil.');
         }
 
-        $hijo->load(['contactosEmergencia', 'user:id,name,phone,parentesco']);
+        $hijo->load([
+            'contactosEmergencia',
+            'user:id,name,phone,parentesco',
+            'inscripciones.grupo:id,nombre',
+        ]);
 
         $saludFicha = SaludFicha::where('hijo_id', $hijo->id)->first();
         $nutricionFicha = NutricionFicha::where('hijo_id', $hijo->id)->first();
@@ -47,7 +51,7 @@ class PerfilHijoController extends Controller
             'plato_favorito' => 'nullable|string|max:200',
             'color_favorito' => 'nullable|string|max:100',
             'informacion_adicional' => 'nullable|string|max:1000',
-            'contactos_emergencia' => 'nullable|array|max:2',
+            'contactos_emergencia' => 'nullable|array|max:1',
             'contactos_emergencia.*.nombre' => 'required|string|max:120',
             'contactos_emergencia.*.parentesco' => 'required|string|in:' . implode(',', ContactoEmergencia::PARENTESCOS),
             'contactos_emergencia.*.telefono' => 'required|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
@@ -56,7 +60,7 @@ class PerfilHijoController extends Controller
         ], [
             'genero.in' => 'Selecciona un género válido',
             'celular.regex' => 'El celular del alumno solo admite números',
-            'contactos_emergencia.max' => 'Máximo 2 contactos de emergencia permitidos',
+            'contactos_emergencia.max' => 'Máximo 1 contacto de emergencia extra permitido',
             'contactos_emergencia.*.nombre.required' => 'El nombre del contacto es obligatorio',
             'contactos_emergencia.*.parentesco.required' => 'Selecciona el parentesco del contacto',
             'contactos_emergencia.*.parentesco.in' => 'Selecciona un parentesco válido',
@@ -92,7 +96,11 @@ class PerfilHijoController extends Controller
         $data['porcentaje_perfil'] = $this->calculatePerfilPercentage($hijo, $data);
 
         $hijo->update($data);
-        $hijo->refresh()->load(['contactosEmergencia', 'user:id,name,phone,parentesco']);
+        $hijo->refresh()->load([
+            'contactosEmergencia',
+            'user:id,name,phone,parentesco',
+            'inscripciones.grupo:id,nombre',
+        ]);
 
         return redirect()->back()->with([
             'message' => '✅ Perfil actualizado correctamente',
@@ -395,11 +403,18 @@ class PerfilHijoController extends Controller
             'parentesco' => ContactoEmergencia::parentescoDesdeUsuario($hijo->user?->parentesco),
         ];
 
+        $hijo->loadMissing('inscripciones.grupo:id,nombre');
+        $hijoArray['grupo'] = $hijo->inscripciones
+            ->sortByDesc('id')
+            ->first()
+            ?->grupo
+            ?->nombre ?? '';
+
         return $hijoArray;
     }
 
     /**
-     * Los 2 contactos extra no pueden repetir el teléfono de la cuenta del padre.
+     * El contacto extra no puede repetir el teléfono de la cuenta del padre.
      */
     private function errorTelefonoIgualAlPadre(Hijo $hijo, array $contactos): ?array
     {

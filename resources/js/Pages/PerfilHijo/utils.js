@@ -25,13 +25,21 @@ export const SCREEN_PROGRESS_TONES = {
     },
     nutricion: {
         text: 'text-orange-500',
-        bar: 'bg-orange-400',
+        bar: 'bg-orange-500',
     },
 };
 
 export function getFirstName(name) {
     if (!name) return '';
     return name.trim().split(/\s+/)[0];
+}
+
+/** Encabezado tipo "Colegio Pío XV • 5to A" con lo que venga de la pre-inscripción. */
+export function formatEscolaridad(hijo) {
+    const grupo = String(hijo?.grupo || '').trim();
+    const gradoSeccion = [hijo?.grado, hijo?.seccion].filter(Boolean).join(' ').trim();
+
+    return [grupo, gradoSeccion].filter(Boolean).join(' • ');
 }
 
 export function formatMissingHint(missingItems) {
@@ -77,7 +85,7 @@ export const PARENTESCOS_CONTACTO = [
     'Otros',
 ];
 
-export const MAX_CONTACTOS_EMERGENCIA = 2;
+export const MAX_CONTACTOS_EMERGENCIA = 1;
 
 export function normalizeTelefono(telefono) {
     return String(telefono || '').replace(/\D+/g, '');
@@ -104,7 +112,9 @@ export function normalizeContactosEmergencia(hijo) {
     const contactos = Array.isArray(hijo?.contactos_emergencia) ? hijo.contactos_emergencia : [];
 
     if (contactos.length > 0) {
-        return contactos.map((contacto, index) => emptyContactoEmergencia(index === 0 || Boolean(contacto.es_principal), contacto));
+        return contactos
+            .slice(0, MAX_CONTACTOS_EMERGENCIA)
+            .map((contacto, index) => emptyContactoEmergencia(index === 0 || Boolean(contacto.es_principal), contacto));
     }
 
     const telefonoPadre = hijo?.padre?.phone;
@@ -115,7 +125,7 @@ export function normalizeContactosEmergencia(hijo) {
         })
         : [];
 
-    return numeros.map((telefono, index) => emptyContactoEmergencia(index === 0, {
+    return numeros.slice(0, MAX_CONTACTOS_EMERGENCIA).map((telefono, index) => emptyContactoEmergencia(index === 0, {
         telefono,
         recibe_notificaciones: true,
     }));
@@ -163,7 +173,7 @@ const STATUS_STYLES = {
     },
     orange: {
         text: 'text-orange-500',
-        bar: 'bg-orange-400',
+        bar: 'bg-orange-500',
         badge: 'bg-orange-50 text-orange-600',
     },
 };

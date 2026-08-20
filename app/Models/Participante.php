@@ -76,4 +76,21 @@ class Participante extends Model
     {
         return $query->where('estado', self::ESTADO_VINCULADO);
     }
+
+    /**
+     * Campos escolares que se copian al hijo al confirmar la vinculación.
+     */
+    public function datosParaHijo(): array
+    {
+        return [
+            'nombres' => $this->nombres,
+            'doc_tipo' => $this->doc_tipo,
+            'doc_numero' => $this->doc_numero,
+            'fecha_nacimiento' => $this->fecha_nacimiento,
+            'genero' => $this->genero,
+            'grado' => $this->grado,
+            'seccion' => $this->seccion,
+            'pasaporte' => $this->pasaporte,
+        ];
+    }
 }

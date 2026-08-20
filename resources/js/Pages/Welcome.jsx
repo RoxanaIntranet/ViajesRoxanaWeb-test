@@ -369,15 +369,6 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             </Dropdown.Trigger>
 
                                             <Dropdown.Content>
-                                                {canAddAnotherChild && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setShowCreateHijoModal(true)}
-                                                        className="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 transition duration-150 ease-in-out hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
-                                                    >
-                                                        Vincular hijo
-                                                    </button>
-                                                )}
 
                                                 <Dropdown.Link href={route('profile.edit')}>
                                                     Perfil
@@ -496,19 +487,20 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             <div className="flex-1 space-y-6 text-left">
                                 {!needsChildRegistration && selectedChild && (
                                     <div className="flex flex-wrap items-center gap-3">
-                                        <div className="inline-flex items-center gap-3 rounded-full border border-brand/30 bg-white px-3 py-2 shadow-sm">
-                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-red-50 text-xs font-bold text-brand">
+                                        <div className="relative inline-flex h-12 min-w-64 items-center overflow-hidden rounded-[10px] border border-red-600 bg-white">
+                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-l-[10px] rounded-r-[5px] bg-rose-100 text-xl font-semibold leading-8 text-red-600">
                                                 {getInitials(selectedChild.nombres)}
                                             </div>
                                             {hijos.length > 1 ? (
-                                                <div className="relative inline-flex items-center">
+                                                <>
                                                     <select
                                                         value={selectedChild.id}
                                                         onChange={(e) => {
                                                             const child = hijos.find((hijo) => hijo.id == e.target.value);
                                                             setSelectedChild(child);
                                                         }}
-                                                        className="cursor-pointer appearance-none border-none bg-transparent pr-6 text-sm font-medium text-gray-800 focus:outline-none"
+                                                        className="h-12 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent py-0 pl-3 pr-10 text-xl font-medium text-black focus:outline-none"
+                                                        aria-label="Seleccionar hijo"
                                                     >
                                                         {hijos.map((hijo) => (
                                                             <option key={hijo.id} value={hijo.id}>
@@ -516,9 +508,12 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                                             </option>
                                                         ))}
                                                     </select>
-                                                </div>
+                                                    
+                                                </>
                                             ) : (
-                                                <span className="text-sm font-medium text-gray-800">{selectedChild.nombres}</span>
+                                                <span className="truncate px-3 pr-4 text-xl font-medium text-black">
+                                                    {selectedChild.nombres}
+                                                </span>
                                             )}
                                         </div>
 
@@ -526,9 +521,9 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             <button
                                                 type="button"
                                                 onClick={() => setShowCreateHijoModal(true)}
-                                                className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-4 py-2 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-50"
+                                                className="inline-flex h-12 items-center gap-2.5 rounded-[10px] bg-blue-100 px-5 text-base font-medium text-sky-600 transition-colors hover:bg-blue-200/80"
                                             >
-                                                <Plus className="h-4 w-4" />
+                                                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
                                                 Agregar otro hijo
                                             </button>
                                         )}

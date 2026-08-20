@@ -137,7 +137,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                 if (hasFormError(formErrors, ['celular'])) {
                     notifyError(
                         'Celular del alumno inválido',
-                        'Verifica que el celular del alumno solo contenga números.'
+                        'Verifica que el celular del alumno solo admite números.'
                     );
                     return;
                 }
@@ -216,7 +216,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                             <Field
                                 label="Celular del alumno"
                                 htmlFor="celular"
-                                info="Número personal del alumno para contactarlo durante el viaje."
+                                info="Se usará solo para comunicaciones relacionadas con el viaje."
                                 error={errors.celular}
                             >
                                 <FormInput
@@ -243,12 +243,15 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                         optional
                         error={errors.informacion_adicional}
                     >
+                        <p className="mt-1 text-sm text-gray-500">
+                        No repitas alergias, medicamentos o restricciones registradas en las fichas correspondientes.
+                        </p>
                         <FormTextarea
                             id="informacion_adicional"
                             rows="4"
                             value={data.informacion_adicional}
                             onChange={(e) => setData('informacion_adicional', e.target.value)}
-                            placeholder="Cualquier información adicional relevante sobre tu hijo..."
+                            placeholder="Ejemplo: llamar primero a María López."
                         />
                     </Field>
                 </div>

@@ -48,18 +48,12 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                         'telefono' => '912345678',
                         'recibe_notificaciones' => true,
                     ],
-                    [
-                        'nombre' => 'Luis Pérez',
-                        'parentesco' => 'Tío(a)',
-                        'telefono' => '911222333',
-                        'recibe_notificaciones' => false,
-                    ],
                 ],
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('contactos_emergencia', 2);
+        $this->assertDatabaseCount('contactos_emergencia', 1);
         $this->assertDatabaseHas('contactos_emergencia', [
             'hijo_id' => $hijo->id,
             'nombre' => 'Rosa Pérez',
@@ -67,14 +61,9 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             'es_principal' => 1,
             'recibe_notificaciones' => 1,
         ]);
-        $this->assertDatabaseHas('contactos_emergencia', [
-            'hijo_id' => $hijo->id,
-            'nombre' => 'Luis Pérez',
-            'recibe_notificaciones' => 0,
-        ]);
 
         $hijo->refresh();
-        $this->assertSame(['912345678', '911222333'], $hijo->nums_emergencia);
+        $this->assertSame(['912345678'], $hijo->nums_emergencia);
         $this->assertSame(100, $hijo->porcentaje_perfil);
     }
 

@@ -59,7 +59,7 @@ flowchart TB
 1. El administrador crea paquetes turísticos, grupos y subgrupos, y asigna el doctor y el TC responsable.
 2. El administrador carga la lista de participantes pre-inscritos por grupo, con tipo y número de documento, fecha de nacimiento y datos escolares.
 3. El padre ingresa esos tres datos para buscar la pre-inscripción. Si existe una única coincidencia pendiente, revisa los datos enmascarados y confirma la vinculación.
-4. Al confirmar, el sistema crea el hijo y su inscripción con el paquete y grupo pre-asignados; además marca al participante como vinculado. Si no hay coincidencia, falta la fecha de nacimiento o hay resultados duplicados, el padre debe contactar a soporte.
+4. Al confirmar, el sistema crea el hijo copiando nombre, documento, fecha de nacimiento, género, grado, sección y pasaporte del participante, y su inscripción con el paquete y grupo pre-asignados; además marca al participante como vinculado. Si no hay coincidencia, falta la fecha de nacimiento o hay resultados duplicados, el padre debe contactar a soporte.
 5. Durante la operación se administran equipaje, pulseras NFC, ubicación y trazabilidad.
 6. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
 

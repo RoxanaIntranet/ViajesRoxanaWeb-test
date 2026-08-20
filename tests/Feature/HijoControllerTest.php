@@ -115,6 +115,8 @@ class HijoControllerTest extends TestCase
             'fecha_nacimiento' => '2012-09-29',
             'grado' => '5to',
             'seccion' => 'C',
+            'genero' => Participante::GENERO_MASCULINO,
+            'pasaporte' => 'P1234567',
             ...$attributes,
         ]);
     }
@@ -185,6 +187,10 @@ class HijoControllerTest extends TestCase
             'user_id' => $parent->id,
             'id' => $hijo->id,
             'nombres' => 'Leonardo Calderón',
+            'genero' => Participante::GENERO_MASCULINO,
+            'grado' => '5to',
+            'seccion' => 'C',
+            'pasaporte' => 'P1234567',
         ]);
         $this->assertDatabaseHas('inscripciones', [
             'hijo_id' => $hijo->id,

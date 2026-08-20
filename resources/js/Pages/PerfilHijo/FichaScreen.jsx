@@ -1,5 +1,5 @@
 import { Apple, ArrowLeft, Plus, UserRound } from 'lucide-react';
-import { getInitials, SCREEN_HELPERS, SCREEN_PROGRESS_TONES, SCREEN_TITLES } from '@/Pages/PerfilHijo/utils';
+import { getInitials, formatEscolaridad, SCREEN_HELPERS, SCREEN_PROGRESS_TONES, SCREEN_TITLES } from '@/Pages/PerfilHijo/utils';
 
 const TABS = [
     { id: 'perfil', label: 'Datos personales', icon: UserRound },
@@ -19,6 +19,13 @@ const TAB_ICON = {
     nutricion: 'text-orange-500',
 };
 
+// Clases completas aquí (archivo .jsx) para que Tailwind las incluya en el CSS.
+const PROGRESS_BAR = {
+    perfil: 'bg-brand',
+    salud: 'bg-emerald-500',
+    nutricion: 'bg-orange-500',
+};
+
 export default function FichaScreen({
     activeScreen,
     hijo,
@@ -31,6 +38,7 @@ export default function FichaScreen({
     const tone = SCREEN_PROGRESS_TONES[activeScreen] ?? SCREEN_PROGRESS_TONES.perfil;
     const title = `${SCREEN_TITLES[activeScreen]} de ${hijo?.nombres || 'Mi Hijo'}`;
     const helper = SCREEN_HELPERS[activeScreen];
+    const escolaridad = formatEscolaridad(hijo);
     const tabs = hijo?.ver_fichas ? TABS : TABS.filter((tab) => tab.id === 'perfil');
 
     return (
@@ -82,22 +90,27 @@ export default function FichaScreen({
 
             <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-red-50 text-sm font-bold text-brand">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-red-50 text-sm font-bold text-brand">
                         {hijo?.foto ? (
                             <img src={hijo.foto} alt={hijo.nombres} className="h-full w-full object-cover" />
                         ) : (
                             getInitials(hijo?.nombres)
                         )}
                     </div>
-                    <p className="max-w-xl text-sm text-gray-500">{helper}</p>
+                    <div>
+                        {escolaridad && (
+                            <p className="text-sm font-bold text-gray-800">{escolaridad}</p>
+                        )}
+                        <p className={`text-sm text-gray-500 ${escolaridad ? 'mt-0.5' : ''}`}>{helper}</p>
+                    </div>
                 </div>
 
                 <div className="w-full sm:max-w-xs">
                     <p className={`text-sm font-bold ${tone.text}`}>{percentage}% completado</p>
                     <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200">
                         <div
-                            className={`h-full rounded-full transition-all duration-500 ${tone.bar}`}
-                            style={{ width: `${Math.min(Math.max(percentage, 0), 100)}%` }}
+                            className={`h-2 rounded-full transition-all duration-500 ${PROGRESS_BAR[activeScreen] ?? PROGRESS_BAR.perfil}`}
+                            style={{ width: `${Math.min(Math.max(Number(percentage) || 0, 0), 100)}%` }}
                         />
                     </div>
                     {missingHint ? (
