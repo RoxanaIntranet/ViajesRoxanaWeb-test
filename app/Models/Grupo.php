@@ -69,4 +69,50 @@ class Grupo extends Model
     {
         return $query->where('activo', true);
     }
+
+    /**
+     * Suma de cupos ya reservados en subgrupos.
+     * En edición se excluye el subgrupo actual para no contarlo dos veces.
+     */
+    public function capacidadAsignadaASubgrupos(?int $exceptoSubgrupoId = null): int
+    {
+        $query = $this->subgrupos();
+
+        if ($exceptoSubgrupoId !== null) {
+            $query->whereKeyNot($exceptoSubgrupoId);
+        }
+
+        return (int) $query->sum('capacidad_maxima');
+    }
+
+    /**
+     * Cupos que aún se pueden repartir en subgrupos.
+     * Null = el grupo no tiene tope de capacidad.
+     */
+    public function capacidadDisponibleParaSubgrupos(?int $exceptoSubgrupoId = null): ?int
+    {
+        if ($this->capacidad === null || $this->capacidad < 1) {
+            return null;
+        }
+
+        return max(0, $this->capacidad - $this->capacidadAsignadaASubgrupos($exceptoSubgrupoId));
+    }
+
+    /**
+     * La suma de capacidades de los subgrupos no puede superar la del grupo.
+     */
+    public function permiteCapacidadSubgrupo(int $capacidadMaxima, ?int $exceptoSubgrupoId = null): bool
+    {
+        if ($capacidadMaxima < 1) {
+            return false;
+        }
+
+        $disponible = $this->capacidadDisponibleParaSubgrupos($exceptoSubgrupoId);
+
+        if ($disponible === null) {
+            return true;
+        }
+
+        return $capacidadMaxima <= $disponible;
+    }
 }

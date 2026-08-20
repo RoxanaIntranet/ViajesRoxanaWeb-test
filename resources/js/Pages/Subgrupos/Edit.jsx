@@ -29,6 +29,17 @@ export default function Edit({ subgrupo, grupos, tourCoordinadores = [] }) {
     observaciones: subgrupo.observaciones || '',
   });
 
+  const grupoSeleccionado = grupos.find((grupo) => String(grupo.id) === String(data.grupo_id));
+  const capacidadGrupo = grupoSeleccionado?.capacidad || null;
+  const capacidadAsignada = Number(grupoSeleccionado?.capacidad_asignada_subgrupos) || 0;
+  const esMismoGrupo = String(grupoSeleccionado?.id) === String(subgrupo.grupo_id);
+  const capacidadOtros = esMismoGrupo
+    ? capacidadAsignada - (Number(subgrupo.capacidad_maxima) || 0)
+    : capacidadAsignada;
+  const capacidadDisponible = capacidadGrupo
+    ? Math.max(0, capacidadGrupo - capacidadOtros)
+    : null;
+
   const handleSubmit = (e) => {
     e.preventDefault();
     put(route('subgrupos.update', subgrupo.id));
@@ -93,7 +104,20 @@ export default function Edit({ subgrupo, grupos, tourCoordinadores = [] }) {
                       <select
                         id="grupo_id"
                         value={data.grupo_id}
-                        onChange={(e) => setData('grupo_id', e.target.value)}
+                        onChange={(e) => {
+                          const grupoId = e.target.value;
+                          const grupo = grupos.find((item) => String(item.id) === String(grupoId));
+                          const asignada = Number(grupo?.capacidad_asignada_subgrupos) || 0;
+                          const mismoGrupo = String(grupo?.id) === String(subgrupo.grupo_id);
+                          const otros = mismoGrupo ? asignada - (Number(subgrupo.capacidad_maxima) || 0) : asignada;
+                          const tope = grupo?.capacidad ? Math.max(0, grupo.capacidad - otros) : 1;
+                          const capacidadActual = parseInt(data.capacidad_maxima, 10) || 1;
+                          setData({
+                            ...data,
+                            grupo_id: grupoId,
+                            capacidad_maxima: tope < 1 ? 1 : Math.min(capacidadActual, tope),
+                          });
+                        }}
                         className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-white"
                         required
                       >
@@ -140,18 +164,34 @@ export default function Edit({ subgrupo, grupos, tourCoordinadores = [] }) {
                     </div>
 
                     <div>
-                      <InputLabel htmlFor="capacidad_maxima" value="Capacidad Máxima" />
+                      <InputLabel
+                        htmlFor="capacidad_maxima"
+                        value={capacidadDisponible != null ? `Capacidad Máxima (máx. ${capacidadDisponible})` : 'Capacidad Máxima'}
+                      />
                       <TextInput
                         id="capacidad_maxima"
                         type="number"
                         min="1"
-                        max="50"
+                        max={capacidadDisponible || undefined}
                         value={data.capacidad_maxima}
-                        onChange={(e) => setData('capacidad_maxima', e.target.value)}
+                        onChange={(e) => {
+                          const parsed = parseInt(e.target.value, 10);
+                          if (Number.isNaN(parsed)) {
+                            setData('capacidad_maxima', '');
+                            return;
+                          }
+                          const tope = capacidadDisponible || parsed;
+                          setData('capacidad_maxima', Math.min(Math.max(parsed, 1), Math.max(tope, 1)));
+                        }}
                         className="mt-1 block w-full"
                         placeholder="Ej: 10"
                         required
                       />
+                      {capacidadDisponible != null && Number(data.capacidad_maxima) > capacidadDisponible && (
+                        <p className="mt-1 text-xs text-red-600">
+                          Debes bajar la capacidad a {capacidadDisponible} o menos para no superar el grupo.
+                        </p>
+                      )}
                       <InputError message={errors.capacidad_maxima} className="mt-2" />
                     </div>
 

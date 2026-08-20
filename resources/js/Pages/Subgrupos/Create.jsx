@@ -29,6 +29,13 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
     observaciones: ''
   });
 
+  const grupoSeleccionado = grupos.find((grupo) => String(grupo.id) === String(data.grupo_id));
+  const capacidadGrupo = grupoSeleccionado?.capacidad || null;
+  const capacidadAsignada = Number(grupoSeleccionado?.capacidad_asignada_subgrupos) || 0;
+  const capacidadDisponible = capacidadGrupo
+    ? Math.max(0, capacidadGrupo - capacidadAsignada)
+    : null;
+
   const tiposEncargado = [
     { value: 'padre', label: 'Padre' },
     { value: 'madre', label: 'Madre' },
@@ -98,7 +105,18 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
                       <select
                         id="grupo_id"
                         value={data.grupo_id}
-                        onChange={(e) => setData('grupo_id', e.target.value)}
+                        onChange={(e) => {
+                          const grupoId = e.target.value;
+                          const grupo = grupos.find((item) => String(item.id) === String(grupoId));
+                          const asignada = Number(grupo?.capacidad_asignada_subgrupos) || 0;
+                          const tope = grupo?.capacidad ? Math.max(0, grupo.capacidad - asignada) : 1;
+                          const capacidadActual = parseInt(data.capacidad_maxima, 10) || 1;
+                          setData({
+                            ...data,
+                            grupo_id: grupoId,
+                            capacidad_maxima: tope < 1 ? 1 : Math.min(capacidadActual, tope),
+                          });
+                        }}
                         className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-white"
                         required
                       >
@@ -148,17 +166,32 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
 
                     {/* Capacidad */}
                     <div>
-                      <InputLabel htmlFor="capacidad_maxima" value="Capacidad Máxima" />
+                      <InputLabel
+                        htmlFor="capacidad_maxima"
+                        value={capacidadDisponible != null ? `Capacidad Máxima (máx. ${capacidadDisponible})` : 'Capacidad Máxima'}
+                      />
                       <TextInput
                         id="capacidad_maxima"
                         type="number"
                         min="1"
-                        max="50"
+                        max={capacidadDisponible || undefined}
                         value={data.capacidad_maxima}
-                        onChange={(e) => setData('capacidad_maxima', parseInt(e.target.value) || 10)}
+                        onChange={(e) => {
+                          const parsed = parseInt(e.target.value, 10);
+                          if (Number.isNaN(parsed)) {
+                            setData('capacidad_maxima', '');
+                            return;
+                          }
+                          const tope = capacidadDisponible || parsed;
+                          setData('capacidad_maxima', Math.min(Math.max(parsed, 1), tope));
+                        }}
                         className="mt-1 block w-full"
                         required
+                        disabled={capacidadDisponible === 0}
                       />
+                      {capacidadDisponible === 0 && (
+                        <p className="mt-1 text-xs text-red-600">Este grupo ya no tiene cupos para más subgrupos.</p>
+                      )}
                       <InputError message={errors.capacidad_maxima} className="mt-2" />
                     </div>
 
@@ -381,7 +414,7 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
 
                   <PrimaryButton
                     type="submit"
-                    disabled={processing}
+                    disabled={processing || capacidadDisponible === 0}
                     className="px-8 py-3 text-sm font-medium bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 focus:ring-blue-500 shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {processing ? (

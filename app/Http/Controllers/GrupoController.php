@@ -86,7 +86,21 @@ class GrupoController extends Controller
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'capacidad' => 'required|integer|min:1|max:1000',
             'activo' => 'boolean',
-            'subgrupos' => 'nullable|array',
+            'subgrupos' => [
+                'nullable',
+                'array',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                    $capacidadGrupo = (int) $request->input('capacidad', 0);
+                    if ($capacidadGrupo < 1 || ! is_array($value)) {
+                        return;
+                    }
+
+                    $suma = collect($value)->sum(fn ($subgrupo) => (int) ($subgrupo['capacidad_maxima'] ?? 0));
+                    if ($suma > $capacidadGrupo) {
+                        $fail("La suma de capacidades de los subgrupos ({$suma}) no puede superar la del grupo ({$capacidadGrupo} personas).");
+                    }
+                },
+            ],
             'subgrupos.*.tc_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 3),
@@ -101,7 +115,7 @@ class GrupoController extends Controller
             'subgrupos.*.nombre_encargado_secundario' => 'nullable|string|max:255',
             'subgrupos.*.celular_encargado_secundario' => 'nullable|string|max:20',
             'subgrupos.*.email_encargado_secundario' => 'nullable|email|max:255',
-            'subgrupos.*.capacidad_maxima' => 'required|integer|min:1|max:50',
+            'subgrupos.*.capacidad_maxima' => 'required|integer|min:1',
             'subgrupos.*.activo' => 'boolean',
             'subgrupos.*.observaciones' => 'nullable|string',
             'documentos_links' => 'nullable|array',

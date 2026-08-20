@@ -38,9 +38,31 @@ const getStatusBadge = (activo) =>
     </span>
   );
 
+const capacidadTopeSubgrupo = (disponible) => {
+  const tope = Math.max(0, Number(disponible) || 0);
+  if (tope < 1) return 1;
+  return Math.min(10, tope);
+};
+
+const clampCapacidad = (valor, disponible) => {
+  const parsed = parseInt(valor, 10);
+  if (Number.isNaN(parsed)) return '';
+  const tope = Math.max(0, Number(disponible) || 0);
+  if (tope < 1) return 1;
+  return Math.min(Math.max(parsed, 1), tope);
+};
+
 export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const subgrupos = grupo.subgrupos || [];
+  const capacidadGrupo = grupo.capacidad || 1;
+  const capacidadAsignada = subgrupos.reduce(
+    (suma, subgrupo) => suma + (Number(subgrupo.capacidad_maxima) || 0),
+    0
+  );
+  const capacidadDisponible = Math.max(0, capacidadGrupo - capacidadAsignada);
+  const puedeCrearSubgrupo = capacidadDisponible > 0;
+  const capacidadExcedida = capacidadAsignada > capacidadGrupo;
 
   const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
     grupo_id: grupo.id,
@@ -52,7 +74,7 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
     nombre_encargado_principal: '',
     celular_encargado_principal: '',
     email_encargado_principal: '',
-    capacidad_maxima: 10,
+    capacidad_maxima: capacidadTopeSubgrupo(capacidadDisponible),
     activo: true,
     observaciones: '',
   });
@@ -125,12 +147,21 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
               <h2 className="text-xl sm:text-2xl font-bold text-red-600">{grupo.nombre}</h2>
               <p className="text-sm text-gray-600">Subgrupos del grupo</p>
             </div>
-            <PrimaryButton onClick={() => setShowCreateModal(true)} className="gap-2 bg-red-600 hover:bg-red-700">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Crear Subgrupo
-            </PrimaryButton>
+            <div className="flex flex-col items-stretch sm:items-end gap-1">
+              <PrimaryButton
+                onClick={() => puedeCrearSubgrupo && setShowCreateModal(true)}
+                disabled={!puedeCrearSubgrupo}
+                className="gap-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Crear Subgrupo
+              </PrimaryButton>
+              {!puedeCrearSubgrupo && (
+                <p className="text-xs text-red-600">No quedan cupos para más subgrupos.</p>
+              )}
+            </div>
           </div>
 
           {/* Info del grupo */}
@@ -153,6 +184,10 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
                 <div>
                   <span className="block text-xs text-gray-500 uppercase mb-1">Capacidad</span>
                   <span className="font-medium text-gray-900">{grupo.capacidad} personas</span>
+                  <span className={`block text-xs ${capacidadExcedida ? 'text-red-600' : 'text-gray-500'}`}>
+                    Subgrupos: {capacidadAsignada}/{capacidadGrupo}
+                    {capacidadDisponible > 0 ? ` · quedan ${capacidadDisponible}` : ''}
+                  </span>
                 </div>
                 <div>
                   <span className="block text-xs text-gray-500 uppercase mb-1">Estado</span>
@@ -208,7 +243,7 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-center gap-1">
                               <Link
-                                href={route('subgrupos.show', subgrupo.id)}
+                                href={route('subgrupos.show', { subgrupo: subgrupo.id, from: 'grupo' })}
                                 className="p-2 text-purple-600 hover:bg-purple-50 rounded-lg"
                                 title="Ver inscripciones"
                               >
@@ -260,7 +295,7 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
 
           <div className="space-y-3">
             {/* Fila 1: nombre, TC, capacidad, activo */}
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_4.5rem_auto] gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_minmax(6.5rem,auto)_auto] gap-3 items-end">
               <div>
                 <InputLabel htmlFor="nombre" value="Nombre" className="mb-1 text-xs" />
                 <TextInput
@@ -290,14 +325,14 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
               </div>
 
               <div>
-                <InputLabel htmlFor="capacidad_maxima" value="Capacidad" className="mb-1 text-xs" />
+                <InputLabel htmlFor="capacidad_maxima" value={`Capacidad (máx. ${capacidadDisponible})`} className="mb-1 text-xs" />
                 <TextInput
                   id="capacidad_maxima"
                   type="number"
                   min="1"
-                  max="50"
+                  max={capacidadDisponible}
                   value={data.capacidad_maxima}
-                  onChange={(e) => setData('capacidad_maxima', parseInt(e.target.value) || 10)}
+                  onChange={(e) => setData('capacidad_maxima', clampCapacidad(e.target.value, capacidadDisponible))}
                   className={fieldClass}
                   required
                 />

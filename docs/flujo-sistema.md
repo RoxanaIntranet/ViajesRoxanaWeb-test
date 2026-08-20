@@ -136,7 +136,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 
 1. Gestiona paquetes turísticos en `paquetes`.
 2. Crea grupos con fechas, capacidad, código, documentos y doctor responsable.
-3. Crea subgrupos dentro de cada grupo, indica capacidad, encargados y TC responsable.
+3. Crea subgrupos dentro de cada grupo, indica capacidad (la suma de los subgrupos no puede superar la del grupo), encargados y TC responsable. Desde el detalle del grupo, “ver inscripciones” abre el subgrupo y el botón de volver regresa a esa misma pantalla.
 4. Asigna a los subgrupos las inscripciones existentes del grupo, respetando la capacidad de cada subgrupo.
 5. Define y ordena recorridos de paquete cuando corresponde.
 6. Gestiona usuarios, hijos e inscripciones.

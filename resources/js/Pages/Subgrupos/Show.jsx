@@ -115,13 +115,14 @@ const EncargadoBlock = ({ title, tipo, nombre, celular, email, variant = 'green'
     );
 };
 
-export default function Show({ subgrupo, inscripciones = {}, inscripcionesDisponibles = [], filters = {} }) {
+export default function Show({ subgrupo, inscripciones = {}, inscripcionesDisponibles = [], filters = {}, from = null }) {
     const [search, setSearch] = useState(filters.search || '');
     const [showAssignModal, setShowAssignModal] = useState(false);
+    const queryFromGrupo = from === 'grupo' ? { from: 'grupo' } : {};
 
     const handleSearch = (e) => {
         e.preventDefault();
-        router.get(route('subgrupos.show', subgrupo.id), { search }, {
+        router.get(route('subgrupos.show', subgrupo.id), { search, ...queryFromGrupo }, {
             preserveState: true,
             replace: true,
         });
@@ -129,7 +130,7 @@ export default function Show({ subgrupo, inscripciones = {}, inscripcionesDispon
 
     const clearSearch = () => {
         setSearch('');
-        router.get(route('subgrupos.show', subgrupo.id), {}, {
+        router.get(route('subgrupos.show', subgrupo.id), queryFromGrupo, {
             preserveState: true,
             replace: true,
         });
@@ -185,6 +186,9 @@ export default function Show({ subgrupo, inscripciones = {}, inscripcionesDispon
     const totalInscritos = inscripciones.total || 0;
     const capacidad = subgrupo.capacidad_maxima || 0;
     const ocupacion = capacidad > 0 ? Math.min((totalInscritos / capacidad) * 100, 100) : 0;
+    const cameFromGrupo = from === 'grupo' && grupo?.id;
+    const backHref = cameFromGrupo ? route('grupos.show', grupo.id) : route('subgrupos.index');
+    const backLabel = cameFromGrupo ? 'Volver al grupo' : 'Volver a Subgrupos';
 
     return (
         <AuthenticatedLayout
@@ -198,13 +202,13 @@ export default function Show({ subgrupo, inscripciones = {}, inscripcionesDispon
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0">
                             <Link
-                                href={route('subgrupos.index')}
+                                href={backHref}
                                 className="inline-flex items-center text-xs text-gray-500 hover:text-red-600 transition-colors"
                             >
                                 <svg className="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                                 </svg>
-                                Volver a Subgrupos
+                                {backLabel}
                             </Link>
                             <h2 className="text-lg font-bold text-red-600 truncate">{subgrupo.nombre}</h2>
                         </div>

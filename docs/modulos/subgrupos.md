@@ -35,7 +35,7 @@ flowchart LR
 ## Reglas de negocio
 
 1. La capacidad de `grupos.capacidad` limita cuántas inscripciones puede tener el viaje.
-2. La capacidad de `subgrupos.capacidad_maxima` limita cuántas de esas inscripciones pueden asignarse al subgrupo.
+2. La capacidad de `subgrupos.capacidad_maxima` limita cuántas inscripciones pueden asignarse a ese subgrupo. La **suma** de esas capacidades no puede superar `grupos.capacidad` (grupo de 30: 20 + 10 sí; 20 + 11 no).
 3. Solo se puede asignar una inscripción a un subgrupo activo perteneciente al mismo grupo.
 4. Una inscripción puede permanecer sin subgrupo mientras se organiza la operación.
 5. Cambiar una inscripción a otro grupo retira automáticamente su asignación anterior.
@@ -46,8 +46,9 @@ flowchart LR
 
 | Método | Ruta | Propósito |
 | --- | --- | --- |
+| GET | `/grupos/{grupo}` | Subgrupos de un grupo; el alta se hace aquí y “ver inscripciones” abre el detalle. |
 | GET | `/subgrupos` | Lista administrativa de subgrupos. |
-| GET | `/subgrupos/{subgrupo}` | Detalle y participantes asignados. |
+| GET | `/subgrupos/{subgrupo}` | Detalle y participantes asignados. Con `?from=grupo` el volver regresa al grupo. |
 | POST | `/subgrupos/{subgrupo}/asignaciones` | Asignación en bloque de inscripciones existentes. |
 | PATCH | `/inscripciones/{inscripcion}/subgrupo` | Asignar, reasignar o retirar un subgrupo. |
 | GET | `/dashboard-tc/subgrupos/{subgrupo}` | Vista de solo lectura para el TC asignado. |
@@ -61,6 +62,7 @@ Las rutas administrativas usan `auth`, `admin` y `nocache`. La vista del TC usa 
 | `app/Models/Subgrupo.php` | Relaciones, estado y capacidad del subgrupo. |
 | `app/Http/Controllers/SubgrupoController.php` | CRUD, detalle y asignación en bloque. |
 | `app/Http/Controllers/InscripcionController.php` | Inscripción al grupo y cambio individual de subgrupo. |
+| `resources/js/Pages/Grupos/ShowSubgrupos.jsx` | Alta de subgrupos desde el grupo. |
 | `resources/js/Pages/Subgrupos/Index.jsx` | Lista administrativa. |
 | `resources/js/Pages/Subgrupos/Show.jsx` | Operación de un subgrupo. |
 | `resources/js/Pages/Inscripciones/Index.jsx` | Reasignación o retiro individual. |

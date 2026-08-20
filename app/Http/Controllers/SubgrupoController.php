@@ -112,18 +112,21 @@ class SubgrupoController extends Controller
 
         // Pass search filters
         $filters = request()->only(['search']);
+        // Origen de navegación: si se abrió desde el grupo, el "volver" debe regresar ahí.
+        $from = request()->query('from') === 'grupo' ? 'grupo' : null;
 
         return Inertia::render('Subgrupos/Show', compact(
             'subgrupo',
             'inscripciones',
             'inscripcionesDisponibles',
-            'filters'
+            'filters',
+            'from'
         ));
     }
 
     public function create(): Response
     {
-        $grupos = Grupo::with('paquete')->activos()->get();
+        $grupos = $this->gruposParaFormulario();
         $tourCoordinadores = \App\Models\User::where('rol', 3)
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
@@ -149,7 +152,7 @@ class SubgrupoController extends Controller
             'nombre_encargado_secundario' => 'nullable|string|max:255',
             'celular_encargado_secundario' => 'nullable|string|max:20',
             'email_encargado_secundario' => 'nullable|email|max:255',
-            'capacidad_maxima' => 'required|integer|min:1|max:50',
+            'capacidad_maxima' => $this->reglasCapacidadMaxima($request),
             'activo' => 'boolean',
             'observaciones' => 'nullable|string',
         ]);
@@ -177,7 +180,7 @@ class SubgrupoController extends Controller
 
     public function edit(Subgrupo $subgrupo): Response
     {
-        $grupos = Grupo::with('paquete')->activos()->get();
+        $grupos = $this->gruposParaFormulario();
         $tourCoordinadores = \App\Models\User::where('rol', 3)
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
@@ -203,7 +206,7 @@ class SubgrupoController extends Controller
             'nombre_encargado_secundario' => 'nullable|string|max:255',
             'celular_encargado_secundario' => 'nullable|string|max:20',
             'email_encargado_secundario' => 'nullable|email|max:255',
-            'capacidad_maxima' => 'required|integer|min:1|max:50',
+            'capacidad_maxima' => $this->reglasCapacidadMaxima($request, $subgrupo),
             'activo' => 'boolean',
             'observaciones' => 'nullable|string',
         ]);
@@ -340,6 +343,43 @@ class SubgrupoController extends Controller
         }
 
         return redirect()->back()->with('success', $message);
+    }
+
+    /**
+     * La suma de capacidades de los subgrupos no puede superar la del grupo.
+     */
+    private function reglasCapacidadMaxima(Request $request, ?Subgrupo $subgrupo = null): array
+    {
+        return [
+            'required',
+            'integer',
+            'min:1',
+            function (string $attribute, mixed $value, \Closure $fail) use ($request, $subgrupo) {
+                $grupo = Grupo::query()->find($request->input('grupo_id'));
+                if (! $grupo) {
+                    return;
+                }
+
+                // Al editar en el mismo grupo, su cupo actual se libera para el recálculo.
+                $exceptoId = $subgrupo && (int) $subgrupo->grupo_id === (int) $grupo->id
+                    ? $subgrupo->id
+                    : null;
+                $disponible = $grupo->capacidadDisponibleParaSubgrupos($exceptoId);
+
+                if (! $grupo->permiteCapacidadSubgrupo((int) $value, $exceptoId)) {
+                    $cupos = $disponible ?? 0;
+                    $fail("La suma de capacidades de los subgrupos no puede superar la del grupo ({$grupo->capacidad} personas). Quedan {$cupos} cupos disponibles.");
+                }
+            },
+        ];
+    }
+
+    private function gruposParaFormulario()
+    {
+        return Grupo::with('paquete')
+            ->activos()
+            ->withSum('subgrupos as capacidad_asignada_subgrupos', 'capacidad_maxima')
+            ->get();
     }
 
     private function calcularEstado($fechaInicio, $fechaFin): string
