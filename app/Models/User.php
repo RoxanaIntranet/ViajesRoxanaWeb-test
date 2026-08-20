@@ -16,6 +16,21 @@ class User extends Authenticatable
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const ROL_PADRE = 1;
+
+    public const ROL_ADMIN = 2;
+
+    public const ROL_TC = 3;
+
+    public const ROL_DOCTOR = 4;
+
+    public const ROLES = [
+        self::ROL_PADRE => 'Padre',
+        self::ROL_ADMIN => 'Admin',
+        self::ROL_TC => 'TC',
+        self::ROL_DOCTOR => 'Doctor',
+    ];
+
     /**
      * The attributes that are mass assignable.
      *

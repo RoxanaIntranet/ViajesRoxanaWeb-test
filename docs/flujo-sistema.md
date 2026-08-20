@@ -42,6 +42,7 @@ flowchart TB
     Subgrupo[Subgrupo]
     Registro[Padre registra o actualiza hijo]
     Inscripcion[Inscripción]
+    Asignacion[Asignación operativa]
     Operacion[Viaje en operación]
     Seguimiento[Trazabilidad y ubicación]
     Comunicacion[WhatsApp y notificaciones]
@@ -49,9 +50,11 @@ flowchart TB
     Admin --> Paquete
     Paquete --> Grupo
     Grupo --> Subgrupo
+    Grupo --> Inscripcion
     Registro --> Inscripcion
-    Subgrupo --> Inscripcion
-    Inscripcion --> Operacion
+    Inscripcion --> Asignacion
+    Subgrupo --> Asignacion
+    Asignacion --> Operacion
     Operacion --> Seguimiento
     Seguimiento --> Comunicacion
 ```
@@ -60,8 +63,9 @@ flowchart TB
 2. El administrador carga la lista de participantes pre-inscritos por grupo, con tipo y número de documento, fecha de nacimiento y datos escolares.
 3. El padre ingresa esos tres datos para buscar la pre-inscripción. Si existe una única coincidencia pendiente, revisa los datos enmascarados y confirma la vinculación.
 4. Al confirmar, el sistema crea el hijo copiando nombre, documento, fecha de nacimiento, género, grado, sección y pasaporte del participante, y su inscripción con el paquete y grupo pre-asignados; además marca al participante como vinculado. Si no hay coincidencia, falta la fecha de nacimiento o hay resultados duplicados, el padre debe contactar a soporte.
-5. Durante la operación se administran equipaje, pulseras NFC, ubicación y trazabilidad.
-6. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
+5. El administrador asigna posteriormente cada inscripción a un subgrupo operativo. La inscripción permanece válida mientras esa asignación está pendiente.
+6. Durante la operación se administran equipaje, pulseras NFC, ubicación y trazabilidad.
+7. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
 
 ## Flujo del padre o apoderado
 
@@ -113,12 +117,12 @@ Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo lo
 
 ### Inscripción a un viaje
 
-1. El padre autenticado selecciona paquete y grupo.
-2. Si el grupo trabaja con subgrupos, selecciona uno disponible.
-3. El formulario crea o actualiza al apoderado y al hijo cuando corresponde, y registra la `inscripcion`.
-4. El sistema envía una confirmación por WhatsApp mediante `WhatsAppService`.
+1. El colegio o administrador carga al participante con su paquete y grupo.
+2. El padre autenticado encuentra la pre-inscripción por documento y fecha de nacimiento.
+3. Al confirmar la coincidencia, el sistema crea al hijo y su `inscripcion` en el grupo preasignado.
+4. El padre no selecciona subgrupo. Esa asignación es una tarea operativa posterior del administrador.
 
-Las rutas de este flujo se encuentran bajo `/paquete/{paquete}/grupo/{grupo}` y requieren sesión (`auth`). El administrador también puede gestionar inscripciones desde el CRUD de `inscripciones`.
+La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscripcion`. El administrador también puede gestionar inscripciones desde el CRUD de `inscripciones`.
 
 ### Viajes, equipaje y ubicación
 
@@ -133,8 +137,9 @@ Las rutas de este flujo se encuentran bajo `/paquete/{paquete}/grupo/{grupo}` y 
 1. Gestiona paquetes turísticos en `paquetes`.
 2. Crea grupos con fechas, capacidad, código, documentos y doctor responsable.
 3. Crea subgrupos dentro de cada grupo, indica capacidad, encargados y TC responsable.
-4. Define y ordena recorridos de paquete cuando corresponde.
-5. Gestiona usuarios, hijos e inscripciones.
+4. Asigna a los subgrupos las inscripciones existentes del grupo, respetando la capacidad de cada subgrupo.
+5. Define y ordena recorridos de paquete cuando corresponde.
+6. Gestiona usuarios, hijos e inscripciones.
 
 ### Operación y seguimiento
 
@@ -151,7 +156,7 @@ flowchart LR
     Admin[Administrador]
     Subgrupo[Subgrupo activo]
     Formulario[Mensaje y coordenadas]
-    Padres[Padres inscritos]
+    Padres[Padres de participantes asignados]
     WhatsApp[WhatsApp json.pe]
     Registros[Trazabilidad y notificaciones]
 
@@ -162,7 +167,7 @@ flowchart LR
     Formulario --> Registros
 ```
 
-El administrador elige un subgrupo activo, redacta un mensaje con ubicación y lo confirma. Por cada padre inscrito se envía WhatsApp a su teléfono y, si el hijo tiene contactos de emergencia con notificaciones activas, también a esos números (sin repetir el mismo teléfono). El sistema crea un registro de trazabilidad por hijo y una notificación por cada intento de envío.
+El administrador elige un subgrupo activo, redacta un mensaje con ubicación y lo confirma. Por cada padre con hijos inscritos en el grupo y asignados a ese subgrupo se envía WhatsApp a su teléfono y, si el hijo tiene contactos de emergencia con notificaciones activas, también a esos números (sin repetir el mismo teléfono). El sistema crea un registro de trazabilidad por hijo y una notificación por cada intento de envío.
 
 La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md](modulos/trazabilidad.md).
 
@@ -170,7 +175,7 @@ La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md
 
 1. Inicia sesión y accede a `/dashboard-tc`.
 2. El sistema lista únicamente los subgrupos donde `tc_id` coincide con el usuario autenticado.
-3. El TC abre el detalle de un subgrupo para consultar sus inscritos, avance de fichas y conteo de equipaje.
+3. El TC abre el detalle de un subgrupo para consultar los participantes asignados, avance de fichas y conteo de equipaje.
 
 El TC no dispone del panel administrativo general ni de acceso a subgrupos ajenos.
 
@@ -246,7 +251,7 @@ Las rutas posteriores al login están declaradas con `auth:sanctum`.
 | `hijos` | Participantes registrados por un padre. |
 | `contactos_emergencia` | Familiares del hijo que pueden recibir avisos del viaje sin tener cuenta. |
 | `paquetes`, `grupos`, `subgrupos` | Estructura operativa del viaje. |
-| `inscripciones` | Vínculo entre participante, apoderado y viaje. |
+| `inscripciones` | Vínculo entre participante, apoderado, paquete y grupo; `subgrupo_id` es una asignación operativa opcional. |
 | `salud_fichas`, `nutricion_fichas` | Información de salud y alimentación del hijo. |
 | `equipajes` | Piezas de equipaje por participante. |
 | `pulseras_nfc` | Inventario, token, estado y asignación al hijo. |
@@ -269,7 +274,7 @@ Las rutas posteriores al login están declaradas con `auth:sanctum`.
 
 Estas observaciones reflejan el código actual y ayudan a evitar que la documentación describa funciones como completamente operativas cuando requieren corrección:
 
-- El CRUD admin de inscripciones tiene `Index`/`Create`/`Edit`, pero faltan pantallas Inertia del flujo padre (`Inscripciones/form`, `SubgrupoSelection`, `Show`) referenciadas por el controlador.
+- El método `show` del CRUD admin de inscripciones referencia `Inscripciones/Show`, pantalla que no está presente actualmente.
 - `MisViajesController@index` usa `MisViajes.jsx`; `show` referencia `MisViajes/Show`, archivo que no está presente actualmente.
 - El login de la API genera tokens de prueba manualmente y no tokens personales de Sanctum; por tanto, no se debe asumir que autentican correctamente las rutas `auth:sanctum`.
 - El login de hijo compara `password_hijo` como texto plano y requiere fortalecimiento de seguridad.

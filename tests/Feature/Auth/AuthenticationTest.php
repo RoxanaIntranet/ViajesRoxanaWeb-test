@@ -203,7 +203,6 @@ class AuthenticationTest extends TestCase
     {
         $this->get('/mis-viajes')->assertRedirect(route('login', absolute: false));
         $this->get('/profile')->assertRedirect(route('login', absolute: false));
-        $this->post('/check-user-exists')->assertRedirect(route('login', absolute: false));
     }
 
     public function test_logout_prevents_access_to_private_pages(): void

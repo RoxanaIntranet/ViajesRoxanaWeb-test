@@ -53,25 +53,74 @@ function StatusBadge({ active }) {
   );
 }
 
+const compactSelectClass =
+  'h-10 rounded-lg border border-gray-300 bg-white px-2.5 text-sm text-gray-900 shadow-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500';
+
+const toolbarInputClass =
+  '!h-10 !py-2 !px-3 !rounded-lg !bg-white w-full min-w-0 flex-1 text-sm shadow-sm focus:!ring-red-500 focus:!border-red-500 placeholder-gray-400';
+
+function isEstadoFilter(value) {
+  return value === 0 || value === 1 || value === '0' || value === '1';
+}
+
 export default function Index({ users, filters, authUserId }) {
-  const [search, setSearch] = useState(filters.search || '');
+  const [searchInput, setSearchInput] = useState(filters.search || '');
+  const [rol, setRol] = useState(filters.rol ? String(filters.rol) : '');
+  const [estado, setEstado] = useState(isEstadoFilter(filters.estado) ? String(filters.estado) : '');
   const [showUserModal, setShowUserModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    router.get(route('users.index'), { search }, {
+  const buildQuery = ({
+    search = filters.search || '',
+    rol: nextRol = rol,
+    estado: nextEstado = estado,
+  } = {}) => {
+    const query = {
+      search,
+      rol: nextRol,
+      estado: nextEstado,
+    };
+
+    Object.keys(query).forEach((key) => {
+      if (query[key] === '' || query[key] === null || query[key] === undefined) {
+        delete query[key];
+      }
+    });
+
+    return query;
+  };
+
+  const hasActiveFilters = Boolean(filters.search || filters.rol || isEstadoFilter(filters.estado));
+
+  const navigateWithQuery = (query) => {
+    router.get(route('users.index'), query, {
       preserveState: true,
       replace: true,
     });
   };
 
-  const clearSearch = () => {
-    setSearch('');
-    router.get(route('users.index'), {}, {
-      preserveState: true,
-      replace: true,
-    });
+  const handleSearch = (e) => {
+    e.preventDefault();
+    navigateWithQuery(buildQuery({ search: searchInput }));
+  };
+
+  const handleRolChange = (e) => {
+    const value = e.target.value;
+    setRol(value);
+    navigateWithQuery(buildQuery({ rol: value }));
+  };
+
+  const handleEstadoChange = (e) => {
+    const value = e.target.value;
+    setEstado(value);
+    navigateWithQuery(buildQuery({ estado: value }));
+  };
+
+  const clearFilters = () => {
+    setSearchInput('');
+    setRol('');
+    setEstado('');
+    navigateWithQuery({});
   };
 
   const confirmDelete = async (user) => {
@@ -127,35 +176,72 @@ export default function Index({ users, filters, authUserId }) {
           <Card padding="none" className="overflow-hidden">
             <div className="px-4 sm:px-6 md:px-8 py-5 sm:py-6 md:py-8">
               <div className="mb-5 sm:mb-8">
-                <form onSubmit={handleSearch} className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 sm:gap-4 items-end">
-                  <TextInput
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Buscar por nombre, correo, teléfono o documento..."
-                    className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 placeholder-gray-400"
-                  />
-                  <div className="flex w-full sm:w-auto gap-2 sm:gap-3">
-                    <PrimaryButton
-                      type="submit"
-                      className="flex-1 sm:flex-none gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500 px-4 sm:px-6 py-3"
+                  <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:shrink-0">
+                      <select
+                        value={rol}
+                        onChange={handleRolChange}
+                        className={`${compactSelectClass} w-full sm:w-32`}
+                        aria-label="Filtrar por rol"
+                      >
+                        <option value="">Rol</option>
+                        {Object.entries(roleLabels).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={estado}
+                        onChange={handleEstadoChange}
+                        className={`${compactSelectClass} w-full sm:w-32`}
+                        aria-label="Filtrar por estado"
+                      >
+                        <option value="">Estado</option>
+                        {[['1', 'Activo'], ['0', 'Inactivo']].map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="hidden xl:block h-9 w-px shrink-0 bg-gray-300" aria-hidden="true" />
+
+                    <form
+                      onSubmit={handleSearch}
+                      className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                      </svg>
-                      Buscar
-                    </PrimaryButton>
-                    {search && (
+                      <TextInput
+                        type="text"
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder="Buscar por nombre, correo, teléfono o documento..."
+                        className={toolbarInputClass}
+                      />
+                      <PrimaryButton
+                        type="submit"
+                        size="sm"
+                        className="!h-10 w-full shrink-0 gap-2 px-4 sm:w-auto"
+                      >
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        Buscar
+                      </PrimaryButton>
+                    </form>
+
+                    {hasActiveFilters && (
                       <SecondaryButton
                         type="button"
-                        onClick={clearSearch}
-                        className="flex-1 sm:flex-none gap-2 px-4 sm:px-6 py-3"
+                        onClick={clearFilters}
+                        className="!h-10 w-full shrink-0 px-4 text-sm normal-case sm:w-auto xl:w-auto"
                       >
                         Limpiar
                       </SecondaryButton>
                     )}
                   </div>
-                </form>
               </div>
 
               <div className="md:hidden">
@@ -219,10 +305,10 @@ export default function Index({ users, filters, authUserId }) {
                 ) : (
                   <div className="px-2 py-10 text-center text-gray-500">
                     <p className="text-base font-medium mb-1">
-                      {search ? 'No se encontraron usuarios' : 'No hay usuarios registrados'}
+                      {hasActiveFilters ? 'No se encontraron usuarios' : 'No hay usuarios registrados'}
                     </p>
                     <p className="text-sm">
-                      {search ? 'Intenta con otros términos de búsqueda.' : 'Comienza creando tu primer usuario.'}
+                      {hasActiveFilters ? 'Intenta con otros filtros o términos de búsqueda.' : 'Comienza creando tu primer usuario.'}
                     </p>
                   </div>
                 )}

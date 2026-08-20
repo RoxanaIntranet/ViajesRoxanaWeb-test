@@ -37,6 +37,7 @@
 | Decisión | Resumen | Doc |
 | --- | --- | --- |
 | Vinculación por pre-inscripción | El padre no crea hijos libres; confirma coincidencia única | [flujo-sistema.md](./flujo-sistema.md) |
+| Inscripción al grupo y subgrupo posterior | La inscripción consume capacidad del grupo; `subgrupo_id` es una asignación operativa nullable administrada después | [subgrupos.md](./modulos/subgrupos.md) |
 | Trazabilidad por subgrupo activo | WhatsApp al padre y a contactos de emergencia con opt-in; un registro `trazabilidad` por hijo | [trazabilidad.md](./modulos/trazabilidad.md) |
 | Ubicación en Redis + job 03:00 | Última posición temporal; historial en MySQL | arquitectura, flujo-sistema |
 | Ficha pública en `/ficha/{token}` | Token NFC; vistas alumno vs maleta; datos por nivel de acceso | [pulseraNFC.md](./modulos/pulseraNFC.md) |
@@ -52,7 +53,7 @@ Documentadas también en arquitectura / flujo-sistema:
 - Tokens de API móvil construidos manualmente (no Sanctum personales).
 - `password_hijo` comparado en texto plano.
 - `MustVerifyEmail` no implementado pese a middleware `verified` en dashboards.
-- Pantallas Inertia faltantes en inscripción pública y `MisViajes/Show`.
+- Pantallas Inertia faltantes en `Inscripciones/Show` y `MisViajes/Show`.
 
 ---
 

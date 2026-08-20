@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Notificar por WhatsApp a los padres inscritos en un **subgrupo** sobre la ubicación y el estado de sus hijos durante un viaje activo.
+Notificar por WhatsApp a los padres de participantes inscritos en el grupo y asignados a un **subgrupo** sobre la ubicación y el estado de sus hijos durante un viaje activo.
 
 ---
 
@@ -38,7 +38,7 @@ Formulario: mensaje + GPS + vista previa de padres
         ↓
 POST /trazabilidad/mensaje/{subgrupo}
         ↓
-Por cada padre inscrito:
+Por cada padre con hijos asignados al subgrupo:
   - WhatsApp al teléfono del padre
   - WhatsApp a contactos de emergencia con recibe_notificaciones
   - Notificacion (estado enviado / fallo) por cada envío
@@ -73,7 +73,7 @@ Por cada padre inscrito:
 - `contactos_emergencia` — familiares extra del hijo (opt-in de avisos)
 - `subgrupos` — unidad operativa del mensaje
 - `grupos` — fechas del viaje
-- `inscripciones` — vínculo hijo ↔ subgrupo ↔ padre (`usuario_id`)
+- `inscripciones` — vínculo hijo ↔ grupo ↔ padre (`usuario_id`); `subgrupo_id` es la asignación operativa opcional
 - `users` — padres con `rol = 1` y campo `phone`
 - `notificaciones` — registro del envío WhatsApp
 
@@ -158,7 +158,7 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 
 | Síntoma                   | Causa probable                                    |
 | ------------------------- | ------------------------------------------------- |
-| “No hay padres inscritos” | Inscripciones sin `usuario_id` con rol padre      |
+| “No hay padres inscritos” | No hay participantes asignados al subgrupo o sus inscripciones no tienen un padre válido |
 | “Nadie … tiene teléfono”  | `users.phone` vacío y contactos sin teléfono      |
 | WhatsApp no llega         | `WHATSAPP_TOKEN` inválido o API caída             |
 | Lista vacía               | Ningún subgrupo activo con grupo en fechas de hoy |

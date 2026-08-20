@@ -5,7 +5,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import Card from '@/Components/Card';
-import ModalCreateInscripcion from '@/Components/ModalCreateInscripcion';
+import ModalAssignInscripciones from '@/Components/ModalAssignInscripciones';
 import { formatDateRange } from '@/utils/dateUtils';
 import { showDelete, showSuccess, showError } from '@/utils/swal';
 
@@ -115,9 +115,9 @@ const EncargadoBlock = ({ title, tipo, nombre, celular, email, variant = 'green'
     );
 };
 
-export default function Show({ subgrupo, inscripciones = {}, filters = {}, paquetes = [], grupos = [], subgrupos = [], hijos = [] }) {
+export default function Show({ subgrupo, inscripciones = {}, inscripcionesDisponibles = [], filters = {} }) {
     const [search, setSearch] = useState(filters.search || '');
-    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [showAssignModal, setShowAssignModal] = useState(false);
 
     const handleSearch = (e) => {
         e.preventDefault();
@@ -135,19 +135,22 @@ export default function Show({ subgrupo, inscripciones = {}, filters = {}, paque
         });
     };
 
-    const confirmDelete = async (inscripcion) => {
+    const confirmUnassign = async (inscripcion) => {
         const result = await showDelete(
-            `¿Eliminar inscripción de "${inscripcion.hijo.nombres}"?`,
-            'Esta acción no se puede deshacer.'
+            `¿Retirar a "${inscripcion.hijo.nombres}" del subgrupo?`,
+            'La inscripción al grupo se conservará.'
         );
 
         if (result.isConfirmed) {
-            router.delete(route('inscripciones.destroy', inscripcion.id), {
+            router.patch(route('inscripciones.update-subgrupo', inscripcion.id), {
+                subgrupo_id: null,
+            }, {
+                preserveScroll: true,
                 onSuccess: () => {
-                    showSuccess('¡Eliminada!', 'La inscripción ha sido eliminada exitosamente.');
+                    showSuccess('Asignación retirada', 'El participante continúa inscrito en el grupo.');
                 },
-                onError: () => {
-                    showError('Error', 'No se pudo eliminar la inscripción. Intenta nuevamente.');
+                onError: (errors) => {
+                    showError('Error', errors.subgrupo_id || 'No se pudo retirar la asignación.');
                 },
             });
         }
@@ -220,13 +223,13 @@ export default function Show({ subgrupo, inscripciones = {}, filters = {}, paque
                                 </SecondaryButton>
                             </Link>
                             <PrimaryButton
-                                onClick={() => setShowCreateModal(true)}
+                                onClick={() => setShowAssignModal(true)}
                                 className="px-3 py-1.5 text-sm bg-red-600 hover:bg-red-700 gap-1.5"
                             >
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                                 </svg>
-                                Agregar inscripción
+                                Asignar participantes
                             </PrimaryButton>
                         </div>
                     </div>
@@ -368,26 +371,17 @@ export default function Show({ subgrupo, inscripciones = {}, filters = {}, paque
                                                         <p className="text-sm font-medium text-gray-900">{inscripcion.hijo.nombres}</p>
                                                         <p className="text-xs text-gray-500">ID: {inscripcion.id}</p>
                                                     </div>
-                                                    <div className="flex items-center gap-1 shrink-0">
-                                                        <Link
-                                                            href={route('inscripciones.edit', inscripcion.id)}
-                                                            className="p-1 text-gray-500 hover:text-red-600"
-                                                            title="Editar inscripción"
-                                                        >
-                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                                            </svg>
-                                                        </Link>
-                                                        <button
-                                                            onClick={() => confirmDelete(inscripcion)}
-                                                            className="p-1 text-gray-500 hover:text-red-600"
-                                                            title="Eliminar inscripción"
-                                                        >
-                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                            </svg>
-                                                        </button>
-                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => confirmUnassign(inscripcion)}
+                                                        className="p-1 text-gray-500 hover:text-red-600 shrink-0"
+                                                        title="Quitar del subgrupo"
+                                                        aria-label="Quitar del subgrupo"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                        </svg>
+                                                    </button>
                                                 </div>
 
                                                 <div className="grid grid-cols-2 gap-2 text-xs mb-2">
@@ -482,23 +476,16 @@ export default function Show({ subgrupo, inscripciones = {}, filters = {}, paque
                                                         />
                                                     </td>
                                                     <td className="px-3 py-2">
-                                                        <div className="flex items-center justify-center gap-1">
-                                                            <Link
-                                                                href={route('inscripciones.edit', inscripcion.id)}
-                                                                className="p-1.5 text-gray-500 hover:text-red-600 rounded"
-                                                                title="Editar inscripción"
-                                                            >
-                                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                                                </svg>
-                                                            </Link>
+                                                        <div className="flex items-center justify-center">
                                                             <button
-                                                                onClick={() => confirmDelete(inscripcion)}
+                                                                type="button"
+                                                                onClick={() => confirmUnassign(inscripcion)}
                                                                 className="p-1.5 text-gray-500 hover:text-red-600 rounded"
-                                                                title="Eliminar inscripción"
+                                                                title="Quitar del subgrupo"
+                                                                aria-label="Quitar del subgrupo"
                                                             >
                                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                                                                 </svg>
                                                             </button>
                                                         </div>
@@ -554,14 +541,11 @@ export default function Show({ subgrupo, inscripciones = {}, filters = {}, paque
                 </div>
             </div>
 
-            <ModalCreateInscripcion
-                show={showCreateModal}
-                onClose={() => setShowCreateModal(false)}
+            <ModalAssignInscripciones
+                show={showAssignModal}
+                onClose={() => setShowAssignModal(false)}
                 subgrupo={subgrupo}
-                paquetes={paquetes}
-                grupos={grupos}
-                subgrupos={subgrupos}
-                hijos={hijos}
+                inscripciones={inscripcionesDisponibles}
             />
         </AuthenticatedLayout>
     );

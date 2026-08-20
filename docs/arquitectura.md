@@ -95,8 +95,9 @@ erDiagram
     PAQUETE ||--o{ GRUPO : contiene
     PAQUETE ||--o{ RECORRIDO_PAQUETE : define
     GRUPO ||--o{ SUBGRUPO : divide
+    GRUPO ||--o{ INSCRIPCION : inscribe
     HIJO ||--o{ INSCRIPCION : participa
-    SUBGRUPO ||--o{ INSCRIPCION : asigna
+    SUBGRUPO o|--o{ INSCRIPCION : asigna_operativamente
     HIJO ||--o{ EQUIPAJE : registra
     HIJO ||--|| SALUD_FICHA : tiene
     HIJO ||--|| NUTRICION_FICHA : tiene
@@ -111,7 +112,7 @@ erDiagram
 
 Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
 
-Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete, grupo y, cuando corresponde, subgrupo. Al vincular una pre-inscripción, `Participante::datosParaHijo()` copia al hijo los datos escolares ya cargados (`genero`, `grado`, `seccion`, `pasaporte`) junto con identificación y fecha de nacimiento.
+Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. El `subgrupo_id` nullable representa una asignación operativa posterior y opcional: puede cambiarse o retirarse sin eliminar la inscripción al grupo. Al vincular una pre-inscripción, `Participante::datosParaHijo()` copia al hijo los datos escolares ya cargados (`genero`, `grado`, `seccion`, `pasaporte`) junto con identificación y fecha de nacimiento.
 
 ## Identidad y autorización
 

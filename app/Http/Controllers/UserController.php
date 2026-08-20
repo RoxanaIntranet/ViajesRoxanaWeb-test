@@ -17,6 +17,15 @@ class UserController extends Controller
     {
         $query = User::query()->withCount(['hijos', 'inscripciones']);
 
+        if ($request->filled('rol') && array_key_exists((int) $request->rol, User::ROLES)) {
+            $query->where('rol', (int) $request->rol);
+        }
+
+        // "0" (inactivo) también es un filtro válido; filled() lo acepta porque no es string vacío.
+        if ($request->has('estado') && in_array((string) $request->estado, ['0', '1'], true)) {
+            $query->where('estado', (int) $request->estado === 1);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
 
@@ -34,7 +43,7 @@ class UserController extends Controller
 
         return Inertia::render('Users/Index', [
             'users' => $users,
-            'filters' => $request->only(['search']),
+            'filters' => $request->only(['search', 'rol', 'estado']),
             'authUserId' => Auth::id(),
         ]);
     }

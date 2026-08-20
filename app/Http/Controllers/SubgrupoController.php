@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Subgrupo;
 use App\Models\Grupo;
+use App\Models\Inscripcion;
+use App\Models\Subgrupo;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,12 +25,12 @@ class SubgrupoController extends Controller
             ->withCount('inscripciones')
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {
-                    $q->where('nombre', 'like', '%' . $search . '%')
-                      ->orWhere('nombre_encargado_principal', 'like', '%' . $search . '%')
-                      ->orWhere('nombre_encargado_secundario', 'like', '%' . $search . '%')
-                      ->orWhereHas('grupo', function ($query) use ($search) {
-                          $query->where('nombre', 'like', '%' . $search . '%');
-                      });
+                    $q->where('nombre', 'like', '%'.$search.'%')
+                        ->orWhere('nombre_encargado_principal', 'like', '%'.$search.'%')
+                        ->orWhere('nombre_encargado_secundario', 'like', '%'.$search.'%')
+                        ->orWhereHas('grupo', function ($query) use ($search) {
+                            $query->where('nombre', 'like', '%'.$search.'%');
+                        });
                 });
             })
             ->orderBy('created_at', 'desc')
@@ -37,7 +40,7 @@ class SubgrupoController extends Controller
         if (request()->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'data' => $subgrupos
+                'data' => $subgrupos,
             ]);
         }
 
@@ -53,7 +56,7 @@ class SubgrupoController extends Controller
         if (request()->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'data' => $subgrupo
+                'data' => $subgrupo,
             ]);
         }
 
@@ -87,35 +90,35 @@ class SubgrupoController extends Controller
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {
                     $q->whereHas('hijo', function ($hijoQuery) use ($search) {
-                        $hijoQuery->where('nombres', 'like', '%' . $search . '%')
-                                  ->orWhere('doc_numero', 'like', '%' . $search . '%');
+                        $hijoQuery->where('nombres', 'like', '%'.$search.'%')
+                            ->orWhere('doc_numero', 'like', '%'.$search.'%');
                     })
-                    ->orWhereHas('user', function ($userQuery) use ($search) {
-                        $userQuery->where('name', 'like', '%' . $search . '%')
-                                  ->orWhere('email', 'like', '%' . $search . '%');
-                    });
+                        ->orWhereHas('user', function ($userQuery) use ($search) {
+                            $userQuery->where('name', 'like', '%'.$search.'%')
+                                ->orWhere('email', 'like', '%'.$search.'%');
+                        });
                 });
             })
             ->orderBy('created_at', 'desc')
             ->paginate(15)
             ->withQueryString();
 
-        // Load data needed for inscription creation modal
-        $paquetes = \App\Models\Paquete::where('activo', true)->get();
-        $grupos = \App\Models\Grupo::where('activo', true)->with('paquete')->get();
-        $subgrupos = \App\Models\Subgrupo::activos()->with(['grupo'])->get();
-
-        // Si no es admin, solo mostrar sus hijos
-        if (\Illuminate\Support\Facades\Auth::user()->is_admin) {
-            $hijos = \App\Models\Hijo::with('user')->get();
-        } else {
-            $hijos = \App\Models\Hijo::where('user_id', \Illuminate\Support\Facades\Auth::id())->get();
-        }
+        // Solo se asignan inscripciones ya existentes del grupo.
+        $inscripcionesDisponibles = Inscripcion::where('grupo_id', $grupo->id)
+            ->whereNull('subgrupo_id')
+            ->with(['hijo:id,nombres,doc_tipo,doc_numero', 'user:id,name,email'])
+            ->orderBy('created_at')
+            ->get();
 
         // Pass search filters
         $filters = request()->only(['search']);
 
-        return Inertia::render('Subgrupos/Show', compact('subgrupo', 'inscripciones', 'filters', 'paquetes', 'grupos', 'subgrupos', 'hijos'));
+        return Inertia::render('Subgrupos/Show', compact(
+            'subgrupo',
+            'inscripciones',
+            'inscripcionesDisponibles',
+            'filters'
+        ));
     }
 
     public function create(): Response
@@ -148,10 +151,10 @@ class SubgrupoController extends Controller
             'email_encargado_secundario' => 'nullable|email|max:255',
             'capacidad_maxima' => 'required|integer|min:1|max:50',
             'activo' => 'boolean',
-            'observaciones' => 'nullable|string'
+            'observaciones' => 'nullable|string',
         ]);
 
-        $validated['tc_id'] = !empty($validated['tc_id']) ? $validated['tc_id'] : null;
+        $validated['tc_id'] = ! empty($validated['tc_id']) ? $validated['tc_id'] : null;
 
         $subgrupo = Subgrupo::create($validated);
 
@@ -159,7 +162,7 @@ class SubgrupoController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Subgrupo creado exitosamente',
-                'data' => $subgrupo->load('grupo')
+                'data' => $subgrupo->load('grupo'),
             ], 201);
         }
 
@@ -202,10 +205,10 @@ class SubgrupoController extends Controller
             'email_encargado_secundario' => 'nullable|email|max:255',
             'capacidad_maxima' => 'required|integer|min:1|max:50',
             'activo' => 'boolean',
-            'observaciones' => 'nullable|string'
+            'observaciones' => 'nullable|string',
         ]);
 
-        $validated['tc_id'] = !empty($validated['tc_id']) ? $validated['tc_id'] : null;
+        $validated['tc_id'] = ! empty($validated['tc_id']) ? $validated['tc_id'] : null;
 
         $subgrupo->update($validated);
 
@@ -213,7 +216,7 @@ class SubgrupoController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Subgrupo actualizado exitosamente',
-                'data' => $subgrupo->load('grupo')
+                'data' => $subgrupo->load('grupo'),
             ]);
         }
 
@@ -227,7 +230,7 @@ class SubgrupoController extends Controller
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'No se puede eliminar el subgrupo porque tiene inscripciones asociadas'
+                    'message' => 'No se puede eliminar el subgrupo porque tiene inscripciones asociadas',
                 ], 422);
             }
 
@@ -240,7 +243,7 @@ class SubgrupoController extends Controller
         if (request()->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Subgrupo eliminado exitosamente'
+                'message' => 'Subgrupo eliminado exitosamente',
             ]);
         }
 
@@ -262,13 +265,64 @@ class SubgrupoController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $subgrupos
+            'data' => $subgrupos,
         ]);
+    }
+
+    /**
+     * Asigna en bloque inscripciones existentes del grupo a este subgrupo.
+     */
+    public function assignInscripciones(Request $request, Subgrupo $subgrupo): RedirectResponse
+    {
+        $validated = $request->validate([
+            'inscripcion_ids' => 'required|array|min:1',
+            'inscripcion_ids.*' => 'integer|distinct|exists:inscripciones,id',
+        ]);
+
+        DB::transaction(function () use ($validated, $subgrupo) {
+            $subgrupo = Subgrupo::lockForUpdate()->findOrFail($subgrupo->id);
+
+            if (! $subgrupo->activo) {
+                throw ValidationException::withMessages([
+                    'inscripcion_ids' => 'El subgrupo no está activo.',
+                ]);
+            }
+
+            $inscripciones = Inscripcion::whereKey($validated['inscripcion_ids'])
+                ->lockForUpdate()
+                ->get();
+
+            if ($inscripciones->count() !== count($validated['inscripcion_ids'])
+                || $inscripciones->contains(fn ($inscripcion) => (int) $inscripcion->grupo_id !== (int) $subgrupo->grupo_id)
+            ) {
+                throw ValidationException::withMessages([
+                    'inscripcion_ids' => 'Todas las inscripciones deben pertenecer al grupo del subgrupo.',
+                ]);
+            }
+
+            if ($inscripciones->contains(fn ($inscripcion) => $inscripcion->subgrupo_id !== null)) {
+                throw ValidationException::withMessages([
+                    'inscripcion_ids' => 'Una de las inscripciones ya fue asignada. Actualiza la página e inténtalo nuevamente.',
+                ]);
+            }
+
+            $ocupacion = Inscripcion::where('subgrupo_id', $subgrupo->id)->count();
+            if ($ocupacion + $inscripciones->count() > $subgrupo->capacidad_maxima) {
+                throw ValidationException::withMessages([
+                    'inscripcion_ids' => 'El subgrupo no tiene cupos suficientes para esta asignación.',
+                ]);
+            }
+
+            Inscripcion::whereKey($inscripciones->modelKeys())
+                ->update(['subgrupo_id' => $subgrupo->id]);
+        });
+
+        return back()->with('success', 'Participantes asignados exitosamente.');
     }
 
     public function toggleStatus(Request $request, Subgrupo $subgrupo): JsonResponse|RedirectResponse
     {
-        $subgrupo->update(['activo' => !$subgrupo->activo]);
+        $subgrupo->update(['activo' => ! $subgrupo->activo]);
 
         $message = $subgrupo->activo ? 'Subgrupo activado' : 'Subgrupo desactivado';
 

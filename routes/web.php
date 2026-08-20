@@ -61,17 +61,6 @@ Route::get('/', function () {
     ]);
 });
 
-// Inscripción: el padre autenticado elige paquete/grupo (y subgrupo si aplica).
-Route::middleware(['auth', 'nocache'])->group(function () {
-    Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupos', [InscripcionController::class, 'showSubgrupoSelection'])->name('inscripcion.subgrupos');
-    Route::get('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'showForm'])->name('inscripcion.form');
-    Route::post('/paquete/{paquete}/grupo/{grupo}/form', [InscripcionController::class, 'storeForm'])->name('inscripcion.store');
-    Route::get('/paquete/{paquete}/grupo/{grupo}/subgrupo/{subgrupo}/form', [InscripcionController::class, 'showFormSubgrupo'])->name('inscripcion.subgrupo.form');
-    Route::post('/paquete/{paquete}/grupo/{grupo}/subgrupo/{subgrupo}/form', [InscripcionController::class, 'storeFormSubgrupo'])->name('inscripcion.subgrupo.store');
-    Route::post('/check-user-exists', [InscripcionController::class, 'checkUserExists'])->name('check.user.exists');
-    Route::post('/search-guardians', [InscripcionController::class, 'searchGuardians'])->name('search.guardians');
-});
-
 // Ficha pública al escanear Fichas NFC (token único de 32 caracteres hex)
 Route::get('/ficha/{token}', [FichaPublicaNfcController::class, 'show'])
     ->name('ficha-publica.show')
@@ -196,11 +185,11 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::put('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'update'])->name('grupos.participantes.update');
         Route::delete('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'destroy'])->name('grupos.participantes.destroy');
         Route::resource('grupos', GrupoController::class);
-        Route::resource('subgrupos', SubgrupoController::class);
-
         // Rutas específicas de subgrupos
         Route::get('/subgrupos/grupo/{grupo}', [SubgrupoController::class, 'getByGrupo'])->name('subgrupos.by-grupo');
         Route::patch('/subgrupos/{subgrupo}/toggle-status', [SubgrupoController::class, 'toggleStatus'])->name('subgrupos.toggle-status');
+        Route::post('/subgrupos/{subgrupo}/asignaciones', [SubgrupoController::class, 'assignInscripciones'])->name('subgrupos.assign-inscripciones');
+        Route::resource('subgrupos', SubgrupoController::class);
 
         Route::resource('inscripciones', InscripcionController::class)->parameters(['inscripciones' => 'inscripcion']);
         Route::patch('/inscripciones/{inscripcion}/subgrupo', [InscripcionController::class, 'updateSubgrupo'])->name('inscripciones.update-subgrupo');

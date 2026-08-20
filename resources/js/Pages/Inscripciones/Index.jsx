@@ -17,6 +17,7 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
   const [filterPaquete, setFilterPaquete] = useState(filters.paquete_id || '');
   const [filterGrupo, setFilterGrupo] = useState(filters.grupo_id || '');
   const [filterSubgrupo, setFilterSubgrupo] = useState(filters.subgrupo_id || '');
+  const [updatingSubgrupoId, setUpdatingSubgrupoId] = useState(null);
 
   useEffect(() => {
     setSearch(filters.search || '');
@@ -103,6 +104,42 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
       });
     }
   };
+
+  const updateSubgrupo = (inscripcion, subgrupoId) => {
+    setUpdatingSubgrupoId(inscripcion.id);
+    router.patch(route('inscripciones.update-subgrupo', inscripcion.id), {
+      subgrupo_id: subgrupoId || null,
+    }, {
+      preserveScroll: true,
+      onSuccess: () => showSuccess(
+        'Asignación actualizada',
+        subgrupoId ? 'El participante fue asignado al subgrupo.' : 'El participante quedó sin subgrupo.'
+      ),
+      onError: (errors) => showError(
+        'No se pudo actualizar',
+        errors.subgrupo_id || 'Verifica la capacidad y vuelve a intentarlo.'
+      ),
+      onFinish: () => setUpdatingSubgrupoId(null),
+    });
+  };
+
+  const SubgrupoSelect = ({ inscripcion }) => (
+    <select
+      value={inscripcion.subgrupo_id || ''}
+      onChange={(event) => updateSubgrupo(inscripcion, event.target.value)}
+      disabled={updatingSubgrupoId === inscripcion.id}
+      className={`${selectClass} min-w-[150px] disabled:opacity-60`}
+      aria-label={`Subgrupo de ${inscripcion.hijo.nombres}`}
+    >
+      <option value="">Sin asignar</option>
+      {(inscripcion.grupo?.subgrupos || []).map((subgrupo) => (
+        <option key={subgrupo.id} value={subgrupo.id} disabled={!subgrupo.activo}>
+          {subgrupo.nombre} ({subgrupo.inscripciones_count}/{subgrupo.capacidad_maxima})
+          {!subgrupo.activo ? ' · Inactivo' : ''}
+        </option>
+      ))}
+    </select>
+  );
 
   return (
     <AuthenticatedLayout>
@@ -214,7 +251,10 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
                       <div className="mt-2 grid grid-cols-1 gap-1.5 text-xs text-gray-600">
                         <div><span className="text-gray-400">Paquete:</span> {inscripcion.paquete.nombre}</div>
                         <div><span className="text-gray-400">Grupo:</span> {inscripcion.grupo.nombre}</div>
-                        <div><span className="text-gray-400">Subgrupo:</span> {inscripcion.subgrupo?.nombre || '—'}</div>
+                        <div>
+                          <span className="text-gray-400">Subgrupo:</span>
+                          <div className="mt-1"><SubgrupoSelect inscripcion={inscripcion} /></div>
+                        </div>
                         <div><span className="text-gray-400">Usuario:</span> {inscripcion.user.name}</div>
                       </div>
                       <div className="mt-3 flex justify-end gap-2">
@@ -273,9 +313,7 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
                             <p className="text-sm text-gray-700 truncate max-w-[160px]">{inscripcion.grupo.nombre}</p>
                           </td>
                           <td className="px-4 py-3">
-                            <p className="text-sm text-gray-700 truncate max-w-[160px]">
-                              {inscripcion.subgrupo?.nombre || '—'}
-                            </p>
+                            <SubgrupoSelect inscripcion={inscripcion} />
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="text-sm text-gray-900">{inscripcion.user.name}</div>
