@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Redirect;
 
 class PaqueteController extends Controller
 {
+    private const IMAGEN_DIR = 'img/paquetes';
+
     public function index(Request $request)
     {
         $query = Paquete::query();
@@ -40,10 +42,17 @@ class PaqueteController extends Controller
             'nombre' => 'required|string|max:255',
             'destino' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
+            'imagen' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'activo' => 'boolean'
         ]);
 
         $validated['activo'] = $request->boolean('activo', true);
+
+        if ($request->hasFile('imagen')) {
+            $validated['imagen'] = $this->storeImagen($request->file('imagen'));
+        } else {
+            unset($validated['imagen']);
+        }
 
         Paquete::create($validated);
 
@@ -64,10 +73,18 @@ class PaqueteController extends Controller
             'nombre' => 'required|string|max:255',
             'destino' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
+            'imagen' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'activo' => 'boolean'
         ]);
 
         $validated['activo'] = $request->boolean('activo', $paquete->activo);
+
+        if ($request->hasFile('imagen')) {
+            $this->deleteImagen($paquete->imagen);
+            $validated['imagen'] = $this->storeImagen($request->file('imagen'));
+        } else {
+            unset($validated['imagen']);
+        }
 
         $paquete->update($validated);
 
@@ -82,9 +99,31 @@ class PaqueteController extends Controller
                           ->with('error', 'No se puede eliminar el paquete porque tiene grupos asociados.');
         }
 
+        $this->deleteImagen($paquete->imagen);
         $paquete->delete();
 
         return Redirect::route('paquetes.index')
                       ->with('success', 'Paquete eliminado exitosamente.');
+    }
+
+    private function storeImagen($file): string
+    {
+        $directory = public_path(self::IMAGEN_DIR);
+
+        if (!is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+        $file->move($directory, $filename);
+
+        return self::IMAGEN_DIR . '/' . $filename;
+    }
+
+    private function deleteImagen(?string $path): void
+    {
+        if ($path && file_exists(public_path($path))) {
+            unlink(public_path($path));
+        }
     }
 }

@@ -235,21 +235,29 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                         credentials: 'same-origin'
                     });
 
+                    if (response.status === 404) {
+                        setLastLocation(null);
+                        setCurrentAddress('Sin datos de ubicación');
+                        setLocationError(null);
+                        return;
+                    }
+
                     if (!response.ok) {
                         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
                     }
 
                     const data = await response.json();
-                    
-                    if (data.success && data.location) {
-                        setLastLocation(data.location);
-                        setLastUpdate(new Date(data.location.timestamp));
+                    const location = data.location;
+                    const hasCoords = location?.latitude != null && location?.longitude != null;
+
+                    if (data.success && hasCoords) {
+                        setLastLocation(location);
+                        setLastUpdate(new Date(location.timestamp));
                         
-                        // Geocodificación inversa con las coordenadas de la BD
                         try {
                             const addressData = await mapboxService.reverseGeocode(
-                                data.location.longitude, 
-                                data.location.latitude
+                                location.longitude, 
+                                location.latitude
                             );
                             setCurrentAddress(addressData.address);
                         } catch (geoError) {
@@ -257,9 +265,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             setCurrentAddress('Dirección no disponible');
                         }
                     } else {
-                        setLocationError(data.message || 'No se encontró ubicación');
-                        setCurrentAddress('Sin datos de ubicación');
+                        // Hijo sin evento de trazabilidad: estado vacío, no error rojo.
                         setLastLocation(null);
+                        setCurrentAddress('Sin datos de ubicación');
+                        setLocationError(null);
                     }
                 } catch (error) {
                     console.error('Error cargando ubicación del hijo:', error);

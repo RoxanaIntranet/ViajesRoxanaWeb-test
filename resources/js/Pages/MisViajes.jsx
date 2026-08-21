@@ -1,7 +1,27 @@
 import React, { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { CalendarIcon, MapPinIcon, UsersIcon, ClockIcon, XMarkIcon, DocumentIcon } from '@heroicons/react/24/outline';
+import { BriefcaseIcon, CalendarIcon, MapPinIcon, UsersIcon, XMarkIcon, DocumentIcon } from '@heroicons/react/24/outline';
+
+const FILTROS = [
+    { id: 'todos', label: 'Todos' },
+    { id: 'en_curso', label: 'En curso' },
+    { id: 'proximo', label: 'Próximos viajes' },
+];
+
+const STATUS_STYLES = {
+    en_curso: 'bg-emerald-500 text-white',
+    proximo: 'bg-blue-500 text-white',
+    finalizado: 'bg-gray-400 text-white',
+};
+
+const STATUS_LABELS = {
+    en_curso: 'En curso',
+    proximo: 'Próximo',
+    finalizado: 'Finalizado',
+};
+
+const formatDate = (date) => new Date(date).toLocaleDateString('es-PE');
 
 // Componente Modal para documentos del viaje
 const DocumentosModal = ({ isOpen, onClose, trip }) => {
@@ -119,91 +139,62 @@ const DocumentosModal = ({ isOpen, onClose, trip }) => {
     );
 };
 
-const TripCard = ({ trip, onOpenModal }) => {
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'en_curso':
-                return 'bg-green-100 text-green-800';
-            case 'proximo':
-                return 'bg-blue-100 text-blue-800';
-            case 'finalizado':
-                return 'bg-gray-100 text-gray-800';
-            default:
-                return 'bg-gray-100 text-gray-800';
-        }
-    };
+const TripCard = ({ trip, onOpenModal }) => (
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md">
+        <div className="relative h-44 overflow-hidden sm:h-48">
+            <img
+                src={trip.paquete?.imagen_url || '/imgs/viajebaner.jpg'}
+                alt={`${trip.paquete.nombre} - ${trip.paquete.destino}`}
+                className="h-full w-full object-cover"
+            />
+            <span
+                className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-semibold shadow-sm ${
+                    STATUS_STYLES[trip.status] || 'bg-gray-400 text-white'
+                }`}
+            >
+                {STATUS_LABELS[trip.status] || 'Pendiente'}
+            </span>
+        </div>
 
-    const getStatusText = (status) => {
-        switch (status) {
-            case 'en_curso':
-                return 'En Curso';
-            case 'proximo':
-                return 'Próximo';
-            case 'finalizado':
-                return 'Finalizado';
-            default:
-                return 'Pendiente';
-        }
-    };
+        <div className="flex flex-1 flex-col p-5">
+            <h3 className="text-lg font-bold text-slate-900">{trip.paquete.nombre}</h3>
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-gray-500">
+                <MapPinIcon className="h-4 w-4 shrink-0 text-brand" />
+                {trip.paquete.destino}
+            </p>
 
-    return (
-        <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-all duration-300 hover:translate-y-[-2px]">
-            <div className="relative h-48 overflow-hidden">
-                <img 
-                    src="/imgs/viajebaner.jpg"
-                    alt={`Imagen de ${trip.paquete.nombre} - ${trip.paquete.destino}`}
-                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-black bg-opacity-20"></div>
-                <div className="absolute top-4 right-4">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(trip.status)}`}>
-                        {getStatusText(trip.status)}
-                    </span>
-                </div>
-                <div className="absolute bottom-4 left-4 text-white">
-                    <h3 className="text-xl font-bold drop-shadow-lg">{trip.paquete.nombre}</h3>
-                    <p className="text-sm opacity-90 flex items-center drop-shadow-lg">
-                        <MapPinIcon className="w-4 h-4 mr-1" />
-                        {trip.paquete.destino}
-                    </p>
-                </div>
+            <div className="my-4 border-t border-gray-100" />
+
+            <div className="space-y-2">
+                <p className="flex items-center gap-2 text-sm text-gray-500">
+                    <UsersIcon className="h-4 w-4 shrink-0 text-gray-400" />
+                    Grupo: {trip.nombre}
+                </p>
+                <p className="flex items-center gap-2 text-sm text-gray-500">
+                    <CalendarIcon className="h-4 w-4 shrink-0 text-gray-400" />
+                    {formatDate(trip.fecha_inicio)} - {formatDate(trip.fecha_fin)}
+                </p>
             </div>
-            
-            <div className="p-6">
-                <div className="space-y-3 mb-4">
-                    <div className="flex items-center text-gray-600">
-                        <UsersIcon className="w-5 h-5 mr-2" />
-                        <span className="text-sm">Grupo: {trip.nombre}</span>
-                    </div>
-                    
-                    <div className="flex items-center text-gray-600">
-                        <CalendarIcon className="w-5 h-5 mr-2" />
-                        <span className="text-sm">
-                            {new Date(trip.fecha_inicio).toLocaleDateString('es-ES')} - {new Date(trip.fecha_fin).toLocaleDateString('es-ES')}
-                        </span>
-                    </div>
-                   
-                </div>
-                
-                <p className="text-gray-700 text-sm mb-4 line-clamp-2">
+
+            {trip.paquete.descripcion && (
+                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-gray-500">
                     {trip.paquete.descripcion}
                 </p>
-                
-                <div className="flex space-x-2">
-                    <button 
-                        onClick={() => onOpenModal(trip)}
-                        className="flex-1 py-2.5 px-4 rounded-lg transition-all duration-200 text-sm font-medium bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 cursor-pointer shadow-md hover:shadow-lg transform hover:scale-105"
-                    >
-                        <span className="flex items-center justify-center space-x-2">
-                            <DocumentIcon className="w-4 h-4" />
-                            <span>Ver Documentos</span>
-                        </span>
-                    </button>
-                </div>
+            )}
+
+            <div className="mt-auto pt-5">
+                <button
+                    type="button"
+                    onClick={() => onOpenModal(trip)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+                >
+                    <DocumentIcon className="h-4 w-4" />
+                    Ver Documentos
+                </button>
             </div>
         </div>
-    );
-};
+    </article>
+);
 
 export default function MisViajes({ auth, viajes = [] }) {
     const [filtroActivo, setFiltroActivo] = useState('todos');
@@ -246,92 +237,75 @@ export default function MisViajes({ auth, viajes = [] }) {
     };
 
     return (
-        <AuthenticatedLayout
-            user={auth.user}
-            header={<h2 className="font-semibold text-xl text-gray-800 leading-tight">Mis Viajes</h2>}
-        >
+        <AuthenticatedLayout user={auth.user}>
             <Head title="Mis Viajes" />
 
-            <div className="py-12">
-                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                    <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                        <div className="p-6 text-gray-900">
-                            <div className="mb-8">
-                                <h1 className="text-3xl font-bold text-gray-900 mb-4">Mis Viajes</h1>
-                                <p className="text-gray-600 max-w-2xl">
-                                    En esta área puedes descargar todos los documentos para tu próximo viaje. Además, 
-                                    asegúrate de actualizar tu agenda con los consejos prácticos que hemos preparado 
-                                    para ti. <span className="text-red-600 font-medium">¡Explora y prepárate para una experiencia de viaje inolvidable!</span>
+            <div className="py-8 sm:py-12">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <div className="rounded-2xl bg-white p-5 shadow-sm sm:p-8">
+                        <div className="mb-8">
+                            <div className="mb-3 flex items-center gap-3">
+                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50">
+                                    <BriefcaseIcon className="h-6 w-6 text-brand" />
+                                </div>
+                                <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Mis Viajes</h1>
+                            </div>
+                            <p className="max-w-3xl text-sm leading-relaxed text-gray-500 sm:text-base">
+                                En esta área puedes descargar todos los documentos para tu próximo viaje. Además,
+                                asegúrate de actualizar tu agenda con los consejos prácticos que hemos preparado para ti.
+                            </p>
+                            <p className="mt-2 font-semibold text-brand">
+                                ¡Explora y prepárate para una experiencia de viaje inolvidable!
+                            </p>
+                        </div>
+
+                        <div className="mb-8 flex flex-wrap gap-2">
+                            {FILTROS.map((filtro) => {
+                                const activo = filtroActivo === filtro.id;
+                                return (
+                                    <button
+                                        key={filtro.id}
+                                        type="button"
+                                        onClick={() => setFiltroActivo(filtro.id)}
+                                        className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                                            activo
+                                                ? 'bg-brand text-white shadow-sm'
+                                                : 'border border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        {filtro.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {viajesFiltrados.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                                {viajesFiltrados.map((viaje) => (
+                                    <TripCard key={viaje.id} trip={viaje} onOpenModal={handleOpenModal} />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-12 text-center">
+                                <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-gray-100">
+                                    <MapPinIcon className="h-12 w-12 text-gray-400" />
+                                </div>
+                                <h3 className="mb-2 text-lg font-medium text-gray-900">No hay viajes disponibles</h3>
+                                <p className="text-gray-500">
+                                    {filtroActivo === 'todos'
+                                        ? 'Aún no tienes viajes registrados.'
+                                        : `No tienes viajes ${filtroActivo === 'en_curso' ? 'en curso' : 'próximos'}.`}
                                 </p>
                             </div>
-
-                            {/* Filtros */}
-                            <div className="mb-8">
-                                <div className="flex flex-wrap gap-2">
-                                    <button
-                                        onClick={() => setFiltroActivo('todos')}
-                                        className={`px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${
-                                            filtroActivo === 'todos'
-                                                ? 'bg-blue-600 text-white shadow-md'
-                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                        }`}
-                                    >
-                                        Todos
-                                    </button>
-                                    <button
-                                        onClick={() => setFiltroActivo('en_curso')}
-                                        className={`px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${
-                                            filtroActivo === 'en_curso'
-                                                ? 'bg-green-600 text-white shadow-md'
-                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                        }`}
-                                    >
-                                        En Curso
-                                    </button>
-                                    <button
-                                        onClick={() => setFiltroActivo('proximo')}
-                                        className={`px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${
-                                            filtroActivo === 'proximo'
-                                                ? 'bg-blue-600 text-white shadow-md'
-                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                        }`}
-                                    >
-                                        Próximos Viajes
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Lista de viajes */}
-                            {viajesFiltrados.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {viajesFiltrados.map((viaje) => (
-                                        <TripCard key={viaje.id} trip={viaje} onOpenModal={handleOpenModal} />
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-12">
-                                    <div className="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                                        <MapPinIcon className="w-12 h-12 text-gray-400" />
-                                    </div>
-                                    <h3 className="text-lg font-medium text-gray-900 mb-2">No hay viajes disponibles</h3>
-                                    <p className="text-gray-500">
-                                        {filtroActivo === 'todos' 
-                                            ? 'Aún no tienes viajes registrados.' 
-                                            : `No tienes viajes ${filtroActivo === 'en_curso' ? 'en curso' : 'próximos'}.`
-                                        }
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                        )}
                     </div>
                 </div>
             </div>
 
-            {/* Modal de Documentos */}
-            <DocumentosModal 
-                isOpen={modalOpen} 
-                onClose={handleCloseModal} 
-                trip={selectedTrip} 
+            <DocumentosModal
+                isOpen={modalOpen}
+                onClose={handleCloseModal}
+                trip={selectedTrip}
             />
         </AuthenticatedLayout>
     );

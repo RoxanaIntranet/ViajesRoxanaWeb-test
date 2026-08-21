@@ -209,9 +209,24 @@ export default function Index({ paquetes, filters }) {
                         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                           {/* Top row */}
                           <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <div className="text-base font-semibold text-gray-900">{paquete.nombre}</div>
-                              <div className="text-xs text-gray-500">ID: {paquete.id}</div>
+                            <div className="flex items-start gap-3 min-w-0">
+                              {paquete.imagen_url ? (
+                                <img
+                                  src={paquete.imagen_url}
+                                  alt={paquete.nombre}
+                                  className="h-12 w-12 rounded-lg object-cover border border-gray-200 shrink-0"
+                                />
+                              ) : (
+                                <div className="h-12 w-12 rounded-lg bg-gray-100 border border-gray-200 shrink-0 flex items-center justify-center text-gray-400">
+                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                  </svg>
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <div className="text-base font-semibold text-gray-900">{paquete.nombre}</div>
+                                <div className="text-xs text-gray-500">ID: {paquete.id}</div>
+                              </div>
                             </div>
                             {getStatusBadge(paquete.activo)}
                           </div>
@@ -371,6 +386,7 @@ export default function Index({ paquetes, filters }) {
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Imagen</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Destino</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción</th>
@@ -383,6 +399,21 @@ export default function Index({ paquetes, filters }) {
                       paquetes.data.map((paquete) => (
                         <React.Fragment key={paquete.id}>
                           <tr className="hover:bg-gray-50 transition-colors duration-150">
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              {paquete.imagen_url ? (
+                                <img
+                                  src={paquete.imagen_url}
+                                  alt={paquete.nombre}
+                                  className="h-12 w-16 rounded-lg object-cover border border-gray-200"
+                                />
+                              ) : (
+                                <div className="h-12 w-16 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400">
+                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                  </svg>
+                                </div>
+                              )}
+                            </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div>
                                 <div className="text-sm font-medium text-gray-900">{paquete.nombre}</div>
@@ -435,7 +466,7 @@ export default function Index({ paquetes, filters }) {
                           {/* Routes section */}
                           {expandedPaquetes.has(paquete.id) && (
                             <tr>
-                              <td colSpan={5} className="px-6 py-4 bg-gray-50 border-b">
+                              <td colSpan={6} className="px-6 py-4 bg-gray-50 border-b">
                                 <div className="bg-white rounded-lg p-4">
                                   <div className="flex items-center justify-between mb-4">
                                     <h4 className="text-sm font-medium text-gray-900">Recorridos del paquete</h4>
@@ -535,7 +566,7 @@ export default function Index({ paquetes, filters }) {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={5} className="px-6 py-12 text-center">
+                        <td colSpan={6} className="px-6 py-12 text-center">
                           <div className="flex flex-col items-center justify-center text-gray-500">
                             <svg className="w-4 h-4 mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />

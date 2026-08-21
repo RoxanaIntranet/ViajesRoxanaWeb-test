@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -9,19 +9,36 @@ import InputError from '@/Components/InputError';
 import { showSuccess, showError } from '../../utils/swal';
 
 export default function Create() {
+  const [imagenPreview, setImagenPreview] = useState(null);
   const { data, setData, post, processing, errors, reset } = useForm({
     nombre: '',
     destino: '',
     descripcion: '',
+    imagen: null,
     activo: true,
   });
 
+  const handleImagenChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) {
+      setData('imagen', null);
+      setImagenPreview(null);
+      return;
+    }
+
+    setData('imagen', file);
+    setImagenPreview(URL.createObjectURL(file));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    // forceFormData envía el archivo como multipart (Inertia lo convierte automáticamente si hay un File).
     post(route('paquetes.store'), {
+      forceFormData: true,
       onSuccess: () => {
         showSuccess('¡Paquete creado!', 'El paquete ha sido creado exitosamente.');
         reset();
+        setImagenPreview(null);
       },
       onError: () => {
         showError('Error', 'No se pudo crear el paquete. Revisa los datos ingresados.');
@@ -112,6 +129,26 @@ export default function Create() {
                         placeholder="Descripción detallada del paquete..."
                       ></textarea>
                       <InputError message={errors.descripcion} className="mt-2" />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <InputLabel htmlFor="imagen" value="Imagen del paquete" />
+                      <input
+                        id="imagen"
+                        type="file"
+                        accept="image/jpeg,image/png,image/jpg,image/webp,image/gif"
+                        onChange={handleImagenChange}
+                        className="mt-1 block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-red-50 file:text-red-700 hover:file:bg-red-100"
+                      />
+                      <p className="mt-1 text-xs text-gray-500">JPG, PNG, WEBP o GIF. Máximo 2MB. Se muestra en Mis Viajes.</p>
+                      {imagenPreview && (
+                        <img
+                          src={imagenPreview}
+                          alt="Vista previa"
+                          className="mt-3 h-40 w-full max-w-md object-cover rounded-lg border border-gray-200"
+                        />
+                      )}
+                      <InputError message={errors.imagen} className="mt-2" />
                     </div>
 
                     <div>

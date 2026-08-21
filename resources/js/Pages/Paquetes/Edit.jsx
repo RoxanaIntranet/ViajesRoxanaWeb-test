@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -9,16 +9,33 @@ import InputError from '@/Components/InputError';
 import { showSuccess, showError } from '../../utils/swal';
 
 export default function Edit({ paquete }) {
-  const { data, setData, put, processing, errors } = useForm({
+  const [imagenPreview, setImagenPreview] = useState(paquete.imagen_url || null);
+  const { data, setData, post, processing, errors } = useForm({
     nombre: paquete.nombre || '',
     destino: paquete.destino || '',
     descripcion: paquete.descripcion || '',
+    imagen: null,
     activo: paquete.activo || false,
+    _method: 'put',
   });
+
+  const handleImagenChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) {
+      setData('imagen', null);
+      setImagenPreview(paquete.imagen_url || null);
+      return;
+    }
+
+    setData('imagen', file);
+    setImagenPreview(URL.createObjectURL(file));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    put(route('paquetes.update', paquete.id), {
+    // PUT no envía archivos de forma fiable; se usa POST con _method=put (method spoofing de Laravel).
+    post(route('paquetes.update', paquete.id), {
+      forceFormData: true,
       onSuccess: () => {
         showSuccess('¡Paquete actualizado!', 'Los cambios han sido guardados exitosamente.');
       },
@@ -114,6 +131,26 @@ export default function Edit({ paquete }) {
                       placeholder="Descripción detallada del paquete..."
                     ></textarea>
                     <InputError message={errors.descripcion} className="mt-2" />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <InputLabel htmlFor="imagen" value="Imagen del paquete" />
+                    <input
+                      id="imagen"
+                      type="file"
+                      accept="image/jpeg,image/png,image/jpg,image/webp,image/gif"
+                      onChange={handleImagenChange}
+                      className="mt-1 block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                    />
+                    <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual. JPG, PNG, WEBP o GIF. Máximo 2MB.</p>
+                    {imagenPreview && (
+                      <img
+                        src={imagenPreview}
+                        alt="Vista previa"
+                        className="mt-3 h-40 w-full max-w-md object-cover rounded-lg border border-gray-200"
+                      />
+                    )}
+                    <InputError message={errors.imagen} className="mt-2" />
                   </div>
 
                   <div>

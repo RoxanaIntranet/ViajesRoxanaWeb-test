@@ -10,14 +10,32 @@ class Paquete extends Model
     
     protected $fillable = [
         'nombre',
-        'destino', 
+        'destino',
         'descripcion',
+        'imagen',
         'activo'
+    ];
+
+    protected $appends = [
+        'imagen_url',
     ];
 
     protected $casts = [
         'activo' => 'boolean'
     ];
+
+    /**
+     * URL pública de la imagen, o null si el paquete aún no tiene foto.
+     * El frontend usa esto para mostrar la imagen o un placeholder.
+     */
+    public function getImagenUrlAttribute(): ?string
+    {
+        if (!$this->imagen) {
+            return null;
+        }
+
+        return '/' . ltrim($this->imagen, '/');
+    }
 
     public function grupos()
     {
