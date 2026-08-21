@@ -15,6 +15,7 @@ const InteractiveMap = ({
     height = '400px',
     markers = [],
     showControls = true,
+    showExternalLink = true,
     onMarkerClick = null,
     className = '',
     accessToken = null
@@ -45,23 +46,20 @@ const InteractiveMap = ({
                 attributionControl: false
             });
 
-            // Agregar controles de navegación si están habilitados
             if (showControls) {
                 map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
                 map.current.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+                map.current.addControl(
+                    new mapboxgl.GeolocateControl({
+                        positionOptions: {
+                            enableHighAccuracy: true
+                        },
+                        trackUserLocation: true,
+                        showUserHeading: true
+                    }),
+                    'top-right'
+                );
             }
-
-            // Agregar control de geolocalización
-            map.current.addControl(
-                new mapboxgl.GeolocateControl({
-                    positionOptions: {
-                        enableHighAccuracy: true
-                    },
-                    trackUserLocation: true,
-                    showUserHeading: true
-                }),
-                'top-right'
-            );
 
             // Evento cuando el mapa se carga completamente
             map.current.on('load', () => {
@@ -371,8 +369,7 @@ const InteractiveMap = ({
 
            
 
-            {/* Botón para abrir en Google Maps */}
-            {markers.length > 0 && mapLoaded && (
+            {showExternalLink && markers.length > 0 && mapLoaded && (
                 <div className="absolute bottom-4 right-4 z-10">
                     <a
                         href={`https://www.google.com/maps?q=${markers[0].latitude},${markers[0].longitude}`}

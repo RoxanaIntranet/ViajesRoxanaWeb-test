@@ -20,6 +20,11 @@ class EquipajeController extends Controller
         $user = auth()->user();
         $selectedHijo = null;
         $equipajesQuery = fn ($query) => $query->orderBy('created_at', 'desc');
+        // LocationModal valida fechas del viaje; el mapa de la ficha reutiliza trazabilidad.
+        $hijoRelations = [
+            'equipajes' => $equipajesQuery,
+            'inscripciones.grupo',
+        ];
 
         if ($request->filled('hijo')) {
             $selectedHijo = $this->findManagedHijo($user, $request->hijo);
@@ -28,10 +33,10 @@ class EquipajeController extends Controller
                 abort(404, 'Hijo no encontrado o no autorizado');
             }
 
-            $hijos = collect([$selectedHijo->load(['equipajes' => $equipajesQuery])]);
+            $hijos = collect([$selectedHijo->load($hijoRelations)]);
         } else {
             $hijos = $this->hijosGestionablesQuery($user, $request)
-                ->with(['equipajes' => $equipajesQuery])
+                ->with($hijoRelations)
                 ->orderBy('nombres')
                 ->get();
         }
@@ -96,7 +101,7 @@ class EquipajeController extends Controller
             'tip_maleta' => 'required|string|in:Maleta de 8 kg,Maleta de 23 kg',
             'num_etiqueta' => 'nullable|string|max:100',
             'color' => 'nullable|string|max:50',
-            'caracteristicas' => 'nullable|string',
+            'caracteristicas' => 'nullable|string|max:120',
             'marca' => 'nullable|string|max:100',
             'images' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
@@ -265,7 +270,7 @@ class EquipajeController extends Controller
             'tip_maleta' => 'required|string|in:Maleta de 8 kg,Maleta de 23 kg',
             'num_etiqueta' => 'nullable|string|max:100',
             'color' => 'nullable|string|max:50',
-            'caracteristicas' => 'nullable|string',
+            'caracteristicas' => 'nullable|string|max:120',
             'marca' => 'nullable|string|max:100',
             'images' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
@@ -302,6 +307,7 @@ class EquipajeController extends Controller
 
         $updateData = [
             'tip_maleta' => $request->tip_maleta,
+            'num_etiqueta' => $request->num_etiqueta,
             'color' => $request->color,
             'caracteristicas' => $request->caracteristicas,
             'marca' => $request->marca,
@@ -406,7 +412,7 @@ class EquipajeController extends Controller
         // Nombre del archivo
         $filename = 'equipajes_' . ($selectedHijo ? $selectedHijo->doc_numero : 'todos') . '_' . now()->format('Y-m-d_H-i-s') . '.pdf';
 
-        return $pdf->download($filename);
+        return $pdf->stream($filename);
     }
 
     private function findManagedHijo(User $user, $hijoId): ?Hijo

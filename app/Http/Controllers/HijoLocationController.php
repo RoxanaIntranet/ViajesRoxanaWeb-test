@@ -15,8 +15,10 @@ class HijoLocationController extends Controller
      */
     public function getLastLocation(Hijo $hijo): JsonResponse
     {
-        // Verificar que el hijo pertenece al usuario autenticado
-        if ($hijo->user_id !== auth()->id()) {
+        $user = auth()->user();
+
+        // Padre del alumno o TC del subgrupo (mismo criterio que el módulo de equipaje).
+        if (!$user || !$user->canManageHijoEquipaje($hijo)) {
             return response()->json([
                 'success' => false,
                 'message' => 'No tienes permisos para ver la ubicación de este hijo'
