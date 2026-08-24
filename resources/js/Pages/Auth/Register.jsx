@@ -525,7 +525,7 @@ export default function Register({ groupCodeVerified }) {
                                             name="name"
                                             type="text"
                                             autoComplete="name"
-                                            placeholder="Ej. Leonardo Quispe Jupanqui"
+                                            placeholder="Ej. Juan Perez Perez"
                                             value={data.name}
                                             onChange={(e) =>
                                                 setData("name", e.target.value)
