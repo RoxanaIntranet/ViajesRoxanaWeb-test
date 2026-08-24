@@ -11,7 +11,7 @@ Notificar por WhatsApp a los padres de participantes inscritos en el grupo y asi
 El coordinador o administrador:
 
 1. Entra a **Trazabilidad** y ve los subgrupos con viaje en curso hoy.
-2. Elige un subgrupo y redacta un mensaje con su ubicación GPS.
+2. Elige un subgrupo, redacta un mensaje (o usa un atajo) y confirma su ubicación GPS.
 3. Al confirmar, el sistema envía WhatsApp al **padre de la cuenta** (`users.rol = 1`) y, aparte, a los **contactos de emergencia extra** del hijo que tengan notificaciones activas.
 4. Se registra un evento en la tabla `trazabilidad` por cada hijo y una notificación en `notificaciones`.
 
@@ -34,7 +34,7 @@ Lista subgrupos activos (grupo con fechas que incluyen hoy)
         ↓
 GET /trazabilidad/mensaje/{subgrupo}
         ↓
-Formulario: mensaje + GPS + vista previa de padres
+Formulario: atajos de mensaje + texto libre + GPS + vista previa de padres
         ↓
 POST /trazabilidad/mensaje/{subgrupo}
         ↓
@@ -90,6 +90,7 @@ Por cada padre con hijos asignados al subgrupo:
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
 6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp.
 7. El mensaje de WhatsApp incluye enlace a Google Maps con las coordenadas GPS.
+8. El formulario ofrece atajos de mensaje (bus, hotel, destino, almuerzo). Al tocar uno se rellena el texto; el coordinador puede editarlo antes de enviar. El backend sigue recibiendo el mismo campo `descripcion`.
 
 ---
 
@@ -173,6 +174,7 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 - Permitir que el **Tour Coordinador** (`rol = 3`) envíe mensajes solo a sus subgrupos asignados.
 - Historial de envíos por subgrupo en el panel.
 - Reintentar envíos fallidos desde notificaciones.
+- Permitir configurar los atajos de mensaje desde el panel, sin tocar código.
 
 ## Decisiones técnicas
 

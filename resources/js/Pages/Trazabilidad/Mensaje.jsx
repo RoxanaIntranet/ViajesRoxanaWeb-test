@@ -7,6 +7,30 @@ import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import Swal from 'sweetalert2';
 
+// Cada atajo tiene color propio para distinguir el tipo de aviso de un vistazo.
+const ATAJOS_MENSAJE = [
+  {
+    texto: 'Su hijo ya subió al bus',
+    clases: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100',
+    clasesActivo: 'bg-blue-600 text-white border-blue-600',
+  },
+  {
+    texto: 'Su hijo está en el hotel',
+    clases: 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100',
+    clasesActivo: 'bg-purple-600 text-white border-purple-600',
+  },
+  {
+    texto: 'Su hijo llegó a su destino',
+    clases: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100',
+    clasesActivo: 'bg-emerald-600 text-white border-emerald-600',
+  },
+  {
+    texto: 'Su hijo está en almuerzo',
+    clases: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+    clasesActivo: 'bg-amber-600 text-white border-amber-600',
+  },
+];
+
 export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
   const [data, setData] = useState({
     descripcion: '',
@@ -141,6 +165,10 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
     router.visit(route('trazabilidad.index'));
   };
 
+  const aplicarAtajo = (texto) => {
+    setData((prev) => ({ ...prev, descripcion: texto }));
+  };
+
   return (
     <AuthenticatedLayout header="Enviar mensaje">
       <Head title="Trazabilidad - Enviar mensaje" />
@@ -185,6 +213,24 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
 
           <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
             <InputLabel htmlFor="descripcion" value="Mensaje para los padres" className="text-lg font-semibold mb-3" />
+            <p className="text-sm text-gray-500 mb-3">Atajos: toca uno para rellenar el mensaje. Luego puedes editarlo.</p>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {ATAJOS_MENSAJE.map((atajo) => {
+                const seleccionado = data.descripcion === atajo.texto;
+                return (
+                  <button
+                    key={atajo.texto}
+                    type="button"
+                    onClick={() => aplicarAtajo(atajo.texto)}
+                    className={`px-3 py-2 rounded-full text-sm font-medium border transition-colors duration-200 ${
+                      seleccionado ? atajo.clasesActivo : atajo.clases
+                    }`}
+                  >
+                    {atajo.texto}
+                  </button>
+                );
+              })}
+            </div>
             <textarea
               id="descripcion"
               value={data.descripcion}
