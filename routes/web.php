@@ -157,6 +157,9 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Rutas para Mis Viajes
     Route::get('/mis-viajes', [MisViajesController::class, 'index'])->name('mis-viajes.index');
+    Route::get('/mis-viajes/{grupo}/documentos/{documento}/descargar', [MisViajesController::class, 'descargarDocumento'])
+        ->whereNumber('documento')
+        ->name('mis-viajes.documentos.descargar');
     Route::get('/mis-viajes/{grupo}', [MisViajesController::class, 'show'])->name('mis-viajes.show');
 
     // Vinculación de padres con alumnos registrados previamente por el colegio.

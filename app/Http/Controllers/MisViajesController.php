@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Paquete;
 use App\Models\Grupo;
-use Illuminate\Http\Request;
+use App\Models\Inscripcion;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Carbon\Carbon;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MisViajesController extends Controller
 {
@@ -16,7 +18,7 @@ class MisViajesController extends Controller
         $hijosIds = auth()->user()->hijos()->pluck('id');
 
         // Obtener los IDs de grupos únicos donde están inscritos los hijos
-        $gruposIds = \App\Models\Inscripcion::whereIn('hijo_id', $hijosIds)
+        $gruposIds = Inscripcion::whereIn('hijo_id', $hijosIds)
             ->pluck('grupo_id')
             ->unique();
 
@@ -49,7 +51,7 @@ class MisViajesController extends Controller
                 'capacidad' => $grupo->capacidad,
                 'activo' => $grupo->activo,
                 'status' => $status,
-                'documentos_links' => $grupo->documentos_links ?? [],
+                'documentos_links' => $this->documentosParaDescarga($grupo),
                 'paquete' => [
                     'id' => $grupo->paquete->id,
                     'nombre' => $grupo->paquete->nombre,
@@ -73,5 +75,93 @@ class MisViajesController extends Controller
         return Inertia::render('MisViajes/Show', [
             'grupo' => $grupo
         ]);
+    }
+
+    /**
+     * Descarga el PDF del grupo sin abrir una pestaña nueva.
+     * El navegador ignora download en URLs de otro dominio; por eso
+     * Laravel trae el archivo y lo responde con Content-Disposition: attachment.
+     */
+    public function descargarDocumento(Grupo $grupo, int $documento): StreamedResponse
+    {
+        abort_unless($this->usuarioTieneAccesoAlGrupo($grupo), 403);
+        abort_unless($grupo->activo, 404);
+
+        $item = ($grupo->documentos_links ?? [])[$documento] ?? null;
+        $url = trim((string) ($item['url'] ?? ''));
+
+        abort_unless($url !== '' && $this->esUrlPdfRemota($url), 404);
+
+        try {
+            $remote = Http::timeout(30)
+                ->withHeaders(['Accept' => 'application/pdf'])
+                ->get($url);
+        } catch (\Throwable) {
+            abort(502, 'No se pudo descargar el documento.');
+        }
+
+        abort_unless($remote->successful(), 502, 'No se pudo descargar el documento.');
+
+        $filename = (Str::slug($item['titulo'] ?? '') ?: 'documento') . '.pdf';
+        $body = $remote->body();
+
+        return response()->streamDownload(function () use ($body) {
+            echo $body;
+        }, $filename, [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    private function usuarioTieneAccesoAlGrupo(Grupo $grupo): bool
+    {
+        $hijosIds = auth()->user()->hijos()->pluck('id');
+
+        return Inscripcion::whereIn('hijo_id', $hijosIds)
+            ->where('grupo_id', $grupo->id)
+            ->exists();
+    }
+
+    /**
+     * Prepara documentos con el icono guardado y una URL de descarga del propio sitio.
+     */
+    private function documentosParaDescarga(Grupo $grupo): array
+    {
+        return collect($grupo->documentos_links ?? [])
+            ->values()
+            ->map(function ($doc, int $index) use ($grupo) {
+                $url = trim((string) ($doc['url'] ?? ''));
+
+                if ($url === '') {
+                    return null;
+                }
+
+                $icono = $doc['icono'] ?? null;
+
+                return [
+                    'titulo' => $doc['titulo'] ?? '',
+                    'url' => $url,
+                    'icono' => in_array($icono, Grupo::DOCUMENTO_ICONOS, true)
+                        ? $icono
+                        : 'FileText',
+                    'descripcion' => $doc['descripcion'] ?? null,
+                    'download_url' => route('mis-viajes.documentos.descargar', [
+                        'grupo' => $grupo->id,
+                        'documento' => $index,
+                    ]),
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function esUrlPdfRemota(string $url): bool
+    {
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+        $path = parse_url($url, PHP_URL_PATH);
+
+        return in_array($scheme, ['http', 'https'], true)
+            && is_string($path)
+            && str_ends_with(strtolower($path), '.pdf');
     }
 }

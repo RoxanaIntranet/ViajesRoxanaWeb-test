@@ -118,9 +118,7 @@ class GrupoController extends Controller
             'subgrupos.*.capacidad_maxima' => 'required|integer|min:1',
             'subgrupos.*.activo' => 'boolean',
             'subgrupos.*.observaciones' => 'nullable|string',
-            'documentos_links' => 'nullable|array',
-            'documentos_links.*.titulo' => 'required|string|max:255',
-            'documentos_links.*.url' => 'required|url|max:500'
+            ...$this->documentosLinksRules(),
         ]);
 
         $validated['activo'] = $request->boolean('activo', true);
@@ -219,9 +217,7 @@ class GrupoController extends Controller
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'capacidad' => 'required|integer|min:1|max:1000',
             'activo' => 'boolean',
-            'documentos_links' => 'nullable|array',
-            'documentos_links.*.titulo' => 'required|string|max:255',
-            'documentos_links.*.url' => 'required|url|max:500'
+            ...$this->documentosLinksRules(),
         ]);
 
         $validated['activo'] = $request->boolean('activo', $grupo->activo);
@@ -247,5 +243,30 @@ class GrupoController extends Controller
 
         return Redirect::route('grupos.index')
             ->with('success', 'Grupo eliminado exitosamente.');
+    }
+
+    /**
+     * Valida titulo, URL PDF e icono Lucide de cada documento descargable.
+     */
+    private function documentosLinksRules(): array
+    {
+        return [
+            'documentos_links' => 'nullable|array',
+            'documentos_links.*.titulo' => 'required|string|max:255',
+            'documentos_links.*.icono' => ['required', 'string', Rule::in(Grupo::DOCUMENTO_ICONOS)],
+            'documentos_links.*.url' => [
+                'required',
+                'url',
+                'max:500',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $path = parse_url((string) $value, PHP_URL_PATH);
+
+                    // parse_url PATH ignora ?query y #hash: archivo.pdf?token=x sigue siendo válido.
+                    if (! is_string($path) || ! str_ends_with(strtolower($path), '.pdf')) {
+                        $fail('El enlace debe ser un archivo PDF (la ruta debe terminar en .pdf).');
+                    }
+                },
+            ],
+        ];
     }
 }

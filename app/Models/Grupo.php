@@ -30,6 +30,33 @@ class Grupo extends Model
         'documentos_links' => 'array'
     ];
 
+    /**
+     * Nombres Lucide permitidos en documentos_links[].icono.
+     * Debe coincidir con DOCUMENTO_ICONOS en resources/js/utils/documentoIcons.js.
+     */
+    public const DOCUMENTO_ICONOS = [
+        'FileText',
+        'FileDown',
+        'ClipboardList',
+        'Luggage',
+        'Briefcase',
+        'Route',
+        'MapPin',
+        'Navigation',
+        'Plane',
+        'ShieldCheck',
+        'HeartPulse',
+        'IdCard',
+        'BookOpen',
+        'Calendar',
+        'Hotel',
+        'Ticket',
+        'Users',
+        'Phone',
+        'Wallet',
+        'AlertTriangle',
+    ];
+
     public function paquete()
     {
         return $this->belongsTo(Paquete::class);

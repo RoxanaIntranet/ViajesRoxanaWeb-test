@@ -6,11 +6,13 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
+import DocumentosLinksEditor, { emptyDocumento } from '@/Components/DocumentosLinksEditor';
+import { isPdfUrl, normalizeDocumentos } from '@/utils/documentoIcons';
 
 export default function Edit({ grupo, paquetes, doctores = [] }) {
-  const [documentos, setDocumentos] = useState(grupo.documentos_links || []);
+  const [documentos, setDocumentos] = useState(() => normalizeDocumentos(grupo.documentos_links || []));
 
-  const { data, setData, put, processing, errors, reset } = useForm({
+  const { data, setData, put, processing, errors, transform } = useForm({
     paquete_id: grupo.paquete_id || '',
     doctor_id: grupo.doctor_id || '',
     nombre: grupo.nombre || '',
@@ -20,18 +22,26 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
     fecha_fin: grupo.fecha_fin || '',
     capacidad: grupo.capacidad || '',
     activo: grupo.activo || false,
-    documentos_links: grupo.documentos_links || [],
+    documentos_links: normalizeDocumentos(grupo.documentos_links || []),
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setData('documentos_links', documentos);
+
+    const tienePdfInvalido = documentos.some((doc) => doc.url?.trim() && !isPdfUrl(doc.url));
+    if (tienePdfInvalido) {
+      return;
+    }
+
+    transform((formData) => ({
+      ...formData,
+      documentos_links: documentos,
+    }));
     put(route('grupos.update', grupo.id));
   };
 
   const handleAddDocumento = () => {
-    const newDocumento = { titulo: '', url: '' };
-    const updatedDocumentos = [...documentos, newDocumento];
+    const updatedDocumentos = [...documentos, emptyDocumento()];
     setDocumentos(updatedDocumentos);
     setData('documentos_links', updatedDocumentos);
   };
@@ -236,83 +246,13 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
                   </div>
                 </div>
 
-                {/* Documentos para Descargar */}
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-100">
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                      </div>
-                      <h3 className="text-lg font-semibold text-gray-900">Documentos Necesarios para Descargar</h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAddDocumento}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 flex items-center gap-2"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                      </svg>
-                      Agregar Documento
-                    </button>
-                  </div>
-
-                  {documentos.length === 0 ? (
-                    <div className="text-center py-8 text-gray-500">
-                      <svg className="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      <p>No hay documentos agregados. Haz clic en "Agregar Documento" para añadir links de documentos PDF.</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {documentos.map((doc, index) => (
-                        <div key={index} className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
-                          <div className="flex items-start gap-4">
-                            <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <div>
-                                <InputLabel htmlFor={`doc_titulo_${index}`} value="Título del Documento" />
-                                <TextInput
-                                  id={`doc_titulo_${index}`}
-                                  type="text"
-                                  value={doc.titulo}
-                                  onChange={(e) => handleDocumentoChange(index, 'titulo', e.target.value)}
-                                  className="mt-1 block w-full"
-                                  placeholder="Ej: Documento de Identidad"
-                                />
-                                <InputError message={errors[`documentos_links.${index}.titulo`]} className="mt-2" />
-                              </div>
-                              <div>
-                                <InputLabel htmlFor={`doc_url_${index}`} value="URL del Documento (PDF)" />
-                                <TextInput
-                                  id={`doc_url_${index}`}
-                                  type="url"
-                                  value={doc.url}
-                                  onChange={(e) => handleDocumentoChange(index, 'url', e.target.value)}
-                                  className="mt-1 block w-full"
-                                  placeholder="https://ejemplo.com/documento.pdf"
-                                />
-                                <InputError message={errors[`documentos_links.${index}.url`]} className="mt-2" />
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveDocumento(index)}
-                              className="mt-7 p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200"
-                              title="Eliminar documento"
-                            >
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                              </svg>
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <DocumentosLinksEditor
+                  documentos={documentos}
+                  errors={errors}
+                  onAdd={handleAddDocumento}
+                  onRemove={handleRemoveDocumento}
+                  onChange={handleDocumentoChange}
+                />
 
                 {/* Botones de acción */}
                 <div className="flex justify-end gap-4 pt-8 border-t border-gray-200">
