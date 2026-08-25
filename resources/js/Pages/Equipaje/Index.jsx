@@ -168,6 +168,10 @@ function colorHex(colorName) {
     return COLORES_MALETA.find((color) => color.value === colorName)?.hex || '#9ca3af';
 }
 
+function optionLabel(options, value, fallback = '') {
+    return options.find((item) => item.value === value)?.label || value || fallback;
+}
+
 function locationTitle(descripcion, fallback = 'Ubicación registrada') {
     if (!descripcion) {
         return fallback;
@@ -948,7 +952,9 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                                             <Briefcase className="h-5 w-5" strokeWidth={1.75} />
                                                         </div>
                                                         <div>
-                                                            <p className="font-semibold text-gray-900">Maleta registrada</p>
+                                                            <p className="font-semibold text-gray-900">
+                                                                {optionLabel(tiposMaleta, equipaje.tip_maleta, 'Maleta registrada')}
+                                                            </p>
                                                             <p className="text-xs text-gray-500">{equipaje.hijo?.nombres}</p>
                                                         </div>
                                                     </div>
@@ -957,16 +963,46 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                                     </span>
                                                 </div>
 
-                                                {hasCoords ? (
-                                                    <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-green-700">
-                                                        <MapPin className="h-4 w-4" strokeWidth={1.75} />
-                                                        Última ubicación: {locationTitle(lastLocation.descripcion, currentAddress)}
-                                                    </p>
-                                                ) : (
-                                                    <p className="mt-3 text-sm text-gray-500">Sin ubicación de trazabilidad aún.</p>
-                                                )}
+                                                <ul className="mt-3 space-y-1.5 text-sm text-gray-600">
+                                                    {equipaje.color && (
+                                                        <li className="flex items-center gap-2">
+                                                            <span
+                                                                className="h-3 w-3 shrink-0 rounded-full border border-gray-200"
+                                                                style={{ backgroundColor: colorHex(equipaje.color) }}
+                                                                aria-hidden="true"
+                                                            />
+                                                            Color: {equipaje.color}
+                                                        </li>
+                                                    )}
+                                                    {equipaje.marca && (
+                                                        <li className="flex items-center gap-2">
+                                                            <Tag className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
+                                                            Marca: {equipaje.marca}
+                                                        </li>
+                                                    )}
+                                                    {equipaje.num_etiqueta && (
+                                                        <li className="flex items-center gap-2">
+                                                            <Tag className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
+                                                            Etiqueta: {equipaje.num_etiqueta}
+                                                        </li>
+                                                    )}
+                                                    {equipaje.lugar_regis && (
+                                                        <li className="flex items-center gap-2">
+                                                            <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
+                                                            Lugar: {optionLabel(lugaresRegistro, equipaje.lugar_regis)}
+                                                        </li>
+                                                    )}
+                                                    {equipaje.caracteristicas && (
+                                                        <li className="flex items-start gap-2">
+                                                            <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
+                                                            <span className="line-clamp-2">
+                                                                Características: {equipaje.caracteristicas}
+                                                            </span>
+                                                        </li>
+                                                    )}
+                                                </ul>
 
-                                                <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-gray-500">
+                                                <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-gray-500">
                                                     <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
                                                     {formatRelativeFromNow(equipaje.updated_at || equipaje.created_at)}
                                                 </p>
