@@ -136,6 +136,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
     {
         Storage::fake('public');
         [$padre, $hijo] = $this->padreConHijo();
+        $this->subgrupoActivoConInscripcion($padre, $hijo);
 
         $this->actingAs($padre)
             ->post(route('salud.ficha.store', $hijo), [

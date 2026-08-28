@@ -9,7 +9,6 @@ import { showDelete, showSuccess, showError } from '../../utils/swal';
 import {
   calculateAge,
   getPulserasSelect,
-  buildVerFichasUpdatePayload,
 } from './hijoUtils';
 
 export default function Index({ users, filters, isAdmin, pulserasDisponibles = [] }) {
@@ -96,27 +95,6 @@ export default function Index({ users, filters, isAdmin, pulserasDisponibles = [
         }
       });
     }
-  };
-
-  const handleToggleVerFichas = (hijo) => {
-    const newVerFichasValue = !hijo.ver_fichas;
-
-    router.patch(
-      route('hijos.update', hijo.id),
-      buildVerFichasUpdatePayload(hijo, newVerFichasValue),
-      {
-        onSuccess: () => {
-          showSuccess(
-            'Actualizado!',
-            `${newVerFichasValue ? 'Activado' : 'Desactivado'} el acceso a fichas para ${hijo.nombres}`
-          );
-        },
-        onError: (errors) => {
-          const errorMessage = errors?.message || 'No se pudo actualizar el acceso a fichas. Intenta nuevamente.';
-          showError('Error', errorMessage);
-        },
-      }
-    );
   };
 
   const handleAssignPulsera = (hijo, pulseraId) => {
@@ -355,36 +333,6 @@ export default function Index({ users, filters, isAdmin, pulserasDisponibles = [
                                       </select>
                                     </div>
                                   )}
-
-                                  {/* Ver Fichas Toggle */}
-                                  <div className="mt-3 pt-3 border-t border-gray-200">
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center gap-2">
-                                        <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                        </svg>
-                                        <span className="text-sm font-medium text-gray-700">Acceso a fichas médicas</span>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <span className={`text-xs font-medium ${hijo.ver_fichas ? 'text-green-600' : 'text-red-600'}`}>
-                                          {hijo.ver_fichas ? 'Activado' : 'Desactivado'}
-                                        </span>
-                                        <button
-                                          onClick={() => handleToggleVerFichas(hijo)}
-                                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 ${
-                                            hijo.ver_fichas ? 'bg-green-600' : 'bg-gray-200'
-                                          }`}
-                                          title={`${hijo.ver_fichas ? 'Desactivar' : 'Activar'} acceso a fichas médicas`}
-                                        >
-                                          <span
-                                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                              hijo.ver_fichas ? 'translate-x-6' : 'translate-x-1'
-                                            }`}
-                                          />
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
                                 </div>
                               ))}
                             </div>

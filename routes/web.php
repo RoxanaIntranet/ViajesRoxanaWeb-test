@@ -187,6 +187,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::post('/grupos/{grupo}/participantes', [ParticipanteController::class, 'store'])->name('grupos.participantes.store');
         Route::put('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'update'])->name('grupos.participantes.update');
         Route::delete('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'destroy'])->name('grupos.participantes.destroy');
+        Route::patch('/grupos/{grupo}/toggle-ver-fichas', [GrupoController::class, 'toggleVerFichas'])->name('grupos.toggle-ver-fichas');
         Route::resource('grupos', GrupoController::class);
         // Rutas específicas de subgrupos
         Route::get('/subgrupos/grupo/{grupo}', [SubgrupoController::class, 'getByGrupo'])->name('subgrupos.by-grupo');

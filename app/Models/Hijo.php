@@ -104,6 +104,23 @@ class Hijo extends Model
     }
 
     /**
+     * Las fichas médica y nutricional se muestran si al menos un grupo
+     * de inscripción las tiene activadas (grupos.ver_fichas).
+     */
+    public function puedeVerFichas(): bool
+    {
+        if ($this->relationLoaded('inscripciones')) {
+            return $this->inscripciones->contains(
+                fn ($inscripcion) => (bool) ($inscripcion->grupo?->ver_fichas)
+            );
+        }
+
+        return $this->inscripciones()
+            ->whereHas('grupo', fn ($query) => $query->where('ver_fichas', true))
+            ->exists();
+    }
+
+    /**
      * Teléfonos para ficha NFC y avisos: prioriza la tabla nueva y cae a nums_emergencia.
      */
     public function telefonosEmergencia(): array

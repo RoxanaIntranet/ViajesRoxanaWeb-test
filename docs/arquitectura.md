@@ -114,6 +114,8 @@ Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmerg
 
 Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. El `subgrupo_id` nullable representa una asignación operativa posterior y opcional: puede cambiarse o retirarse sin eliminar la inscripción al grupo. Al vincular una pre-inscripción, `Participante::datosParaHijo()` copia al hijo los datos escolares ya cargados (`genero`, `grado`, `seccion`, `pasaporte`) junto con identificación y fecha de nacimiento.
 
+El acceso a las fichas de salud y nutrición lo define `grupos.ver_fichas`. Si el grupo lo tiene desactivado, el perfil del hijo inscrito no muestra esas fichas. Un hijo las ve si al menos uno de sus grupos de inscripción las tiene activas.
+
 ## Identidad y autorización
 
 La web usa sesión de Laravel. `GET /login`, registro y recuperación están en `guest`; el `POST /login` no, para poder cambiar de cuenta si el formulario reaparece con sesión activa. El resto de la intranet usa `auth`. Un usuario ya autenticado que abre `/login` (GET) no ve el formulario: `guest` lo envía a su destino por rol mediante `PostLoginRedirector::homeFor()`. Tras el login, el cliente sustituye `/login` en el historial; tras el logout, `Inertia::location` recarga el navegador. `PreventBrowserCache` añade `Cache-Control: no-store` a las respuestas web.

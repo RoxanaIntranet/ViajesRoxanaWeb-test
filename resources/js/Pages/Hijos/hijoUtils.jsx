@@ -21,18 +21,6 @@ export function getPulserasSelect(hijo, pulserasDisponibles) {
   return opciones;
 }
 
-/** Payload mínimo requerido por hijos.update al alternar ver_fichas. */
-export function buildVerFichasUpdatePayload(hijo, verFichas) {
-  return {
-    user_id: hijo.user_id,
-    nombres: hijo.nombres,
-    doc_numero: hijo.doc_numero,
-    nums_emergencia: hijo.nums_emergencia || [],
-    fecha_nacimiento: hijo.fecha_nacimiento ?? null,
-    ver_fichas: verFichas,
-  };
-}
-
 export function getStatusBadge(activo) {
   return activo ? (
     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">

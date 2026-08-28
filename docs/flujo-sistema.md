@@ -113,7 +113,7 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 3. El resultado se comunica con el toast unificado: coincidencia única (éxito), sin coincidencia (error), varias coincidencias (error a soporte) o ya vinculado (advertencia).
 4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
 5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
-6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales, ficha de salud y ficha nutricional.
+6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
 7. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre ya recibe avisos por `users.phone`; los extra no necesitan cuenta.
 8. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
@@ -139,7 +139,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 ### Configuración del viaje
 
 1. Gestiona paquetes turísticos en `paquetes`.
-2. Crea grupos con fechas, capacidad, código, documentos y doctor responsable.
+2. Crea grupos con fechas, capacidad, código, documentos, doctor responsable y el acceso a fichas médicas y nutricionales (`ver_fichas`). Esa palanca aplica a todos los hijos inscritos en el grupo.
 3. Crea subgrupos dentro de cada grupo, indica capacidad (la suma de los subgrupos no puede superar la del grupo), encargados y TC responsable. Desde el detalle del grupo, “ver inscripciones” abre el subgrupo y el botón de volver regresa a esa misma pantalla.
 4. Asigna a los subgrupos las inscripciones existentes del grupo, respetando la capacidad de cada subgrupo.
 5. Define y ordena recorridos de paquete cuando corresponde.

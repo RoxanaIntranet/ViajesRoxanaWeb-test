@@ -318,25 +318,6 @@ class HijoControllerTest extends TestCase
             ->assertJsonPath('code', 'already_linked');
     }
 
-    public function test_admin_can_toggle_ver_fichas(): void
-    {
-        $admin = $this->adminUser();
-        $hijo = Hijo::factory()->create(['ver_fichas' => false]);
-
-        $this->actingAs($admin)
-            ->patch(route('hijos.update', $hijo), [
-                'user_id' => $hijo->user_id,
-                'nombres' => $hijo->nombres,
-                'doc_numero' => (string) $hijo->doc_numero,
-                'nums_emergencia' => $hijo->nums_emergencia,
-                'ver_fichas' => true,
-            ])
-            ->assertRedirect()
-            ->assertSessionHasNoErrors();
-
-        $this->assertTrue($hijo->fresh()->ver_fichas);
-    }
-
     public function test_admin_can_assign_and_unassign_pulsera(): void
     {
         $admin = $this->adminUser();

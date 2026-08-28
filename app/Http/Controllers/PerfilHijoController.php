@@ -21,7 +21,7 @@ class PerfilHijoController extends Controller
         $hijo->load([
             'contactosEmergencia',
             'user:id,name,phone,parentesco',
-            'inscripciones.grupo:id,nombre',
+            'inscripciones.grupo:id,nombre,ver_fichas',
         ]);
 
         $saludFicha = SaludFicha::where('hijo_id', $hijo->id)->first();
@@ -100,7 +100,7 @@ class PerfilHijoController extends Controller
         $hijo->refresh()->load([
             'contactosEmergencia',
             'user:id,name,phone,parentesco',
-            'inscripciones.grupo:id,nombre',
+            'inscripciones.grupo:id,nombre,ver_fichas',
         ]);
 
         return redirect()->back()->with([
@@ -122,6 +122,8 @@ class PerfilHijoController extends Controller
         if ($hijo->user_id !== auth()->id()) {
             abort(403, 'No tienes permisos para gestionar esta ficha.');
         }
+
+        $this->asegurarFichasHabilitadas($hijo);
 
         $validated = $request->validate([
             'grupo_sanguineo' => 'required|in:O,A,B,AB',
@@ -309,6 +311,8 @@ class PerfilHijoController extends Controller
             abort(403, 'No tienes permisos para gestionar esta ficha.');
         }
 
+        $this->asegurarFichasHabilitadas($hijo);
+
         $validated = $request->validate([
             'peso' => 'nullable|numeric|min:0',
             'talla' => 'nullable|numeric|min:0',
@@ -382,6 +386,16 @@ class PerfilHijoController extends Controller
         return Redirect::back()->with('error', 'No se encontró la ficha nutricional.');
     }
 
+    /**
+     * Bloquea guardar fichas si ningún grupo del hijo las tiene activadas.
+     */
+    private function asegurarFichasHabilitadas(Hijo $hijo): void
+    {
+        if (! $hijo->puedeVerFichas()) {
+            abort(403, 'Las fichas médicas y nutricionales no están habilitadas para el grupo de este hijo.');
+        }
+    }
+
     private function hijoParaVista(Hijo $hijo): array
     {
         $hijoArray = $hijo->toArray();
@@ -408,12 +422,14 @@ class PerfilHijoController extends Controller
             'parentesco' => ContactoEmergencia::parentescoDesdeUsuario($hijo->user?->parentesco),
         ];
 
-        $hijo->loadMissing('inscripciones.grupo:id,nombre');
+        $hijo->loadMissing('inscripciones.grupo:id,nombre,ver_fichas');
         $hijoArray['grupo'] = $hijo->inscripciones
             ->sortByDesc('id')
             ->first()
             ?->grupo
             ?->nombre ?? '';
+        // El frontend sigue leyendo hijo.ver_fichas; ahora sale del grupo, no de la columna del hijo.
+        $hijoArray['ver_fichas'] = $hijo->puedeVerFichas();
 
         return $hijoArray;
     }

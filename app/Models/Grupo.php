@@ -19,15 +19,21 @@ class Grupo extends Model
         'fecha_fin',
         'capacidad',
         'activo',
+        'ver_fichas',
         'documentos_links'
     ];
 
     protected $casts = [
         'activo' => 'boolean',
+        'ver_fichas' => 'boolean',
         'capacidad' => 'integer',
         'fecha_inicio' => 'date:Y-m-d',
         'fecha_fin' => 'date:Y-m-d',
         'documentos_links' => 'array'
+    ];
+
+    protected $attributes = [
+        'ver_fichas' => true,
     ];
 
     /**

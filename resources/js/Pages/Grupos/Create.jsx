@@ -29,6 +29,7 @@ export default function Create({ paquetes, doctores = [] }) {
     fecha_fin: '',
     capacidad: '',
     activo: true,
+    ver_fichas: true,
     documentos_links: [],
   });
 
@@ -315,7 +316,7 @@ export default function Create({ paquetes, doctores = [] }) {
                       <InputError message={errors.fecha_fin} className="mt-2" />
                     </div>
 
-                    {/* Estado */}
+                    {/* Estado y fichas */}
                     <div>
                       <InputLabel value="Estado" />
                       <div className="mt-2">
@@ -329,6 +330,30 @@ export default function Create({ paquetes, doctores = [] }) {
                           <span className="ml-2 text-sm text-gray-600">Grupo activo</span>
                         </label>
                       </div>
+                    </div>
+
+                    <div>
+                      <InputLabel value="Acceso a fichas" />
+                      <div className="mt-2 flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setData('ver_fichas', !data.ver_fichas)}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 ${
+                            data.ver_fichas ? 'bg-green-600' : 'bg-gray-200'
+                          }`}
+                          title={`${data.ver_fichas ? 'Desactivar' : 'Activar'} fichas médicas y nutricionales`}
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                              data.ver_fichas ? 'translate-x-6' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                        <span className={`text-sm ${data.ver_fichas ? 'text-green-700' : 'text-gray-600'}`}>
+                          {data.ver_fichas ? 'Mostrar fichas médicas y nutricionales' : 'Ocultar fichas médicas y nutricionales'}
+                        </span>
+                      </div>
+                      <InputError message={errors.ver_fichas} className="mt-2" />
                     </div>
                   </div>
                 </div>

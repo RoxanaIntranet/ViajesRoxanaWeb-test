@@ -109,6 +109,7 @@ export default function Dashboard({ hijo, sectionCompletion, onOpenFicha }) {
 
     const hasEmergencyContact = hasCompleteEmergencyContact(normalizeContactosEmergencia(hijo));
 
+    // ver_fichas ya no es del hijo: el backend lo calcula según el grupo de inscripción.
     const trackedSections = hijo?.ver_fichas
         ? [perfilPct, saludPct, nutricionPct]
         : [perfilPct];

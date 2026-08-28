@@ -8,6 +8,7 @@ import TextInput from '@/Components/TextInput';
 import Modal from '@/Components/Modal';
 import Card from '@/Components/Card';
 import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
+import { showSuccess, showError } from '../../utils/swal';
 
 export default function Index({ grupos, filters = {} }) {
   const [search, setSearch] = useState(filters?.search || '');
@@ -59,6 +60,51 @@ export default function Index({ grupos, filters = {} }) {
       </span>
     );
   };
+
+  const handleToggleVerFichas = (grupo) => {
+    const nuevoValor = !grupo.ver_fichas;
+
+    router.patch(
+      route('grupos.toggle-ver-fichas', grupo.id),
+      {},
+      {
+        preserveState: true,
+        preserveScroll: true,
+        only: ['grupos'],
+        onSuccess: () => {
+          showSuccess(
+            'Actualizado!',
+            `${nuevoValor ? 'Activado' : 'Desactivado'} el acceso a fichas para ${grupo.nombre}`
+          );
+        },
+        onError: () => {
+          showError('Error', 'No se pudo actualizar el acceso a fichas. Intenta nuevamente.');
+        },
+      }
+    );
+  };
+
+  const VerFichasToggle = ({ grupo }) => (
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        onClick={() => handleToggleVerFichas(grupo)}
+        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 ${
+          grupo.ver_fichas ? 'bg-green-600' : 'bg-gray-200'
+        }`}
+        title={`${grupo.ver_fichas ? 'Desactivar' : 'Activar'} fichas médicas y nutricionales`}
+      >
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+            grupo.ver_fichas ? 'translate-x-6' : 'translate-x-1'
+          }`}
+        />
+      </button>
+      <span className={`text-xs font-medium ${grupo.ver_fichas ? 'text-green-600' : 'text-red-600'}`}>
+        {grupo.ver_fichas ? 'Activas' : 'Ocultas'}
+      </span>
+    </div>
+  );
 
   return (
     <AuthenticatedLayout>
@@ -158,6 +204,10 @@ export default function Index({ grupos, filters = {} }) {
                               <span className="block text-[11px] uppercase tracking-wide text-gray-500">N. SG</span>
                               <span className="font-medium text-gray-900">{grupo.subgrupos_count ?? 0} subgrupos</span>
                             </div>
+                            <div className="text-sm">
+                              <span className="block text-[11px] uppercase tracking-wide text-gray-500">Fichas</span>
+                              <VerFichasToggle grupo={grupo} />
+                            </div>
                           </div>
 
                           {/* Actions */}
@@ -232,6 +282,7 @@ export default function Index({ grupos, filters = {} }) {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Capacidad</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cant.SG</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fichas</th>
                       <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
                     </tr>
                   </thead>
@@ -269,6 +320,9 @@ export default function Index({ grupos, filters = {} }) {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             {getStatusBadge(grupo.activo)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <VerFichasToggle grupo={grupo} />
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-center">
                             <div className="flex items-center justify-center gap-2">
@@ -317,7 +371,7 @@ export default function Index({ grupos, filters = {} }) {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={7} className="px-6 py-12 text-center">
+                        <td colSpan={8} className="px-6 py-12 text-center">
                           <div className="flex flex-col items-center justify-center text-gray-500">
                             <svg className="w-4 h-4 mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />

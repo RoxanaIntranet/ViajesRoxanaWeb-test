@@ -86,6 +86,7 @@ class GrupoController extends Controller
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'capacidad' => 'required|integer|min:1|max:1000',
             'activo' => 'boolean',
+            'ver_fichas' => 'boolean',
             'subgrupos' => [
                 'nullable',
                 'array',
@@ -122,6 +123,7 @@ class GrupoController extends Controller
         ]);
 
         $validated['activo'] = $request->boolean('activo', true);
+        $validated['ver_fichas'] = $request->boolean('ver_fichas', true);
 
         DB::transaction(function () use ($validated, $request) {
             // Extract subgroups data before creating the group
@@ -217,10 +219,12 @@ class GrupoController extends Controller
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'capacidad' => 'required|integer|min:1|max:1000',
             'activo' => 'boolean',
+            'ver_fichas' => 'boolean',
             ...$this->documentosLinksRules(),
         ]);
 
         $validated['activo'] = $request->boolean('activo', $grupo->activo);
+        $validated['ver_fichas'] = $request->boolean('ver_fichas', $grupo->ver_fichas);
 
         $grupo->update($validated);
 
@@ -243,6 +247,21 @@ class GrupoController extends Controller
 
         return Redirect::route('grupos.index')
             ->with('success', 'Grupo eliminado exitosamente.');
+    }
+
+    /**
+     * Activa o desactiva las fichas médicas y nutricionales del grupo.
+     */
+    public function toggleVerFichas(Grupo $grupo)
+    {
+        $grupo->update(['ver_fichas' => ! $grupo->ver_fichas]);
+
+        $estado = $grupo->ver_fichas ? 'Activado' : 'Desactivado';
+
+        return Redirect::back()->with(
+            'success',
+            "{$estado} el acceso a fichas para el grupo {$grupo->nombre}."
+        );
     }
 
     /**

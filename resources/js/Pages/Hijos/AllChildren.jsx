@@ -6,11 +6,7 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import Card from '@/Components/Card';
 import { showDelete, showSuccess, showError } from '../../utils/swal';
-import {
-  getPulserasSelect,
-  buildVerFichasUpdatePayload,
-  getStatusBadge,
-} from './hijoUtils';
+import { getPulserasSelect } from './hijoUtils';
 
 export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibles = [] }) {
   const [search, setSearch] = useState(filters.search || '');
@@ -50,30 +46,6 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
     setCurrentPage(page);
   };
 
-  const handleToggleVerFichas = (hijo) => {
-    const newVerFichasValue = !hijo.ver_fichas;
-
-    router.patch(
-      route('hijos.update', hijo.id),
-      buildVerFichasUpdatePayload(hijo, newVerFichasValue),
-      {
-        preserveState: true,
-        preserveScroll: true,
-        only: ['hijos'],
-        onSuccess: () => {
-          showSuccess(
-            'Actualizado!',
-            `${newVerFichasValue ? 'Activado' : 'Desactivado'} el acceso a fichas para ${hijo.nombres}`
-          );
-        },
-        onError: (errors) => {
-          const errorMessage = errors?.message || 'No se pudo actualizar el acceso a fichas. Intenta nuevamente.';
-          showError('Error', errorMessage);
-        },
-      }
-    );
-  };
-
   const confirmDelete = async (hijo) => {
     const result = await showDelete(
       `¿Eliminar "${hijo.nombres}"?`,
@@ -104,7 +76,7 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
 
   return (
     <AuthenticatedLayout>
-      <Head title="Todos los Hijos - Gestión de Fichas" />
+      <Head title="Todos los Hijos" />
 
       <div className="px-3 sm:px-4 md:px-6 py-5 sm:py-6">
         <div className="w-full max-w-screen-xl mx-auto">
@@ -112,10 +84,10 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
             <div>
               <h2 className="text-xl sm:text-2xl font-bold text-red-600">
-                Todos los Hijos - Gestión de Fichas Médicas
+                Todos los Hijos
               </h2>
               <p className="text-sm text-gray-600 mt-1">
-                Administra el acceso a fichas médicas para todos los hijos registrados
+                Administra pulseras NFC y datos de todos los hijos registrados
               </p>
             </div>
             <div className="flex gap-2">
@@ -179,7 +151,7 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
               </div>
 
               {/* Statistics */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-1 gap-4 mb-6 max-w-xs">
                 <div className="bg-blue-50 rounded-lg p-4">
                   <div className="flex items-center">
                     <div className="flex-shrink-0">
@@ -190,36 +162,6 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                     <div className="ml-4">
                       <p className="text-sm font-medium text-blue-600">Total Hijos</p>
                       <p className="text-2xl font-semibold text-blue-900">{hijos.length}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-green-50 rounded-lg p-4">
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0">
-                      <svg className="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div className="ml-4">
-                      <p className="text-sm font-medium text-green-600">Fichas Activas</p>
-                      <p className="text-2xl font-semibold text-green-900">
-                        {hijos.filter(h => h.ver_fichas).length}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-red-50 rounded-lg p-4">
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0">
-                      <svg className="h-8 w-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div className="ml-4">
-                      <p className="text-sm font-medium text-red-600">Fichas Inactivas</p>
-                      <p className="text-2xl font-semibold text-red-900">
-                        {hijos.filter(h => !h.ver_fichas).length}
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -236,9 +178,6 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Padre/Madre
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Acceso a Fichas
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Fichas NFC
@@ -267,24 +206,6 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm text-gray-900">{hijo.user?.name}</div>
                             <div className="text-sm text-gray-500">{hijo.user?.email}</div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
-                              {getStatusBadge(hijo.ver_fichas)}
-                              <button
-                                onClick={() => handleToggleVerFichas(hijo)}
-                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 ${
-                                  hijo.ver_fichas ? 'bg-green-600' : 'bg-gray-200'
-                                }`}
-                                title={`${hijo.ver_fichas ? 'Desactivar' : 'Activar'} acceso a fichas médicas`}
-                              >
-                                <span
-                                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                    hijo.ver_fichas ? 'translate-x-6' : 'translate-x-1'
-                                  }`}
-                                />
-                              </button>
-                            </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <select

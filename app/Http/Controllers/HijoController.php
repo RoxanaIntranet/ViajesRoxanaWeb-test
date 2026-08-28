@@ -64,7 +64,7 @@ class HijoController extends Controller
     }
 
     /**
-     * Display all children with ver_fichas management functionality
+     * Lista todos los hijos (pulseras NFC y datos de contacto).
      */
     public function allChildren(Request $request)
     {
@@ -290,7 +290,6 @@ class HijoController extends Controller
             'plato_favorito' => 'nullable|string|max:255',
             'color_favorito' => 'nullable|string|max:100',
             'informacion_adicional' => 'nullable|string',
-            'ver_fichas' => 'nullable|boolean',
             'codigo_grupo' => 'nullable|string|exists:grupos,codigo'
         ];
 
@@ -432,7 +431,6 @@ class HijoController extends Controller
             'nums_emergencia' => 'nullable|array|max:5',
             'nums_emergencia.*' => 'nullable|string|max:20',
             'fecha_nacimiento' => 'nullable|date|before:today',
-            'ver_fichas' => 'sometimes|boolean'
         ]);
 
         // El tipo de documento no se puede cambiar, mantener el actual
@@ -441,10 +439,6 @@ class HijoController extends Controller
         // Si no es admin, mantener el usuario actual
         if (!Auth::user()->is_admin) {
             $validated['user_id'] = $hijo->user_id;
-        }
-
-        if (array_key_exists('ver_fichas', $request->all())) {
-            $validated['ver_fichas'] = $request->boolean('ver_fichas');
         }
 
         $hijo->update($validated);
@@ -570,7 +564,6 @@ class HijoController extends Controller
             'informacion_adicional' => 'nullable|string',
             'nums_emergencia' => 'nullable|array|max:2',
             'nums_emergencia.*' => 'nullable|string|max:20',
-            'ver_fichas' => 'nullable|boolean'
         ]);
 
         $hijo->update($validated);
