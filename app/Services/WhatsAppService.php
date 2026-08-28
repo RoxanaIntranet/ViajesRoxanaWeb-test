@@ -93,7 +93,7 @@ class WhatsAppService
         }
 
         if (!empty($equipajeData['marca'])) {
-            $mensaje .= "🏷️ Marca: {$equipajeData['marca']} kg\n";
+            $mensaje .= "🏷️ Marca: {$equipajeData['marca']}\n";
         }
 
         if (!empty($equipajeData['lugar_regis'])) {

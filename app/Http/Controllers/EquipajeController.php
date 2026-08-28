@@ -18,33 +18,14 @@ class EquipajeController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $selectedHijo = null;
-        $equipajesQuery = fn ($query) => $query->orderBy('created_at', 'desc');
         // LocationModal valida fechas del viaje; el mapa de la ficha reutiliza trazabilidad.
-        $hijoRelations = [
-            'equipajes' => $equipajesQuery,
-            'inscripciones.grupo',
-        ];
-
-        if ($request->filled('hijo')) {
-            $selectedHijo = $this->findManagedHijo($user, $request->hijo);
-
-            if (!$selectedHijo) {
-                abort(404, 'Hijo no encontrado o no autorizado');
-            }
-
-            $hijos = collect([$selectedHijo->load($hijoRelations)]);
-        } else {
-            $hijos = $this->hijosGestionablesQuery($user, $request)
-                ->with($hijoRelations)
-                ->orderBy('nombres')
-                ->get();
-        }
+        [$hijos, $selectedHijo] = $this->loadHijosEquipaje($user, $request, ['inscripciones.grupo']);
+        $hijoParam = $request->hijo ?: $request->route('hijo');
 
         return Inertia::render('Equipaje/Index', [
             'hijos' => $hijos,
             'selectedHijo' => $selectedHijo,
-            'hijoParam' => $request->hijo,
+            'hijoParam' => $hijoParam,
             'subgrupoParam' => $request->subgrupo,
             'isTc' => $user->isTc(),
         ]);
@@ -52,15 +33,11 @@ class EquipajeController extends Controller
 
     /**
      * Show the form for creating a new resource.
+     * La UI real está en Index (modal/formulario); estas páginas Inertia no existen.
      */
-    public function create()
+    public function create(Request $request)
     {
-        $user = auth()->user();
-        $hijos = $user->hijosGestionablesEquipaje()->orderBy('nombres')->get();
-
-        return Inertia::render('Equipaje/Create', [
-            'hijos' => $hijos,
-        ]);
+        return redirect()->route('equipaje.index', $this->equipajeRedirectParams($request));
     }
 
     /**
@@ -68,33 +45,22 @@ class EquipajeController extends Controller
      */
     public function store(Request $request)
     {
-        \Log::info('=== EQUIPAJE CONTROLLER STORE METHOD DEBUG ===');
-        \Log::info('Request method: ' . $request->method());
-        \Log::info('Request URL: ' . $request->fullUrl());
-        \Log::info('All request data:', $request->all());
-        \Log::info('Files in request:', $request->allFiles());
-        \Log::info('Headers:', $request->headers->all());
-        
         $user = auth()->user();
-        \Log::info('Authenticated user ID: ' . $user->id);
 
-        $hijoId = $request->hijo ?: $request->hijo_id;
+        $hijoId = $request->hijo ?: $request->hijo_id ?: $request->route('hijo');
         $hijo = $hijoId ? $this->findManagedHijo($user, $hijoId) : null;
 
         if (!$hijo && $request->filled('hijo_doc_numero')) {
-            \Log::info('Processing with legacy hijo_doc_numero from form data: ' . $request->hijo_doc_numero);
             $hijo = $user->hijosGestionablesEquipaje()
                 ->where('doc_numero', $request->hijo_doc_numero)
                 ->first();
         }
 
         if (!$hijo) {
-            \Log::error('No authorized hijo information provided');
             return back()->withErrors(['hijo' => 'Debe seleccionar un alumno autorizado']);
         }
 
         $hijoId = $hijo->id;
-        \Log::info('Final hijo ID to use: ' . $hijoId);
 
         // Validación actualizada - ya no necesitamos validar hijo_id porque lo obtenemos del doc_numero
         $validationRules = [
@@ -103,31 +69,20 @@ class EquipajeController extends Controller
             'color' => 'nullable|string|max:50',
             'caracteristicas' => 'nullable|string|max:120',
             'marca' => 'nullable|string|max:100',
-            'images' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'images2' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'images' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'images1' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'images2' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'lugar_regis' => 'nullable|string|max:255',
         ];
 
-        \Log::info('Validation rules:', $validationRules);
-
-        try {
-            $request->validate($validationRules);
-            \Log::info('✅ Validation passed');
-        } catch (\Exception $e) {
-            \Log::error('❌ Validation failed: ' . $e->getMessage());
-            throw $e;
-        }
+        $request->validate($validationRules);
 
         // Usar el hijoId determinado anteriormente
         $finalHijoId = $hijoId;
 
         if (!$finalHijoId) {
-            \Log::error('❌ No hijo ID could be determined');
             abort(400, 'No se pudo determinar el hijo para el equipaje');
         }
-
-        \Log::info('✅ Hijo verification passed for ID: ' . $finalHijoId);
 
         // Procesar las imágenes
         $imagePaths = [];
@@ -135,7 +90,6 @@ class EquipajeController extends Controller
 
         foreach ($imageFields as $field) {
             if ($request->hasFile($field)) {
-                \Log::info('Processing image field: ' . $field);
                 $image = $request->file($field);
                 $filename = time() . '_' . uniqid() . '_' . $field . '.' . $image->getClientOriginalExtension();
                 
@@ -143,11 +97,8 @@ class EquipajeController extends Controller
                 $image->move(public_path('img/equipaje'), $filename);
                 $path = 'img/equipaje/' . $filename;
                 $imagePaths[$field] = $path;
-                \Log::info('Image saved: ' . $path);
             }
         }
-
-        \Log::info('Image paths:', $imagePaths);
 
         $equipajeData = [
             'hijo_id' => $finalHijoId,
@@ -162,64 +113,48 @@ class EquipajeController extends Controller
             'lugar_regis' => $request->lugar_regis,
         ];
 
-        \Log::info('Creating equipaje with data:', $equipajeData);
-
         try {
             $equipaje = Equipaje::create($equipajeData);
-            \Log::info('✅ Equipaje created successfully with ID: ' . $equipaje->id);
-
-            // Enviar notificación por WhatsApp
-            try {
-                $equipajeConHijo = $equipaje->load('hijo.user');
-
-                // Preparar datos para el WhatsApp
-                $whatsappData = [
-                    'id' => $equipaje->id,
-                    'hijo_nombre' => $equipajeConHijo->hijo->nombres,
-                    'tip_maleta' => $equipaje->tip_maleta,
-                    'color' => $equipaje->color,
-                    'marca' => $equipaje->marca,
-                    'lugar_regis' => $equipaje->lugar_regis,
-                    'caracteristicas' => $equipaje->caracteristicas,
-                ];
-
-                // Avisar al padre del alumno (también cuando el TC registra el equipaje)
-                $userPhone = $equipajeConHijo->hijo->user?->phone;
-
-                if ($userPhone) {
-                    // Limpiar el número de teléfono (eliminar prefijo +51 si existe)
-                    $cleanPhone = str_replace(['+51', '+', ' ', '-'], '', $userPhone);
-                    if (substr($cleanPhone, 0, 2) === '51') {
-                        $cleanPhone = substr($cleanPhone, 2);
-                    }
-
-                    \Log::info('Enviando WhatsApp de equipaje', [
-                        'phone' => $cleanPhone,
-                        'equipaje_id' => $equipaje->id,
-                        'hijo_nombre' => $equipajeConHijo->hijo->nombres
-                    ]);
-
-                    $whatsappSent = WhatsAppService::enviarNotificacionEquipaje($cleanPhone, $whatsappData);
-
-                    if ($whatsappSent) {
-                        \Log::info('✅ WhatsApp de equipaje enviado exitosamente');
-                    } else {
-                        \Log::warning('⚠️ No se pudo enviar el WhatsApp de equipaje');
-                    }
-                } else {
-                    \Log::warning('⚠️ Usuario sin número de teléfono, no se puede enviar WhatsApp');
-                }
-            } catch (\Exception $e) {
-                \Log::error('❌ Error enviando WhatsApp de equipaje: ' . $e->getMessage());
-                // No interrumpir el flujo principal si falla el WhatsApp
-            }
-
         } catch (\Exception $e) {
-            \Log::error('❌ Failed to create equipaje: ' . $e->getMessage());
+            foreach ($imagePaths as $path) {
+                if ($path && file_exists(public_path($path))) {
+                    unlink(public_path($path));
+                }
+            }
             throw $e;
         }
 
-        \Log::info('=== END EQUIPAJE CONTROLLER DEBUG ===');
+        // Enviar notificación por WhatsApp
+        try {
+            $equipajeConHijo = $equipaje->load('hijo.user');
+
+            // Preparar datos para el WhatsApp
+            $whatsappData = [
+                'id' => $equipaje->id,
+                'hijo_nombre' => $equipajeConHijo->hijo->nombres,
+                'tip_maleta' => $equipaje->tip_maleta,
+                'color' => $equipaje->color,
+                'marca' => $equipaje->marca,
+                'lugar_regis' => $equipaje->lugar_regis,
+                'caracteristicas' => $equipaje->caracteristicas,
+            ];
+
+            // Avisar al padre del alumno (también cuando el TC registra el equipaje)
+            $userPhone = $equipajeConHijo->hijo->user?->phone;
+
+            if ($userPhone) {
+                // Limpiar el número de teléfono (eliminar prefijo +51 si existe)
+                $cleanPhone = str_replace(['+51', '+', ' ', '-'], '', $userPhone);
+                if (substr($cleanPhone, 0, 2) === '51') {
+                    $cleanPhone = substr($cleanPhone, 2);
+                }
+
+                WhatsAppService::enviarNotificacionEquipaje($cleanPhone, $whatsappData);
+            }
+        } catch (\Exception $e) {
+            \Log::error('Error enviando WhatsApp de equipaje: ' . $e->getMessage());
+            // No interrumpir el flujo principal si falla el WhatsApp
+        }
 
         return redirect()
             ->route('equipaje.index', $this->equipajeRedirectParams($request, $hijo->id))
@@ -229,31 +164,24 @@ class EquipajeController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $equipaje = Equipaje::with('hijo')->findOrFail($id);
         $this->authorizeEquipaje(auth()->user(), $equipaje);
 
-        return Inertia::render('Equipaje/Show', [
-            'equipaje' => $equipaje,
-        ]);
+        return redirect()->route('equipaje.index', $this->equipajeRedirectParams($request, $equipaje->hijo_id));
     }
 
     /**
      * Show the form for editing the specified resource.
+     * La edición ocurre en el modal de Index; Equipaje/Edit no existe.
      */
-    public function edit(string $id)
+    public function edit(Request $request, string $id)
     {
         $equipaje = Equipaje::with('hijo')->findOrFail($id);
-        $user = auth()->user();
-        $this->authorizeEquipaje($user, $equipaje);
+        $this->authorizeEquipaje(auth()->user(), $equipaje);
 
-        $hijos = $user->hijosGestionablesEquipaje()->orderBy('nombres')->get();
-
-        return Inertia::render('Equipaje/Edit', [
-            'equipaje' => $equipaje,
-            'hijos' => $hijos,
-        ]);
+        return redirect()->route('equipaje.index', $this->equipajeRedirectParams($request, $equipaje->hijo_id));
     }
 
     /**
@@ -380,23 +308,7 @@ class EquipajeController extends Controller
     public function exportPdf(Request $request)
     {
         $user = auth()->user();
-        $selectedHijo = null;
-        $equipajesQuery = fn ($query) => $query->orderBy('created_at', 'desc');
-
-        if ($request->filled('hijo')) {
-            $selectedHijo = $this->findManagedHijo($user, $request->hijo);
-
-            if (!$selectedHijo) {
-                abort(404, 'Hijo no encontrado o no autorizado');
-            }
-
-            $hijos = collect([$selectedHijo->load(['equipajes' => $equipajesQuery])]);
-        } else {
-            $hijos = $this->hijosGestionablesQuery($user, $request)
-                ->with(['equipajes' => $equipajesQuery])
-                ->orderBy('nombres')
-                ->get();
-        }
+        [$hijos, $selectedHijo] = $this->loadHijosEquipaje($user, $request);
 
         // Generar el PDF
         $pdf = Pdf::loadView('equipaje.pdf', [
@@ -413,6 +325,34 @@ class EquipajeController extends Controller
         $filename = 'equipajes_' . ($selectedHijo ? $selectedHijo->doc_numero : 'todos') . '_' . now()->format('Y-m-d_H-i-s') . '.pdf';
 
         return $pdf->stream($filename);
+    }
+
+    /**
+     * Lista de hijos/equipajes autorizados. $extraRelations se carga además de equipajes.
+     */
+    private function loadHijosEquipaje(User $user, Request $request, array $extraRelations = []): array
+    {
+        $selectedHijo = null;
+        $equipajesQuery = fn ($query) => $query->orderBy('created_at', 'desc');
+        $hijoRelations = array_merge(['equipajes' => $equipajesQuery], $extraRelations);
+        $hijoId = $request->hijo ?: $request->route('hijo');
+
+        if ($hijoId) {
+            $selectedHijo = $this->findManagedHijo($user, $hijoId);
+
+            if (!$selectedHijo) {
+                abort(404, 'Hijo no encontrado o no autorizado');
+            }
+
+            $hijos = collect([$selectedHijo->load($hijoRelations)]);
+        } else {
+            $hijos = $this->hijosGestionablesQuery($user, $request)
+                ->with($hijoRelations)
+                ->orderBy('nombres')
+                ->get();
+        }
+
+        return [$hijos, $selectedHijo];
     }
 
     private function findManagedHijo(User $user, $hijoId): ?Hijo

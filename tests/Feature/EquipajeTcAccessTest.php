@@ -10,6 +10,7 @@ use App\Models\Paquete;
 use App\Models\Subgrupo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class EquipajeTcAccessTest extends TestCase
@@ -55,6 +56,9 @@ class EquipajeTcAccessTest extends TestCase
                 'color' => 'Rojo',
                 'marca' => 'Samsonite',
                 'lugar_regis' => 'aeropuerto',
+                'images' => UploadedFile::fake()->image('frontal.jpg'),
+                'images1' => UploadedFile::fake()->image('lateral.jpg'),
+                'images2' => UploadedFile::fake()->image('cierre.jpg'),
             ])
             ->assertRedirect(route('equipaje.index', [
                 'hijo' => $hijo->id,
@@ -118,6 +122,9 @@ class EquipajeTcAccessTest extends TestCase
                 'hijo_id' => $hijo->id,
                 'tip_maleta' => 'Maleta de 8 kg',
                 'color' => 'Negro',
+                'images' => UploadedFile::fake()->image('frontal.jpg'),
+                'images1' => UploadedFile::fake()->image('lateral.jpg'),
+                'images2' => UploadedFile::fake()->image('cierre.jpg'),
             ])
             ->assertRedirect();
 

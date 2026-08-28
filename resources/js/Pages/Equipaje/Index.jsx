@@ -280,7 +280,7 @@ function PhotoDropZone({ id, label, preview, compressing, error, onFile }) {
                         <p className="mb-2 text-sm font-semibold text-gray-800">{label}</p>
                         <Camera className="mb-2 h-6 w-6 text-gray-400" strokeWidth={1.75} />
                         <span className="text-xs text-gray-500">
-                            {compressing ? 'Optimizando imagen...' : 'Subir foto o arrastrar imagen'}
+                            {compressing ? 'Optimizando imagen...' : 'Subir foto o arrastrar imagen (jpg/jpeg/png)'}
                         </span>
                     </>
                 )}
@@ -413,6 +413,11 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
 
         if (isCompressingAnyImage) {
             showError('Imagen en proceso', 'Espera a que termine la optimización de las imágenes antes de registrar.');
+            return;
+        }
+
+        if (!(data.images instanceof File) || !(data.images1 instanceof File) || !(data.images2 instanceof File)) {
+            showError('Fotos incompletas', 'Debes subir las 3 fotos de la maleta (frontal, lateral y cierre / candado).');
             return;
         }
 

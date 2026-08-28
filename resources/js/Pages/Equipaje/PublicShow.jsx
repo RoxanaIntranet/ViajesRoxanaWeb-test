@@ -14,6 +14,11 @@ export default function PublicShow({ hijo, equipajes }) {
         return t ? t.label : tipo;
     };
 
+    const getLugarLabel = (lugar) => {
+        const lugares = { aeropuerto: 'Aeropuerto', casa: 'Casa', colegio: 'Colegio' };
+        return lugares[lugar] || lugar;
+    };
+
     const openImageModal = (imageSrc, altText) => {
         setSelectedImage({ src: imageSrc, alt: altText });
         setIsModalOpen(true);
@@ -128,6 +133,26 @@ export default function PublicShow({ hijo, equipajes }) {
                                                 </span>
                                             </div>
                                         )}
+                                        {equipaje.marca && (
+                                            <div className="flex items-center bg-white rounded-lg p-3 shadow-sm border border-red-50">
+                                                <svg className="w-5 h-5 text-red-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                                </svg>
+                                                <span className="text-gray-700">
+                                                    <strong className="text-gray-900">Marca:</strong> {equipaje.marca}
+                                                </span>
+                                            </div>
+                                        )}
+                                        {equipaje.num_etiqueta && (
+                                            <div className="flex items-center bg-white rounded-lg p-3 shadow-sm border border-red-50">
+                                                <svg className="w-5 h-5 text-red-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                                </svg>
+                                                <span className="text-gray-700">
+                                                    <strong className="text-gray-900">Etiqueta:</strong> {equipaje.num_etiqueta}
+                                                </span>
+                                            </div>
+                                        )}
                                         {equipaje.peso && (
                                             <div className="flex items-center bg-white rounded-lg p-3 shadow-sm border border-red-50">
                                                 <svg className="w-5 h-5 text-red-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -145,7 +170,7 @@ export default function PublicShow({ hijo, equipajes }) {
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                                 </svg>
                                                 <span className="text-gray-700">
-                                                    <strong className="text-gray-900">Lugar:</strong> {equipaje.lugar_regis}
+                                                    <strong className="text-gray-900">Lugar:</strong> {getLugarLabel(equipaje.lugar_regis)}
                                                 </span>
                                             </div>
                                         )}
