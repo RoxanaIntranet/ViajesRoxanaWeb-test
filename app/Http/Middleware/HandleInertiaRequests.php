@@ -44,7 +44,19 @@ class HandleInertiaRequests extends Middleware
                 'registration_toast' => fn () => $request->session()->get('registration_toast'),
             ],
             'notificaciones' => fn () => $this->notificacionesRecientes($request),
+            // Número para wa.me; null oculta el botón flotante en el cliente.
+            'whatsapp_contact_phone' => $this->whatsappContactPhone(),
         ];
+    }
+
+    /**
+     * Dígitos del WhatsApp de soporte (código de país + número). Vacío → null.
+     */
+    private function whatsappContactPhone(): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) config('services.whatsapp.contact_phone'));
+
+        return $digits !== '' ? $digits : null;
     }
 
     private function notificacionesRecientes(Request $request): array

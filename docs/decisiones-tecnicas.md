@@ -15,6 +15,7 @@
 | WhatsApp vía jobs / try-catch | Fallos de json.pe no deben impedir altas ni flujos críticos | Registro, reset, vinculación |
 | Design System gradual (`Components/ui` + `auth/`) | Consistencia en auth sin migrar toda la app de golpe | [design-system.md](./design-system.md) |
 | Toasts SweetAlert2 unificados (`swal.js`) | Mismo feedback en registro, login OTP y vinculación | Design system |
+| Botón WhatsApp en `app.jsx` | Visible en toda la intranet sin repetirlo en cada layout | Design system, flujo-sistema |
 
 ---
 

@@ -92,6 +92,10 @@ El OTP es exclusivo de la sesión web y no modifica el login de la API móvil.
 
 La documentación detallada de ese envío está en [modulos/whatsapp-registro.md](modulos/whatsapp-registro.md).
 
+### Soporte por WhatsApp (botón flotante)
+
+Un botón flotante permanece visible en todas las pantallas Inertia (login, registro, fichas públicas NFC y sesión autenticada). Abre el chat de soporte en `https://wa.me/{número}` con un mensaje inicial. El número se configura con `WHATSAPP_CONTACT_PHONE` (solo dígitos, con código de país). Si la variable está vacía, el botón no se muestra.
+
 ### Recuperación de contraseña
 
 1. Desde `/login`, el usuario elige **Olvidé mi contraseña** y abre `/forgot-password`.
@@ -265,6 +269,7 @@ Las rutas posteriores al login están declaradas con `auth:sanctum`.
 | Integración | Uso actual |
 | --- | --- |
 | WhatsApp json.pe | Registro, inscripción, equipaje, trazabilidad y mensajes masivos. Requiere `WHATSAPP_API_URL` y `WHATSAPP_TOKEN`. |
+| WhatsApp de soporte (wa.me) | Botón flotante en toda la intranet. Requiere `WHATSAPP_CONTACT_PHONE`. |
 | Twilio WhatsApp | Comando de procesamiento de notificaciones pendientes, incluidas solicitudes NFC. |
 | Mapbox | Mapas, geocodificación, rutas y distancias. Requiere `MAPBOX_ACCESS_TOKEN`. |
 | Laravel Mail | Correos de bienvenida y recuperación de contraseña; depende de SMTP operativo. Ver [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md). |

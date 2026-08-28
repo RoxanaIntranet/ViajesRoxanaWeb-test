@@ -78,6 +78,14 @@ El login OTP también los usa para código enviado, verificado, incorrecto, expi
 No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast`.
 `showWarning` sigue siendo un modal; la advertencia en esquina usa `showToast(..., 'warning')`.
 
+## Botón flotante de WhatsApp
+
+Componente de chrome global, no una primitiva de `ui/`:
+
+- `Components/WhatsAppFloatButton`: círculo verde oficial (`#25D366`), esquina inferior derecha, `z-40` para quedar debajo de modales (`z-50`).
+- Se monta en `app.jsx` (no en cada layout) para cubrir login, fichas públicas y sesión autenticada.
+- El número llega como prop compartida `whatsapp_contact_phone` desde `WHATSAPP_CONTACT_PHONE`. Si está vacío, el botón no se renderiza.
+
 ## Qué va y qué no va en `ui/`
 
 **Sí:** botones, inputs, labels, mensajes de error y otros controles sin lógica de negocio.

@@ -118,6 +118,8 @@ Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. C
 
 La web usa sesión de Laravel. `GET /login`, registro y recuperación están en `guest`; el `POST /login` no, para poder cambiar de cuenta si el formulario reaparece con sesión activa. El resto de la intranet usa `auth`. Un usuario ya autenticado que abre `/login` (GET) no ve el formulario: `guest` lo envía a su destino por rol mediante `PostLoginRedirector::homeFor()`. Tras el login, el cliente sustituye `/login` en el historial; tras el logout, `Inertia::location` recarga el navegador. `PreventBrowserCache` añade `Cache-Control: no-store` a las respuestas web.
 
+`HandleInertiaRequests` comparte `auth`, `flash`, `notificaciones` y `whatsapp_contact_phone` (número sanitizado para el botón flotante de soporte). El botón se monta una sola vez en `resources/js/app.jsx`, fuera de cada layout, para que aparezca con o sin sesión.
+
 Las rutas administrativas y los paneles especializados combinan `auth` con middlewares propios:
 
 | Rol | Identificación | Middleware | Alcance principal |
@@ -158,7 +160,7 @@ La trazabilidad es un flujo independiente: el administrador selecciona un subgru
 | `app:send-whatsapp-notifications` | Procesa notificaciones pendientes mediante la configuración Twilio. |
 | `MapboxController` | Evita exponer la lógica de Mapbox directamente en cada pantalla. |
 
-Las credenciales y URLs se obtienen desde variables de entorno, incluidas `WHATSAPP_TOKEN`, `WHATSAPP_API_URL`, `TWILIO_*` y `MAPBOX_ACCESS_TOKEN`. No deben almacenarse en el repositorio.
+Las credenciales y URLs se obtienen desde variables de entorno, incluidas `WHATSAPP_TOKEN`, `WHATSAPP_API_URL`, `WHATSAPP_CONTACT_PHONE` (botón flotante de soporte), `TWILIO_*` y `MAPBOX_ACCESS_TOKEN`. No deben almacenarse en el repositorio.
 
 ## API móvil
 

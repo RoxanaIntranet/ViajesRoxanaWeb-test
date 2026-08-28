@@ -29,5 +29,6 @@
         <env name="PULSE_ENABLED" value="false" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false" force="true"/>
         <env name="NIGHTWATCH_ENABLED" value="false" force="true"/>
+        <env name="WHATSAPP_CONTACT_PHONE" value="51999999999" force="true"/>
     </php>
 </phpunit>
