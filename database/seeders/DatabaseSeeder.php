@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,14 +13,22 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Crear usuarios de prueba
+        // Demo local: nunca en producción. El admin real se crea a mano (Tinker), no por seeder.
+        if (! app()->environment(['local', 'testing'])) {
+            throw new RuntimeException(
+                'DatabaseSeeder no se ejecuta fuera de local/testing. En producción cree el admin con php artisan tinker.'
+            );
+        }
+
         User::firstOrCreate(
             ['email' => 'admin@viajesroxana.com'],
             [
                 'name' => 'Administrador',
                 'phone' => '3001234567',
                 'is_admin' => true,
-                'password' => bcrypt('password'),
+                'rol' => User::ROL_ADMIN,
+                'email_verified_at' => now(),
+                'password' => 'password',
             ]
         );
 
@@ -30,11 +38,10 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Usuario Test',
                 'phone' => '3007654321',
                 'is_admin' => false,
-                'password' => bcrypt('password'),
+                'password' => 'password',
             ]
         );
 
-        // Crear usuarios adicionales
         User::factory(8)->create();
 
         $this->call([
