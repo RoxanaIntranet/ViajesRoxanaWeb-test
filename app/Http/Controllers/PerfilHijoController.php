@@ -71,16 +71,17 @@ class PerfilHijoController extends Controller
             'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres'
         ]);
 
-        // Nombre, documento y fecha vienen de la pre-inscripción; no se editan aquí.
-        $data = $request->except([
-            'doc_tipo',
-            'nombres',
-            'doc_numero',
-            'fecha_nacimiento',
-            'grado',
-            'seccion',
-            'pasaporte',
-            'contactos_emergencia',
+        // Solo campos del formulario. except() dejaba entrar user_id y password_hijo (fillable).
+        $data = $request->only([
+            'genero',
+            'pais_origen',
+            'celular',
+            'foto',
+            'pasatiempos',
+            'deportes',
+            'plato_favorito',
+            'color_favorito',
+            'informacion_adicional',
         ]);
 
         $contactos = $request->input('contactos_emergencia', []);
@@ -242,13 +243,17 @@ class PerfilHijoController extends Controller
         }
         $dataToSave['seguros_medicos'] = $seguros;
 
-        // Procesar archivos adjuntos
-        $archivos = [];
+        // Si no suben archivo, se conservan los adjuntos ya guardados.
+        $fichaExistente = SaludFicha::where('hijo_id', $hijo->id)->first();
+        $archivos = $fichaExistente?->archivos_adjuntos ?? [];
+        if (!is_array($archivos)) {
+            $archivos = [];
+        }
         if (isset($validated['archivo_adjunto']) && $validated['archivo_adjunto']) {
             $archivo = $validated['archivo_adjunto'];
             $nombreArchivo = time() . '_' . $archivo->getClientOriginalName();
             $rutaArchivo = $archivo->storeAs('health_records', $nombreArchivo, 'public');
-            $archivos[] = $rutaArchivo;
+            $archivos = [$rutaArchivo];
         }
         $dataToSave['archivos_adjuntos'] = $archivos;
 

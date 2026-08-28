@@ -69,6 +69,8 @@ class MisViajesController extends Controller
 
     public function show(Grupo $grupo)
     {
+        abort_unless($this->usuarioTieneAccesoAlGrupo($grupo), 403);
+
         // Cargar el grupo con su paquete y relaciones necesarias
         $grupo->load(['paquete', 'inscripciones', 'trazabilidades']);
 

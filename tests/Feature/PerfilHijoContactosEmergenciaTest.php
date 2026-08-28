@@ -9,10 +9,13 @@ use App\Models\Inscripcion;
 use App\Models\Notificacion;
 use App\Models\Paquete;
 use App\Models\PulseraNfc;
+use App\Models\SaludFicha;
 use App\Models\Subgrupo;
 use App\Models\Trazabilidad;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PerfilHijoContactosEmergenciaTest extends TestCase
@@ -106,6 +109,74 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 ],
             ])
             ->assertForbidden();
+    }
+
+    public function test_padre_no_puede_cambiar_user_id_ni_password_hijo_desde_el_perfil(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo(['password_hijo' => 'secreto-original']);
+        $otro = User::factory()->create(['rol' => 1]);
+
+        $this->actingAs($padre)
+            ->post(route('perfil.hijo.update', $hijo), [
+                'user_id' => $otro->id,
+                'password_hijo' => 'hackeado',
+                'ver_fichas' => false,
+                'pais_origen' => 'Perú',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $hijo->refresh();
+        $this->assertSame($padre->id, $hijo->user_id);
+        $this->assertSame('secreto-original', $hijo->password_hijo);
+        $this->assertTrue($hijo->ver_fichas);
+    }
+
+    public function test_guardar_ficha_salud_conserva_adjunto_si_no_se_envia_otro(): void
+    {
+        Storage::fake('public');
+        [$padre, $hijo] = $this->padreConHijo();
+
+        $this->actingAs($padre)
+            ->post(route('salud.ficha.store', $hijo), [
+                'grupo_sanguineo' => 'O',
+                'factor_rh' => '+',
+                'recibe_tratamientos' => 'No',
+                'tiene_seguro_particular' => 'No',
+                'informacion_adicional' => '',
+                'archivo_adjunto' => UploadedFile::fake()->create('receta.pdf', 100, 'application/pdf'),
+            ])
+            ->assertRedirect();
+
+        $ruta = SaludFicha::where('hijo_id', $hijo->id)->first()->archivos_adjuntos;
+        $this->assertNotEmpty($ruta);
+
+        $this->actingAs($padre)
+            ->post(route('salud.ficha.store', $hijo), [
+                'grupo_sanguineo' => 'A',
+                'factor_rh' => '-',
+                'recibe_tratamientos' => 'No',
+                'tiene_seguro_particular' => 'No',
+                'informacion_adicional' => '',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame($ruta, SaludFicha::where('hijo_id', $hijo->id)->first()->archivos_adjuntos);
+        $this->assertSame('A', SaludFicha::where('hijo_id', $hijo->id)->first()->grupo_sanguineo);
+    }
+
+    public function test_home_no_expone_password_hijo(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo(['password_hijo' => 'no-debe-verse']);
+
+        $this->actingAs($padre)
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->missing("user_with_children.hijos.0.password_hijo")
+            );
+
+        $this->assertSame('no-debe-verse', $hijo->fresh()->password_hijo);
     }
 
     public function test_ficha_nfc_prioriza_contactos_extra_sobre_nums_emergencia(): void

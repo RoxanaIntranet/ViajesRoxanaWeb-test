@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Hijo;
 use App\Models\Geolocalizacion;
 use App\Models\Trazabilidad;
+use App\Services\GeolocalizacionRedisService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
@@ -23,6 +25,38 @@ class HijoLocationController extends Controller
                 'success' => false,
                 'message' => 'No tienes permisos para ver la ubicación de este hijo'
             ], 403);
+        }
+
+        $redisLocation = null;
+        try {
+            $redisLocation = app(GeolocalizacionRedisService::class)->getLocation($hijo->id);
+        } catch (\Exception $e) {
+            \Log::error('Error obteniendo ubicación Redis del hijo: ' . $e->getMessage());
+        }
+
+        // GPS en vivo (Redis, 10 min). Si no hay, se usa el último comunicado de trazabilidad.
+        if (isset($redisLocation['latitud'], $redisLocation['longitud'])) {
+            $timestamp = Carbon::parse($redisLocation['timestamp'] ?? now());
+
+            return response()->json([
+                'success' => true,
+                'location' => [
+                    'latitude' => (float) $redisLocation['latitud'],
+                    'longitude' => (float) $redisLocation['longitud'],
+                    'descripcion' => null,
+                    'timestamp' => $timestamp->toISOString(),
+                    'formatted_time' => $timestamp->format('Y-m-d H:i:s'),
+                    'minutes_ago' => $timestamp->diffInMinutes(now()),
+                    'human_time' => $timestamp->diffForHumans(),
+                ],
+                'hijo' => [
+                    'id' => $hijo->id,
+                    'nombres' => $hijo->nombres,
+                    'doc_tipo' => $hijo->doc_tipo,
+                    'doc_numero' => $hijo->doc_numero,
+                ],
+                'paquete' => null,
+            ]);
         }
 
         try {
@@ -233,6 +267,14 @@ class HijoLocationController extends Controller
      */
     public function simulateLocationUpdate(Request $request, Hijo $hijo): JsonResponse
     {
+        // Endpoint de prueba: un padre no debe poder escribir GPS en producción.
+        if (!auth()->user()?->is_admin) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No tienes permisos para actualizar la ubicación de este hijo'
+            ], 403);
+        }
+
         // Verificar que el hijo pertenece al usuario autenticado
         if ($hijo->user_id !== auth()->id()) {
             return response()->json([

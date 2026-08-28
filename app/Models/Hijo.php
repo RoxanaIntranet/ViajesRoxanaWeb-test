@@ -35,6 +35,10 @@ class Hijo extends Model
         'porcentaje_perfil',
     ];
 
+    protected $hidden = [
+        'password_hijo',
+    ];
+
     protected $casts = [
         'nums_emergencia' => 'array',
         'fecha_nacimiento' => 'date',

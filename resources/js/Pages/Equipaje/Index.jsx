@@ -675,7 +675,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                             className="inline-flex items-center gap-2 rounded-lg border border-red-500 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
                         >
                             <FileText className="h-4 w-4" strokeWidth={1.75} />
-                            Ver PDF
+                            Descargar PDF
                         </button>
                         <a
                             href="https://drive.google.com/file/d/1Pmn-F4dg1XzQ6TFRwomVZTMavj0mFhlJ/view?usp=drive_link"
