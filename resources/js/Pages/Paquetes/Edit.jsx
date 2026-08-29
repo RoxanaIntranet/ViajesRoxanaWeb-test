@@ -39,8 +39,8 @@ export default function Edit({ paquete }) {
       onSuccess: () => {
         showSuccess('¡Paquete actualizado!', 'Los cambios han sido guardados exitosamente.');
       },
-      onError: () => {
-        showError('Error', 'No se pudo actualizar el paquete. Revisa los datos ingresados.');
+      onError: (formErrors) => {
+        showError('Error', formErrors.imagen || 'No se pudo actualizar el paquete. Revisa los datos ingresados.');
       }
     });
   };

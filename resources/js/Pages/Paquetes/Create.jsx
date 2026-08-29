@@ -40,8 +40,8 @@ export default function Create() {
         reset();
         setImagenPreview(null);
       },
-      onError: () => {
-        showError('Error', 'No se pudo crear el paquete. Revisa los datos ingresados.');
+      onError: (formErrors) => {
+        showError('Error', formErrors.imagen || 'No se pudo crear el paquete. Revisa los datos ingresados.');
       }
     });
   };

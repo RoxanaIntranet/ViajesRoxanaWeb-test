@@ -4,11 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Paquete;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Throwable;
 
 class PaqueteController extends Controller
 {
+    // Misma carpeta pública que el resto de uploads (equipaje). En producción
+    // www-data debe poder escribir aquí: chown + chmod 775 tras el deploy.
     private const IMAGEN_DIR = 'img/paquetes';
 
     public function index(Request $request)
@@ -106,24 +112,45 @@ class PaqueteController extends Controller
                       ->with('success', 'Paquete eliminado exitosamente.');
     }
 
-    private function storeImagen($file): string
+    private function storeImagen(UploadedFile $file): string
     {
         $directory = public_path(self::IMAGEN_DIR);
 
-        if (!is_dir($directory)) {
-            mkdir($directory, 0755, true);
+        if (!is_dir($directory) && !@mkdir($directory, 0775, true) && !is_dir($directory)) {
+            throw ValidationException::withMessages([
+                'imagen' => 'No se pudo crear la carpeta de imágenes. Contacta al administrador.',
+            ]);
         }
 
         $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-        $file->move($directory, $filename);
+
+        try {
+            $file->move($directory, $filename);
+        } catch (Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages([
+                'imagen' => 'No se pudo guardar la imagen en el servidor. Contacta al administrador.',
+            ]);
+        }
 
         return self::IMAGEN_DIR . '/' . $filename;
     }
 
     private function deleteImagen(?string $path): void
     {
-        if ($path && file_exists(public_path($path))) {
-            unlink(public_path($path));
+        if (!$path) {
+            return;
         }
+
+        // Fotos antiguas se guardaron directo en public/img/paquetes.
+        if (str_starts_with($path, 'img/')) {
+            $fullPath = public_path($path);
+            if (file_exists($fullPath)) {
+                unlink($fullPath);
+            }
+            return;
+        }
+
+        Storage::disk('public')->delete($path);
     }
 }

@@ -34,7 +34,15 @@ class Paquete extends Model
             return null;
         }
 
-        return '/' . ltrim($this->imagen, '/');
+        $path = ltrim($this->imagen, '/');
+
+        // Paquetes creados con el guardado en storage/ (ya revertido).
+        // El archivo se copió a public/img/paquetes con el mismo nombre.
+        if (str_starts_with($path, 'paquetes/')) {
+            return '/img/' . $path;
+        }
+
+        return '/' . $path;
     }
 
     public function grupos()
