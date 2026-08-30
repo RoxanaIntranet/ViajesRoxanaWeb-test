@@ -16,7 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\PreventSearchIndexing::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
-            \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            // No AddLinkHeadersForPreloadedAssets: la cabecera Link de Vite
+            // supera el buffer de nginx y provoca 502 "upstream sent too big header".
             \App\Http\Middleware\PreventBrowserCache::class,
         ]);
 
