@@ -38,6 +38,7 @@ class Grupo extends Model
 
     /**
      * Nombres Lucide permitidos en documentos_links[].icono.
+     * Cada item guarda titulo, icono, path (storage privado) y nombre_original.
      * Debe coincidir con DOCUMENTO_ICONOS en resources/js/utils/documentoIcons.js.
      */
     public const DOCUMENTO_ICONOS = [

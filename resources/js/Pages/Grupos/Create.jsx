@@ -7,7 +7,7 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import DocumentosLinksEditor, { emptyDocumento } from '@/Components/DocumentosLinksEditor';
-import { isPdfUrl } from '@/utils/documentoIcons';
+import { isPdfFile } from '@/utils/documentoIcons';
 
 function formatPaqueteLabel(paquete) {
   return `${paquete.nombre} - ${paquete.destino}`;
@@ -36,18 +36,24 @@ export default function Create({ paquetes, doctores = [] }) {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const tienePdfInvalido = documentos.some((doc) => doc.url?.trim() && !isPdfUrl(doc.url));
+    const tienePdfInvalido = documentos.some((doc) => doc.archivo && !isPdfFile(doc.archivo));
     if (tienePdfInvalido) {
       return;
     }
 
     // transform asegura que documentos_links viaja en este submit:
     // setData es asíncrono (useState) y no alcanzaría a actualizarse antes del post.
+    // forceFormData convierte cada File en multipart para que Laravel reciba UploadedFile.
     transform((formData) => ({
       ...formData,
-      documentos_links: documentos,
+      documentos_links: documentos.map((doc) => ({
+        titulo: doc.titulo,
+        icono: doc.icono,
+        archivo: doc.archivo,
+      })),
     }));
     post(route('grupos.store'), {
+      forceFormData: true,
       onSuccess: () => {
         reset();
         setDocumentos([]);

@@ -57,39 +57,43 @@ export function getDocumentoIcon(name) {
   return DOCUMENTO_ICONOS.find((item) => item.name === name)?.Icon ?? FileText;
 }
 
-/**
- * Solo acepta http(s) cuya ruta termine en .pdf (ignora query string y hash).
- * Así un enlace como .../archivo.pdf?token=abc es válido.
- */
-export function isPdfUrl(value) {
-  if (!value || typeof value !== 'string') {
+export function isPdfFile(file) {
+  if (!file || typeof file.name !== 'string') {
     return false;
   }
 
-  try {
-    const url = new URL(value.trim());
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      return false;
-    }
-
-    return url.pathname.toLowerCase().endsWith('.pdf');
-  } catch {
-    return false;
-  }
+  return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 }
 
 export function emptyDocumento() {
   return {
     titulo: '',
-    url: '',
     icono: DEFAULT_DOCUMENTO_ICONO,
+    archivo: null,
+    path: '',
+    nombre_original: '',
   };
+}
+
+export function nombreDocumento(doc) {
+  if (doc?.archivo?.name) {
+    return doc.archivo.name;
+  }
+
+  if (doc?.nombre_original) {
+    return doc.nombre_original;
+  }
+
+  const path = doc?.path || '';
+  return path.split('/').pop() || '';
 }
 
 export function normalizeDocumentos(documentos = []) {
   return documentos.map((doc) => ({
     titulo: doc.titulo || '',
-    url: doc.url || '',
     icono: DOCUMENTO_ICONO_NAMES.includes(doc.icono) ? doc.icono : DEFAULT_DOCUMENTO_ICONO,
+    archivo: null,
+    path: doc.path || '',
+    nombre_original: doc.nombre_original || '',
   }));
 }

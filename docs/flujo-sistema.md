@@ -130,7 +130,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 
 ### Viajes, equipaje y ubicación
 
-- **Mis viajes:** `/mis-viajes` lista los grupos donde están inscritos los hijos del padre.
+- **Mis viajes:** `/mis-viajes` lista los grupos donde están inscritos los hijos del padre. Los documentos del grupo se descargan como PDF desde el servidor (`/mis-viajes/{grupo}/documentos/{documento}/descargar`), no como enlaces externos.
 - **Equipaje:** `/equipaje` permite registrar piezas por hijo, adjuntar información y exportar el listado a PDF. El registro puede notificar por WhatsApp.
 - **Ubicación:** la pantalla principal consulta la última posición disponible del hijo mediante `/hijo-location/{hijo}/last`.
 
@@ -139,7 +139,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 ### Configuración del viaje
 
 1. Gestiona paquetes turísticos en `paquetes`.
-2. Crea grupos con fechas, capacidad, código, documentos, doctor responsable y el acceso a fichas médicas y nutricionales (`ver_fichas`). Esa palanca aplica a todos los hijos inscritos en el grupo.
+2. Crea grupos con fechas, capacidad, código, documentos PDF (archivo subido, no un enlace), doctor responsable y el acceso a fichas médicas y nutricionales (`ver_fichas`). Esa palanca aplica a todos los hijos inscritos en el grupo. Los PDF se guardan en storage privado y el padre los descarga desde Mis viajes.
 3. Crea subgrupos dentro de cada grupo, indica capacidad (la suma de los subgrupos no puede superar la del grupo), encargados y TC responsable. Desde el detalle del grupo, “ver inscripciones” abre el subgrupo y el botón de volver regresa a esa misma pantalla.
 4. Asigna a los subgrupos las inscripciones existentes del grupo, respetando la capacidad de cada subgrupo.
 5. Define y ordena recorridos de paquete cuando corresponde.

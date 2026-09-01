@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\GeolocalizacionRedisService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class MisViajesTest extends TestCase
@@ -23,6 +24,9 @@ class MisViajesTest extends TestCase
 
     public function test_parent_can_open_mis_viajes_when_group_has_documents(): void
     {
+        Storage::fake('local');
+        Storage::disk('local')->put('documentos/grupos/itinerario.pdf', '%PDF-1.4');
+
         $padre = User::factory()->create(['rol' => 1]);
         $hijo = Hijo::factory()->for($padre)->create();
 
@@ -41,7 +45,8 @@ class MisViajesTest extends TestCase
             'documentos_links' => [
                 [
                     'titulo' => 'Itinerario',
-                    'url' => 'https://example.com/itinerario.pdf',
+                    'path' => 'documentos/grupos/itinerario.pdf',
+                    'nombre_original' => 'itinerario.pdf',
                     'icono' => 'FileText',
                 ],
             ],
@@ -68,6 +73,42 @@ class MisViajesTest extends TestCase
                     ])
                 )
             );
+    }
+
+    public function test_parent_can_download_uploaded_document(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('documentos/grupos/itinerario.pdf', '%PDF-1.4 test');
+
+        $padre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($padre)->create();
+        $grupo = $this->grupoConDocumento($padre, $hijo);
+
+        $this->actingAs($padre)
+            ->get(route('mis-viajes.documentos.descargar', [
+                'grupo' => $grupo->id,
+                'documento' => 0,
+            ]))
+            ->assertOk()
+            ->assertDownload('itinerario.pdf');
+    }
+
+    public function test_parent_cannot_download_another_groups_document(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('documentos/grupos/itinerario.pdf', '%PDF-1.4 test');
+
+        $padre = User::factory()->create(['rol' => 1]);
+        $otroPadre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($otroPadre)->create();
+        $grupo = $this->grupoConDocumento($otroPadre, $hijo);
+
+        $this->actingAs($padre)
+            ->get(route('mis-viajes.documentos.descargar', [
+                'grupo' => $grupo->id,
+                'documento' => 0,
+            ]))
+            ->assertForbidden();
     }
 
     public function test_parent_cannot_open_another_groups_show(): void
@@ -153,5 +194,39 @@ class MisViajesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('location.latitude', -12.0464);
+    }
+
+    private function grupoConDocumento(User $padre, Hijo $hijo): Grupo
+    {
+        $paquete = Paquete::create([
+            'nombre' => 'Viaje Cusco',
+            'destino' => 'Cusco',
+            'activo' => true,
+        ]);
+
+        $grupo = Grupo::create([
+            'paquete_id' => $paquete->id,
+            'nombre' => 'Grupo A',
+            'fecha_inicio' => now()->addWeek()->toDateString(),
+            'fecha_fin' => now()->addWeeks(2)->toDateString(),
+            'activo' => true,
+            'documentos_links' => [
+                [
+                    'titulo' => 'Itinerario',
+                    'path' => 'documentos/grupos/itinerario.pdf',
+                    'nombre_original' => 'itinerario.pdf',
+                    'icono' => 'FileText',
+                ],
+            ],
+        ]);
+
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'usuario_id' => $padre->id,
+        ]);
+
+        return $grupo;
     }
 }

@@ -7,12 +7,12 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import DocumentosLinksEditor, { emptyDocumento } from '@/Components/DocumentosLinksEditor';
-import { isPdfUrl, normalizeDocumentos } from '@/utils/documentoIcons';
+import { isPdfFile, normalizeDocumentos } from '@/utils/documentoIcons';
 
 export default function Edit({ grupo, paquetes, doctores = [] }) {
   const [documentos, setDocumentos] = useState(() => normalizeDocumentos(grupo.documentos_links || []));
 
-  const { data, setData, put, processing, errors, transform } = useForm({
+  const { data, setData, post, processing, errors, transform } = useForm({
     paquete_id: grupo.paquete_id || '',
     doctor_id: grupo.doctor_id || '',
     nombre: grupo.nombre || '',
@@ -24,21 +24,40 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
     activo: grupo.activo || false,
     ver_fichas: grupo.ver_fichas ?? true,
     documentos_links: normalizeDocumentos(grupo.documentos_links || []),
+    _method: 'put',
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const tienePdfInvalido = documentos.some((doc) => doc.url?.trim() && !isPdfUrl(doc.url));
+    const tienePdfInvalido = documentos.some((doc) => doc.archivo && !isPdfFile(doc.archivo));
     if (tienePdfInvalido) {
       return;
     }
 
+    // PUT no envía archivos de forma fiable; se usa POST con _method=put (method spoofing).
     transform((formData) => ({
       ...formData,
-      documentos_links: documentos,
+      documentos_links: documentos.map((doc) => {
+        const item = {
+          titulo: doc.titulo,
+          icono: doc.icono,
+        };
+
+        if (doc.archivo) {
+          item.archivo = doc.archivo;
+        }
+
+        if (doc.path) {
+          item.path = doc.path;
+        }
+
+        return item;
+      }),
     }));
-    put(route('grupos.update', grupo.id));
+    post(route('grupos.update', grupo.id), {
+      forceFormData: true,
+    });
   };
 
   const handleAddDocumento = () => {

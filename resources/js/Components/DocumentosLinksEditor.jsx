@@ -2,7 +2,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import DocumentoIconSelect from '@/Components/DocumentoIconSelect';
-import { emptyDocumento, isPdfUrl } from '@/utils/documentoIcons';
+import { emptyDocumento, isPdfFile, nombreDocumento } from '@/utils/documentoIcons';
 
 export { emptyDocumento };
 
@@ -35,15 +35,15 @@ export default function DocumentosLinksEditor({ documentos, errors = {}, onAdd, 
           <svg className="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          <p>No hay documentos agregados. Haz clic en "Agregar Documento" para añadir links de documentos PDF.</p>
+          <p>No hay documentos agregados. Haz clic en "Agregar Documento" para subir archivos PDF.</p>
         </div>
       ) : (
         <div className="space-y-4">
           {documentos.map((doc, index) => {
-            const urlLlena = Boolean(doc.url?.trim());
-            const pdfError = urlLlena && !isPdfUrl(doc.url)
-              ? 'El enlace debe ser un archivo PDF (la ruta debe terminar en .pdf).'
-              : errors[`documentos_links.${index}.url`];
+            const pdfError = doc.archivo && !isPdfFile(doc.archivo)
+              ? 'Solo se permiten archivos PDF.'
+              : errors[`documentos_links.${index}.archivo`];
+            const archivoActual = nombreDocumento(doc);
 
             return (
               <div key={index} className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
@@ -68,17 +68,22 @@ export default function DocumentosLinksEditor({ documentos, errors = {}, onAdd, 
                       error={errors[`documentos_links.${index}.icono`]}
                     />
                     <div className="md:col-span-2">
-                      <InputLabel htmlFor={`doc_url_${index}`} value="URL del Documento (PDF)" />
-                      <TextInput
-                        id={`doc_url_${index}`}
-                        type="url"
-                        value={doc.url}
-                        onChange={(e) => onChange(index, 'url', e.target.value)}
-                        className="mt-1 block w-full"
-                        placeholder="https://ejemplo.com/documento.pdf"
+                      <InputLabel htmlFor={`doc_archivo_${index}`} value="Archivo PDF" />
+                      <input
+                        id={`doc_archivo_${index}`}
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={(e) => onChange(index, 'archivo', e.target.files?.[0] ?? null)}
+                        className="mt-1 block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-blue-700"
                       />
+                      {archivoActual && (
+                        <p className="mt-1 text-xs text-gray-600">
+                          Archivo actual: <span className="font-medium">{archivoActual}</span>
+                        </p>
+                      )}
                       <p className="mt-1 text-xs text-gray-500">
-                        Solo se permiten enlaces directos a PDF (deben terminar en .pdf).
+                        Sube un PDF de hasta 10 MB.
+                        {doc.path && !doc.archivo ? ' Si no eliges otro archivo, se conserva el actual.' : ''}
                       </p>
                       <InputError message={pdfError} className="mt-2" />
                     </div>

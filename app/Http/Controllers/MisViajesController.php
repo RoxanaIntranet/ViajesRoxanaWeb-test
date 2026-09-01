@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Grupo;
 use App\Models\Inscripcion;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -75,9 +76,8 @@ class MisViajesController extends Controller
     }
 
     /**
-     * Descarga el PDF del grupo sin abrir una pestaña nueva.
-     * El navegador ignora download en URLs de otro dominio; por eso
-     * Laravel trae el archivo y lo responde con Content-Disposition: attachment.
+     * Descarga el PDF del grupo. Los archivos nuevos viven en storage privado;
+     * los documentos antiguos con URL remota se siguen trayendo por HTTP.
      */
     public function descargarDocumento(Grupo $grupo, int $documento): StreamedResponse
     {
@@ -85,8 +85,18 @@ class MisViajesController extends Controller
         abort_unless($grupo->activo, 404);
 
         $item = ($grupo->documentos_links ?? [])[$documento] ?? null;
-        $url = trim((string) ($item['url'] ?? ''));
+        abort_unless(is_array($item), 404);
 
+        $filename = (Str::slug($item['titulo'] ?? '') ?: 'documento') . '.pdf';
+        $path = trim((string) ($item['path'] ?? ''));
+
+        if ($path !== '' && Storage::disk('local')->exists($path)) {
+            return Storage::disk('local')->download($path, $filename, [
+                'Content-Type' => 'application/pdf',
+            ]);
+        }
+
+        $url = trim((string) ($item['url'] ?? ''));
         abort_unless($url !== '' && $this->esUrlPdfRemota($url), 404);
 
         try {
@@ -99,7 +109,6 @@ class MisViajesController extends Controller
 
         abort_unless($remote->successful(), 502, 'No se pudo descargar el documento.');
 
-        $filename = (Str::slug($item['titulo'] ?? '') ?: 'documento') . '.pdf';
         $body = $remote->body();
 
         return response()->streamDownload(function () use ($body) {
@@ -119,16 +128,19 @@ class MisViajesController extends Controller
     }
 
     /**
-     * Prepara documentos con el icono guardado y una URL de descarga del propio sitio.
+     * Prepara documentos con icono y una URL de descarga autenticada del propio sitio.
      */
     private function documentosParaDescarga(Grupo $grupo): array
     {
         return collect($grupo->documentos_links ?? [])
             ->values()
             ->map(function ($doc, int $index) use ($grupo) {
+                $path = trim((string) ($doc['path'] ?? ''));
                 $url = trim((string) ($doc['url'] ?? ''));
+                $tieneArchivo = $path !== '' && Storage::disk('local')->exists($path);
+                $tieneUrl = $url !== '';
 
-                if ($url === '') {
+                if (! $tieneArchivo && ! $tieneUrl) {
                     return null;
                 }
 
@@ -136,11 +148,11 @@ class MisViajesController extends Controller
 
                 return [
                     'titulo' => $doc['titulo'] ?? '',
-                    'url' => $url,
                     'icono' => in_array($icono, Grupo::DOCUMENTO_ICONOS, true)
                         ? $icono
                         : 'FileText',
                     'descripcion' => $doc['descripcion'] ?? null,
+                    'nombre_original' => $doc['nombre_original'] ?? null,
                     'download_url' => route('mis-viajes.documentos.descargar', [
                         'grupo' => $grupo->id,
                         'documento' => $index,

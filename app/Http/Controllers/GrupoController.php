@@ -6,13 +6,19 @@ use App\Models\Grupo;
 use App\Models\Subgrupo;
 use App\Models\Paquete;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 class GrupoController extends Controller
 {
+    // Disco `local` = storage/app/private. Los padres descargan por ruta autenticada.
+    private const DOCUMENTOS_DIR = 'documentos/grupos';
+
     /**
      * Display a listing of the resource.
      */
@@ -124,6 +130,7 @@ class GrupoController extends Controller
 
         $validated['activo'] = $request->boolean('activo', true);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', true);
+        $validated['documentos_links'] = $this->persistirDocumentos($request);
 
         DB::transaction(function () use ($validated, $request) {
             // Extract subgroups data before creating the group
@@ -225,6 +232,7 @@ class GrupoController extends Controller
 
         $validated['activo'] = $request->boolean('activo', $grupo->activo);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', $grupo->ver_fichas);
+        $validated['documentos_links'] = $this->persistirDocumentos($request, $grupo);
 
         $grupo->update($validated);
 
@@ -243,6 +251,7 @@ class GrupoController extends Controller
                 ->with('error', 'No se puede eliminar el grupo porque tiene inscripciones asociadas.');
         }
 
+        $this->eliminarArchivosDocumentos($grupo->documentos_links ?? []);
         $grupo->delete();
 
         return Redirect::route('grupos.index')
@@ -265,7 +274,8 @@ class GrupoController extends Controller
     }
 
     /**
-     * Valida titulo, URL PDF e icono Lucide de cada documento descargable.
+     * Valida título, icono y PDF de cada documento descargable.
+     * El archivo es obligatorio al crear; al editar se puede conservar el path actual.
      */
     private function documentosLinksRules(): array
     {
@@ -273,19 +283,81 @@ class GrupoController extends Controller
             'documentos_links' => 'nullable|array',
             'documentos_links.*.titulo' => 'required|string|max:255',
             'documentos_links.*.icono' => ['required', 'string', Rule::in(Grupo::DOCUMENTO_ICONOS)],
-            'documentos_links.*.url' => [
-                'required',
-                'url',
-                'max:500',
-                function (string $attribute, mixed $value, \Closure $fail) {
-                    $path = parse_url((string) $value, PHP_URL_PATH);
-
-                    // parse_url PATH ignora ?query y #hash: archivo.pdf?token=x sigue siendo válido.
-                    if (! is_string($path) || ! str_ends_with(strtolower($path), '.pdf')) {
-                        $fail('El enlace debe ser un archivo PDF (la ruta debe terminar en .pdf).');
-                    }
-                },
-            ],
+            'documentos_links.*.archivo' => 'nullable|file|mimes:pdf|max:10240',
+            'documentos_links.*.path' => 'nullable|string|max:500',
         ];
+    }
+
+    /**
+     * Guarda los PDF en storage privado y deja en JSON solo metadatos (sin el UploadedFile).
+     *
+     * @return list<array{titulo: string, icono: string, path: string, nombre_original: string}>
+     */
+    private function persistirDocumentos(Request $request, ?Grupo $grupo = null): array
+    {
+        $items = $request->input('documentos_links', []) ?? [];
+        $pathsPrevios = collect($grupo?->documentos_links ?? [])
+            ->pluck('path')
+            ->filter()
+            ->values();
+
+        $result = [];
+        $pathsConservados = [];
+
+        foreach ($items as $index => $item) {
+            $file = $request->file("documentos_links.{$index}.archivo");
+            $pathExistente = trim((string) ($item['path'] ?? ''));
+
+            if ($file instanceof UploadedFile) {
+                $result[] = [
+                    'titulo' => trim((string) ($item['titulo'] ?? '')),
+                    'icono' => $item['icono'] ?? 'FileText',
+                    'path' => $file->store(self::DOCUMENTOS_DIR, 'local'),
+                    'nombre_original' => $file->getClientOriginalName(),
+                ];
+                continue;
+            }
+
+            // Solo reutiliza un path que ya pertenece a este grupo (evita path injection).
+            $documentoPrevio = collect($grupo?->documentos_links ?? [])
+                ->first(fn ($doc) => ($doc['path'] ?? '') === $pathExistente);
+
+            if ($pathExistente !== '' && $documentoPrevio) {
+                $pathsConservados[] = $pathExistente;
+                $result[] = [
+                    'titulo' => trim((string) ($item['titulo'] ?? '')),
+                    'icono' => $item['icono'] ?? 'FileText',
+                    'path' => $pathExistente,
+                    'nombre_original' => $documentoPrevio['nombre_original'] ?? basename($pathExistente),
+                ];
+                continue;
+            }
+
+            throw ValidationException::withMessages([
+                "documentos_links.{$index}.archivo" => 'Debes subir un archivo PDF.',
+            ]);
+        }
+
+        foreach ($pathsPrevios as $viejo) {
+            if (! in_array($viejo, $pathsConservados, true)) {
+                $this->deleteDocumentoFile($viejo);
+            }
+        }
+
+        return $result;
+    }
+
+    private function eliminarArchivosDocumentos(array $documentos): void
+    {
+        foreach ($documentos as $documento) {
+            $this->deleteDocumentoFile($documento['path'] ?? null);
+        }
+    }
+
+    private function deleteDocumentoFile(?string $path): void
+    {
+        if ($path && Storage::disk('local')->exists($path)) {
+            Storage::disk('local')->delete($path);
+        }
     }
 }

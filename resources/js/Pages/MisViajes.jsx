@@ -24,7 +24,7 @@ const STATUS_LABELS = {
 
 const formatDate = (date) => new Date(date).toLocaleDateString('es-PE');
 
-const documentoHref = (doc) => doc.download_url || doc.url;
+const documentoHref = (doc) => doc.download_url;
 
 const descargarDocumento = (url) => {
     const link = document.createElement('a');
@@ -39,11 +39,9 @@ const descargarDocumento = (url) => {
 const DocumentosModal = ({ isOpen, onClose, trip }) => {
     if (!isOpen) return null;
 
-    // Obtener documentos desde el campo documentos_links del grupo
+    // Documentos del grupo: el controlador solo envía los que tienen archivo descargable.
     const documentos = trip?.documentos_links || [];
-
-    // Filtrar documentos disponibles (solo los que tienen URL)
-    const documentosDisponibles = documentos.filter(doc => doc.url && doc.url.trim() !== '');
+    const documentosDisponibles = documentos.filter((doc) => doc.download_url);
     const total = documentosDisponibles.length;
     const destino = trip?.paquete?.destino || trip?.paquete?.nombre || '';
 

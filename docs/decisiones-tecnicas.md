@@ -43,6 +43,7 @@
 | Ubicación en Redis + job 03:00 | Última posición temporal; historial en MySQL | arquitectura, flujo-sistema |
 | Ficha pública en `/ficha/{token}` | Token NFC; vistas alumno vs maleta; datos por nivel de acceso | [pulseraNFC.md](./modulos/pulseraNFC.md) |
 | Pagos + subtabla `pago_cuotas` | Obligación vs abonos; estado sincronizado por suma | [pago.md](./modulos/pago.md) |
+| PDF de grupo en storage privado | El admin sube el archivo; `documentos_links` guarda `path` (no URL). La descarga pasa por ruta autenticada de Mis viajes | [flujo-sistema.md](./flujo-sistema.md) |
 | Proveedores como catálogo mínimo | Select en pagos sin CRUD de proveedores aún | pago |
 
 ---
