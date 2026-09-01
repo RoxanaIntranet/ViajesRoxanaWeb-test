@@ -163,7 +163,9 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::get('/mis-viajes/{grupo}', [MisViajesController::class, 'show'])->name('mis-viajes.show');
 
     // Vinculación de padres con alumnos registrados previamente por el colegio.
-    Route::post('/hijos/buscar-preinscripcion', [HijoController::class, 'buscarPreinscripcion'])->name('hijos.buscar-preinscripcion');
+    Route::post('/hijos/buscar-preinscripcion', [HijoController::class, 'buscarPreinscripcion'])
+        ->middleware('throttle:10,1')
+        ->name('hijos.buscar-preinscripcion');
     Route::post('/hijos/vincular-preinscripcion', [HijoController::class, 'vincularPreinscripcion'])->name('hijos.vincular-preinscripcion');
 
     // Alta manual reservada para administradores desde el CRUD de hijos.

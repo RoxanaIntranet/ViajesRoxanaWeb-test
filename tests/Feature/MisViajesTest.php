@@ -91,6 +91,34 @@ class MisViajesTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_parent_show_redirects_to_mis_viajes_index(): void
+    {
+        $padre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($padre)->create();
+        $paquete = Paquete::create([
+            'nombre' => 'Viaje Cusco',
+            'destino' => 'Cusco',
+            'activo' => true,
+        ]);
+        $grupo = Grupo::create([
+            'paquete_id' => $paquete->id,
+            'nombre' => 'Grupo A',
+            'fecha_inicio' => now()->addWeek()->toDateString(),
+            'fecha_fin' => now()->addWeeks(2)->toDateString(),
+            'activo' => true,
+        ]);
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'usuario_id' => $padre->id,
+        ]);
+
+        $this->actingAs($padre)
+            ->get(route('mis-viajes.show', $grupo))
+            ->assertRedirect(route('mis-viajes.index'));
+    }
+
     public function test_parent_cannot_simulate_child_location(): void
     {
         $padre = User::factory()->create(['rol' => 1]);

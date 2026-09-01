@@ -210,6 +210,8 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         } else {
             setSelectedGroup(null);
         }
+        setLastLocation(null);
+        setCurrentAddress('Obteniendo ubicación...');
     }, [selectedChild]);
 
     // Efecto para animaciones de carga
@@ -218,9 +220,9 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         return () => clearTimeout(timer);
     }, []);
 
-    // Cargar última ubicación del hijo seleccionado desde BD
+    // Cargar última ubicación solo al abrir el mapa (evita Mapbox en cada visita al home)
     useEffect(() => {
-        if (selectedChild && selectedChild.id) {
+        if (showLocationModal && selectedChild && selectedChild.id) {
             const fetchLastLocation = async () => {
                 setLocationLoading(true);
                 setLocationError(null);
@@ -282,7 +284,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
             fetchLastLocation();
         }
-    }, [selectedChild]);
+    }, [selectedChild, showLocationModal]);
 
     // Asignar token globalmente para SimpleMap
     useEffect(() => {

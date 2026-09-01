@@ -71,12 +71,7 @@ class MisViajesController extends Controller
     {
         abort_unless($this->usuarioTieneAccesoAlGrupo($grupo), 403);
 
-        // Cargar el grupo con su paquete y relaciones necesarias
-        $grupo->load(['paquete', 'inscripciones', 'trazabilidades']);
-
-        return Inertia::render('MisViajes/Show', [
-            'grupo' => $grupo
-        ]);
+        return redirect()->route('mis-viajes.index');
     }
 
     /**

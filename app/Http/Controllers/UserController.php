@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Inertia\Inertia;
@@ -91,7 +92,14 @@ class UserController extends Controller
             $validated['email_verified_at'] = null;
         }
 
+        $deactivating = $user->estado && ! $validated['estado'];
+
         $user->update($validated);
+
+        if ($deactivating) {
+            $user->setRememberToken(Str::random(60));
+            $user->save();
+        }
 
         return Redirect::route('users.index')
             ->with('success', 'Usuario actualizado exitosamente.');

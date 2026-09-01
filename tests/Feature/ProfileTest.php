@@ -98,4 +98,42 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_profile_phone_is_normalized_and_must_be_unique(): void
+    {
+        User::factory()->create(['phone' => '51987654321']);
+        $user = User::factory()->create(['phone' => '51111111111']);
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '+51 987 654 321',
+            ])
+            ->assertSessionHasErrors('phone')
+            ->assertRedirect('/profile');
+
+        $this->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '+51 222 333 444',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('51222333444', $user->fresh()->phone);
+    }
+
+    public function test_inactive_user_is_logged_out_on_next_request(): void
+    {
+        $user = User::factory()->create(['estado' => true]);
+
+        $this->actingAs($user);
+        $user->update(['estado' => false]);
+
+        $this->get('/profile')->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
 }

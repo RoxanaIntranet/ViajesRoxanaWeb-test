@@ -287,6 +287,8 @@ class PerfilHijoController extends Controller
             abort(403, 'No tienes permisos para eliminar esta ficha.');
         }
 
+        $this->asegurarFichasHabilitadas($hijo);
+
         $saludFicha = SaludFicha::where('hijo_id', $hijo->id)->first();
 
         if ($saludFicha) {
@@ -375,6 +377,8 @@ class PerfilHijoController extends Controller
         if ($hijo->user_id !== auth()->id()) {
             abort(403, 'No tienes permisos para eliminar esta ficha.');
         }
+
+        $this->asegurarFichasHabilitadas($hijo);
 
         $nutricionFicha = NutricionFicha::where('hijo_id', $hijo->id)->first();
 

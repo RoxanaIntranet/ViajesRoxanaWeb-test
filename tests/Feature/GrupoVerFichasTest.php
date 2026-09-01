@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
+use App\Models\NutricionFicha;
 use App\Models\Paquete;
+use App\Models\SaludFicha;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -70,6 +72,25 @@ class GrupoVerFichasTest extends TestCase
                 'informacion_adicional' => '',
             ])
             ->assertForbidden();
+    }
+
+    public function test_no_permite_eliminar_fichas_si_el_grupo_las_tiene_desactivadas(): void
+    {
+        [$padre, $hijo, $grupo] = $this->padreConHijoInscrito();
+        SaludFicha::create(['hijo_id' => $hijo->id, 'grupo_sanguineo' => 'O', 'factor_rh' => '+']);
+        NutricionFicha::create(['hijo_id' => $hijo->id, 'especificar_dieta' => 'Sin gluten']);
+        $grupo->update(['ver_fichas' => false]);
+
+        $this->actingAs($padre)
+            ->delete(route('salud.ficha.destroy', $hijo))
+            ->assertForbidden();
+
+        $this->actingAs($padre)
+            ->delete(route('nutricion.ficha.destroy', $hijo))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('salud_fichas', ['hijo_id' => $hijo->id]);
+        $this->assertDatabaseHas('nutricion_fichas', ['hijo_id' => $hijo->id]);
     }
 
     private function admin(): User
