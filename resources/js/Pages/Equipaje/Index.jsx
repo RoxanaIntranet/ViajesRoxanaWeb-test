@@ -17,7 +17,6 @@ import { showConfirm, showDelete, showSuccess, showError } from '@/utils/swal';
 import {
     compressImageToMaxSize,
     readFileAsDataUrl,
-    formatFileSize,
     EQUIPAGE_IMAGE_MAX_BYTES,
     EQUIPAGE_IMAGE_MAX_DIMENSION,
 } from '@/utils/compressImageToMaxSize';
@@ -59,7 +58,7 @@ function optimizeEquipajeImage(file) {
         maxDimension: EQUIPAGE_IMAGE_MAX_DIMENSION,
         alwaysOptimize: true,
         fileNameBase: 'equipaje',
-        maxSizeLabel: '280 KB',
+        maxSizeLabel: 'un tamaño válido',
     });
 }
 
@@ -146,7 +145,7 @@ function FieldIcon({ icon: Icon, left, children }) {
     );
 }
 
-function PhotoDropZone({ id, label, preview, previewSize, compressing, error, onFile }) {
+function PhotoDropZone({ id, label, preview, compressing, error, onFile }) {
     const inputRef = useRef(null);
     const [isDragging, setIsDragging] = useState(false);
 
@@ -179,20 +178,13 @@ function PhotoDropZone({ id, label, preview, previewSize, compressing, error, on
                 }`}
             >
                 {preview ? (
-                    <>
-                        <img src={preview} alt={`Vista previa ${label}`} className="h-24 w-full rounded-lg object-cover" />
-                        {previewSize && (
-                            <span className="mt-2 text-xs font-medium text-green-700">
-                                Optimizada · {previewSize}
-                            </span>
-                        )}
-                    </>
+                    <img src={preview} alt={`Vista previa ${label}`} className="h-24 w-full rounded-lg object-cover" />
                 ) : (
                     <>
                         <p className="mb-2 text-sm font-semibold text-gray-800">{label}</p>
                         <Camera className="mb-2 h-6 w-6 text-gray-400" strokeWidth={1.75} />
                         <span className="text-xs text-gray-500">
-                            {compressing ? 'Optimizando imagen...' : 'Subir foto o arrastrar imagen (jpg/jpeg/png)'}
+                            {compressing ? 'Cargando foto...' : 'Subir foto o arrastrar imagen (jpg/jpeg/png)'}
                         </span>
                     </>
                 )}
@@ -327,7 +319,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
         }
 
         if (isCompressingAnyImage) {
-            showError('Imagen en proceso', 'Espera a que termine la optimización de las imágenes antes de registrar.');
+            showError('Fotos en proceso', 'Espera a que terminen de cargar las fotos antes de registrar.');
             return;
         }
 
@@ -340,7 +332,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
             (file) => file.size > EQUIPAGE_IMAGE_MAX_BYTES
         );
         if (oversized) {
-            showError('Fotos muy pesadas', 'Espera a que terminen de optimizarse o vuelve a subirlas. Cada foto debe pesar menos de 280 KB.');
+            showError('Fotos incompletas', 'Vuelve a subir las 3 fotos de la maleta e inténtalo de nuevo.');
             return;
         }
 
@@ -799,16 +791,12 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                         </div>
 
                                         <div>
-                                            <p className="mb-1 text-sm font-medium text-gray-800">Fotos de la maleta (3 obligatorias)</p>
-                                            <p className="mb-3 text-xs text-gray-500">
-                                                Se comprimen en tu navegador antes de enviarse (máx. 280 KB cada una).
-                                            </p>
+                                            <p className="mb-3 text-sm font-medium text-gray-800">Fotos de la maleta (3 obligatorias)</p>
                                             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                                 <PhotoDropZone
                                                     id="images"
                                                     label="1 Frontal"
                                                     preview={imagePreviews.images}
-                                                    previewSize={data.images instanceof File ? formatFileSize(data.images.size) : null}
                                                     compressing={compressingImages.images}
                                                     error={errors.images}
                                                     onFile={(file) => handleImageChange('images', file)}
@@ -817,7 +805,6 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                                     id="images1"
                                                     label="2 Lateral"
                                                     preview={imagePreviews.images1}
-                                                    previewSize={data.images1 instanceof File ? formatFileSize(data.images1.size) : null}
                                                     compressing={compressingImages.images1}
                                                     error={errors.images1}
                                                     onFile={(file) => handleImageChange('images1', file)}
@@ -826,7 +813,6 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                                     id="images2"
                                                     label="3 Cierre / candado"
                                                     preview={imagePreviews.images2}
-                                                    previewSize={data.images2 instanceof File ? formatFileSize(data.images2.size) : null}
                                                     compressing={compressingImages.images2}
                                                     error={errors.images2}
                                                     onFile={(file) => handleImageChange('images2', file)}
@@ -843,7 +829,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                             {processing ? (
                                                 'Registrando...'
                                             ) : isCompressingAnyImage ? (
-                                                'Optimizando imágenes...'
+                                                'Cargando fotos...'
                                             ) : (
                                                 <>
                                                     <Briefcase className="h-4 w-4" strokeWidth={1.75} />
@@ -1051,7 +1037,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                         }
 
                         if (isCompressingAnyImage) {
-                            showError('Imagen en proceso', 'Espera a que termine la optimización de las imágenes antes de actualizar.');
+                            showError('Fotos en proceso', 'Espera a que terminen de cargar las fotos antes de actualizar.');
                             return;
                         }
 
@@ -1204,13 +1190,11 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                 className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
                             />
                             {compressingImages.images && (
-                                <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                                <p className="mt-1 text-xs text-gray-500">Cargando foto...</p>
                             )}
                             {imagePreviews.images && (
                                 <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">
-                                        Nueva imagen{data.images instanceof File ? ` · ${formatFileSize(data.images.size)}` : ''}:
-                                    </p>
+                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
                                     <img src={imagePreviews.images} alt="Vista previa nueva 1" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
@@ -1234,13 +1218,11 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                 className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
                             />
                             {compressingImages.images1 && (
-                                <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                                <p className="mt-1 text-xs text-gray-500">Cargando foto...</p>
                             )}
                             {imagePreviews.images1 && (
                                 <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">
-                                        Nueva imagen{data.images1 instanceof File ? ` · ${formatFileSize(data.images1.size)}` : ''}:
-                                    </p>
+                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
                                     <img src={imagePreviews.images1} alt="Vista previa nueva 2" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
@@ -1264,13 +1246,11 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                 className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
                             />
                             {compressingImages.images2 && (
-                                <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                                <p className="mt-1 text-xs text-gray-500">Cargando foto...</p>
                             )}
                             {imagePreviews.images2 && (
                                 <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">
-                                        Nueva imagen{data.images2 instanceof File ? ` · ${formatFileSize(data.images2.size)}` : ''}:
-                                    </p>
+                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
                                     <img src={imagePreviews.images2} alt="Vista previa nueva 3" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
@@ -1283,7 +1263,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                             Cancelar
                         </SecondaryButton>
                         <PrimaryButton disabled={processing || isCompressingAnyImage}>
-                            {processing ? 'Actualizando...' : isCompressingAnyImage ? 'Optimizando imágenes...' : 'Actualizar Equipaje'}
+                            {processing ? 'Actualizando...' : isCompressingAnyImage ? 'Cargando fotos...' : 'Actualizar Equipaje'}
                         </PrimaryButton>
                     </div>
                 </form>

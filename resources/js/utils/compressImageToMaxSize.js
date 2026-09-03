@@ -131,20 +131,3 @@ export const VOUCHER_MAX_BYTES = 5 * 1024 * 1024;
 // 3 fotos × 280 KB ≈ 840 KB. Nginx suele rechazar el POST entero si supera 1 MB.
 export const EQUIPAGE_IMAGE_MAX_BYTES = 280 * 1024;
 export const EQUIPAGE_IMAGE_MAX_DIMENSION = 1280;
-
-export function formatFileSize(bytes) {
-  if (!Number.isFinite(bytes) || bytes < 0) {
-    return '';
-  }
-
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-
-  const kilobytes = bytes / 1024;
-  if (kilobytes < 1024) {
-    return `${Math.round(kilobytes)} KB`;
-  }
-
-  return `${(kilobytes / 1024).toFixed(1)} MB`;
-}
