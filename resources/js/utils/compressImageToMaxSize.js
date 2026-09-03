@@ -32,7 +32,9 @@ const canvasToBlob = (canvas, type, quality) =>
 
 /**
  * Reduce una imagen en el navegador (canvas + JPEG) hasta caber en maxBytes.
- * Si ya es más liviana, devuelve el mismo File sin cambios.
+ * Por defecto, si ya es más liviana, la deja igual.
+ * Con alwaysOptimize: true siempre reencoda (útil cuando van varias fotos
+ * juntas y el original "pequeño" de 1–2 MB igual tumba el límite de Nginx).
  */
 export async function compressImageToMaxSize(
   file,
@@ -42,13 +44,14 @@ export async function compressImageToMaxSize(
     qualitySteps = DEFAULT_QUALITY_STEPS,
     fileNameBase = 'imagen',
     maxSizeLabel = '5 MB',
+    alwaysOptimize = false,
   } = {}
 ) {
   if (!(file instanceof File)) {
     return file;
   }
 
-  if (file.size <= maxBytes) {
+  if (!alwaysOptimize && file.size <= maxBytes) {
     return file;
   }
 
@@ -124,3 +127,24 @@ export function readFileAsDataUrl(file) {
 }
 
 export const VOUCHER_MAX_BYTES = 5 * 1024 * 1024;
+
+// 3 fotos × 280 KB ≈ 840 KB. Nginx suele rechazar el POST entero si supera 1 MB.
+export const EQUIPAGE_IMAGE_MAX_BYTES = 280 * 1024;
+export const EQUIPAGE_IMAGE_MAX_DIMENSION = 1280;
+
+export function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return '';
+  }
+
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  const kilobytes = bytes / 1024;
+  if (kilobytes < 1024) {
+    return `${Math.round(kilobytes)} KB`;
+  }
+
+  return `${(kilobytes / 1024).toFixed(1)} MB`;
+}

@@ -1,0 +1,483 @@
+# El viaje del padre en Viajes Roxana
+
+Documento para marketing, colegios y comunicación con familias.  
+Describe **todo lo que hace un padre o apoderado**, desde crear su cuenta hasta el día del viaje, y **qué datos debe completar** en cada paso.
+
+---
+
+## En una frase
+
+El padre crea su cuenta, vincula a su hijo con el documento y la fecha de nacimiento, completa las fichas del estudiante y registra las maletas. Durante el viaje recibe avisos por WhatsApp y puede consultar la ubicación.
+
+---
+
+## Quién hace qué (para no confundir)
+
+| Quién | Qué hace |
+| --- | --- |
+| **Colegio / Viajes Roxana** | Carga al alumno en el viaje (nombre, documento, fecha de nacimiento, colegio, grado y paquete). Entrega al padre el **código de institución**. |
+| **Padre o apoderado** | Crea su cuenta, vincula al hijo, completa fichas y registra maletas. |
+| **Coordinador del viaje (TC)** | Acompaña al grupo en el destino. El padre **no lo elige**. |
+| **Doctor del viaje** | Consulta las fichas de salud y nutrición de su grupo. |
+| **Sistema** | Envía correos y WhatsApp de bienvenida, vinculación, ubicación y alertas. |
+
+El padre **no elige** el viaje, el grupo ni el subgrupo. Eso ya viene asignado cuando el colegio carga la lista.
+
+La sección de **Pagos** (vouchers y cuotas del padre) aparece en el panel, pero todavía está marcada como **Próximamente**.
+
+---
+
+## El recorrido completo
+
+```
+1. Recibe el código de su institución
+2. Crea su cuenta
+3. Vincula a su hijo (documento + fecha de nacimiento)
+4. Completa el perfil del estudiante
+5. Completa la ficha médica
+6. Completa la ficha nutricional
+7. Registra las maletas
+8. Durante el viaje: ubicación, WhatsApp y pulsera NFC
+```
+
+```mermaid
+flowchart TD
+    A[Recibe código de institución] --> B[Crea su cuenta]
+    B --> C[Vincula al estudiante]
+    C --> D[Datos personales y emergencias]
+    D --> E[Ficha médica]
+    E --> F[Ficha nutricional]
+    F --> G[Registra maletas]
+    G --> H[Viaje en curso]
+    H --> I[WhatsApp, ubicación y pulsera]
+```
+
+---
+
+## Paso 0 — Antes de entrar a la web
+
+El padre necesita **tres cosas** que no se inventan en la pantalla:
+
+1. El **código de institución** que le dio el colegio o Viajes Roxana.
+2. El **documento del menor** (DNI, carnet o pasaporte) tal como está en la lista del viaje.
+3. La **fecha de nacimiento** del menor.
+
+Si el alumno no está en la lista previa, el padre no puede “crearlo” a mano. Debe escribir a soporte.
+
+---
+
+## Paso 1 — Crear la cuenta
+
+Pantalla: **Registro**.
+
+### 1.1 Verificar la institución
+
+| Dato | Obligatorio | Qué se pide |
+| --- | --- | --- |
+| Código de tu institución | Sí | El código que entregó el colegio o la agencia |
+
+Sin este código no se abre el formulario de cuenta.
+
+### 1.2 Información personal
+
+| Dato | Obligatorio | Notas |
+| --- | --- | --- |
+| Nombre completo | Sí | Del padre o apoderado, no del alumno |
+| Correo electrónico | Sí | Será el usuario para entrar. No puede repetirse |
+| Tipo de documento | Sí | DNI, carnet de extranjería o pasaporte |
+| Documento de identidad | Sí | No puede repetirse |
+| Parentesco con el alumno | Sí | Padre, Madre, Apoderado, Tutor(a), Abuelo(a), Tío(a), Hermano(a) u Otros |
+| Teléfono | Sí | Código de país + número. Ejemplo Perú: `51` + `987654321`. No puede repetirse |
+
+### 1.3 Contraseña y permisos
+
+| Dato | Obligatorio | Notas |
+| --- | --- | --- |
+| Contraseña | Sí | Mínimo 8 caracteres, una mayúscula y un número |
+| Repetir contraseña | Sí | Debe coincidir |
+| Política de privacidad | Sí | Debe aceptarla |
+| Términos y condiciones | Sí | Debe aceptarlos |
+| Recibir promociones | No | Si lo marca, el mensaje de bienvenida menciona novedades |
+
+Al crear la cuenta, el padre **entra automáticamente** y ve un mensaje de éxito. Recibe:
+
+- un **correo de bienvenida**, y
+- un **WhatsApp de bienvenida** al teléfono que registró.
+
+Si el correo o el WhatsApp fallan, la cuenta igual queda creada.
+
+---
+
+## Paso 2 — Entrar de nuevo (cuando ya tiene cuenta)
+
+Pantalla: **Iniciar sesión**.
+
+Puede entrar de dos formas:
+
+**Con contraseña**
+
+| Dato | Obligatorio |
+| --- | --- |
+| Correo electrónico | Sí |
+| Contraseña | Sí |
+| Recordarme | No |
+
+**Con código temporal (sin recordar la contraseña)**
+
+1. Escribe su correo.
+2. Elige si el código de 6 dígitos llega por **correo** o por **WhatsApp**.
+3. El código dura **5 minutos**.
+4. Puede equivocarse hasta **5 veces**.
+5. Debe esperar **60 segundos** para pedir otro.
+
+Si olvidó la contraseña:
+
+1. Pulsa **Olvidé mi contraseña**.
+2. Ingresa su correo.
+3. Recibe un enlace por correo y, si tiene teléfono, también por WhatsApp.
+4. El enlace dura **60 minutos**.
+5. Define una contraseña nueva (mismas reglas: 8 caracteres, mayúscula y número).
+6. Vuelve a iniciar sesión. **No entra solo** después de cambiarla.
+
+---
+
+## Paso 3 — Vincular al estudiante
+
+En la pantalla de inicio aparece **Vincular Estudiante**. El padre no escribe el nombre del hijo: el sistema lo busca en la lista que ya cargó el colegio.
+
+### Datos que escribe el padre
+
+| Dato | Obligatorio | Opciones |
+| --- | --- | --- |
+| Tipo de documento | Sí | DNI, carnet de extranjería o pasaporte |
+| Número de documento | Sí | El del menor |
+| Fecha de nacimiento | Sí | Exactamente como está en la lista |
+
+### Qué ve al confirmar
+
+Si hay **una sola coincidencia**, revisa estos datos (ya vienen del colegio) y confirma:
+
+- Nombre
+- Género
+- Colegio
+- Grado
+- Sección
+- Viaje asignado
+
+Al confirmar, el hijo queda asociado a su cuenta y se crea la inscripción al viaje. Recibe **correo y WhatsApp** de vinculación.
+
+### Si algo no cuadra
+
+| Situación | Qué decirle al padre |
+| --- | --- |
+| No aparece el alumno | Revisar documento y fecha. Si están bien, escribir a soporte: el colegio aún no lo cargó o hay un error. |
+| Varios resultados iguales | Escribir a soporte. |
+| Ya está vinculado a otra cuenta | Ese documento ya tiene un apoderado. Soporte debe revisar. |
+
+Puede vincular **más de un hijo** si varios viajan.
+
+---
+
+## Paso 4 — Panel familiar (después de vincular)
+
+En el inicio ve el viaje de su hijo:
+
+- Grupo
+- Destino
+- Nombre del coordinador (TC)
+- Fechas
+
+Y cinco accesos:
+
+| Acceso | Para qué sirve | Estado |
+| --- | --- | --- |
+| **Perfil** | Datos personales, ficha médica y ficha nutricional | Activo |
+| **Ubicación** | Última posición durante el viaje | Activo |
+| **Mis viajes** | Itinerario, documentos y comunicados | Activo |
+| **Equipaje** | Registrar y controlar maletas | Activo |
+| **Pagos** | Vouchers y comprobantes | Próximamente |
+
+El perfil muestra un **porcentaje de avance**. El objetivo de comunicación: *“Completa las fichas antes del viaje para que el equipo médico y el coordinador tengan todo listo.”*
+
+---
+
+## Paso 5 — Datos personales del estudiante
+
+Pantalla: **Perfil → Datos personales**.
+
+### Lo que ya viene lleno (el padre no lo cambia)
+
+- Nombres y apellidos
+- Tipo y número de documento
+- Fecha de nacimiento
+- Edad (se calcula sola)
+
+### Lo que puede completar
+
+| Dato | Obligatorio | Notas |
+| --- | --- | --- |
+| Género | No | Masculino, Femenino u Otro |
+| País de origen | Recomendado | Perú por defecto. También Argentina, Bolivia, Brasil, Chile, Colombia, Ecuador, España, Estados Unidos, México, Paraguay, Uruguay, Venezuela u Otro |
+| Celular del alumno | No | Solo para comunicaciones del viaje |
+| Indicaciones adicionales para una emergencia | No | Máximo 1000 caracteres. **No** repetir alergias ni medicamentos: eso va en las otras fichas. Ejemplo: “Llamar primero a María López.” |
+
+### Contactos de emergencia
+
+El padre **ya es el contacto principal**. Recibe siempre los avisos del viaje en el teléfono de su cuenta.
+
+Puede agregar **1 familiar extra** (abuela, tía, hermano, etc.):
+
+| Dato | Obligatorio si agrega al familiar |
+| --- | --- |
+| Nombre completo | Sí |
+| Parentesco | Sí: Padre, Madre, Apoderado, Tutor(a), Abuelo(a), Tío(a), Hermano(a) u Otros |
+| Teléfono | Sí. **No** puede ser el mismo de la cuenta del padre |
+| Recibir notificaciones | Sí o no. Si lo deja activo, ese familiar también recibe WhatsApp del viaje |
+
+**El perfil se considera completo** cuando hay un contacto de emergencia extra con nombre y teléfono.
+
+Este familiar **no necesita crear una cuenta**. Solo recibe avisos.
+
+---
+
+## Paso 6 — Ficha médica (obligatoria)
+
+Pantalla: **Perfil → Ficha médica**.  
+La usa el doctor y el personal autorizado durante el viaje (también desde la pulsera, según el caso).
+
+### Información médica básica
+
+| Dato | Obligatorio | Opciones / ejemplos |
+| --- | --- | --- |
+| Grupo sanguíneo | Sí | O, A, B o AB |
+| Factor Rh | Sí | Positivo (+) o Negativo (−) |
+| ¿Recibe tratamiento médico actualmente? | Sí | Sí / No |
+| Condición médica | Solo si respondió Sí | Ejemplo: asma, diabetes |
+| ¿Tiene alguna enfermedad preexistente? | Sí (Sí / No) | Si dice Sí, debe detallar |
+| Detalle de la enfermedad | Si dijo Sí | Ejemplo: epilepsia |
+| Medicamento de esa enfermedad | No | Nombre del fármaco |
+| Frecuencia | No | Ejemplo: 1 vez al día |
+| ¿El estudiante tiene alguna alergia? | Sí (Sí / No) | Si dice Sí, debe detallar |
+| Detalle de la alergia | Si dijo Sí | Ejemplo: penicilina, maní |
+| Medicamento de control | No | Ejemplo: loratadina |
+| Reacción e indicaciones | Si hay alergia | Cómo actúa y qué hacer |
+
+### Medicamentos y vacunas
+
+| Dato | Obligatorio | Notas |
+| --- | --- | --- |
+| ¿Toma algún medicamento actualmente? | Sí / No | Si dice Sí, pide detalle |
+| Nombre del medicamento | Si dijo Sí | Ejemplo: salbutamol |
+| Frecuencia | No | Ejemplo: cada 8 horas |
+| ¿Quién lo administra? | No | Quién se lo da en el viaje |
+| Vacunas registradas | Recomendado | Marca las que recuerde |
+| Dosis de COVID-19 | Solo si marcó COVID-19 | Ejemplo: 2 dosis |
+
+Vacunas que puede marcar:
+
+- Tétano
+- Hepatitis B
+- Sarampión
+- Rubeola
+- Gripe
+- Fiebre amarilla
+- Tuberculosis
+- COVID-19
+- No recuerda
+
+### Seguro particular
+
+| Dato | Obligatorio | Notas |
+| --- | --- | --- |
+| ¿Tiene seguro particular? | Sí | Sí / No |
+| Nombre del seguro | Si dijo Sí | — |
+| Administradora | Si dijo Sí | — |
+| N.º de póliza | Si dijo Sí | — |
+| Teléfono de contacto del seguro | Si dijo Sí | — |
+
+### Extra
+
+| Dato | Obligatorio | Notas |
+| --- | --- | --- |
+| Indicaciones médicas adicionales | No | Máximo 2000 caracteres. Solo lo que no escribió antes |
+
+Mensaje útil para campañas: *“Cinco minutos ahora evitan dudas el día del viaje.”*
+
+---
+
+## Paso 7 — Ficha nutricional (obligatoria)
+
+Pantalla: **Perfil → Ficha nutricional**.  
+Sirve para comidas del viaje, hoteles y el equipo médico.
+
+### Alimentación e intolerancias
+
+| Dato | Obligatorio | Ejemplos |
+| --- | --- | --- |
+| ¿Tiene alguna intolerancia alimentaria? | Sí | Sí / No |
+| Tipo de intolerancia | Si dijo Sí | Lactosa, gluten, fructosa |
+| Indicaciones | Si dijo Sí | Qué debe evitar y cómo actuar |
+| Tipo de alimentación | Sí | Omnívora, vegetariana, vegana u otra |
+
+### Preferencias y necesidades (opcionales)
+
+| Dato | Obligatorio | Ejemplos |
+| --- | --- | --- |
+| Restricción cultural o religiosa | No | Sin cerdo, comida halal o kosher |
+| Alimentos que evita | No | Picante, mariscos, lácteos |
+| Necesidades durante las comidas | No | Horarios fijos, apoyo al comer |
+| Indicaciones nutricionales adicionales | No | Solo lo que no registró antes |
+
+---
+
+## Paso 8 — Registrar maletas
+
+Pantalla: **Equipaje**.  
+Puede registrar varias piezas por hijo y descargar el listado en PDF. Al registrar, el padre puede recibir un WhatsApp de confirmación.
+
+### Datos de cada maleta
+
+| Dato | Obligatorio | Opciones |
+| --- | --- | --- |
+| Tipo de maleta | Sí | Equipaje de mano / cabina (hasta 8 kg) **o** Equipaje de bodega / maletero (hasta 23 kg) |
+| Color | Recomendado | Negro, Azul, Rojo, Verde, Gris, Blanco, Amarillo, Naranja, Morado, Rosa, Marrón, Celeste |
+| Marca | No | Ejemplo: Samsonite |
+| Lugar de registro | Recomendado | Aeropuerto, Casa o Colegio |
+| Etiqueta / identificador | No | Ejemplo: MF-01, etiqueta azul |
+| Características distintivas | No | Cinta roja en el asa, sticker, rayón. Máximo 120 caracteres |
+| Foto frontal | Sí (3 fotos) | Foto 1 |
+| Foto lateral | Sí | Foto 2 |
+| Foto del cierre / candado | Sí | Foto 3 |
+
+Las fotos ayudan a reconocer la maleta si se pierde o se confunde en el aeropuerto.
+
+Si la maleta lleva **pulsera NFC**, cualquier persona puede escanearla y ver los datos de esa pieza, del alumno y del viaje (sin pedir asistencia).
+
+---
+
+## Paso 9 — Durante el viaje
+
+El padre **ya no completa formularios**. Recibe información y puede consultar.
+
+### Ubicación
+
+Desde el inicio, **Ver mapa** muestra la última posición conocida del hijo.
+
+### WhatsApp de trazabilidad
+
+Cuando el equipo envía un parte del viaje (bus, hotel, destino, almuerzo u otro), el padre recibe un WhatsApp con el mensaje y un enlace a Google Maps.
+
+Si agregó un familiar extra **con notificaciones activas**, esa persona también lo recibe. El mismo número no se avisa dos veces.
+
+### Pulsera NFC del alumno
+
+En el viaje, el estudiante lleva una pulsera. Al escanearla:
+
+- Un visitante ve datos básicos, contactos de emergencia y datos del viaje.
+- El personal autorizado puede ver salud (y nutrición, según su rol).
+- Se puede registrar una **solicitud de asistencia**.
+
+Mensaje para familias: *“La pulsera no reemplaza al coordinador: es una ficha de apoyo si hay una emergencia.”*
+
+### Consulta pública de maletas
+
+También existe una consulta de equipaje con el DNI del alumno, distinta del escaneo de la pulsera.
+
+---
+
+## Qué recibe el padre por correo y WhatsApp
+
+| Momento | Correo | WhatsApp |
+| --- | --- | --- |
+| Crea la cuenta | Bienvenida | Bienvenida |
+| Vincula al hijo | Confirmación | Confirmación |
+| Olvida la contraseña | Enlace para restablecer | El mismo enlace (si tiene teléfono) |
+| Entra con código | Código de 6 dígitos | Código de 6 dígitos (si elige WhatsApp) |
+| Registra una maleta | — | Aviso de registro (cuando está activo) |
+| Hay un parte del viaje | — | Mensaje + mapa |
+| Familiar extra con avisos activos | — | Los mismos partes del viaje |
+
+---
+
+## Lista rápida para campañas y piezas
+
+Usar esta checklist en mails, stories o folletos del colegio.
+
+### Para crear la cuenta
+
+- Código de institución
+- Nombre, correo, documento y teléfono del padre
+- Parentesco
+- Contraseña segura
+- Aceptar privacidad y términos
+
+### Para vincular al hijo
+
+- Tipo y número de documento del menor
+- Fecha de nacimiento
+
+### Para el perfil
+
+- Género y país de origen
+- Celular del alumno (opcional)
+- Un familiar extra: nombre, parentesco y teléfono
+- Indicación de emergencia (opcional)
+
+### Para la ficha médica
+
+- Grupo sanguíneo y factor Rh
+- Tratamientos, enfermedades y alergias (con detalle si dice Sí)
+- Medicamentos actuales
+- Vacunas
+- Seguro particular (con póliza si tiene)
+
+### Para la ficha nutricional
+
+- Intolerancias (con detalle si dice Sí)
+- Tipo de alimentación
+- Restricciones, eviteos y necesidades de comida (opcionales)
+
+### Para cada maleta
+
+- Tipo (8 kg o 23 kg)
+- Color, marca y lugar
+- Etiqueta y señas particulares
+- 3 fotos: frente, lado y cierre
+
+---
+
+## Preguntas frecuentes (para atención y copy)
+
+**¿Puedo inscribir a mi hijo si el colegio aún no lo cargó?**  
+No. Primero debe aparecer en la lista del viaje. Luego lo vinculas con documento y fecha de nacimiento.
+
+**¿Elijo el hotel, el bus o el grupo?**  
+No. El colegio y Viajes Roxana ya asignaron el paquete y el grupo. El subgrupo lo organiza el equipo operativo.
+
+**¿Otro familiar puede recibir los avisos sin crear cuenta?**  
+Sí. Agrégalo como contacto de emergencia extra y deja las notificaciones activas.
+
+**¿Qué pasa si no completo las fichas?**  
+El perfil queda incompleto. El coordinador y el doctor ven el avance. Completarlas es lo que permite un viaje más seguro.
+
+**¿Puedo registrar más de una maleta?**  
+Sí. Una ficha por pieza, con sus tres fotos.
+
+**¿Los pagos del viaje se hacen aquí?**  
+Todavía no. Esa sección está como Próximamente.
+
+**¿Olvidé mi contraseña?**  
+Pide el enlace desde “Olvidé mi contraseña” o entra con un código de 6 dígitos al correo o WhatsApp.
+
+---
+
+## Tono sugerido para piezas
+
+- Hablar de **tranquilidad** y **viaje seguro**, no de “sistema” ni “intranet”.
+- Pedir **datos exactos** del documento y la fecha: un dígito mal impide vincular.
+- Separar lo **obligatorio** (cuenta, vinculación, fichas médicas y nutrición, fotos de maleta) de lo **opcional** (promociones, celular del alumno, segundo contacto, señas de la maleta).
+- Recordar que el padre **ya recibe avisos**: el familiar extra es un respaldo, no un reemplazo.
+
+Texto corto de ejemplo:
+
+> Crea tu cuenta con el código del colegio, vincula a tu hijo con su documento y fecha de nacimiento, y completa las fichas médica y nutricional. Así el equipo viaja con su información a la mano y tú recibes los avisos por WhatsApp.

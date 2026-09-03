@@ -69,6 +69,7 @@ class EquipajeController extends Controller
             'color' => 'nullable|string|max:50',
             'caracteristicas' => 'nullable|string|max:120',
             'marca' => 'nullable|string|max:100',
+            // El front comprime a ~280 KB; 2048 KB queda como tope de seguridad por archivo.
             'images' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'images1' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'images2' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
@@ -200,6 +201,7 @@ class EquipajeController extends Controller
             'color' => 'nullable|string|max:50',
             'caracteristicas' => 'nullable|string|max:120',
             'marca' => 'nullable|string|max:100',
+            // Mismo tope de seguridad que en store; el front ya comprime cada foto.
             'images' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'images2' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',

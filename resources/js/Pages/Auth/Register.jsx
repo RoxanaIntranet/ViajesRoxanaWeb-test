@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Head, useForm } from "@inertiajs/react";
 import {
     ArrowLeft,
     ArrowRight,
     Building2,
     Check,
+    ChevronDown,
     IdCard,
     Lock,
     Mail,
@@ -71,6 +72,73 @@ const countryCodes = [
     { code: "34", label: "España (+34)" },
     { code: "55", label: "Brasil (+55)" },
 ];
+
+// Códigos más largos primero: 593 no debe confundirse con 59, ni 51 con 5.
+const countryCodesByLength = [...countryCodes].sort(
+    (a, b) => b.code.length - a.code.length,
+);
+
+// Chrome "Información guardada" puede mandar "Perú (+51)", "+51" o el número completo "+51926172467".
+function resolveCountryCode(rawValue, fallback = "51") {
+    const value = String(rawValue ?? "").trim();
+    if (!value) {
+        return fallback;
+    }
+
+    const exact = countryCodes.find((country) => country.code === value);
+    if (exact) {
+        return exact.code;
+    }
+
+    const fromLabel = countryCodes.find(
+        (country) => country.label.toLowerCase() === value.toLowerCase(),
+    );
+    if (fromLabel) {
+        return fromLabel.code;
+    }
+
+    for (const country of countryCodesByLength) {
+        if (
+            value.includes(`(+${country.code})`) ||
+            value.includes(`+${country.code}`)
+        ) {
+            return country.code;
+        }
+    }
+
+    const digits = value.replace(/\D/g, "");
+    const byDigits = countryCodes.find((country) => country.code === digits);
+    if (byDigits) {
+        return byDigits.code;
+    }
+
+    return /^\d{1,4}$/.test(digits) ? digits : fallback;
+}
+
+function resolvePhoneAutofill(rawPhone, currentCountryCode) {
+    const raw = String(rawPhone ?? "").trim();
+    const digits = raw.replace(/\D/g, "");
+    const looksInternational = raw.startsWith("+") || raw.includes("(+");
+
+    if (looksInternational && digits.length > 0) {
+        for (const country of countryCodesByLength) {
+            if (
+                digits.startsWith(country.code) &&
+                digits.length > country.code.length
+            ) {
+                return {
+                    countryCode: country.code,
+                    phone: digits.slice(country.code.length).slice(0, 15),
+                };
+            }
+        }
+    }
+
+    return {
+        countryCode: currentCountryCode,
+        phone: digits.slice(0, 15),
+    };
+}
 
 const STEP2_ERROR_KEYS = [
     "password",
@@ -182,6 +250,39 @@ export default function Register({ groupCodeVerified }) {
     const [step, setStep] = useState(1);
     const [step1Errors, setStep1Errors] = useState({});
     const [step2Errors, setStep2Errors] = useState({});
+    const formDataRef = useRef(data);
+    formDataRef.current = data;
+
+    const applyCountryCode = (rawValue) => {
+        const resolved = resolveCountryCode(
+            rawValue,
+            formDataRef.current.phone_country_code,
+        );
+        if (resolved !== formDataRef.current.phone_country_code) {
+            setData("phone_country_code", resolved);
+        }
+    };
+
+    const applyPhone = (rawValue) => {
+        const resolved = resolvePhoneAutofill(
+            rawValue,
+            formDataRef.current.phone_country_code,
+        );
+        const current = formDataRef.current;
+
+        if (
+            resolved.countryCode === current.phone_country_code &&
+            resolved.phone === current.phone
+        ) {
+            return;
+        }
+
+        setData((currentData) => ({
+            ...currentData,
+            phone_country_code: resolved.countryCode,
+            phone: resolved.phone,
+        }));
+    };
 
     useEffect(() => {
         const keys = Object.keys(errors);
@@ -196,6 +297,37 @@ export default function Register({ groupCodeVerified }) {
             setStep(2);
         }
     }, [errors]);
+
+    // Chrome rellena "Información guardada" en el DOM sin disparar onChange de React.
+    useEffect(() => {
+        if (step !== 1 || !groupCodeVerified) {
+            return undefined;
+        }
+
+        const countryEl = document.getElementById("phone_country_code");
+        const phoneEl = document.getElementById("phone");
+
+        const syncFromDom = () => {
+            if (countryEl?.value) {
+                applyCountryCode(countryEl.value);
+            }
+            if (phoneEl?.value) {
+                applyPhone(phoneEl.value);
+            }
+        };
+
+        const t1 = window.setTimeout(syncFromDom, 50);
+        const t2 = window.setTimeout(syncFromDom, 400);
+        countryEl?.addEventListener("input", syncFromDom);
+        phoneEl?.addEventListener("input", syncFromDom);
+
+        return () => {
+            window.clearTimeout(t1);
+            window.clearTimeout(t2);
+            countryEl?.removeEventListener("input", syncFromDom);
+            phoneEl?.removeEventListener("input", syncFromDom);
+        };
+    }, [step, groupCodeVerified]);
 
     const validateStep1 = () => {
         const next = {};
@@ -686,20 +818,27 @@ export default function Register({ groupCodeVerified }) {
                                             Teléfono
                                         </FieldLabel>
                                         <div className="flex gap-2">
-                                            <div className="relative w-[5.25rem] shrink-0">
-                                                <Select
+                                            <div className="relative w-[5.5rem] shrink-0">
+                                                {/*
+                                                  Select nativo invisible: Chrome Autofill pinta
+                                                  fondo y texto en el <select>, y un overlay
+                                                  encima deja una sombra. Lo visible es solo
+                                                  nuestra caja con +51.
+                                                */}
+                                                <select
                                                     id="phone_country_code"
-                                                    name="phone_country_code"
+                                                    name="vr_phone_dial_code"
+                                                    autoComplete="off"
+                                                    aria-label="Código de país"
                                                     value={
                                                         data.phone_country_code
                                                     }
                                                     onChange={(e) =>
-                                                        setData(
-                                                            "phone_country_code",
+                                                        applyCountryCode(
                                                             e.target.value,
                                                         )
                                                     }
-                                                    className="w-full text-sm text-transparent"
+                                                    className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                                                 >
                                                     {countryCodes.map(
                                                         (country) => (
@@ -710,19 +849,27 @@ export default function Register({ groupCodeVerified }) {
                                                                 value={
                                                                     country.code
                                                                 }
-                                                                className="text-gray-900"
                                                             >
                                                                 {country.label}
                                                             </option>
                                                         ),
                                                     )}
-                                                </Select>
-                                                <span
-                                                    className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-gray-900"
+                                                </select>
+                                                <div
+                                                    className="pointer-events-none flex items-center justify-between gap-0.5 rounded-input bg-surface-input py-3 pl-3 pr-1.5 text-sm text-gray-900 ring-1 ring-transparent transition-colors duration-200 peer-focus:ring-2 peer-focus:ring-red-500"
                                                     aria-hidden
                                                 >
-                                                    +{data.phone_country_code}
-                                                </span>
+                                                    <span>
+                                                        +
+                                                        {
+                                                            data.phone_country_code
+                                                        }
+                                                    </span>
+                                                    <ChevronDown
+                                                        className="h-3.5 w-3.5 shrink-0 text-gray-500"
+                                                        aria-hidden="true"
+                                                    />
+                                                </div>
                                             </div>
                                             <Input
                                                 id="phone"
@@ -734,12 +881,7 @@ export default function Register({ groupCodeVerified }) {
                                                 inputMode="numeric"
                                                 maxLength={15}
                                                 onChange={(e) =>
-                                                    setData(
-                                                        "phone",
-                                                        e.target.value
-                                                            .replace(/\D/g, "")
-                                                            .slice(0, 15),
-                                                    )
+                                                    applyPhone(e.target.value)
                                                 }
                                                 wrapperClassName="flex-1 min-w-0"
                                             />

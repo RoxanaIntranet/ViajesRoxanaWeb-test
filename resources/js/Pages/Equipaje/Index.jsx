@@ -15,6 +15,13 @@ import ErrorBoundary from '@/Components/ErrorBoundary';
 import mapboxService from '@/services/mapboxService';
 import { showConfirm, showDelete, showSuccess, showError } from '@/utils/swal';
 import {
+    compressImageToMaxSize,
+    readFileAsDataUrl,
+    formatFileSize,
+    EQUIPAGE_IMAGE_MAX_BYTES,
+    EQUIPAGE_IMAGE_MAX_DIMENSION,
+} from '@/utils/compressImageToMaxSize';
+import {
     ArrowLeft,
     Bell,
     Briefcase,
@@ -28,9 +35,6 @@ import {
     UserRound,
 } from 'lucide-react';
 
-const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
-const MAX_IMAGE_DIMENSION = 2200;
-const IMAGE_QUALITY_STEPS = [0.82, 0.75, 0.68, 0.6, 0.52, 0.45, 0.38, 0.3];
 const CARACTERISTICAS_MAX = 120;
 const BRAND_GREEN = '#108948';
 
@@ -49,114 +53,15 @@ const COLORES_MALETA = [
     { value: 'Celeste', hex: '#0ea5e9' },
 ];
 
-const loadImageFromFile = (file) =>
-    new Promise((resolve, reject) => {
-        const objectUrl = URL.createObjectURL(file);
-        const image = new Image();
-
-        image.onload = () => {
-            URL.revokeObjectURL(objectUrl);
-            resolve(image);
-        };
-
-        image.onerror = () => {
-            URL.revokeObjectURL(objectUrl);
-            reject(new Error('No se pudo leer la imagen seleccionada.'));
-        };
-
-        image.src = objectUrl;
+function optimizeEquipajeImage(file) {
+    return compressImageToMaxSize(file, {
+        maxBytes: EQUIPAGE_IMAGE_MAX_BYTES,
+        maxDimension: EQUIPAGE_IMAGE_MAX_DIMENSION,
+        alwaysOptimize: true,
+        fileNameBase: 'equipaje',
+        maxSizeLabel: '280 KB',
     });
-
-const canvasToBlob = (canvas, type, quality) =>
-    new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => {
-            if (blob) {
-                resolve(blob);
-                return;
-            }
-
-            reject(new Error('No se pudo optimizar la imagen.'));
-        }, type, quality);
-    });
-
-const readFileAsDataUrl = (file) =>
-    new Promise((resolve, reject) => {
-        const reader = new FileReader();
-
-        reader.onload = (event) => resolve(event.target.result);
-        reader.onerror = () => reject(new Error('No se pudo generar la vista previa.'));
-        reader.readAsDataURL(file);
-    });
-
-const compressImageToMaxSize = async (file) => {
-    if (!(file instanceof File)) {
-        return file;
-    }
-
-    if (file.size <= MAX_IMAGE_SIZE_BYTES) {
-        return file;
-    }
-
-    const image = await loadImageFromFile(file);
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-
-    if (!context) {
-        throw new Error('Tu navegador no pudo optimizar la imagen.');
-    }
-
-    let currentWidth = image.naturalWidth || image.width;
-    let currentHeight = image.naturalHeight || image.height;
-
-    if (currentWidth > MAX_IMAGE_DIMENSION || currentHeight > MAX_IMAGE_DIMENSION) {
-        const scale = Math.min(MAX_IMAGE_DIMENSION / currentWidth, MAX_IMAGE_DIMENSION / currentHeight);
-        currentWidth = Math.max(1, Math.round(currentWidth * scale));
-        currentHeight = Math.max(1, Math.round(currentHeight * scale));
-    }
-
-    let lastBlob = null;
-    const baseName = file.name.replace(/\.[^/.]+$/, '') || 'equipaje';
-
-    while (true) {
-        canvas.width = currentWidth;
-        canvas.height = currentHeight;
-
-        context.fillStyle = '#ffffff';
-        context.fillRect(0, 0, currentWidth, currentHeight);
-        context.drawImage(image, 0, 0, currentWidth, currentHeight);
-
-        for (const quality of IMAGE_QUALITY_STEPS) {
-            const blob = await canvasToBlob(canvas, 'image/jpeg', quality);
-            lastBlob = blob;
-
-            if (blob.size <= MAX_IMAGE_SIZE_BYTES) {
-                return new File([blob], `${baseName}.jpg`, {
-                    type: 'image/jpeg',
-                    lastModified: Date.now(),
-                });
-            }
-        }
-
-        const nextWidth = Math.max(1, Math.round(currentWidth * 0.85));
-        const nextHeight = Math.max(1, Math.round(currentHeight * 0.85));
-
-        if ((currentWidth <= 400 && currentHeight <= 400) || (nextWidth === currentWidth && nextHeight === currentHeight)) {
-            break;
-        }
-
-        currentWidth = nextWidth;
-        currentHeight = nextHeight;
-    }
-
-    if (lastBlob && lastBlob.size <= MAX_IMAGE_SIZE_BYTES) {
-        return new File([lastBlob], `${baseName}.jpg`, {
-            type: 'image/jpeg',
-            lastModified: Date.now(),
-        });
-    }
-
-    throw new Error('No se pudo reducir la imagen hasta 2MB. Prueba con una foto más liviana.');
-};
+}
 
 function grupoLabel(hijo) {
     const grado = (hijo?.grado || '').toString().trim();
@@ -241,7 +146,7 @@ function FieldIcon({ icon: Icon, left, children }) {
     );
 }
 
-function PhotoDropZone({ id, label, preview, compressing, error, onFile }) {
+function PhotoDropZone({ id, label, preview, previewSize, compressing, error, onFile }) {
     const inputRef = useRef(null);
     const [isDragging, setIsDragging] = useState(false);
 
@@ -274,7 +179,14 @@ function PhotoDropZone({ id, label, preview, compressing, error, onFile }) {
                 }`}
             >
                 {preview ? (
-                    <img src={preview} alt={`Vista previa ${label}`} className="h-24 w-full rounded-lg object-cover" />
+                    <>
+                        <img src={preview} alt={`Vista previa ${label}`} className="h-24 w-full rounded-lg object-cover" />
+                        {previewSize && (
+                            <span className="mt-2 text-xs font-medium text-green-700">
+                                Optimizada · {previewSize}
+                            </span>
+                        )}
+                    </>
                 ) : (
                     <>
                         <p className="mb-2 text-sm font-semibold text-gray-800">{label}</p>
@@ -292,7 +204,10 @@ function PhotoDropZone({ id, label, preview, compressing, error, onFile }) {
                 accept="image/*"
                 capture="environment"
                 className="hidden"
-                onChange={(event) => handleFiles(event.target.files)}
+                onChange={(event) => {
+                    handleFiles(event.target.files);
+                    event.target.value = '';
+                }}
             />
             <InputError message={error} className="mt-2" />
         </div>
@@ -421,6 +336,14 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
             return;
         }
 
+        const oversized = [data.images, data.images1, data.images2].some(
+            (file) => file.size > EQUIPAGE_IMAGE_MAX_BYTES
+        );
+        if (oversized) {
+            showError('Fotos muy pesadas', 'Espera a que terminen de optimizarse o vuelve a subirlas. Cada foto debe pesar menos de 280 KB.');
+            return;
+        }
+
         const formData = new FormData();
         formData.append('tip_maleta', data.tip_maleta);
         formData.append('num_etiqueta', data.num_etiqueta || '');
@@ -502,7 +425,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
         }));
 
         try {
-            const optimizedFile = await compressImageToMaxSize(file);
+            const optimizedFile = await optimizeEquipajeImage(file);
             const previewUrl = await readFileAsDataUrl(optimizedFile);
 
             setData(field, optimizedFile);
@@ -876,12 +799,16 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                         </div>
 
                                         <div>
-                                            <p className="mb-3 text-sm font-medium text-gray-800">Fotos de la maleta (3 obligatorias)</p>
+                                            <p className="mb-1 text-sm font-medium text-gray-800">Fotos de la maleta (3 obligatorias)</p>
+                                            <p className="mb-3 text-xs text-gray-500">
+                                                Se comprimen en tu navegador antes de enviarse (máx. 280 KB cada una).
+                                            </p>
                                             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                                 <PhotoDropZone
                                                     id="images"
                                                     label="1 Frontal"
                                                     preview={imagePreviews.images}
+                                                    previewSize={data.images instanceof File ? formatFileSize(data.images.size) : null}
                                                     compressing={compressingImages.images}
                                                     error={errors.images}
                                                     onFile={(file) => handleImageChange('images', file)}
@@ -890,6 +817,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                                     id="images1"
                                                     label="2 Lateral"
                                                     preview={imagePreviews.images1}
+                                                    previewSize={data.images1 instanceof File ? formatFileSize(data.images1.size) : null}
                                                     compressing={compressingImages.images1}
                                                     error={errors.images1}
                                                     onFile={(file) => handleImageChange('images1', file)}
@@ -898,6 +826,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                                     id="images2"
                                                     label="3 Cierre / candado"
                                                     preview={imagePreviews.images2}
+                                                    previewSize={data.images2 instanceof File ? formatFileSize(data.images2.size) : null}
                                                     compressing={compressingImages.images2}
                                                     error={errors.images2}
                                                     onFile={(file) => handleImageChange('images2', file)}
@@ -1279,7 +1208,9 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                             )}
                             {imagePreviews.images && (
                                 <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
+                                    <p className="mb-1 text-sm text-gray-600">
+                                        Nueva imagen{data.images instanceof File ? ` · ${formatFileSize(data.images.size)}` : ''}:
+                                    </p>
                                     <img src={imagePreviews.images} alt="Vista previa nueva 1" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
@@ -1307,7 +1238,9 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                             )}
                             {imagePreviews.images1 && (
                                 <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
+                                    <p className="mb-1 text-sm text-gray-600">
+                                        Nueva imagen{data.images1 instanceof File ? ` · ${formatFileSize(data.images1.size)}` : ''}:
+                                    </p>
                                     <img src={imagePreviews.images1} alt="Vista previa nueva 2" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
@@ -1335,7 +1268,9 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                             )}
                             {imagePreviews.images2 && (
                                 <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
+                                    <p className="mb-1 text-sm text-gray-600">
+                                        Nueva imagen{data.images2 instanceof File ? ` · ${formatFileSize(data.images2.size)}` : ''}:
+                                    </p>
                                     <img src={imagePreviews.images2} alt="Vista previa nueva 3" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
