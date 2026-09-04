@@ -72,7 +72,7 @@ flowchart TB
 ### Registro y acceso
 
 1. El visitante accede a `GET /register` e ingresa un código existente de grupo; `POST /register/verify-group` guarda temporalmente el ID del grupo en sesión.
-2. Con esa sesión habilitada, el usuario completa `GET/POST /register`.
+2. Con esa sesión habilitada, el usuario completa `GET/POST /register` (datos personales, documento, parentesco, fecha de nacimiento y teléfono).
 3. Laravel crea el registro en `users`, cifra la contraseña y lo inicia en sesión; el ID temporal del grupo se elimina y no se persiste en el usuario.
 4. El sistema dispara el correo de bienvenida mediante un job y procura enviar un mensaje de WhatsApp de bienvenida por json.pe. Si WhatsApp falla, el usuario se conserva.
 5. Redirige a `/` con `registrar_hijo=1` y un flash `registration_toast`; en Welcome aparece un toast SweetAlert2 tras la transición (incluye mención de promociones si aceptó marketing).

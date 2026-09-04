@@ -212,6 +212,7 @@ return [
         'duration'                 => 'duración',
         'email'                    => 'correo electrónico',
         'excerpt'                  => 'extracto',
+        'fecha_nacimiento'         => 'fecha de nacimiento',
         'filter'                   => 'filtro',
         'finished_at'              => 'terminado el',
         'first_name'               => 'nombre',

@@ -87,6 +87,7 @@ Sin este código no se abre el formulario de cuenta.
 | Tipo de documento | Sí | DNI, carnet de extranjería o pasaporte |
 | Documento de identidad | Sí | No puede repetirse |
 | Parentesco con el alumno | Sí | Padre, Madre, Apoderado, Tutor(a), Abuelo(a), Tío(a), Hermano(a) u Otros |
+| Fecha de nacimiento | Sí | Del padre o apoderado, no del alumno. Debe ser anterior a hoy |
 | Teléfono | Sí | Código de país + número. Ejemplo Perú: `51` + `987654321`. No puede repetirse |
 
 ### 1.3 Contraseña y permisos

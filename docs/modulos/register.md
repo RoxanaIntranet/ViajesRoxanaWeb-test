@@ -4,7 +4,7 @@
 
 ## Objetivo
 
-Permitir que un **apoderado** cree su cuenta en la intranet con datos personales, documento, teléfono internacional y parentesco con el alumno; completar contraseña y consentimientos legales; y quedar **logueado** para continuar con el registro del primer hijo.
+Permitir que un **apoderado** cree su cuenta en la intranet con datos personales, documento, fecha de nacimiento, teléfono internacional y parentesco con el alumno; completar contraseña y consentimientos legales; y quedar **logueado** para continuar con el registro del primer hijo.
 
 ---
 
@@ -16,7 +16,7 @@ El registro se presenta en **dos pasos** tras la validación del código (UX en 
 
 | Paso | Contenido |
 | --- | --- |
-| **1** | Nombre, correo, tipo y número de documento, parentesco, teléfono (código de país + número). Botón **Continuar** con validación en cliente. |
+| **1** | Nombre, correo, tipo y número de documento, parentesco, fecha de nacimiento, teléfono (código de país + número, fila completa). Botón **Continuar** con validación en cliente. |
 | **2** | Contraseña, confirmación, checkboxes (privacidad, términos, marketing opcional). **Volver** / **Crear cuenta**. |
 
 Layout desktop:
@@ -119,7 +119,7 @@ useEffect en Register.jsx:
 | `app/Http/Middleware/HandleInertiaRequests.php` | Comparte `flash.registration_toast` (y otros flash) a Inertia |
 | `app/Jobs/SendWelcomeEmailJob.php` | Correo post-registro |
 | `app/Jobs/SendWelcomeWhatsAppJob.php` | WhatsApp post-registro |
-| `app/Models/User.php` | Modelo y casts (`tipo_doc`, `parentesco`, flags legales) |
+| `app/Models/User.php` | Modelo y casts (`tipo_doc`, `parentesco`, `fecha_nacimiento`, flags legales) |
 | `routes/web.php` | `GET/POST register` (middleware `guest`) |
 
 ### Rutas
@@ -142,11 +142,18 @@ useEffect en Register.jsx:
 | `tipo_doc` | `tipo_doc` | integer `1`, `2`, `3` |
 | `dni` | `dni` | DNI (`1`): solo dígitos; carnet (`2`) y pasaporte (`3`): alfanumérico; max 25, unique users |
 | `parentesco` | `parentesco` | integer `1`–`8` |
+| `fecha_nacimiento` | `fecha_nacimiento` | required, date, anterior a hoy, posterior a 1900-01-01 |
 | `password` | `password` (hashed) | min 8, mayúscula, número, confirmed |
 | `password_confirmation` | — | debe coincidir con `password` |
 | `privacy_policy_accepted` | `privacy_policy_accepted` | accepted |
 | `terms_accepted` | `terms_accepted` | accepted |
 | `marketing_accepted` | `marketing_accepted` | boolean, opcional |
+
+### Fecha de nacimiento
+
+En el paso 1 ocupa la celda al lado de parentesco. El teléfono pasa a la fila siguiente a ancho completo (código de país + número).
+
+Se guarda como `date` (`YYYY-MM-DD`). Debe ser anterior a hoy. Las cuentas creadas antes de este campo pueden tenerlo nulo.
 
 ### Teléfono internacional
 

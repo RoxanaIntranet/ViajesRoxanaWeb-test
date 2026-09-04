@@ -85,6 +85,7 @@ class RegisteredUserController extends Controller
                 $tipoDoc === 1 ? 'regex:/^\d+$/' : 'regex:/^[A-Za-z0-9]+$/',
             ],
             'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8'],
+            'fecha_nacimiento' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/\d/'],
             'privacy_policy_accepted' => ['accepted'],
             'terms_accepted' => ['accepted'],
@@ -95,6 +96,8 @@ class RegisteredUserController extends Controller
             'dni.regex' => $tipoDoc === 1
                 ? 'El documento solo debe contener números.'
                 : 'El documento solo debe contener letras y números.',
+            'fecha_nacimiento.before' => 'La fecha de nacimiento debe ser anterior a hoy.',
+            'fecha_nacimiento.after' => 'La fecha de nacimiento no es válida.',
         ]);
 
         $fullPhone = preg_replace('/\D/', '', $request->phone_country_code)
@@ -113,6 +116,7 @@ class RegisteredUserController extends Controller
             'tipo_doc' => $request->tipo_doc,
             'dni' => $request->dni,
             'parentesco' => $request->parentesco,
+            'fecha_nacimiento' => $request->fecha_nacimiento,
             'password' => Hash::make($request->password),
             'privacy_policy_accepted' => $request->boolean('privacy_policy_accepted'),
             'terms_accepted' => $request->boolean('terms_accepted'),

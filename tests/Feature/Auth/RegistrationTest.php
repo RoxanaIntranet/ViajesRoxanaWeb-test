@@ -89,6 +89,7 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
             'phone' => '51987654321',
+            'fecha_nacimiento' => '1990-05-15',
         ]);
         $response->assertRedirect('/?registrar_hijo=1');
         $response->assertSessionHas('registration_toast', [
@@ -140,6 +141,22 @@ class RegistrationTest extends TestCase
         $response->assertSessionHas('registration_toast.title', '¡Cuenta creada con éxito!');
     }
 
+    public function test_registration_requires_fecha_nacimiento(): void
+    {
+        $payload = $this->registrationData();
+        unset($payload['fecha_nacimiento']);
+
+        $response = $this->withSession([
+            'registration_group_id' => $this->group->id,
+        ])->post('/register', $payload);
+
+        $response->assertSessionHasErrors('fecha_nacimiento');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', [
+            'email' => 'test@example.com',
+        ]);
+    }
+
     private function registrationData(): array
     {
         return [
@@ -150,6 +167,7 @@ class RegistrationTest extends TestCase
             'tipo_doc' => 1,
             'dni' => '12345678',
             'parentesco' => 1,
+            'fecha_nacimiento' => '1990-05-15',
             'password' => 'Password1',
             'password_confirmation' => 'Password1',
             'privacy_policy_accepted' => true,
