@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ImageStorageService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Hijo;
@@ -9,9 +10,17 @@ use App\Models\Equipaje;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Services\WhatsAppService;
+use Throwable;
 
 class EquipajeController extends Controller
 {
+    private const IMAGE_DIR = 'equipajes';
+    private const IMAGE_FIELDS = ['images', 'images1', 'images2'];
+
+    public function __construct(private ImageStorageService $imageStorage)
+    {
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -87,17 +96,10 @@ class EquipajeController extends Controller
 
         // Procesar las imágenes
         $imagePaths = [];
-        $imageFields = ['images', 'images1', 'images2'];
 
-        foreach ($imageFields as $field) {
+        foreach (self::IMAGE_FIELDS as $field) {
             if ($request->hasFile($field)) {
-                $image = $request->file($field);
-                $filename = time() . '_' . uniqid() . '_' . $field . '.' . $image->getClientOriginalExtension();
-                
-                // Mover la imagen a public/img/equipaje
-                $image->move(public_path('img/equipaje'), $filename);
-                $path = 'img/equipaje/' . $filename;
-                $imagePaths[$field] = $path;
+                $imagePaths[$field] = $this->imageStorage->store($request->file($field), self::IMAGE_DIR);
             }
         }
 
@@ -116,12 +118,11 @@ class EquipajeController extends Controller
 
         try {
             $equipaje = Equipaje::create($equipajeData);
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             foreach ($imagePaths as $path) {
-                if ($path && file_exists(public_path($path))) {
-                    unlink(public_path($path));
-                }
+                $this->imageStorage->delete($path);
             }
+
             throw $e;
         }
 
@@ -215,22 +216,13 @@ class EquipajeController extends Controller
 
         // Procesar las imágenes
         $imagePaths = [];
-        $imageFields = ['images', 'images1', 'images2'];
+        $previousImagePaths = [];
 
-        foreach ($imageFields as $field) {
+        foreach (self::IMAGE_FIELDS as $field) {
             if ($request->hasFile($field)) {
-                // Eliminar imagen anterior si existe
-                if ($equipaje->$field && file_exists(public_path($equipaje->$field))) {
-                    unlink(public_path($equipaje->$field));
-                }
-
-                $image = $request->file($field);
-                $filename = time() . '_' . uniqid() . '_' . $field . '.' . $image->getClientOriginalExtension();
-                $image->move(public_path('img/equipaje'), $filename);
-                $path = 'img/equipaje/' . $filename;
-                $imagePaths[$field] = $path;
+                $imagePaths[$field] = $this->imageStorage->store($request->file($field), self::IMAGE_DIR);
+                $previousImagePaths[$field] = $equipaje->$field;
             } else {
-                // Mantener la imagen existente si no se sube una nueva
                 $imagePaths[$field] = $equipaje->$field;
             }
         }
@@ -252,7 +244,19 @@ class EquipajeController extends Controller
             $updateData['hijo_id'] = $request->hijo_id;
         }
 
-        $equipaje->update($updateData);
+        try {
+            $equipaje->update($updateData);
+        } catch (Throwable $e) {
+            foreach ($previousImagePaths as $field => $path) {
+                $this->imageStorage->delete($imagePaths[$field] ?? null);
+            }
+
+            throw $e;
+        }
+
+        foreach ($previousImagePaths as $path) {
+            $this->imageStorage->delete($path);
+        }
 
         return redirect()
             ->route('equipaje.index', $this->equipajeRedirectParams($request, $equipaje->hijo_id))
@@ -269,11 +273,8 @@ class EquipajeController extends Controller
         $hijoId = $equipaje->hijo_id;
 
         // Eliminar imágenes asociadas
-        $imageFields = ['images', 'images1', 'images2'];
-        foreach ($imageFields as $field) {
-            if ($equipaje->$field && file_exists(public_path($equipaje->$field))) {
-                unlink(public_path($equipaje->$field));
-            }
+        foreach (self::IMAGE_FIELDS as $field) {
+            $this->imageStorage->delete($equipaje->$field);
         }
 
         $equipaje->delete();

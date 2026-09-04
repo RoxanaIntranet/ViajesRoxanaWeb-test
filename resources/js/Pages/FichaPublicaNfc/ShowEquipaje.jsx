@@ -384,7 +384,10 @@ function UnavailableCard({ motivo }) {
 export default function Show({ disponible, token = null, ficha = null, motivo = null }) {
   const [selectedImage, setSelectedImage] = useState(null);
 
-  const imagenes = useMemo(() => ficha?.equipaje?.imagenes ?? [], [ficha]);
+  const imagenes = useMemo(
+    () => ficha?.equipaje?.imagenes_urls ?? ficha?.equipaje?.imagenes ?? [],
+    [ficha]
+  );
   const viaje = ficha?.viaje;
 
   return (

@@ -233,13 +233,13 @@ export default function PublicShow({ hijo, equipajes }) {
                                                 Imágenes del Equipaje
                                             </p>
                                             <div className="grid grid-cols-3 gap-3">
-                                                {equipaje.images && (
+                                                {equipaje.images_url && (
                                                     <div className="relative group">
                                                         <img
-                                                            src={`/${equipaje.images}`}
+                                                            src={equipaje.images_url}
                                                             alt="Vista frontal completa"
                                                             className="w-full h-28 object-cover rounded-xl border-2 border-red-100 cursor-pointer hover:border-red-300 transition-all duration-300 shadow-md hover:shadow-xl transform hover:scale-105"
-                                                            onClick={() => openImageModal(`/${equipaje.images}`, 'Vista frontal completa')}
+                                                            onClick={() => openImageModal(equipaje.images_url, 'Vista frontal completa')}
                                                         />
                                                         <div className="pointer-events-none absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 rounded-xl flex items-center justify-center">
                                                             <svg className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -248,13 +248,13 @@ export default function PublicShow({ hijo, equipajes }) {
                                                         </div>
                                                     </div>
                                                 )}
-                                                {equipaje.images1 && (
+                                                {equipaje.images1_url && (
                                                     <div className="relative group">
                                                         <img
-                                                            src={`/${equipaje.images1}`}
+                                                            src={equipaje.images1_url}
                                                             alt="Vista Lateral completa"
                                                             className="w-full h-28 object-cover rounded-xl border-2 border-red-100 cursor-pointer hover:border-red-300 transition-all duration-300 shadow-md hover:shadow-xl transform hover:scale-105"
-                                                            onClick={() => openImageModal(`/${equipaje.images1}`, 'Vista Lateral completa')}
+                                                            onClick={() => openImageModal(equipaje.images1_url, 'Vista Lateral completa')}
                                                         />
                                                         <div className="pointer-events-none absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 rounded-xl flex items-center justify-center">
                                                             <svg className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -263,13 +263,13 @@ export default function PublicShow({ hijo, equipajes }) {
                                                         </div>
                                                     </div>
                                                 )}
-                                                {equipaje.images2 && (
+                                                {equipaje.images2_url && (
                                                     <div className="relative group">
                                                         <img
-                                                            src={`/${equipaje.images2}`}
+                                                            src={equipaje.images2_url}
                                                             alt="Vista de cierres / candado"
                                                             className="w-full h-28 object-cover rounded-xl border-2 border-red-100 cursor-pointer hover:border-red-300 transition-all duration-300 shadow-md hover:shadow-xl transform hover:scale-105"
-                                                            onClick={() => openImageModal(`/${equipaje.images2}`, 'Vista de cierres / candado')}
+                                                            onClick={() => openImageModal(equipaje.images2_url, 'Vista de cierres / candado')}
                                                         />
                                                         <div className="pointer-events-none absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 rounded-xl flex items-center justify-center">
                                                             <svg className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">

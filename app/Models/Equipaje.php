@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ImageStorageService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +29,13 @@ class Equipaje extends Model
     protected $casts = [
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
+    ];
+
+    protected $appends = [
+        'images_url',
+        'images1_url',
+        'images2_url',
+        'imagenes_urls',
     ];
 
     /**
@@ -82,6 +90,30 @@ class Equipaje extends Model
         return array_filter($imagenes);
     }
 
+    public function getImagesUrlAttribute(): ?string
+    {
+        return $this->imageUrl($this->images);
+    }
+
+    public function getImages1UrlAttribute(): ?string
+    {
+        return $this->imageUrl($this->images1);
+    }
+
+    public function getImages2UrlAttribute(): ?string
+    {
+        return $this->imageUrl($this->images2);
+    }
+
+    public function getImagenesUrlsAttribute(): array
+    {
+        return array_values(array_filter([
+            $this->images_url,
+            $this->images1_url,
+            $this->images2_url,
+        ]));
+    }
+
     protected static function booted()
     {
         static::deleting(function ($equipaje) {
@@ -90,5 +122,10 @@ class Equipaje extends Model
                 'estado' => PulseraNfc::ESTADO_DISPONIBLE,
             ]);
         });
+    }
+
+    private function imageUrl(?string $path): ?string
+    {
+        return app(ImageStorageService::class)->url($path);
     }
 }

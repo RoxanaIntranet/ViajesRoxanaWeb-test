@@ -7,6 +7,7 @@ use App\Models\NutricionFicha;
 use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\User;
+use App\Services\ImageStorageService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +15,10 @@ use Inertia\Inertia;
 
 class FichaPublicaNfcController extends Controller
 {
+    public function __construct(private ImageStorageService $imageStorage)
+    {
+    }
+
     /**
      * Ficha pública al escanear la Fichas NFC.
      * Visitante anónimo: datos básicos de identificación y contacto.
@@ -528,6 +533,7 @@ class FichaPublicaNfcController extends Controller
                 'caracteristicas' => $equipaje->caracteristicas,
                 'lugar_registro' => $equipaje->lugar_regis,
                 'imagenes' => array_values($equipaje->imagenes),
+                'imagenes_urls' => array_values($equipaje->imagenes_urls),
                 'creado_en' => $equipaje->created_at?->format('Y-m-d H:i:s'),
                 'actualizado_en' => $equipaje->updated_at?->format('Y-m-d H:i:s'),
             ],
@@ -577,9 +583,9 @@ class FichaPublicaNfcController extends Controller
 
     private function imagenPublicaParaPdf(string $path): ?string
     {
-        $imagePath = public_path(ltrim($path, '/'));
+        $imagePath = $this->imageStorage->path($path);
 
-        if (!is_file($imagePath)) {
+        if (!$imagePath || !is_file($imagePath)) {
             return null;
         }
 

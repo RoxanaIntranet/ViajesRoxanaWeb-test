@@ -1175,10 +1175,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                     <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
                         <div>
                             <InputLabel htmlFor="edit_images" value="Vista frontal completa" />
-                            {selectedEquipaje?.images && (
+                            {selectedEquipaje?.images_url && (
                                 <div className="mb-2">
                                     <p className="mb-1 text-sm text-gray-600">Imagen actual:</p>
-                                    <img src={`/${selectedEquipaje.images}`} alt="Imagen actual 1" className="h-16 w-16 rounded border object-cover" />
+                                    <img src={selectedEquipaje.images_url} alt="Imagen actual 1" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
                             <input
@@ -1203,10 +1203,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
 
                         <div>
                             <InputLabel htmlFor="edit_images1" value="Vista Lateral completa" />
-                            {selectedEquipaje?.images1 && (
+                            {selectedEquipaje?.images1_url && (
                                 <div className="mb-2">
                                     <p className="mb-1 text-sm text-gray-600">Imagen actual:</p>
-                                    <img src={`/${selectedEquipaje.images1}`} alt="Imagen actual 2" className="h-16 w-16 rounded border object-cover" />
+                                    <img src={selectedEquipaje.images1_url} alt="Imagen actual 2" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
                             <input
@@ -1231,10 +1231,10 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
 
                         <div>
                             <InputLabel htmlFor="edit_images2" value="Vista de cierres / candado" />
-                            {selectedEquipaje?.images2 && (
+                            {selectedEquipaje?.images2_url && (
                                 <div className="mb-2">
                                     <p className="mb-1 text-sm text-gray-600">Imagen actual:</p>
-                                    <img src={`/${selectedEquipaje.images2}`} alt="Imagen actual 3" className="h-16 w-16 rounded border object-cover" />
+                                    <img src={selectedEquipaje.images2_url} alt="Imagen actual 3" className="h-16 w-16 rounded border object-cover" />
                                 </div>
                             )}
                             <input
