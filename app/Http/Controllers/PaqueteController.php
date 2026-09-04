@@ -48,6 +48,7 @@ class PaqueteController extends Controller
             'nombre' => 'required|string|max:255',
             'destino' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
+            // El front comprime a ~700 KB; 2048 KB queda como tope de seguridad.
             'imagen' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'activo' => 'boolean'
         ]);
@@ -79,6 +80,7 @@ class PaqueteController extends Controller
             'nombre' => 'required|string|max:255',
             'destino' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
+            // El front comprime a ~700 KB; 2048 KB queda como tope de seguridad.
             'imagen' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'activo' => 'boolean'
         ]);
@@ -122,15 +124,30 @@ class PaqueteController extends Controller
             ]);
         }
 
-        $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+        // Si el dueño es el proceso PHP, 775 permite que www-data escriba.
+        if (!is_writable($directory)) {
+            @chmod($directory, 0775);
+        }
+
+        $extension = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg');
+        if (!in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            $extension = 'jpg';
+        }
+
+        $filename = time() . '_' . uniqid() . '.' . $extension;
+        $destination = $directory . DIRECTORY_SEPARATOR . $filename;
 
         try {
             $file->move($directory, $filename);
         } catch (Throwable $e) {
-            report($e);
-            throw ValidationException::withMessages([
-                'imagen' => 'No se pudo guardar la imagen en el servidor. Contacta al administrador.',
-            ]);
+            // move_uploaded_file falla entre filesystems; copiar el contenido es el plan B.
+            $source = $file->getRealPath();
+            if (!$source || !@copy($source, $destination)) {
+                report($e);
+                throw ValidationException::withMessages([
+                    'imagen' => 'No se pudo guardar la imagen en el servidor. Contacta al administrador.',
+                ]);
+            }
         }
 
         return self::IMAGEN_DIR . '/' . $filename;

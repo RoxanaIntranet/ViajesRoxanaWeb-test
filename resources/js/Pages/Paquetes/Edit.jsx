@@ -7,9 +7,15 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import { showSuccess, showError } from '../../utils/swal';
+import {
+  optimizePaqueteImage,
+  readFileAsDataUrl,
+  PAQUETE_IMAGE_MAX_BYTES,
+} from '@/utils/compressImageToMaxSize';
 
 export default function Edit({ paquete }) {
   const [imagenPreview, setImagenPreview] = useState(paquete.imagen_url || null);
+  const [compressingImagen, setCompressingImagen] = useState(false);
   const { data, setData, post, processing, errors } = useForm({
     nombre: paquete.nombre || '',
     destino: paquete.destino || '',
@@ -19,7 +25,7 @@ export default function Edit({ paquete }) {
     _method: 'put',
   });
 
-  const handleImagenChange = (e) => {
+  const handleImagenChange = async (e) => {
     const file = e.target.files[0];
     if (!file) {
       setData('imagen', null);
@@ -27,12 +33,36 @@ export default function Edit({ paquete }) {
       return;
     }
 
-    setData('imagen', file);
-    setImagenPreview(URL.createObjectURL(file));
+    setCompressingImagen(true);
+
+    try {
+      const optimizedFile = await optimizePaqueteImage(file);
+      const previewUrl = await readFileAsDataUrl(optimizedFile);
+      setData('imagen', optimizedFile);
+      setImagenPreview(previewUrl);
+    } catch (error) {
+      setData('imagen', null);
+      setImagenPreview(paquete.imagen_url || null);
+      e.target.value = '';
+      showError('Error con la imagen', error.message || 'No se pudo procesar la imagen seleccionada.');
+    } finally {
+      setCompressingImagen(false);
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (compressingImagen) {
+      showError('Imagen en proceso', 'Espera a que termine la optimización de la imagen antes de guardar.');
+      return;
+    }
+
+    if (data.imagen instanceof File && data.imagen.size > PAQUETE_IMAGE_MAX_BYTES) {
+      showError('Imagen muy pesada', 'Vuelve a elegir la imagen e inténtalo de nuevo.');
+      return;
+    }
+
     // PUT no envía archivos de forma fiable; se usa POST con _method=put (method spoofing de Laravel).
     post(route('paquetes.update', paquete.id), {
       forceFormData: true,
@@ -140,9 +170,13 @@ export default function Edit({ paquete }) {
                       type="file"
                       accept="image/jpeg,image/png,image/jpg,image/webp,image/gif"
                       onChange={handleImagenChange}
-                      className="mt-1 block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                      disabled={compressingImagen}
+                      className="mt-1 block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-60"
                     />
-                    <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual. JPG, PNG, WEBP o GIF. Máximo 2MB.</p>
+                    <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual. JPG, PNG, WEBP o GIF. Se optimiza en el navegador antes de subir.</p>
+                    {compressingImagen && (
+                      <p className="mt-1 text-xs text-amber-600">Optimizando imagen...</p>
+                    )}
                     {imagenPreview && (
                       <img
                         src={imagenPreview}
@@ -179,7 +213,7 @@ export default function Edit({ paquete }) {
                     Cancelar
                   </SecondaryButton>
                 </Link>
-                <PrimaryButton type="submit" disabled={processing}>
+                <PrimaryButton type="submit" disabled={processing || compressingImagen}>
                   {processing ? (
                     <>
                       <svg

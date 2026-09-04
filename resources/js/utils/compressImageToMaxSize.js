@@ -131,3 +131,17 @@ export const VOUCHER_MAX_BYTES = 5 * 1024 * 1024;
 // 3 fotos × 280 KB ≈ 840 KB. Nginx suele rechazar el POST entero si supera 1 MB.
 export const EQUIPAGE_IMAGE_MAX_BYTES = 280 * 1024;
 export const EQUIPAGE_IMAGE_MAX_DIMENSION = 1280;
+
+// 1 foto de paquete. Dejamos holgura bajo el tope típico de 1 MB de Nginx.
+export const PAQUETE_IMAGE_MAX_BYTES = 700 * 1024;
+export const PAQUETE_IMAGE_MAX_DIMENSION = 1600;
+
+export function optimizePaqueteImage(file) {
+  return compressImageToMaxSize(file, {
+    maxBytes: PAQUETE_IMAGE_MAX_BYTES,
+    maxDimension: PAQUETE_IMAGE_MAX_DIMENSION,
+    alwaysOptimize: true,
+    fileNameBase: 'paquete',
+    maxSizeLabel: 'un tamaño válido',
+  });
+}
