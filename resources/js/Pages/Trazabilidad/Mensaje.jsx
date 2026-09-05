@@ -10,24 +10,29 @@ import Swal from 'sweetalert2';
 // Cada atajo tiene color propio para distinguir el tipo de aviso de un vistazo.
 const ATAJOS_MENSAJE = [
   {
-    texto: 'Su hijo ya subió al bus',
+    texto: 'Ya subió al bus',
     clases: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100',
     clasesActivo: 'bg-blue-600 text-white border-blue-600',
   },
   {
-    texto: 'Su hijo está en el hotel',
+    texto: 'Está en el hotel',
     clases: 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100',
     clasesActivo: 'bg-purple-600 text-white border-purple-600',
   },
   {
-    texto: 'Su hijo llegó a su destino',
+    texto: 'Llegó a su destino',
     clases: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100',
     clasesActivo: 'bg-emerald-600 text-white border-emerald-600',
   },
   {
-    texto: 'Su hijo está en almuerzo',
+    texto: 'Está en almuerzo',
     clases: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
     clasesActivo: 'bg-amber-600 text-white border-amber-600',
+  },
+  {
+    texto: 'Está de regreso',
+    clases: 'bg-green-50 text-green-800 border-green-200 hover:bg-green-100',
+    clasesActivo: 'bg-green-600 text-white border-green-600',
   },
 ];
 
@@ -131,7 +136,7 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
     Swal.fire({
       icon: 'question',
       title: '¿Enviar mensaje?',
-      html: `Se enviará WhatsApp a <strong>${padres.length}</strong> padre(s) del subgrupo.`,
+      html: `Se enviará WhatsApp a los padres y a los familiares extra con notificaciones activas.`,
       showCancelButton: true,
       confirmButtonText: 'Sí, enviar',
       cancelButtonText: 'Cancelar',
@@ -188,7 +193,7 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
               </button>
               <div className="text-center">
                 <h1 className="text-lg lg:text-2xl font-bold text-gray-900">Enviar mensaje</h1>
-                <p className="text-sm lg:text-base text-gray-600 mt-1">WhatsApp a padres del subgrupo</p>
+                <p className="text-sm lg:text-base text-gray-600 mt-1">WhatsApp a padres y familiares extra del subgrupo</p>
               </div>
               <div className="w-24"></div>
             </div>
@@ -273,7 +278,7 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
 
           <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
             <h3 className="text-lg font-semibold mb-4">
-              Padres que recibirán el mensaje ({padres.length})
+              Padres y familiares que recibirán el mensaje ({padres.length})
             </h3>
             {padres.length === 0 ? (
               <p className="text-gray-500 text-sm">No hay padres inscritos en este subgrupo.</p>

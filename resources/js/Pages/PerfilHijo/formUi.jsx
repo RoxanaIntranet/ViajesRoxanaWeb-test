@@ -1,6 +1,55 @@
-import { Info, Lock, Save } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Info, Lock, Save } from 'lucide-react';
 import { Button, FormError, Input, Label, Select } from '@/Components/ui';
 import { formatDateSafe } from '@/utils/dateUtils';
+import { COUNTRY_CODES, resolveCountryCode, resolvePhoneAutofill } from '@/utils/phoneCountry';
+
+function InfoHint({ text }) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef(null);
+
+    useEffect(() => {
+        if (!open) {
+            return undefined;
+        }
+
+        const close = (event) => {
+            if (ref.current && !ref.current.contains(event.target)) {
+                setOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', close);
+        document.addEventListener('touchstart', close);
+
+        return () => {
+            document.removeEventListener('mousedown', close);
+            document.removeEventListener('touchstart', close);
+        };
+    }, [open]);
+
+    return (
+        <span ref={ref} className="relative ml-1 inline-flex align-middle">
+            <button
+                type="button"
+                onClick={() => setOpen((prev) => !prev)}
+                className="inline-flex rounded-sm text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                aria-label="Más información"
+                aria-expanded={open}
+            >
+                <Info className="h-3.5 w-3.5" strokeWidth={2.25} />
+            </button>
+            {open && (
+                <span
+                    role="tooltip"
+                    className="absolute left-1/2 top-full z-20 mt-1.5 w-max max-w-[min(12rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border border-gray-100 bg-white px-2.5 py-2 text-xs font-normal normal-case text-gray-600 shadow-md"
+                >
+                    {text}
+                </span>
+            )}
+        </span>
+    );
+}
 
 export function Field({ label, htmlFor, hint, optional = false, info, error, className = '', children }) {
     return (
@@ -10,11 +59,7 @@ export function Field({ label, htmlFor, hint, optional = false, info, error, cla
                 {optional && (
                     <span className="ml-1 text-xs font-medium text-gray-400">• Opcional</span>
                 )}
-                {info && (
-                    <span title={info} className="ml-1 inline-flex align-middle text-brand">
-                        <Info className="h-3.5 w-3.5" strokeWidth={2.25} />
-                    </span>
-                )}
+                {info && <InfoHint text={info} />}
             </Label>
             {children}
             {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
@@ -25,6 +70,66 @@ export function Field({ label, htmlFor, hint, optional = false, info, error, cla
 
 export function FormInput(props) {
     return <Input {...props} />;
+}
+
+/** Código de país + número local, igual que el registro. WhatsApp necesita ambos. */
+export function PhoneWithCountryInput({
+    id,
+    countryCode = '51',
+    phone = '',
+    onChange,
+    placeholder = 'teléfono',
+}) {
+    const countryId = `${id}-country`;
+
+    return (
+        <div className="flex gap-2">
+            <div className="relative w-[5.5rem] shrink-0">
+                <select
+                    id={countryId}
+                    aria-label="Código de país"
+                    value={countryCode}
+                    onChange={(e) =>
+                        onChange({
+                            telefono_country_code: resolveCountryCode(e.target.value, countryCode),
+                            telefono: phone,
+                        })
+                    }
+                    className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                >
+                    {COUNTRY_CODES.map((country) => (
+                        <option key={country.code} value={country.code}>
+                            {country.label}
+                        </option>
+                    ))}
+                </select>
+                <div
+                    className="pointer-events-none flex items-center justify-between gap-0.5 rounded-input bg-surface-input py-3 pl-3 pr-1.5 text-sm text-gray-900 ring-1 ring-transparent transition-colors duration-200 peer-focus:ring-2 peer-focus:ring-red-500"
+                    aria-hidden
+                >
+                    <span>+{countryCode}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-hidden="true" />
+                </div>
+            </div>
+            <FormInput
+                id={id}
+                type="tel"
+                inputMode="numeric"
+                maxLength={15}
+                autoComplete="tel-national"
+                placeholder={placeholder}
+                value={phone}
+                onChange={(e) => {
+                    const resolved = resolvePhoneAutofill(e.target.value, countryCode);
+                    onChange({
+                        telefono_country_code: resolved.countryCode,
+                        telefono: resolved.phone,
+                    });
+                }}
+                wrapperClassName="min-w-0 flex-1"
+            />
+        </div>
+    );
 }
 
 export function LockedInput(props) {

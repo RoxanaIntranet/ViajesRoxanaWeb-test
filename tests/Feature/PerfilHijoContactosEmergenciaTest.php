@@ -48,6 +48,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                     [
                         'nombre' => 'Rosa Pérez',
                         'parentesco' => 'Abuelo(a)',
+                        'telefono_country_code' => '51',
                         'telefono' => '912345678',
                         'recibe_notificaciones' => true,
                     ],
@@ -60,13 +61,13 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $this->assertDatabaseHas('contactos_emergencia', [
             'hijo_id' => $hijo->id,
             'nombre' => 'Rosa Pérez',
-            'telefono' => '912345678',
+            'telefono' => '51912345678',
             'es_principal' => 1,
             'recibe_notificaciones' => 1,
         ]);
 
         $hijo->refresh();
-        $this->assertSame(['912345678'], $hijo->nums_emergencia);
+        $this->assertSame(['51912345678'], $hijo->nums_emergencia);
         $this->assertSame(100, $hijo->porcentaje_perfil);
     }
 
@@ -90,6 +91,32 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             ->assertSessionHasErrors('contactos_emergencia.0.telefono');
 
         $this->assertDatabaseCount('contactos_emergencia', 0);
+    }
+
+    public function test_guarda_el_telefono_del_familiar_con_codigo_de_pais(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo();
+
+        $this->actingAs($padre)
+            ->post(route('perfil.hijo.update', $hijo), [
+                'pais_origen' => 'Perú',
+                'contactos_emergencia' => [
+                    [
+                        'nombre' => 'Ana Torres',
+                        'parentesco' => 'Tío(a)',
+                        'telefono_country_code' => '593',
+                        'telefono' => '987654321',
+                        'recibe_notificaciones' => true,
+                    ],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('contactos_emergencia', [
+            'hijo_id' => $hijo->id,
+            'telefono' => '593987654321',
+        ]);
     }
 
     public function test_otro_padre_no_puede_editar_el_perfil(): void
@@ -284,7 +311,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $celulares = Notificacion::query()->pluck('celular')->all();
-        $this->assertEqualsCanonicalizing(['987654321', '912345678'], $celulares);
+        $this->assertEqualsCanonicalizing(['51987654321', '51912345678'], $celulares);
         $this->assertCount(1, Trazabilidad::all());
         $this->assertDatabaseHas('trazabilidad', ['hijo_id' => $hijo->id]);
     }

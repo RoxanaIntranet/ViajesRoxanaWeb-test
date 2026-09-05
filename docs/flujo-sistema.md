@@ -114,7 +114,7 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
 5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
 6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
-7. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre ya recibe avisos por `users.phone`; los extra no necesitan cuenta.
+7. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre ya recibe avisos por `users.phone`; los extra no necesitan cuenta. El teléfono del extra se guarda con código de país, igual que en el registro, para que WhatsApp de trazabilidad llegue al número correcto.
 8. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
 Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo los administradores.

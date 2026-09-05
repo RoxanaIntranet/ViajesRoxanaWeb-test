@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Services\WhatsAppService;
-use ReflectionMethod;
 use Tests\TestCase;
 
 class InscripcionControllerTest extends TestCase
@@ -17,9 +16,7 @@ class InscripcionControllerTest extends TestCase
 
     public function test_formato_telefono_agrega_codigo_de_peru(): void
     {
-        $method = new ReflectionMethod(WhatsAppService::class, 'formatPhoneE164');
-
-        $this->assertSame('51987654321', $method->invoke(null, '987654321'));
-        $this->assertSame('51987654321', $method->invoke(null, '51987654321'));
+        $this->assertSame('51987654321', WhatsAppService::formatPhoneE164('987654321'));
+        $this->assertSame('51987654321', WhatsAppService::formatPhoneE164('51987654321'));
     }
 }

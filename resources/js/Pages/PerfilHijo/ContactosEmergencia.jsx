@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Bell, Pencil, ShieldAlert, User, UserPlus } from 'lucide-react';
-import { Field, FormInput, FormSelect, SwitchToggle } from '@/Pages/PerfilHijo/formUi';
+import { Field, FormInput, FormSelect, PhoneWithCountryInput, SwitchToggle } from '@/Pages/PerfilHijo/formUi';
 import {
     countNotificacionesActivas,
     emptyContactoEmergencia,
+    formatPhoneDisplay,
     getInitials,
     MAX_CONTACTOS_EMERGENCIA,
     notifyWarning,
@@ -116,7 +117,7 @@ export default function ContactosEmergencia({ contactos, padre, errors, onChange
                 <div>
                     <p className="text-sm font-semibold text-gray-800">Notificaciones importantes del viaje</p>
                     <p className="mt-1 text-xs leading-relaxed text-gray-500">
-                        Se enviarán comunicaciones importantes sobre seguridad, cambios de itinerario y alertas del viaje al contacto que tenga activadas las notificaciones.
+                        Se enviarán por WhatsApp los avisos de trazabilidad (ubicación del viaje), cambios de itinerario y alertas al contacto que tenga las notificaciones activas.
                     </p>
                 </div>
             </div>
@@ -139,7 +140,8 @@ function ContactoCard({
     const primerNombre = (contacto.nombre || '').trim().split(/\s+/)[0] || 'Este familiar';
     const notificationsOn = fijo || contacto.recibe_notificaciones !== false;
     const fieldError = (field) => errors[`contactos_emergencia.${index}.${field}`];
-    const detalle = [contacto.parentesco, contacto.telefono].filter(Boolean).join(' • ');
+    const telefonoVisible = formatPhoneDisplay(contacto.telefono, contacto.telefono_country_code);
+    const detalle = [contacto.parentesco, telefonoVisible].filter(Boolean).join(' • ');
 
     return (
         <article className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
@@ -198,13 +200,16 @@ function ContactoCard({
                             ))}
                         </FormSelect>
                     </Field>
-                    <Field label="Teléfono" htmlFor={`contacto-telefono-${index}`} error={fieldError('telefono')}>
-                        <FormInput
+                    <Field
+                        label="Teléfono"
+                        htmlFor={`contacto-telefono-${index}`}
+                        error={fieldError('telefono') || fieldError('telefono_country_code')}
+                    >
+                        <PhoneWithCountryInput
                             id={`contacto-telefono-${index}`}
-                            type="tel"
-                            value={contacto.telefono}
-                            onChange={(e) => onChange({ telefono: e.target.value })}
-                            placeholder="987 654 321"
+                            countryCode={contacto.telefono_country_code || '51'}
+                            phone={contacto.telefono}
+                            onChange={onChange}
                         />
                     </Field>
                     <div className="sm:col-span-3">
@@ -238,7 +243,7 @@ function ContactoCard({
                         </p>
                         <p className={`mt-0.5 text-xs ${notificationsOn ? 'text-emerald-700/80' : 'text-gray-500'}`}>
                             {notificationsOn
-                                ? `${primerNombre} recibirá los avisos importantes del viaje.`
+                                ? `${primerNombre} recibirá por WhatsApp los avisos y la ubicación del viaje.`
                                 : `${primerNombre} no recibirá avisos del viaje.`}
                         </p>
                     </div>

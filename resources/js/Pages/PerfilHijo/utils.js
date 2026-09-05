@@ -1,4 +1,5 @@
 import { showSuccess, showToast } from '@/utils/swal';
+import { formatPhoneDisplay, splitStoredPhone, toE164 } from '@/utils/phoneCountry';
 
 export const FICHA_SCREENS = ['perfil', 'salud', 'nutricion'];
 
@@ -91,22 +92,36 @@ export function normalizeTelefono(telefono) {
     return String(telefono || '').replace(/\D+/g, '');
 }
 
-export function telefonoCoincide(telefonoA, telefonoB) {
-    const a = normalizeTelefono(telefonoA);
-    const b = normalizeTelefono(telefonoB);
+export function telefonoCoincide(telefonoA, telefonoB, countryA = '', countryB = '') {
+    const a = toE164(telefonoA, countryA);
+    const b = toE164(telefonoB, countryB);
     return a !== '' && a === b;
 }
 
 export function emptyContactoEmergencia(esPrincipal = false, defaults = {}) {
+    const localDigits = String(defaults.telefono || '').replace(/\D/g, '');
+    const countryCode = String(defaults.telefono_country_code || '').replace(/\D/g, '');
+    // Si el formulario ya mandó código + local (9 dígitos), no reinterpretar como Perú.
+    const yaSeparado = countryCode !== ''
+        && localDigits.length >= 6
+        && localDigits.length <= 15
+        && !localDigits.startsWith(countryCode);
+    const split = yaSeparado
+        ? { countryCode, phone: localDigits }
+        : splitStoredPhone(defaults.telefono, countryCode || '51');
+
     return {
         id: defaults.id ?? null,
         nombre: defaults.nombre || '',
         parentesco: defaults.parentesco || '',
-        telefono: defaults.telefono || '',
+        telefono: split.phone,
+        telefono_country_code: split.countryCode,
         recibe_notificaciones: defaults.recibe_notificaciones !== false,
         es_principal: esPrincipal,
     };
 }
+
+export { formatPhoneDisplay };
 
 export function normalizeContactosEmergencia(hijo) {
     const contactos = Array.isArray(hijo?.contactos_emergencia) ? hijo.contactos_emergencia : [];

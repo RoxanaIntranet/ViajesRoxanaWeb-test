@@ -214,9 +214,10 @@ class TrazabilidadController extends Controller
         $destinatarios = [];
 
         if ($padre && filled($padre->phone)) {
-            $destinatarios[$this->normalizarTelefono($padre->phone)] = [
+            $telefonoPadre = $this->normalizarTelefono($padre->phone);
+            $destinatarios[$telefonoPadre] = [
                 'nombre' => $padre->name,
-                'telefono' => $padre->phone,
+                'telefono' => $telefonoPadre,
             ];
         }
 
@@ -233,7 +234,7 @@ class TrazabilidadController extends Controller
 
                 $destinatarios[$clave] = [
                     'nombre' => $contacto->nombre,
-                    'telefono' => $contacto->telefono,
+                    'telefono' => $clave,
                 ];
             }
         }
@@ -243,7 +244,8 @@ class TrazabilidadController extends Controller
 
     private function normalizarTelefono(string $telefono): string
     {
-        return preg_replace('/\D+/', '', $telefono) ?: '';
+        // E.164: 987654321 y 51987654321 son el mismo número y no deben duplicar el WhatsApp.
+        return WhatsAppService::formatPhoneE164($telefono);
     }
 
     private function construirMensajeWhatsApp(
@@ -254,7 +256,7 @@ class TrazabilidadController extends Controller
         float $latitud,
         float $longitud
     ): string {
-        $mensaje = "Sr(a) {$nombrePadre}, información de sus hijo(s) ({$nombresHijos}): {$descripcion}";
+        $mensaje = "Sr(a) {$nombrePadre}, su alumno(a) ({$nombresHijos}): {$descripcion}";
         $mensaje .= "\n\n📍 Ubicación: https://maps.google.com/maps?q={$latitud},{$longitud}";
         $mensaje .= "\nCoordenadas: Lat {$latitud}, Lng {$longitud}";
         $mensaje .= "\n\n🌎 Subgrupo: {$subgrupo->nombre}";

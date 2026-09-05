@@ -85,7 +85,7 @@ Por cada padre con hijos asignados al subgrupo:
 
 1. Solo subgrupos **activos** cuyo grupo tenga `fecha_inicio <= hoy <= fecha_fin`.
 2. El padre de la cuenta (`rol = 1`) recibe WhatsApp si tiene `users.phone`.
-3. Los contactos de emergencia son **familiares extra** (máximo 2), distintos del padre que llena la ficha. Reciben WhatsApp solo con `recibe_notificaciones = true`.
+3. Los contactos de emergencia son **familiares extra** (máximo 2), distintos del padre que llena la ficha. Reciben WhatsApp solo con `recibe_notificaciones = true`. El teléfono se guarda con código de país (E.164, ej. `51987654321`) para que json.pe entregue el mensaje.
 4. Si un padre tiene varios hijos en el mismo subgrupo, recibe **un solo mensaje** con todos los nombres.
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
 6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp.

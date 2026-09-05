@@ -257,8 +257,9 @@ class WhatsAppService
 
     /**
      * Formato E.164 sin "+" requerido por json.pe (ej. Perú: 51999999997).
+     * Público para comparar teléfonos del padre y de contactos extra.
      */
-    private static function formatPhoneE164(string $phone): string
+    public static function formatPhoneE164(string $phone): string
     {
         $digits = preg_replace('/\D/', '', $phone);
 

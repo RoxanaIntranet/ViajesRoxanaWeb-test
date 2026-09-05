@@ -49,13 +49,14 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         e.preventDefault();
 
         const contactos = Array.isArray(data.contactos_emergencia) ? data.contactos_emergencia : [];
-        const phonePattern = /^[\d\s+\-()]+$/;
+        const contactoPhonePattern = /^\d{6,15}$/;
+        const celularPattern = /^[\d\s+\-()]+$/;
         const hasInvalidPhone = contactos.some((contacto) => {
             const telefono = String(contacto.telefono || '').trim();
-            return telefono !== '' && !phonePattern.test(telefono);
+            return telefono !== '' && !contactoPhonePattern.test(telefono);
         });
         const usaTelefonoDelPadre = contactos.some((contacto) =>
-            telefonoCoincide(contacto.telefono, hijo?.padre?.phone)
+            telefonoCoincide(contacto.telefono, hijo?.padre?.phone, contacto.telefono_country_code)
         );
         const hasIncompleteContact = contactos.some((contacto) => {
             const nombre = String(contacto.nombre || '').trim();
@@ -81,7 +82,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
             return;
         }
 
-        if ((data.celular || '').trim() !== '' && !phonePattern.test(String(data.celular).trim())) {
+        if ((data.celular || '').trim() !== '' && !celularPattern.test(String(data.celular).trim())) {
             notifyError(
                 'Celular del alumno inválido',
                 'Verifica que el celular del alumno solo contenga números.'

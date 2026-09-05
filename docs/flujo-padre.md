@@ -232,7 +232,7 @@ Puede agregar **1 familiar extra** (abuela, tía, hermano, etc.):
 | --- | --- |
 | Nombre completo | Sí |
 | Parentesco | Sí: Padre, Madre, Apoderado, Tutor(a), Abuelo(a), Tío(a), Hermano(a) u Otros |
-| Teléfono | Sí. **No** puede ser el mismo de la cuenta del padre |
+| Teléfono | Sí. Código de país + número, igual que en el registro. **No** puede ser el mismo de la cuenta del padre |
 | Recibir notificaciones | Sí o no. Si lo deja activo, ese familiar también recibe WhatsApp del viaje |
 
 **El perfil se considera completo** cuando hay un contacto de emergencia extra con nombre y teléfono.

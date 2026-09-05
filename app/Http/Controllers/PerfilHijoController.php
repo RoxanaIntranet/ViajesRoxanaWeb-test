@@ -6,6 +6,7 @@ use App\Models\ContactoEmergencia;
 use App\Models\Hijo;
 use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
@@ -54,6 +55,7 @@ class PerfilHijoController extends Controller
             'contactos_emergencia' => 'nullable|array|max:1',
             'contactos_emergencia.*.nombre' => 'required|string|max:120',
             'contactos_emergencia.*.parentesco' => 'required|string|in:' . implode(',', ContactoEmergencia::PARENTESCOS),
+            'contactos_emergencia.*.telefono_country_code' => 'nullable|regex:/^\d{1,4}$/',
             'contactos_emergencia.*.telefono' => 'required|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
             'contactos_emergencia.*.recibe_notificaciones' => 'sometimes|boolean',
             'contactos_emergencia.*.es_principal' => 'sometimes|boolean',
@@ -66,6 +68,7 @@ class PerfilHijoController extends Controller
             'contactos_emergencia.*.parentesco.in' => 'Selecciona un parentesco válido',
             'contactos_emergencia.*.telefono.required' => 'El teléfono del contacto es obligatorio',
             'contactos_emergencia.*.telefono.regex' => 'El teléfono del contacto solo admite números',
+            'contactos_emergencia.*.telefono_country_code.regex' => 'Selecciona un código de país válido',
             'pasatiempos.max' => 'Los pasatiempos no pueden exceder 500 caracteres',
             'deportes.max' => 'Los deportes no pueden exceder 500 caracteres',
             'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres'
@@ -444,14 +447,14 @@ class PerfilHijoController extends Controller
     private function errorTelefonoIgualAlPadre(Hijo $hijo, array $contactos): ?array
     {
         $hijo->loadMissing('user:id,phone');
-        $telefonoPadre = $this->soloDigitos((string) ($hijo->user?->phone ?? ''));
+        $telefonoPadre = WhatsAppService::formatPhoneE164((string) ($hijo->user?->phone ?? ''));
 
         if ($telefonoPadre === '') {
             return null;
         }
 
         foreach (array_values($contactos) as $index => $contacto) {
-            $telefono = $this->soloDigitos((string) ($contacto['telefono'] ?? ''));
+            $telefono = $this->telefonoCompleto($contacto);
 
             if ($telefono !== '' && $telefono === $telefonoPadre) {
                 return [
@@ -470,6 +473,25 @@ class PerfilHijoController extends Controller
     }
 
     /**
+     * Une código de país + número local, igual que el registro del padre.
+     */
+    private function telefonoCompleto(array $contacto): string
+    {
+        $local = $this->soloDigitos((string) ($contacto['telefono'] ?? ''));
+        $codigo = $this->soloDigitos((string) ($contacto['telefono_country_code'] ?? ''));
+
+        if ($local === '') {
+            return '';
+        }
+
+        if ($codigo !== '' && !str_starts_with($local, $codigo)) {
+            $local = $codigo.$local;
+        }
+
+        return WhatsAppService::formatPhoneE164($local);
+    }
+
+    /**
      * Reemplaza los contactos extra del hijo y devuelve los teléfonos para nums_emergencia (ficha NFC).
      */
     private function syncContactosEmergencia(Hijo $hijo, array $contactos): array
@@ -479,7 +501,7 @@ class PerfilHijoController extends Controller
         $telefonos = [];
 
         foreach (array_values($contactos) as $index => $contacto) {
-            $telefono = trim((string) ($contacto['telefono'] ?? ''));
+            $telefono = $this->telefonoCompleto($contacto);
             $nombre = trim((string) ($contacto['nombre'] ?? ''));
 
             if ($telefono === '' || $nombre === '') {
