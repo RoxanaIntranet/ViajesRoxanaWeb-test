@@ -10,6 +10,7 @@ import Modal from '@/Components/Modal';
 import Card from '@/Components/Card';
 import { formatDateSafe } from '@/utils/dateUtils';
 import { showDelete, showError, showSuccess, showWarning } from '@/utils/swal';
+import { TIPO_VIAJE_FULL_DAY } from '@/utils/tipoViaje';
 
 const selectClass =
   'w-full text-sm py-2 px-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500';
@@ -44,6 +45,7 @@ const estadoLabel = {
 };
 
 export default function Index({ grupo, participantes, stats, filters, estadoOptions = [] }) {
+  const esFullDay = grupo.tipo_viaje === TIPO_VIAJE_FULL_DAY;
   const [search, setSearch] = useState(filters.search || '');
   const [estado, setEstado] = useState(filters.estado || '');
   const [showFormModal, setShowFormModal] = useState(false);
@@ -414,15 +416,23 @@ export default function Index({ grupo, participantes, stats, filters, estadoOpti
             </div>
 
             <div>
-              <InputLabel htmlFor="fecha_nacimiento" value="Fecha de nacimiento *" />
+              <InputLabel
+                htmlFor="fecha_nacimiento"
+                value={esFullDay ? 'Fecha de nacimiento' : 'Fecha de nacimiento *'}
+              />
               <TextInput
                 id="fecha_nacimiento"
                 type="date"
                 value={data.fecha_nacimiento}
                 onChange={(e) => setData('fecha_nacimiento', e.target.value)}
                 className="mt-1 block w-full"
-                required
+                required={!esFullDay}
               />
+              {esFullDay && (
+                <p className="mt-1 text-xs text-gray-500">
+                  Opcional en viajes full day: el padre puede vincular solo con el documento.
+                </p>
+              )}
               <InputError message={errors.fecha_nacimiento} className="mt-1" />
             </div>
 

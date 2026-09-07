@@ -12,6 +12,7 @@ import { useGeolocation } from '@/hooks/useGeolocation';
 import mapboxService from '@/services/mapboxService';
 import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
 import { showToast } from '@/utils/swal';
+import { TIPO_VIAJE_FULL_DAY } from '@/utils/tipoViaje';
 import { UsersIcon } from '@heroicons/react/24/outline';
 
 // Beneficios informativos del empty state (padre sin hijos). No son acciones: anticipan lo que se habilita al vincular.
@@ -307,6 +308,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const fechaViaje = activeGrupo
         ? `${formatDateSafe(activeGrupo.fecha_inicio)} – ${formatDateSafe(activeGrupo.fecha_fin)}`
         : null;
+    const esFullDay = activeGrupo?.tipo_viaje === TIPO_VIAJE_FULL_DAY;
 
 
     return (
@@ -671,7 +673,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                         </p>
                     </div>
 
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                    <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${esFullDay ? 'xl:grid-cols-3' : 'xl:grid-cols-5'}`}>
                         <ServiceCard
                             icon={Users}
                             title="Perfil"
@@ -697,21 +699,25 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             link="/mis-viajes"
                         />
 
-                        <ServiceCard
-                            icon={Briefcase}
-                            title="Equipaje"
-                            description="Registro y control de su equipaje"
-                            color="green"
-                            link={selectedChild ? route('equipaje.index', { hijo: selectedChild.id }) : route('equipaje.index')}
-                        />
+                        {!esFullDay && (
+                            <ServiceCard
+                                icon={Briefcase}
+                                title="Equipaje"
+                                description="Registro y control de su equipaje"
+                                color="green"
+                                link={selectedChild ? route('equipaje.index', { hijo: selectedChild.id }) : route('equipaje.index')}
+                            />
+                        )}
 
-                        <ServiceCard
-                            icon={Users}
-                            title="Pagos"
-                            description="Vouchers, estado de pagos y comprobantes"
-                            color="red"
-                            status="disabled"
-                        />
+                        {!esFullDay && (
+                            <ServiceCard
+                                icon={Users}
+                                title="Pagos"
+                                description="Vouchers, estado de pagos y comprobantes"
+                                color="red"
+                                status="disabled"
+                            />
+                        )}
                     </div>
                     </>
                     )}

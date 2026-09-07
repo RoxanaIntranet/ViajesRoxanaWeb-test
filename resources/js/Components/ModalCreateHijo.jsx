@@ -33,7 +33,7 @@ const LINK_TOAST = {
     not_found: {
         type: 'error',
         title: 'No se encontró al Estudiante',
-        text: 'Verifica que el número de documento y la fecha de nacimiento sean correctos.',
+        text: 'Verifica el documento. Si el viaje no es full day, también necesitas la fecha de nacimiento.',
     },
     ambiguous: {
         type: 'error',
@@ -129,7 +129,6 @@ export default function ModalCreateHijo({
         const localErrors = {};
 
         if (!docNumero) localErrors.doc_numero = 'Ingresa el número de documento.';
-        if (!data.fecha_nacimiento) localErrors.fecha_nacimiento = 'Ingresa la fecha de nacimiento.';
 
         if (Object.keys(localErrors).length > 0) {
             setErrors(localErrors);
@@ -236,8 +235,8 @@ export default function ModalCreateHijo({
                     </div>
                     <p className="mt-3 text-sm text-gray-500">
                         {step === 'search'
-                            ? 'Ingresa los datos del documento de identidad y la fecha de nacimiento para vincular a tu hijo a tu cuenta.'
-                            : 'Verifica que la información corresponda al estudiante  que deseas vincular  a tu cuenta. '}
+                            ? 'Ingresa el documento del menor. La fecha de nacimiento es obligatoria salvo en viajes full day.'
+                            : 'Verifica que la información corresponda al estudiante que deseas vincular a tu cuenta.'}
                     </p>
                 </div>
 
@@ -288,7 +287,7 @@ export default function ModalCreateHijo({
                             </div>
 
                             <div>
-                                <Label htmlFor="fecha_nacimiento" required>
+                                <Label htmlFor="fecha_nacimiento">
                                     Fecha de nacimiento
                                 </Label>
                                 <Input
@@ -301,11 +300,8 @@ export default function ModalCreateHijo({
                                     }
                                     max={today}
                                     leftIcon={<Calendar className="h-4 w-4" />}
-                                    required
                                 />
-                                <p className="mt-1.5 text-xs text-gray-400">
-                                    Selecciona o escribe la fecha de nacimiento del menor.
-                                </p>
+                                
                                 <FormError message={errors.fecha_nacimiento} />
                             </div>
 

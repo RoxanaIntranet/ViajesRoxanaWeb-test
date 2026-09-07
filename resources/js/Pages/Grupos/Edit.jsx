@@ -8,6 +8,7 @@ import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import DocumentosLinksEditor, { emptyDocumento } from '@/Components/DocumentosLinksEditor';
 import { isPdfFile, normalizeDocumentos } from '@/utils/documentoIcons';
+import { TIPO_VIAJE_OPTIONS } from '@/utils/tipoViaje';
 
 export default function Edit({ grupo, paquetes, doctores = [] }) {
   const [documentos, setDocumentos] = useState(() => normalizeDocumentos(grupo.documentos_links || []));
@@ -25,6 +26,7 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
     ver_fichas: grupo.ver_fichas ?? true,
     documentos_links: normalizeDocumentos(grupo.documentos_links || []),
     _method: 'put',
+    tipo_viaje: grupo.tipo_viaje ? String(grupo.tipo_viaje) : '',
   });
 
   const handleSubmit = (e) => {
@@ -246,6 +248,26 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
                         required
                       />
                       <InputError message={errors.fecha_fin} className="mt-2" />
+                    </div>
+
+                    {/* Tipo de viaje */}
+                    <div>
+                      <InputLabel htmlFor="tipo_viaje" value="Tipo de viaje" />
+                      <select
+                        id="tipo_viaje"
+                        value={data.tipo_viaje}
+                        onChange={(e) => setData('tipo_viaje', e.target.value)}
+                        className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-red-500 focus:ring-red-500 bg-white"
+                        required
+                      >
+                        <option value="">Selecciona una opción</option>
+                        {TIPO_VIAJE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      <InputError message={errors.tipo_viaje} className="mt-2" />
                     </div>
 
                     {/* Estado y fichas */}

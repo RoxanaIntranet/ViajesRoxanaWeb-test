@@ -20,7 +20,8 @@ class Grupo extends Model
         'capacidad',
         'activo',
         'ver_fichas',
-        'documentos_links'
+        'documentos_links',
+        'tipo_viaje'
     ];
 
     protected $casts = [
@@ -29,12 +30,19 @@ class Grupo extends Model
         'capacidad' => 'integer',
         'fecha_inicio' => 'date:Y-m-d',
         'fecha_fin' => 'date:Y-m-d',
-        'documentos_links' => 'array'
+        'documentos_links' => 'array',
+        'tipo_viaje' => 'integer',
     ];
 
     protected $attributes = [
         'ver_fichas' => true,
+        'tipo_viaje' => self::TIPO_VIAJE_PROMOCION,
     ];
+
+    public const TIPO_VIAJE_PROMOCION = 1;
+    public const TIPO_VIAJE_ESTUDIO = 2;
+    public const TIPO_VIAJE_FULL_DAY = 3;
+    public const TIPO_VIAJE_CITY = 4;
 
     /**
      * Nombres Lucide permitidos en documentos_links[].icono.
@@ -102,6 +110,15 @@ class Grupo extends Model
     public function scopeActivos($query)
     {
         return $query->where('activo', true);
+    }
+
+    /**
+     * En viajes full day el colegio suele no entregar fecha de nacimiento;
+     * la vinculación del padre puede hacerse solo con el documento.
+     */
+    public function permiteVinculacionSinFechaNacimiento(): bool
+    {
+        return (int) $this->tipo_viaje === self::TIPO_VIAJE_FULL_DAY;
     }
 
     /**

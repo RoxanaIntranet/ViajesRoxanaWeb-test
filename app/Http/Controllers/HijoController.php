@@ -122,12 +122,7 @@ class HijoController extends Controller
     {
         $this->ensureParentUser();
 
-        $validated = $request->validate([
-            'doc_tipo' => 'required|in:DNI,carnet_extranjeria,pasaporte',
-            'doc_numero' => 'required|string|max:20',
-            'fecha_nacimiento' => 'required|date|before:today',
-        ]);
-
+        $validated = $this->validatePreinscripcionRequest($request);
         $credentials = $this->preinscripcionCredentials($validated);
 
         $participantes = $this->preinscripcionQuery($credentials)
@@ -170,7 +165,9 @@ class HijoController extends Controller
 
         return response()->json([
             'code' => 'not_found',
-            'message' => 'No se encontró al estudiante. Verifica que el número de documento y la fecha de nacimiento sean correctos.',
+            'message' => filled($credentials['fecha_nacimiento'])
+                ? 'No se encontró al estudiante. Verifica que el número de documento y la fecha de nacimiento sean correctos.'
+                : 'No se encontró al estudiante. Verifica el documento o ingresa la fecha de nacimiento si el viaje lo requiere.',
         ], 404);
     }
 
@@ -183,9 +180,7 @@ class HijoController extends Controller
 
         $validated = $request->validate([
             'participante_id' => 'required|integer|exists:participantes,id',
-            'doc_tipo' => 'required|in:DNI,carnet_extranjeria,pasaporte',
-            'doc_numero' => 'required|string|max:20',
-            'fecha_nacimiento' => 'required|date|before:today',
+            ...$this->preinscripcionValidationRules(),
         ]);
 
         $credentials = $this->preinscripcionCredentials($validated);
@@ -862,33 +857,70 @@ class HijoController extends Controller
             ->get(['id', 'nombre', 'token']);
     }
 
+    private function preinscripcionValidationRules(): array
+    {
+        return [
+            'doc_tipo' => 'required|in:DNI,carnet_extranjeria,pasaporte',
+            'doc_numero' => 'required|string|max:20',
+            'fecha_nacimiento' => 'nullable|date|before:today',
+        ];
+    }
+
+    private function validatePreinscripcionRequest(Request $request): array
+    {
+        return $request->validate($this->preinscripcionValidationRules());
+    }
+
     private function preinscripcionCredentials(array $validated): array
     {
         return [
             'doc_tipo' => $validated['doc_tipo'],
             'doc_numero' => trim($validated['doc_numero']),
-            'fecha_nacimiento' => $validated['fecha_nacimiento'],
+            'fecha_nacimiento' => $validated['fecha_nacimiento'] ?? null,
         ];
     }
 
     private function preinscripcionQuery(array $credentials)
     {
-        return Participante::query()
+        $query = Participante::query()
             ->where('doc_tipo', $credentials['doc_tipo'])
-            ->where('doc_numero', $credentials['doc_numero'])
-            ->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento']);
+            ->where('doc_numero', $credentials['doc_numero']);
+
+        if (filled($credentials['fecha_nacimiento'])) {
+            return $query->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento']);
+        }
+
+        // Sin fecha: solo participantes de grupos full day.
+        return $query->whereHas(
+            'grupo',
+            fn ($grupoQuery) => $grupoQuery->where('tipo_viaje', Grupo::TIPO_VIAJE_FULL_DAY)
+        );
     }
 
     private function preinscripcionAlreadyLinked(array $credentials, ?int $participanteId = null): bool
     {
-        $participanteVinculado = $this->preinscripcionQuery($credentials)
+        $participanteVinculado = Participante::query()
+            ->where('doc_tipo', $credentials['doc_tipo'])
+            ->where('doc_numero', $credentials['doc_numero'])
             ->vinculados()
             ->when($participanteId, fn ($query) => $query->whereKey($participanteId))
+            ->when(
+                filled($credentials['fecha_nacimiento']),
+                fn ($query) => $query->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento']),
+                fn ($query) => $query->whereHas(
+                    'grupo',
+                    fn ($grupoQuery) => $grupoQuery->where('tipo_viaje', Grupo::TIPO_VIAJE_FULL_DAY)
+                )
+            )
             ->exists();
 
         $hijoVinculado = Hijo::query()
+            ->where('doc_tipo', $credentials['doc_tipo'])
             ->where('doc_numero', $credentials['doc_numero'])
-            ->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento'])
+            ->when(
+                filled($credentials['fecha_nacimiento']),
+                fn ($query) => $query->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento'])
+            )
             ->exists();
 
         return $participanteVinculado || $hijoVinculado;

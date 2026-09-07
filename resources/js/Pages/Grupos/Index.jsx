@@ -9,6 +9,7 @@ import Modal from '@/Components/Modal';
 import Card from '@/Components/Card';
 import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
 import { showSuccess, showError } from '../../utils/swal';
+import { tipoViajeLabel } from '@/utils/tipoViaje';
 
 export default function Index({ grupos, filters = {} }) {
   const [search, setSearch] = useState(filters?.search || '');
@@ -197,6 +198,10 @@ export default function Index({ grupos, filters = {} }) {
                               </span>
                             </div>
                             <div className="text-sm">
+                              <span className="block text-[11px] uppercase tracking-wide text-gray-500">Tipo viaje</span>
+                              <span className="font-medium text-gray-900">{tipoViajeLabel(grupo.tipo_viaje)}</span>
+                            </div>
+                            <div className="text-sm">
                               <span className="block text-[11px] uppercase tracking-wide text-gray-500">Capacidad</span>
                               <span className="font-medium text-gray-900">{grupo.capacidad} personas</span>
                             </div>
@@ -279,6 +284,7 @@ export default function Index({ grupos, filters = {} }) {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grupo</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Paquete</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fechas</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo viaje</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Capacidad</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cant.SG</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
@@ -311,6 +317,9 @@ export default function Index({ grupos, filters = {} }) {
                                 {formatDateSafe(grupo.fecha_fin)}
                               </div>
                             </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {tipoViajeLabel(grupo.tipo_viaje)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                             {grupo.capacidad} personas
@@ -371,7 +380,7 @@ export default function Index({ grupos, filters = {} }) {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={8} className="px-6 py-12 text-center">
+                        <td colSpan={9} className="px-6 py-12 text-center">
                           <div className="flex flex-col items-center justify-center text-gray-500">
                             <svg className="w-4 h-4 mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />

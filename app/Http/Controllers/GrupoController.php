@@ -91,6 +91,7 @@ class GrupoController extends Controller
             'fecha_inicio' => 'required|date|after_or_equal:today',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'capacidad' => 'required|integer|min:1|max:1000',
+            'tipo_viaje' => 'required|integer|in:1,2,3,4',
             'activo' => 'boolean',
             'ver_fichas' => 'boolean',
             'subgrupos' => [
@@ -225,6 +226,7 @@ class GrupoController extends Controller
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'capacidad' => 'required|integer|min:1|max:1000',
+            'tipo_viaje' => 'required|integer|in:1,2,3,4',
             'activo' => 'boolean',
             'ver_fichas' => 'boolean',
             ...$this->documentosLinksRules(),

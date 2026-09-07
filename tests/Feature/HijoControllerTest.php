@@ -33,6 +33,7 @@ class HijoControllerTest extends TestCase
             'database/migrations/2026_06_23_174425_add_rol_to_users_table.php',
             'database/migrations/2025_08_20_231506_create_paquetes_table.php',
             'database/migrations/2025_08_20_231531_create_grupos_table.php',
+            'database/migrations/2026_09_07_103645_add_tipo_viaje_to_grupos_table.php',
             'database/migrations/2025_08_20_222336_create_hijos_table.php',
             'database/migrations/2025_09_15_120000_add_password_hijo_to_hijos_table.php',
             'database/migrations/2025_10_04_003239_add_ver_fichas_to_hijos_table.php',
@@ -91,7 +92,7 @@ class HijoControllerTest extends TestCase
         return (string) random_int(20000000, 29999999);
     }
 
-    private function preinscrito(array $attributes = []): Participante
+    private function preinscrito(array $attributes = [], array $grupoAttributes = []): Participante
     {
         $paquete = Paquete::create([
             'nombre' => 'Viaje a Ica',
@@ -104,6 +105,7 @@ class HijoControllerTest extends TestCase
             'fecha_inicio' => '2027-01-10',
             'fecha_fin' => '2027-01-15',
             'activo' => true,
+            ...$grupoAttributes,
         ]);
 
         return Participante::create([
@@ -250,6 +252,63 @@ class HijoControllerTest extends TestCase
                 'doc_tipo' => 'DNI',
                 'doc_numero' => $docNumero,
                 'fecha_nacimiento' => '2012-09-29',
+            ])
+            ->assertNotFound()
+            ->assertJsonPath('code', 'not_found');
+    }
+
+    public function test_parent_can_link_full_day_preinscription_without_birth_date(): void
+    {
+        Bus::fake();
+
+        $parent = $this->parentUser();
+        $participante = $this->preinscrito(
+            [
+                'fecha_nacimiento' => null,
+            ],
+            [
+                'tipo_viaje' => Grupo::TIPO_VIAJE_FULL_DAY,
+            ]
+        );
+        $credentials = [
+            'doc_tipo' => 'DNI',
+            'doc_numero' => $participante->doc_numero,
+        ];
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.buscar-preinscripcion'), $credentials)
+            ->assertOk()
+            ->assertJsonPath('participante.id', $participante->id);
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.vincular-preinscripcion'), [
+                'participante_id' => $participante->id,
+                ...$credentials,
+            ])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('hijos', [
+            'user_id' => $parent->id,
+            'doc_numero' => $participante->doc_numero,
+            'fecha_nacimiento' => null,
+        ]);
+    }
+
+    public function test_search_without_birth_date_does_not_match_non_full_day_groups(): void
+    {
+        $parent = $this->parentUser();
+        $docNumero = $this->uniqueDoc();
+        $this->preinscrito([
+            'doc_numero' => $docNumero,
+            'fecha_nacimiento' => '2012-09-29',
+        ], [
+            'tipo_viaje' => Grupo::TIPO_VIAJE_PROMOCION,
+        ]);
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.buscar-preinscripcion'), [
+                'doc_tipo' => 'DNI',
+                'doc_numero' => $docNumero,
             ])
             ->assertNotFound()
             ->assertJsonPath('code', 'not_found');
