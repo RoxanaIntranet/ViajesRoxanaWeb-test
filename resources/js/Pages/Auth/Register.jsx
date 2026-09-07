@@ -678,6 +678,7 @@ export default function Register({ groupCodeVerified }) {
                                             name="dni"
                                             type="text"
                                             autoComplete="off"
+                                            maxLength={12}
                                             placeholder={
                                                 dniPlaceholderByTipoDoc[
                                                     data.tipo_doc

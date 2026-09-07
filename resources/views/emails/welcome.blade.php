@@ -365,7 +365,7 @@
                             </tr>
 
 
-                            <!-- BOTON -->
+                            <!-- BOTON
                             <tr>
                                 <td
                                     align="center"
@@ -413,11 +413,11 @@
                                     </table>
 
                                 </td>
-                            </tr>
+                            </tr> -->
 
 
                             <!-- AYUDA LOGIN -->
-                            <tr>
+                            <!-- <tr>
                                 <td
                                     align="center"
                                     style="padding-top:14px;"
@@ -435,7 +435,7 @@
                                     </div>
 
                                 </td>
-                            </tr>
+                            </tr> -->
 
 
                             <!-- SEGURIDAD -->

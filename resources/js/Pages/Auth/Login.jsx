@@ -402,7 +402,7 @@ export default function Login({ canResetPassword, status }) {
                                 onClick={openOtpChannels}
                             >
                                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                                Ingresar con código de acceso
+                                Iniciar sesión sin contraseña
                             </Button>
 
                             <p className="mt-5 text-center text-sm text-gray-600">
