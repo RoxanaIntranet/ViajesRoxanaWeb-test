@@ -584,7 +584,7 @@ export default function Register({ groupCodeVerified }) {
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="col-span-2">
+                                    <div>
                                         <FieldLabel
                                             htmlFor="name"
                                             required
@@ -629,42 +629,6 @@ export default function Register({ groupCodeVerified }) {
                                         />
                                         <FormError
                                             message={fieldError("email")}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <FieldLabel
-                                            htmlFor="parentesco"
-                                            required
-                                            icon={<User className={iconClass} aria-hidden="true" />}
-                                        >
-                                            Parentesco con el alumno
-                                        </FieldLabel>
-                                        <Select
-                                            id="parentesco"
-                                            name="parentesco"
-                                            value={data.parentesco}
-                                            onChange={(e) =>
-                                                setData(
-                                                    "parentesco",
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="" disabled>
-                                                Selecciona una opción
-                                            </option>
-                                            {parentescoOptions.map((option) => (
-                                                <option
-                                                    key={option.value}
-                                                    value={option.value}
-                                                >
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                        <FormError
-                                            message={fieldError("parentesco")}
                                         />
                                     </div>
 
@@ -749,12 +713,79 @@ export default function Register({ groupCodeVerified }) {
                                         />
                                     </div>
 
-                                    
+                                    <div>
+                                        <FieldLabel
+                                            htmlFor="fecha_nacimiento"
+                                            required
+                                            icon={
+                                                <Calendar
+                                                    className={iconClass}
+                                                    aria-hidden="true"
+                                                />
+                                            }
+                                        >
+                                            Fecha de nacimiento
+                                        </FieldLabel>
+                                        <Input
+                                            id="fecha_nacimiento"
+                                            name="fecha_nacimiento"
+                                            type="date"
+                                            autoComplete="bday"
+                                            min="1900-01-02"
+                                            max={todayISODate()}
+                                            value={data.fecha_nacimiento}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "fecha_nacimiento",
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                        <FormError
+                                            message={fieldError(
+                                                "fecha_nacimiento",
+                                            )}
+                                        />
+                                    </div>
 
-                                    
+                                    <div>
+                                        <FieldLabel
+                                            htmlFor="parentesco"
+                                            required
+                                            icon={<User className={iconClass} aria-hidden="true" />}
+                                        >
+                                            Parentesco con el alumno
+                                        </FieldLabel>
+                                        <Select
+                                            id="parentesco"
+                                            name="parentesco"
+                                            value={data.parentesco}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "parentesco",
+                                                    e.target.value,
+                                                )
+                                            }
+                                        >
+                                            <option value="" disabled>
+                                                Selecciona una opción
+                                            </option>
+                                            {parentescoOptions.map((option) => (
+                                                <option
+                                                    key={option.value}
+                                                    value={option.value}
+                                                >
+                                                    {option.label}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                        <FormError
+                                            message={fieldError("parentesco")}
+                                        />
+                                    </div>
 
                                     {/* Ancho completo: código de país + número ocupan dos columnas. */}
-                                    <div >
+                                    <div>
                                         <FieldLabel
                                             htmlFor="phone"
                                             required
@@ -840,40 +871,7 @@ export default function Register({ groupCodeVerified }) {
                                             message={fieldError("phone")}
                                         />
                                     </div>
-                                    <div>
-                                        <FieldLabel
-                                            htmlFor="fecha_nacimiento"
-                                            required
-                                            icon={
-                                                <Calendar
-                                                    className={iconClass}
-                                                    aria-hidden="true"
-                                                />
-                                            }
-                                        >
-                                            Fecha de nacimiento
-                                        </FieldLabel>
-                                        <Input
-                                            id="fecha_nacimiento"
-                                            name="fecha_nacimiento"
-                                            type="date"
-                                            autoComplete="bday"
-                                            min="1900-01-02"
-                                            max={todayISODate()}
-                                            value={data.fecha_nacimiento}
-                                            onChange={(e) =>
-                                                setData(
-                                                    "fecha_nacimiento",
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                        <FormError
-                                            message={fieldError(
-                                                "fecha_nacimiento",
-                                            )}
-                                        />
-                                    </div>
+                                    
                                 </div>
 
                                 <div className="pt-4">

@@ -33,7 +33,7 @@ const LINK_TOAST = {
     not_found: {
         type: 'error',
         title: 'No se encontró al Estudiante',
-        text: 'Verifica el documento. Si el viaje no es full day, también necesitas la fecha de nacimiento.',
+        text: 'Verifica el documento o ingresa la fecha de nacimiento si el viaje lo requiere.',
     },
     ambiguous: {
         type: 'error',
@@ -288,7 +288,7 @@ export default function ModalCreateHijo({
 
                             <div>
                                 <Label htmlFor="fecha_nacimiento">
-                                    Fecha de nacimiento
+                                    Fecha de nacimiento*
                                 </Label>
                                 <Input
                                     id="fecha_nacimiento"
@@ -300,6 +300,7 @@ export default function ModalCreateHijo({
                                     }
                                     max={today}
                                     leftIcon={<Calendar className="h-4 w-4" />}
+                                    required
                                 />
                                 
                                 <FormError message={errors.fecha_nacimiento} />
