@@ -13,7 +13,7 @@ Al finalizar `POST /register`, `RegisteredUserController` crea el usuario, dispa
 | Job | Canal | Contenido |
 | --- | --- | --- |
 | `SendWelcomeEmailJob` | SMTP / Laravel Mail | Plantilla `emails.welcome`, asunto «Registro exitoso en Viajes Roxana» |
-| `SendWelcomeWhatsAppJob` | json.pe vía `WhatsAppService::enviarWhatsApp` | Mensaje de bienvenida con enlace a la intranet |
+| `SendWelcomeWhatsAppJob` | json.pe vía `WhatsAppService::enviarWhatsApp` | Saludo con el primer nombre y pedido de continuar en la misma pantalla para vincular al hijo |
 
 Si el `dispatch` falla, se registra en `storage/logs` y el alta **continúa** con sesión activa.
 
@@ -36,7 +36,7 @@ Cola / worker:
 
 ```
 SendWelcomeEmailJob → Mail::send('emails.welcome', …)
-SendWelcomeWhatsAppJob → WhatsAppService::enviarWhatsApp(phone, email)
+SendWelcomeWhatsAppJob → WhatsAppService::enviarWhatsApp(phone, name)
 ```
 
 ---

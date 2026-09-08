@@ -74,7 +74,7 @@ flowchart TB
 1. El visitante accede a `GET /register` e ingresa un código existente de grupo; `POST /register/verify-group` guarda temporalmente el ID del grupo en sesión.
 2. Con esa sesión habilitada, el usuario completa `GET/POST /register` (datos personales, documento, parentesco, fecha de nacimiento y teléfono).
 3. Laravel crea el registro en `users`, cifra la contraseña y lo inicia en sesión; el ID temporal del grupo se elimina y no se persiste en el usuario.
-4. El sistema dispara el correo de bienvenida mediante un job y procura enviar un mensaje de WhatsApp de bienvenida por json.pe. Si WhatsApp falla, el usuario se conserva.
+4. El sistema dispara el correo de bienvenida mediante un job y procura enviar un WhatsApp de bienvenida por json.pe, saludando por el primer nombre y pidiendo continuar en la misma pantalla para vincular al hijo. Si WhatsApp falla, el usuario se conserva.
 5. Redirige a `/` con `registrar_hijo=1` y un flash `registration_toast`; en Welcome aparece un toast SweetAlert2 tras la transición (incluye mención de promociones si aceptó marketing).
 6. En accesos posteriores, el padre inicia sesión en `/login` y llega a la pantalla principal (`/`) solo si su cuenta conserva `estado = true`; una cuenta desactivada no puede autenticarse.
 7. `GET /login`, registro y recuperación usan middleware `guest`: si la sesión ya existe, Laravel redirige al destino del rol (admin → `/dashboard`, TC → `/dashboard-tc`, doctor → `/dashboard-doctor`, padre → `/`). El `POST /login` no usa `guest`, para que un formulario restaurado con **Atrás** pueda autenticar a otro usuario.
@@ -112,7 +112,7 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 2. El sistema consulta únicamente pre-inscripciones pendientes que coincidan exactamente. El padre no puede crear hijos manualmente.
 3. El resultado se comunica con el toast unificado: coincidencia única (éxito), sin coincidencia (error), varias coincidencias (error a soporte) o ya vinculado (advertencia).
 4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
-5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
+5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`, con el primer nombre del padre y el nombre del hijo); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
 6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
 7. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre ya recibe avisos por `users.phone`; los extra no necesitan cuenta. El teléfono del extra se guarda con código de país, igual que en el registro, para que WhatsApp de trazabilidad llegue al número correcto.
 8. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.

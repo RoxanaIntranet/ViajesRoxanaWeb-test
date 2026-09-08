@@ -11,17 +11,12 @@ class WhatsAppService
      */
     public static function enviarWhatsApp($phone, $name)
     {
-        $mensaje = "✅ ¡Registro completado!\n";
-        $mensaje .= "¡Bienvenido a *Viajes Roxana*! 👋\n\n";
+        $primerNombre = self::primerNombre($name);
 
-        $mensaje .= "Tu cuenta ha sido creada correctamente.\n";
-        $mensaje .= "Desde la *Intranet de Padres* podrás consultar el itinerario, recibir comunicados y acceder al monitoreo del viaje de tu hijo cuando se encuentre habilitado.\n\n";
-
-        $mensaje .= "🔗 Accede a tu cuenta:\n";
-        $mensaje .= "*https://grupoviajesroxana.com*\n\n";
-
-        $mensaje .= "🔐 Información segura. Padres conectados.\n";
-        $mensaje .= "Viajes más tranquilos.";
+        $mensaje = "✅ *¡Hola, {$primerNombre}! Tu cuenta fue creada correctamente.*\n\n";
+        $mensaje .= "Tu registro en *Viajes Roxana* ya está confirmado.\n\n";
+        $mensaje .= "👉 *Continúa en la pantalla donde estás* para vincular a tu hijo(a) y completar el registro.\n\n";
+        $mensaje .= "🔐 *Tu información está protegida.*";
 
         return self::enviarTexto($phone, $mensaje, 'bienvenida', [
             'name' => $name,
@@ -31,15 +26,17 @@ class WhatsAppService
     /**
      * Aviso al padre cuando vincula un estudiante a su cuenta.
      */
-    public static function enviarVinculacionHijo(string $phone, string $url): bool
+    public static function enviarVinculacionHijo(string $phone, string $url, string $nombrePadre, string $nombreHijo): bool
     {
+        $primerNombre = self::primerNombre($nombrePadre);
 
-        $mensaje = "🎉 ¡Vinculación completada!\n";
-        $mensaje .= "El estudiante ya está vinculado a tu cuenta. ✅\n\n";
-        $mensaje .= "Ahora podrás consultar la información de su viaje y recibir novedades importantes.\n\n";
-        $mensaje .= "👉 Ver información del viaje:\n";
-        $mensaje .= "{$url}\n";
-        $mensaje .= "Viajes Roxana 🤍";
+        $mensaje = "✅ *¡Vinculación realizada correctamente!*\n\n";
+        $mensaje .= "Hola, {$primerNombre} 👋\n\n";
+        $mensaje .= "*{$nombreHijo}* ya se encuentra vinculado a tu cuenta de *Viajes Roxana*.\n\n";
+        $mensaje .= "Desde tu cuenta podrás consultar la información de su viaje, comunicados, itinerario y seguimiento cuando se encuentre habilitado.\n\n";
+        $mensaje .= "🔗 *Ingresa a tu cuenta:*\n";
+        $mensaje .= "{$url}\n\n";
+        $mensaje .= "🛡️ *Tecnología y acompañamiento para viajar con mayor tranquilidad.*";
 
         return self::enviarTexto($phone, $mensaje, 'vinculacion-hijo');
     }
@@ -253,6 +250,20 @@ class WhatsAppService
 
             return false;
         }
+    }
+
+    /**
+     * Primer nombre para saludos. Si el campo viene vacío, usa un trato genérico.
+     */
+    private static function primerNombre(string $nombreCompleto): string
+    {
+        $nombre = trim($nombreCompleto);
+
+        if ($nombre === '') {
+            return 'apoderado';
+        }
+
+        return preg_split('/\s+/u', $nombre, 2)[0];
     }
 
     /**

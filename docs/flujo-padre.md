@@ -103,7 +103,7 @@ Sin este código no se abre el formulario de cuenta.
 Al crear la cuenta, el padre **entra automáticamente** y ve un mensaje de éxito. Recibe:
 
 - un **correo de bienvenida**, y
-- un **WhatsApp de bienvenida** al teléfono que registró.
+- un **WhatsApp de bienvenida** al teléfono que registró, con su primer nombre y la indicación de seguir en la misma pantalla para vincular al hijo.
 
 Si el correo o el WhatsApp fallan, la cuenta igual queda creada.
 
@@ -165,7 +165,7 @@ Si hay **una sola coincidencia**, revisa estos datos (ya vienen del colegio) y c
 - Sección
 - Viaje asignado
 
-Al confirmar, el hijo queda asociado a su cuenta y se crea la inscripción al viaje. Recibe **correo y WhatsApp** de vinculación.
+Al confirmar, el hijo queda asociado a su cuenta y se crea la inscripción al viaje. Recibe **correo y WhatsApp** de vinculación; el WhatsApp saluda al padre por su primer nombre y menciona el nombre del estudiante.
 
 ### Si algo no cuadra
 

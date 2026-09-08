@@ -960,7 +960,7 @@ class HijoController extends Controller
 
         if (!empty($user->phone)) {
             try {
-                SendHijoVinculacionWhatsAppJob::dispatch($user);
+                SendHijoVinculacionWhatsAppJob::dispatch($user, $hijo->nombres);
             } catch (\Throwable $exception) {
                 logger()->warning('No se pudo encolar WhatsApp de vinculación de hijo.', [
                     'hijo_id' => $hijo->id,

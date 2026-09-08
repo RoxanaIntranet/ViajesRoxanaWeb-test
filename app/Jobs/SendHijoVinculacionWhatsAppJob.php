@@ -16,7 +16,8 @@ class SendHijoVinculacionWhatsAppJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function __construct(
-        public User $user
+        public User $user,
+        public string $nombreHijo,
     ) {
     }
 
@@ -29,7 +30,12 @@ class SendHijoVinculacionWhatsAppJob implements ShouldQueue
         try {
             $appUrl = rtrim((string) config('app.url'), '/') ?: url('/');
 
-            WhatsAppService::enviarVinculacionHijo($this->user->phone, $appUrl);
+            WhatsAppService::enviarVinculacionHijo(
+                $this->user->phone,
+                $appUrl,
+                $this->user->name,
+                $this->nombreHijo
+            );
         } catch (\Throwable $exception) {
             Log::error('No se pudo enviar WhatsApp de vinculación de hijo.', [
                 'user_id' => $this->user->id,

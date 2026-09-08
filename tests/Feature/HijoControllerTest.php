@@ -210,8 +210,8 @@ class HijoControllerTest extends TestCase
         Bus::assertDispatched(SendHijoRegistradoEmailJob::class, function (SendHijoRegistradoEmailJob $job) use ($hijo) {
             return $job->hijo->is($hijo);
         });
-        Bus::assertDispatched(SendHijoVinculacionWhatsAppJob::class, function (SendHijoVinculacionWhatsAppJob $job) use ($parent) {
-            return $job->user->is($parent);
+        Bus::assertDispatched(SendHijoVinculacionWhatsAppJob::class, function (SendHijoVinculacionWhatsAppJob $job) use ($parent, $hijo) {
+            return $job->user->is($parent) && $job->nombreHijo === $hijo->nombres;
         });
     }
 
@@ -226,7 +226,7 @@ class HijoControllerTest extends TestCase
         ]);
         Log::spy();
 
-        (new SendHijoVinculacionWhatsAppJob($parent->fresh()))->handle();
+        (new SendHijoVinculacionWhatsAppJob($parent->fresh(), 'Sebastián Pérez'))->handle();
 
         // Llegar a esta advertencia confirma que el servicio recibió todos sus argumentos.
         Log::shouldHaveReceived('warning')

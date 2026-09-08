@@ -23,7 +23,7 @@ class SendWelcomeWhatsAppJob implements ShouldQueue
     public function handle(): void
     {
         try {
-            WhatsAppService::enviarWhatsApp($this->user->phone, $this->user->email);
+            WhatsAppService::enviarWhatsApp($this->user->phone, $this->user->name);
         } catch (\Throwable $exception) {
             Log::error('No se pudo enviar WhatsApp de bienvenida tras el registro.', [
                 'user_id' => $this->user->id,
