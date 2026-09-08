@@ -126,7 +126,7 @@ export default function Dashboard({ hijo, sectionCompletion, onOpenFicha }) {
     const perfilMessage = perfilPct === 100
         ? 'Tu perfil personal está completo.'
         : !hasEmergencyContact
-            ? 'Falta 1 dato: contacto de emergencia.'
+            ? 'Falta el familiar de aviso.'
             : 'Completa los datos personales pendientes.';
 
     const saludMessage = saludPct === 0
@@ -243,14 +243,14 @@ export default function Dashboard({ hijo, sectionCompletion, onOpenFicha }) {
                 )}
             </div>
 
-            <div className="mt-8 flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
+            {/* <div className="mt-8 flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50">
                     <ShieldCheck className="h-5 w-5 text-brand" strokeWidth={2} />
                 </div>
                 <p className="text-sm leading-relaxed text-gray-600">
                     La pulsera permitirá al personal autorizado consultar la información necesaria durante el viaje.
                 </p>
-            </div>
+            </div> */}
         </div>
     );
 }

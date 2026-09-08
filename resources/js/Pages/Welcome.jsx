@@ -455,19 +455,6 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     <div className="mt-3 space-y-1">
                                         {/* Admin navigation for mobile */}
                                         {auth.user.is_admin && <AppNavigation variant="mobile" />}
-
-                                        {canAddAnotherChild && (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setShowingNavigationDropdown(false);
-                                                    setShowCreateHijoModal(true);
-                                                }}
-                                                className="block w-full px-4 py-2 text-start text-sm leading-5 text-white transition duration-150 ease-in-out hover:bg-red-500 focus:bg-red-500 focus:outline-none"
-                                            >
-                                                Vincular hijo
-                                            </button>
-                                        )}
                                         <ResponsiveNavLink href={route('profile.edit')} className="text-white hover:bg-red-500">
                                             Perfil
                                         </ResponsiveNavLink>

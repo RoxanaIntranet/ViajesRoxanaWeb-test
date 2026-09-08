@@ -590,7 +590,7 @@ export default function Register({ groupCodeVerified }) {
                                             required
                                             icon={<User className={iconClass} aria-hidden="true" />}
                                         >
-                                            Nombre completo
+                                            Nombre y apellido
                                         </FieldLabel>
                                         <Input
                                             id="name"
@@ -886,8 +886,8 @@ export default function Register({ groupCodeVerified }) {
                                 </div>
 
                                 <AuthSecurityBadge
-                                    title="Tu información está segura"
-                                    description="Usamos medidas de seguridad para proteger tus datos."
+                                    title="Tus datos están protegidos"
+                                    description="Usamos tu información únicamente para gestionar el registro y la seguridad del viaje."
                                 />
                             </div>
                         )}
@@ -1086,8 +1086,8 @@ export default function Register({ groupCodeVerified }) {
                                     </Button>
                                 </div>
                                 <AuthSecurityBadge
-                                    title="Tu información está segura"
-                                    description="Usamos medidas de seguridad para proteger tus datos."
+                                    title="Tus datos están protegidos"
+                                    description="Usamos tu información únicamente para gestionar el registro y la seguridad del viaje."
                                 />
                             </div>
                             

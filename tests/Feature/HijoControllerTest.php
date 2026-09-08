@@ -412,6 +412,71 @@ class HijoControllerTest extends TestCase
         $this->assertDatabaseMissing('hijos', ['id' => $hijo->id]);
     }
 
+    public function test_deleting_hijo_releases_participante_to_pending(): void
+    {
+        Bus::fake();
+
+        $admin = $this->adminUser();
+        $parent = $this->parentUser();
+        $participante = $this->preinscrito();
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.vincular-preinscripcion'), [
+                'participante_id' => $participante->id,
+                'doc_tipo' => 'DNI',
+                'doc_numero' => $participante->doc_numero,
+                'fecha_nacimiento' => '2012-09-29',
+            ])
+            ->assertCreated();
+
+        $hijo = Hijo::where('doc_numero', $participante->doc_numero)->firstOrFail();
+
+        $this->actingAs($admin)
+            ->delete(route('hijos.destroy', $hijo))
+            ->assertRedirect(route('hijos.index'));
+
+        $this->assertDatabaseMissing('hijos', ['id' => $hijo->id]);
+        $this->assertDatabaseHas('participantes', [
+            'id' => $participante->id,
+            'estado' => Participante::ESTADO_PENDIENTE,
+            'hijo_id' => null,
+            'usuario_id' => null,
+            'inscripcion_id' => null,
+            'vinculado_at' => null,
+        ]);
+    }
+
+    public function test_deleting_parent_releases_linked_participantes_to_pending(): void
+    {
+        Bus::fake();
+
+        $admin = $this->adminUser();
+        $parent = $this->parentUser();
+        $participante = $this->preinscrito();
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.vincular-preinscripcion'), [
+                'participante_id' => $participante->id,
+                'doc_tipo' => 'DNI',
+                'doc_numero' => $participante->doc_numero,
+                'fecha_nacimiento' => '2012-09-29',
+            ])
+            ->assertCreated();
+
+        $this->actingAs($admin)
+            ->delete(route('hijos.destroy-parent', $parent))
+            ->assertRedirect(route('hijos.index'));
+
+        $this->assertDatabaseMissing('users', ['id' => $parent->id]);
+        $this->assertDatabaseHas('participantes', [
+            'id' => $participante->id,
+            'estado' => Participante::ESTADO_PENDIENTE,
+            'hijo_id' => null,
+            'usuario_id' => null,
+            'inscripcion_id' => null,
+        ]);
+    }
+
     public function test_non_admin_cannot_access_all_children_view(): void
     {
         $this->actingAs($this->parentUser())

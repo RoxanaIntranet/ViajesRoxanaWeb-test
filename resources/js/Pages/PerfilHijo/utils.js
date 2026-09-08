@@ -4,13 +4,13 @@ import { formatPhoneDisplay, splitStoredPhone, toE164 } from '@/utils/phoneCount
 export const FICHA_SCREENS = ['perfil', 'salud', 'nutricion'];
 
 export const SCREEN_TITLES = {
-    perfil: 'Datos personales',
+    perfil: 'Datos',
     salud: 'Ficha médica',
     nutricion: 'Ficha nutricional',
 };
 
 export const SCREEN_HELPERS = {
-    perfil: 'Mantén actualizada su información para un viaje seguro.',
+    perfil: 'Agrega un familiar por si no contestas el teléfono.',
     salud: 'Mantén actualizada la información médica necesaria para un viaje seguro.',
     nutricion: 'Mantén actualizada la información nutricional necesaria para un viaje seguro.',
 };
@@ -86,6 +86,40 @@ export const PARENTESCOS_CONTACTO = [
     'Otros',
 ];
 
+export const PARENTESCOS_CONTACTO_EXTRA = [
+    'Abuelo(a)',
+    'Tío(a)',
+    'Hermano(a)',
+    'Otros',
+];
+
+export const PARENTESCO_CHIP_LABELS = {
+    'Padre': 'Padre',
+    'Madre': 'Madre',
+    'Apoderado': 'Apoderado',
+    'Tutor(a)': 'Tutor/a',
+    'Abuelo(a)': 'Abuelo/a',
+    'Tío(a)': 'Tío/a',
+    'Hermano(a)': 'Hermano/a',
+    'Otros': 'Otro',
+};
+
+export function parentescoChipOptions(currentValue = '') {
+    const options = PARENTESCOS_CONTACTO_EXTRA.map((value) => ({
+        value,
+        label: PARENTESCO_CHIP_LABELS[value] || value,
+    }));
+
+    if (currentValue && !PARENTESCOS_CONTACTO_EXTRA.includes(currentValue)) {
+        options.push({
+            value: currentValue,
+            label: PARENTESCO_CHIP_LABELS[currentValue] || currentValue,
+        });
+    }
+
+    return options;
+}
+
 export const MAX_CONTACTOS_EMERGENCIA = 1;
 
 export function normalizeTelefono(telefono) {
@@ -140,10 +174,16 @@ export function normalizeContactosEmergencia(hijo) {
         })
         : [];
 
-    return numeros.slice(0, MAX_CONTACTOS_EMERGENCIA).map((telefono, index) => emptyContactoEmergencia(index === 0, {
+    const fromNums = numeros.slice(0, MAX_CONTACTOS_EMERGENCIA).map((telefono, index) => emptyContactoEmergencia(index === 0, {
         telefono,
         recibe_notificaciones: true,
     }));
+
+    if (fromNums.length > 0) {
+        return fromNums;
+    }
+
+    return [emptyContactoEmergencia(false, { recibe_notificaciones: true })];
 }
 
 export function hasCompleteEmergencyContact(contactos) {
@@ -266,8 +306,8 @@ export function notifyWarning(title, text) {
 
 export function notifyPerfilSaved() {
     return notifySuccess(
-        '¡Cambios guardados!',
-        'La información del alumno se ha actualizado correctamente.'
+        'Listo. Ya tienes el familiar de aviso.',
+        ''
     );
 }
 

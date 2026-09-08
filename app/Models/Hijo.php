@@ -143,6 +143,9 @@ class Hijo extends Model
     protected static function booted()
     {
         static::deleting(function ($hijo) {
+            // Antes de borrar inscripciones: si no, el cupo queda "vinculado" sin hijo.
+            Participante::liberarPorHijo($hijo->id);
+
             PulseraNfc::where('hijo_id', $hijo->id)->update([
                 'hijo_id' => null,
                 'estado' => PulseraNfc::ESTADO_DISPONIBLE,

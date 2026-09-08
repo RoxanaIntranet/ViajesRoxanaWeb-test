@@ -78,6 +78,21 @@ class Participante extends Model
     }
 
     /**
+     * Al borrar el hijo, la plaza del padrón vuelve a pendiente.
+     * El registro del grupo se conserva para que se pueda volver a vincular.
+     */
+    public static function liberarPorHijo(int $hijoId): void
+    {
+        static::query()->where('hijo_id', $hijoId)->update([
+            'estado' => self::ESTADO_PENDIENTE,
+            'hijo_id' => null,
+            'usuario_id' => null,
+            'inscripcion_id' => null,
+            'vinculado_at' => null,
+        ]);
+    }
+
+    /**
      * Campos escolares que se copian al hijo al confirmar la vinculación.
      */
     public function datosParaHijo(): array

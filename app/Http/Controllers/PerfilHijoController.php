@@ -46,11 +46,6 @@ class PerfilHijoController extends Controller
             'genero' => 'nullable|string|in:masculino,femenino,otro',
             'pais_origen' => 'nullable|string|max:100',
             'celular' => 'nullable|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
-            'foto' => 'nullable|string',
-            'pasatiempos' => 'nullable|string|max:500',
-            'deportes' => 'nullable|string|max:500',
-            'plato_favorito' => 'nullable|string|max:200',
-            'color_favorito' => 'nullable|string|max:100',
             'informacion_adicional' => 'nullable|string|max:1000',
             'contactos_emergencia' => 'nullable|array|max:1',
             'contactos_emergencia.*.nombre' => 'required|string|max:120',
@@ -61,7 +56,7 @@ class PerfilHijoController extends Controller
             'contactos_emergencia.*.es_principal' => 'sometimes|boolean',
         ], [
             'genero.in' => 'Selecciona un género válido',
-            'celular.regex' => 'El celular del alumno solo admite números',
+            'celular.regex' => 'El celular del estudiante solo admite números',
             'contactos_emergencia.max' => 'Máximo 1 contacto de emergencia extra permitido',
             'contactos_emergencia.*.nombre.required' => 'El nombre del contacto es obligatorio',
             'contactos_emergencia.*.parentesco.required' => 'Selecciona el parentesco del contacto',
@@ -69,23 +64,16 @@ class PerfilHijoController extends Controller
             'contactos_emergencia.*.telefono.required' => 'El teléfono del contacto es obligatorio',
             'contactos_emergencia.*.telefono.regex' => 'El teléfono del contacto solo admite números',
             'contactos_emergencia.*.telefono_country_code.regex' => 'Selecciona un código de país válido',
-            'pasatiempos.max' => 'Los pasatiempos no pueden exceder 500 caracteres',
-            'deportes.max' => 'Los deportes no pueden exceder 500 caracteres',
             'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres'
         ]);
 
-        // Solo campos del formulario. except() dejaba entrar user_id y password_hijo (fillable).
-        $data = $request->only([
-            'genero',
-            'pais_origen',
-            'celular',
-            'foto',
-            'pasatiempos',
-            'deportes',
-            'plato_favorito',
-            'color_favorito',
-            'informacion_adicional',
-        ]);
+        // exists(): si la clave no viene, no se toca el valor ya guardado.
+        $data = [];
+        foreach (['genero', 'pais_origen', 'celular', 'informacion_adicional'] as $campo) {
+            if ($request->exists($campo)) {
+                $data[$campo] = $request->input($campo);
+            }
+        }
 
         $contactos = $request->input('contactos_emergencia', []);
         if (!is_array($contactos)) {

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Info, Lock, Save } from 'lucide-react';
-import { Button, FormError, Input, Label, Select } from '@/Components/ui';
-import { formatDateSafe } from '@/utils/dateUtils';
+import { Button, Checkbox, FormError, Input, Label, Select } from '@/Components/ui';
 import { COUNTRY_CODES, resolveCountryCode, resolvePhoneAutofill } from '@/utils/phoneCountry';
 
 function InfoHint({ text }) {
@@ -54,15 +53,15 @@ function InfoHint({ text }) {
 export function Field({ label, htmlFor, hint, optional = false, info, error, className = '', children }) {
     return (
         <div className={className}>
-            <Label htmlFor={htmlFor} className="mb-1.5 text-sm font-semibold text-gray-800">
+            <Label htmlFor={htmlFor} className="mb-1.5 text-base font-semibold text-gray-800">
                 {label}
                 {optional && (
-                    <span className="ml-1 text-xs font-medium text-gray-400">• Opcional</span>
+                    <span className="ml-1 text-sm font-medium text-gray-500">(opcional)</span>
                 )}
                 {info && <InfoHint text={info} />}
             </Label>
             {children}
-            {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
+            {hint && <p className="mt-1 text-sm text-gray-600">{hint}</p>}
             <FormError message={error} />
         </div>
     );
@@ -78,7 +77,7 @@ export function PhoneWithCountryInput({
     countryCode = '51',
     phone = '',
     onChange,
-    placeholder = 'teléfono',
+    placeholder = '987 654 321',
 }) {
     const countryId = `${id}-country`;
 
@@ -143,8 +142,64 @@ export function LockedInput(props) {
     );
 }
 
-export function FormSelect({ children, ...props }) {
-    return <Select {...props}>{children}</Select>;
+export function FormSelect({ children, className = '', ...props }) {
+    return (
+        <div className="relative">
+            <Select className={`appearance-none pr-10 ${className}`} {...props}>
+                {children}
+            </Select>
+            <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
+                strokeWidth={2}
+                aria-hidden
+            />
+        </div>
+    );
+}
+
+export function SectionCard({ title, description, icon: Icon, children }) {
+    return (
+        <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6">
+            <div className="mb-5 flex items-start gap-3">
+                {Icon && (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-brand">
+                        <Icon className="h-5 w-5" strokeWidth={2} />
+                    </span>
+                )}
+                <div className="min-w-0">
+                    <h3 className="text-lg font-bold text-gray-900">{title}</h3>
+                    {description && (
+                        <p className="mt-1 text-sm leading-relaxed text-gray-600">{description}</p>
+                    )}
+                </div>
+            </div>
+            <div className="space-y-5">{children}</div>
+        </section>
+    );
+}
+
+export function IdentitySummary({ name, document, birthDate, initials }) {
+    const meta = [document, birthDate].filter(Boolean).join('  ·  ');
+
+    return (
+        <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+            <div className="flex items-center gap-4 bg-gradient-to-br from-brand to-brand-dark px-5 py-5 text-white">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-lg font-bold tracking-wide">
+                    {initials}
+                </div>
+                <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-white/80">
+                        Datos del estudiante
+                    </p>
+                    <h3 className="truncate text-xl font-bold">{name}</h3>
+                    {meta && <p className="mt-1 text-sm text-white/90">{meta}</p>}
+                </div>
+            </div>
+            <p className="px-5 py-3 text-sm leading-relaxed text-gray-600">
+                Si el nombre o el documento no coinciden, escríbenos por WhatsApp.
+            </p>
+        </section>
+    );
 }
 
 export function FormTextarea({ className = '', ...props }) {
@@ -185,6 +240,49 @@ export function YesNoToggle({ question, value, onChange, name }) {
     );
 }
 
+export function ChoiceChips({ id, name, value, onChange, options = [] }) {
+    return (
+        <div id={id} className="grid grid-cols-2 gap-2">
+            {options.map((option) => {
+                const optionValue = option.value ?? option;
+                const optionLabel = option.label ?? option;
+                const selected = value === optionValue;
+
+                return (
+                    <button
+                        key={optionValue}
+                        type="button"
+                        name={name}
+                        onClick={() => onChange(optionValue)}
+                        className={`min-h-[48px] rounded-input border px-4 py-2.5 text-base font-semibold transition-colors ${
+                            selected
+                                ? 'border-brand bg-red-50 text-brand'
+                                : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                        }`}
+                    >
+                        {optionLabel}
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+export function FormCheckbox({ id, name, checked, onChange, children }) {
+    return (
+        <label htmlFor={id} className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1">
+            <Checkbox
+                id={id}
+                name={name}
+                checked={checked}
+                onChange={onChange}
+                className="mt-0.5 h-5 w-5 shrink-0"
+            />
+            <span className="text-base font-medium text-gray-800">{children}</span>
+        </label>
+    );
+}
+
 export function SwitchToggle({ checked, onChange, label, name, disabled = false }) {
     return (
         <button
@@ -216,28 +314,46 @@ export function FormCard({ children }) {
     );
 }
 
-export function FormFooter({ updatedAt, processing = false }) {
-    const formattedDate = updatedAt
-        ? formatDateSafe(String(updatedAt).slice(0, 10), 'es-PE')
-        : null;
+export function FormFooter({
+    processing = false,
+    submitLabel = 'Guardar cambios',
+    loadingText,
+    fullWidth = false,
+    sticky = false,
+    hint = null,
+    showIcon = true,
+}) {
+    const button = (
+        <Button
+            type="submit"
+            loading={processing}
+            loadingText={loadingText}
+            fullWidth={fullWidth}
+            className={`gap-2 rounded-xl px-6 py-3 text-base ${fullWidth ? '' : 'shrink-0'}`}
+        >
+            {showIcon && <Save className="h-4 w-4" strokeWidth={2} />}
+            {submitLabel}
+        </Button>
+    );
+
+    if (sticky) {
+        return (
+            <>
+                <div className="h-28" aria-hidden />
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-100 bg-white/95 px-4 pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-sm pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+2rem))]">
+                    <div className="mx-auto w-full max-w-6xl">
+                        {hint && <p className="mb-2 text-sm font-medium text-gray-600">{hint}</p>}
+                        {button}
+                    </div>
+                </div>
+            </>
+        );
+    }
 
     return (
         <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-xs text-gray-400">
-                {formattedDate ? `Última actualización: ${formattedDate}` : 'Aún no hay cambios guardados'}
-            </p>
-
-            {/* <div className="flex items-start gap-2 rounded-xl border border-gray-100 bg-white px-3 py-2 text-xs text-gray-500 lg:max-w-md">
-                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" strokeWidth={2} />
-                <span>
-                    Tu información está protegida y será utilizada únicamente para la seguridad del estudiante durante el viaje.
-                </span>
-            </div> */}
-
-            <Button type="submit" loading={processing} className="shrink-0 gap-2 rounded-xl px-6 py-3">
-                <Save className="h-4 w-4" strokeWidth={2} />
-                Guardar cambios
-            </Button>
+            {hint && <p className="text-sm font-medium text-gray-600">{hint}</p>}
+            {button}
         </div>
     );
 }

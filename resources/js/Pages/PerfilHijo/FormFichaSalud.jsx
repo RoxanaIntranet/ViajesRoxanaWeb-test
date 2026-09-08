@@ -28,7 +28,7 @@ const VACUNAS = [
     'Fiebre amarilla',
     'Tuberculosis',
     'COVID-19',
-    'No Recuerda',
+    'Otros',
 ];
 
 export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {

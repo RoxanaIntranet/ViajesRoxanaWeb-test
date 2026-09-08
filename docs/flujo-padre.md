@@ -208,32 +208,37 @@ Pantalla: **Perfil → Datos personales**.
 
 ### Lo que ya viene lleno (el padre no lo cambia)
 
+El padre ve estos datos como texto, no como campos editables. Identifican al estudiante en el viaje. Si el **nombre o el documento** no coinciden, escribe a soporte por WhatsApp.
+
 - Nombres y apellidos
 - Tipo y número de documento
 - Fecha de nacimiento
-- Edad (se calcula sola)
 
-### Lo que puede completar
+### Lo que puede completar o corregir
+
+Si el colegio dejó estos datos vacíos o mal, el padre los actualiza aquí.
 
 | Dato | Obligatorio | Notas |
 | --- | --- | --- |
 | Género | No | Masculino, Femenino u Otro |
 | País de origen | Recomendado | Perú por defecto. También Argentina, Bolivia, Brasil, Chile, Colombia, Ecuador, España, Estados Unidos, México, Paraguay, Uruguay, Venezuela u Otro |
-| Celular del alumno | No | Solo para comunicaciones del viaje |
-| Indicaciones adicionales para una emergencia | No | Máximo 1000 caracteres. **No** repetir alergias ni medicamentos: eso va en las otras fichas. Ejemplo: “Llamar primero a María López.” |
+| Celular del estudiante | No | Solo si tiene un número propio. No debe ser el del padre |
+| Un familiar de aviso | Sí, para considerar el perfil completo | Nombre, parentesco y teléfono de WhatsApp. **No** puede ser el mismo número de la cuenta del padre |
+| Avisos por WhatsApp a ese familiar | No | Marcado por defecto. Si lo deja activo, ese familiar también recibe los partes del viaje |
+| Indicación para una emergencia | No | Máximo 1000 caracteres. **No** repetir alergias ni medicamentos: eso va en las otras fichas. Ejemplo: “Llamar primero a Rosa, la abuela.” |
 
 ### Contactos de emergencia
 
 El padre **ya es el contacto principal**. Recibe siempre los avisos del viaje en el teléfono de su cuenta.
 
-Puede agregar **1 familiar extra** (abuela, tía, hermano, etc.):
+Puede agregar **1 familiar extra** (abuela, tía, hermano u otro familiar):
 
 | Dato | Obligatorio si agrega al familiar |
 | --- | --- |
-| Nombre completo | Sí |
+| Nombre y apellido | Sí |
 | Parentesco | Sí: Padre, Madre, Apoderado, Tutor(a), Abuelo(a), Tío(a), Hermano(a) u Otros |
 | Teléfono | Sí. Código de país + número, igual que en el registro. **No** puede ser el mismo de la cuenta del padre |
-| Recibir notificaciones | Sí o no. Si lo deja activo, ese familiar también recibe WhatsApp del viaje |
+| También enviarle los avisos por WhatsApp | No. Viene marcado; puede desmarcarlo |
 
 **El perfil se considera completo** cuando hay un contacto de emergencia extra con nombre y teléfono.
 
@@ -419,8 +424,8 @@ Usar esta checklist en mails, stories o folletos del colegio.
 
 ### Para el perfil
 
-- Género y país de origen
-- Celular del alumno (opcional)
+- Género y país de origen (completar o corregir si el colegio los dejó mal)
+- Celular del estudiante, si tiene (opcional)
 - Un familiar extra: nombre, parentesco y teléfono
 - Indicación de emergencia (opcional)
 
@@ -476,7 +481,7 @@ Pide el enlace desde “Olvidé mi contraseña” o entra con un código de 6 d�
 
 - Hablar de **tranquilidad** y **viaje seguro**, no de “sistema” ni “intranet”.
 - Pedir **datos exactos** del documento y la fecha: un dígito mal impide vincular.
-- Separar lo **obligatorio** (cuenta, vinculación, fichas médicas y nutrición, fotos de maleta) de lo **opcional** (promociones, celular del alumno, segundo contacto, señas de la maleta).
+- Separar lo **obligatorio** (cuenta, vinculación, familiar de aviso, fichas médicas y nutrición, fotos de maleta) de lo **opcional** (promociones, indicación de emergencia, señas de la maleta).
 - Recordar que el padre **ya recibe avisos**: el familiar extra es un respaldo, no un reemplazo.
 
 Texto corto de ejemplo:

@@ -1,5 +1,5 @@
 import { Apple, ArrowLeft, Plus, UserRound } from 'lucide-react';
-import { getInitials, formatEscolaridad, SCREEN_HELPERS, SCREEN_PROGRESS_TONES, SCREEN_TITLES } from '@/Pages/PerfilHijo/utils';
+import { getFirstName, getInitials, formatEscolaridad, SCREEN_HELPERS, SCREEN_PROGRESS_TONES, SCREEN_TITLES } from '@/Pages/PerfilHijo/utils';
 
 const TABS = [
     { id: 'perfil', label: 'Datos personales', icon: UserRound },
@@ -36,7 +36,10 @@ export default function FichaScreen({
     children,
 }) {
     const tone = SCREEN_PROGRESS_TONES[activeScreen] ?? SCREEN_PROGRESS_TONES.perfil;
-    const title = `${SCREEN_TITLES[activeScreen]} de ${hijo?.nombres || 'Mi Hijo'}`;
+    const studentName = hijo?.nombres || 'Mi Hijo';
+    const title = activeScreen === 'perfil'
+        ? `Datos de ${getFirstName(studentName) || studentName}`
+        : `${SCREEN_TITLES[activeScreen]} de ${studentName}`;
     const helper = SCREEN_HELPERS[activeScreen];
     const escolaridad = formatEscolaridad(hijo);
     const tabs = hijo?.ver_fichas ? TABS : TABS.filter((tab) => tab.id === 'perfil');
@@ -106,14 +109,18 @@ export default function FichaScreen({
                 </div>
 
                 <div className="w-full sm:max-w-xs">
-                    <p className={`text-sm font-bold ${tone.text}`}>{percentage}% completado</p>
+                    <p className={`text-sm font-bold ${tone.text}`}>
+                        {activeScreen === 'perfil' && Number(percentage) < 100
+                            ? 'Falta el familiar de aviso'
+                            : `${percentage}% completado`}
+                    </p>
                     <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200">
                         <div
                             className={`h-2 rounded-full transition-all duration-500 ${PROGRESS_BAR[activeScreen] ?? PROGRESS_BAR.perfil}`}
                             style={{ width: `${Math.min(Math.max(Number(percentage) || 0, 0), 100)}%` }}
                         />
                     </div>
-                    {missingHint ? (
+                    {activeScreen === 'perfil' && Number(percentage) < 100 ? null : missingHint ? (
                         <p className="mt-2 text-xs text-gray-500">
                             {missingHint.count === 1 ? 'Falta 1 dato' : `Faltan ${missingHint.count} datos`}:{' '}
                             <span className={`font-semibold ${tone.text}`}>{missingHint.label}</span>

@@ -1,43 +1,78 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Field, FormCard, FormFooter, FormInput, FormSelect, FormTextarea, LockedInput, } from '@/Pages/PerfilHijo/formUi';
+import { UserRound } from 'lucide-react';
+import {
+    Field,
+    FormFooter,
+    FormInput,
+    FormSelect,
+    FormTextarea,
+    IdentitySummary,
+    SectionCard,
+} from '@/Pages/PerfilHijo/formUi';
 import ContactosEmergencia from '@/Pages/PerfilHijo/ContactosEmergencia';
 import { formatDateSafe } from '@/utils/dateUtils';
 import {
-    calculateAge,
-    formatMissingHint,
     GENEROS,
+    PAISES_ORIGEN,
+    formatMissingHint,
+    getInitials,
     hasCompleteEmergencyContact,
     hasFormError,
     normalizeContactosEmergencia,
-    notifyError,
     notifyPerfilSaved,
     notifySaveFailed,
-    notifyWarning,
-    PAISES_ORIGEN,
     telefonoCoincide,
 } from '@/Pages/PerfilHijo/utils';
 
+const CONTACTO_PHONE_PATTERN = /^\d{6,15}$/;
+const CELULAR_PATTERN = /^[\d\s+\-()]+$/;
+
+function isEmptyContacto(contacto) {
+    const nombre = String(contacto?.nombre || '').trim();
+    const parentesco = String(contacto?.parentesco || '').trim();
+    const telefono = String(contacto?.telefono || '').trim();
+
+    return nombre === '' && parentesco === '' && telefono === '';
+}
+
+function firstErrorFieldId(fieldErrors) {
+    if (fieldErrors.genero) return 'genero';
+    if (fieldErrors.pais_origen) return 'pais_origen';
+    if (fieldErrors.celular) return 'celular';
+    if (fieldErrors.nombre) return 'contacto-nombre-0';
+    if (fieldErrors.parentesco) return 'contacto-parentesco-0';
+    if (fieldErrors.telefono) return 'contacto-telefono-0';
+    if (fieldErrors.informacion_adicional) return 'informacion_adicional';
+
+    return null;
+}
+
+function scrollToField(id) {
+    if (!id) return;
+
+    requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+}
+
 export default function FormDatosPersonales({ hijo, onProgressChange }) {
-    const { data, setData, post, processing, errors } = useForm({
-        nombres: hijo?.nombres || '',
-        doc_tipo: hijo?.doc_tipo || '',
-        doc_numero: hijo?.doc_numero || '',
-        fecha_nacimiento: hijo?.fecha_nacimiento || '',
-        foto: hijo?.foto || '',
-        informacion_adicional: hijo?.informacion_adicional || '',
-        contactos_emergencia: normalizeContactosEmergencia(hijo),
+    const { data, setData, post, processing, errors, transform } = useForm({
         genero: hijo?.genero || '',
         pais_origen: hijo?.pais_origen || 'Perú',
         celular: hijo?.celular || '',
+        informacion_adicional: hijo?.informacion_adicional || '',
+        contactos_emergencia: normalizeContactosEmergencia(hijo),
     });
+    const [clientErrors, setClientErrors] = useState({});
+    const [incompleteHint, setIncompleteHint] = useState(null);
 
     const { percentage, missingHint } = useMemo(() => {
         const hasEmergencyContact = hasCompleteEmergencyContact(data.contactos_emergencia);
 
         return {
             percentage: hasEmergencyContact ? 100 : 0,
-            missingHint: hasEmergencyContact ? null : formatMissingHint(['contacto de emergencia']),
+            missingHint: hasEmergencyContact ? null : formatMissingHint(['familiar de aviso']),
         };
     }, [data.contactos_emergencia]);
 
@@ -45,109 +80,99 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         onProgressChange?.({ percentage, missingHint });
     }, [percentage, missingHint]);
 
+    transform((formData) => ({
+        genero: formData.genero,
+        pais_origen: formData.pais_origen,
+        celular: formData.celular,
+        informacion_adicional: formData.informacion_adicional,
+        contactos_emergencia: hasCompleteEmergencyContact(formData.contactos_emergencia)
+            ? formData.contactos_emergencia.slice(0, 1)
+            : [],
+    }));
+
     const handleSubmit = (e) => {
         e.preventDefault();
+        setIncompleteHint(null);
 
         const contactos = Array.isArray(data.contactos_emergencia) ? data.contactos_emergencia : [];
-        const contactoPhonePattern = /^\d{6,15}$/;
-        const celularPattern = /^[\d\s+\-()]+$/;
-        const hasInvalidPhone = contactos.some((contacto) => {
-            const telefono = String(contacto.telefono || '').trim();
-            return telefono !== '' && !contactoPhonePattern.test(telefono);
-        });
-        const usaTelefonoDelPadre = contactos.some((contacto) =>
-            telefonoCoincide(contacto.telefono, hijo?.padre?.phone, contacto.telefono_country_code)
-        );
-        const hasIncompleteContact = contactos.some((contacto) => {
-            const nombre = String(contacto.nombre || '').trim();
-            const parentesco = String(contacto.parentesco || '').trim();
-            const telefono = String(contacto.telefono || '').trim();
-            const filled = [nombre, parentesco, telefono].filter(Boolean).length;
-            return filled > 0 && filled < 3;
-        });
+        const contacto = contactos[0] || {};
+        const nombre = String(contacto.nombre || '').trim();
+        const parentesco = String(contacto.parentesco || '').trim();
+        const telefono = String(contacto.telefono || '').trim();
+        const celular = String(data.celular || '').trim();
+        const fieldErrors = {};
 
-        if (hasInvalidPhone || hasIncompleteContact) {
-            notifyError(
-                'Error en contactos de emergencia',
-                'Verifica que los datos de tus contactos estén completos y correctos.'
-            );
-            return;
+        if (celular !== '' && !CELULAR_PATTERN.test(celular)) {
+            fieldErrors.celular = 'El celular del estudiante solo admite números.';
         }
 
-        if (usaTelefonoDelPadre) {
-            notifyError(
-                'Ese número ya está en tu cuenta',
-                'Los contactos de emergencia deben ser otros familiares. Tú ya recibirás los avisos como padre o apoderado.'
-            );
-            return;
+        if (!isEmptyContacto(contacto)) {
+            if (nombre === '') {
+                fieldErrors.nombre = 'Escribe el nombre y el apellido.';
+            }
+            if (parentesco === '') {
+                fieldErrors.parentesco = 'Elige quién es para el estudiante.';
+            }
+            if (telefono === '') {
+                fieldErrors.telefono = 'Falta el teléfono.';
+            } else if (!CONTACTO_PHONE_PATTERN.test(telefono)) {
+                fieldErrors.telefono = 'El teléfono debe tener solo números. Ejemplo: 987654321.';
+            }
         }
 
-        if ((data.celular || '').trim() !== '' && !celularPattern.test(String(data.celular).trim())) {
-            notifyError(
-                'Celular del alumno inválido',
-                'Verifica que el celular del alumno solo contenga números.'
-            );
-            return;
+        if (telefono !== '' && telefonoCoincide(contacto.telefono, hijo?.padre?.phone, contacto.telefono_country_code)) {
+            fieldErrors.telefono = 'Ese número es el tuyo. Pon el de otro familiar.';
         }
 
         if ((data.informacion_adicional || '').length > 1000) {
-            notifyError(
-                'Texto demasiado largo',
-                'La información adicional no debe superar los 1000 caracteres.'
-            );
+            fieldErrors.informacion_adicional = 'Este texto no debe superar los 1000 caracteres.';
+        }
+
+        if (Object.keys(fieldErrors).length > 0) {
+            setClientErrors(fieldErrors);
+            scrollToField(firstErrorFieldId(fieldErrors));
             return;
         }
 
-        if (!hasCompleteEmergencyContact(contactos)) {
-            notifyWarning(
-                'Falta el contacto de emergencia',
-                'Puedes guardar ahora, pero el perfil quedará incompleto hasta agregar un contacto.'
-            );
-        }
+        setClientErrors({});
+
+        const savingIncomplete = isEmptyContacto(contacto);
 
         post(route('perfil.hijo.update', hijo.id), {
             onSuccess: (response) => {
-                notifyPerfilSaved();
+                if (savingIncomplete) {
+                    setIncompleteHint('Falta el teléfono de un familiar para completar esto.');
+                } else {
+                    notifyPerfilSaved();
+                    setIncompleteHint(null);
+                }
 
                 if (response?.props?.flash?.hijo) {
                     const hijoActualizado = response.props.flash.hijo;
                     setData((prevData) => ({
                         ...prevData,
-                        nombres: hijoActualizado.nombres || prevData.nombres,
-                        doc_tipo: hijoActualizado.doc_tipo || prevData.doc_tipo,
-                        doc_numero: hijoActualizado.doc_numero || prevData.doc_numero,
-                        fecha_nacimiento: hijoActualizado.fecha_nacimiento || prevData.fecha_nacimiento,
-                        foto: hijoActualizado.foto || prevData.foto,
-                        informacion_adicional: hijoActualizado.informacion_adicional || prevData.informacion_adicional,
-                        contactos_emergencia: normalizeContactosEmergencia(hijoActualizado),
                         genero: hijoActualizado.genero ?? prevData.genero,
                         pais_origen: hijoActualizado.pais_origen || prevData.pais_origen,
                         celular: hijoActualizado.celular ?? prevData.celular,
+                        informacion_adicional: hijoActualizado.informacion_adicional || prevData.informacion_adicional,
+                        contactos_emergencia: normalizeContactosEmergencia(hijoActualizado),
                     }));
                 }
             },
             onError: (formErrors) => {
-                if (hasFormError(formErrors, ['contactos_emergencia'])) {
-                    notifyError(
-                        'Error en contactos de emergencia',
-                        'Verifica que los datos de tus contactos estén completos y correctos.'
-                    );
+                if (hasFormError(formErrors, ['celular'])) {
+                    scrollToField('celular');
                     return;
                 }
 
-                if (hasFormError(formErrors, ['celular'])) {
-                    notifyError(
-                        'Celular del alumno inválido',
-                        'Verifica que el celular del alumno solo admite números.'
-                    );
+                if (hasFormError(formErrors, ['contactos_emergencia'])) {
+                    const phoneError = Object.keys(formErrors || {}).some((key) => key.includes('telefono'));
+                    scrollToField(phoneError ? 'contacto-telefono-0' : 'contacto-nombre-0');
                     return;
                 }
 
                 if (hasFormError(formErrors, ['informacion_adicional'])) {
-                    notifyError(
-                        'Texto demasiado largo',
-                        'La información adicional no debe superar los 1000 caracteres.'
-                    );
+                    scrollToField('informacion_adicional');
                     return;
                 }
 
@@ -156,109 +181,103 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         });
     };
 
+    const documento = [hijo?.doc_tipo || 'DNI', hijo?.doc_numero].filter(Boolean).join(' ');
+    const fechaNacimiento = hijo?.fecha_nacimiento
+        ? formatDateSafe(hijo.fecha_nacimiento, 'es-PE')
+        : '';
+
     return (
-        <form onSubmit={handleSubmit}>
-            <FormCard>
-                <div className="space-y-8">
-                    <section>
-                        <h3 className="mb-4 text-lg font-bold text-gray-900">Datos del estudiante</h3>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <Field label="Nombres y apellidos" htmlFor="nombres" error={errors.nombres}>
-                                <LockedInput id="nombres" value={data.nombres} />
-                            </Field>
-                            <Field label="Documento" htmlFor="doc_numero" error={errors.doc_numero}>
-                                <LockedInput
-                                    id="doc_numero"
-                                    value={[data.doc_tipo || 'DNI', data.doc_numero].filter(Boolean).join(' ')}
-                                />
-                            </Field>
-                            <Field label="Fecha de nacimiento" htmlFor="fecha_nacimiento" error={errors.fecha_nacimiento}>
-                                <LockedInput
-                                    id="fecha_nacimiento"
-                                    value={data.fecha_nacimiento ? formatDateSafe(data.fecha_nacimiento) : ''}
-                                />
-                            </Field>
-                            <Field label="Edad calculada">
-                                <LockedInput
-                                    value={calculateAge(data.fecha_nacimiento) || '—'}
-                                    rightElement={null}
-                                />
-                            </Field>
-                        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <IdentitySummary
+                name={hijo?.nombres || 'Estudiante'}
+                document={documento}
+                birthDate={fechaNacimiento}
+                initials={getInitials(hijo?.nombres)}
+            />
 
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            <Field label="Género" htmlFor="genero" optional error={errors.genero}>
-                                <FormSelect
-                                    id="genero"
-                                    value={data.genero}
-                                    onChange={(e) => setData('genero', e.target.value)}
-                                >
-                                    <option value="">Seleccionar género</option>
-                                    {GENEROS.map((genero) => (
-                                        <option key={genero.value} value={genero.value}>
-                                            {genero.label}
-                                        </option>
-                                    ))}
-                                </FormSelect>
-                            </Field>
-                            <Field label="País de origen" htmlFor="pais_origen" error={errors.pais_origen}>
-                                <FormSelect
-                                    id="pais_origen"
-                                    value={data.pais_origen}
-                                    onChange={(e) => setData('pais_origen', e.target.value)}
-                                >
-                                    {PAISES_ORIGEN.map((pais) => (
-                                        <option key={pais} value={pais}>
-                                            {pais}
-                                        </option>
-                                    ))}
-                                </FormSelect>
-                            </Field>
-                            <Field
-                                label="Celular del alumno"
-                                htmlFor="celular"
-                                info="Se usará solo para comunicaciones relacionadas con el viaje."
-                                error={errors.celular}
-                            >
-                                <FormInput
-                                    id="celular"
-                                    type="tel"
-                                    value={data.celular}
-                                    onChange={(e) => setData('celular', e.target.value)}
-                                    placeholder="912 345 678"
-                                />
-                            </Field>
-                        </div>
-                    </section>
-
-                    <ContactosEmergencia
-                        contactos={data.contactos_emergencia}
-                        padre={hijo?.padre}
-                        errors={errors}
-                        onChange={(contactos) => setData('contactos_emergencia', contactos)}
-                    />
-
-                    <Field
-                        label="Indicaciones adicionales para una emergencia"
-                        htmlFor="informacion_adicional"
-                        optional
-                        error={errors.informacion_adicional}
+            <SectionCard
+                title="Completa sus datos"
+            >
+                <Field label="Género" htmlFor="genero" optional error={clientErrors.genero || errors.genero}>
+                    <FormSelect
+                        id="genero"
+                        value={data.genero}
+                        onChange={(e) => setData('genero', e.target.value)}
                     >
-                        <p className="mt-1 text-sm text-gray-500">
-                        No repitas alergias, medicamentos o restricciones registradas en las fichas correspondientes.
-                        </p>
-                        <FormTextarea
-                            id="informacion_adicional"
-                            rows="4"
-                            value={data.informacion_adicional}
-                            onChange={(e) => setData('informacion_adicional', e.target.value)}
-                            placeholder="Ejemplo: llamar primero a María López."
-                        />
-                    </Field>
-                </div>
-            </FormCard>
+                        <option value="">Seleccionar</option>
+                        {GENEROS.map((genero) => (
+                            <option key={genero.value} value={genero.value}>
+                                {genero.label}
+                            </option>
+                        ))}
+                    </FormSelect>
+                </Field>
 
-            <FormFooter updatedAt={hijo?.updated_at} processing={processing} />
+                <Field label="País de origen" htmlFor="pais_origen" error={errors.pais_origen}>
+                    <FormSelect
+                        id="pais_origen"
+                        value={data.pais_origen}
+                        onChange={(e) => setData('pais_origen', e.target.value)}
+                    >
+                        {PAISES_ORIGEN.map((pais) => (
+                            <option key={pais} value={pais}>
+                                {pais}
+                            </option>
+                        ))}
+                    </FormSelect>
+                </Field>
+
+                <Field
+                    label="Celular del estudiante"
+                    htmlFor="celular"
+                    optional
+                    hint="Solo si tiene un número propio. No pongas el tuyo."
+                    error={clientErrors.celular || errors.celular}
+                >
+                    <FormInput
+                        id="celular"
+                        type="tel"
+                        inputMode="numeric"
+                        value={data.celular}
+                        onChange={(e) => setData('celular', e.target.value)}
+                        placeholder="912 345 678"
+                        maxLength={15}
+                    />
+                </Field>
+            </SectionCard>
+
+            <ContactosEmergencia
+                contactos={data.contactos_emergencia}
+                padre={hijo?.padre}
+                estudianteNombre={hijo?.nombres}
+                errors={errors}
+                clientErrors={clientErrors}
+                onChange={(contactos) => {
+                    setClientErrors({});
+                    setIncompleteHint(null);
+                    setData('contactos_emergencia', contactos);
+                }}
+            />
+
+            <SectionCard title="Indicación para una emergencia">
+                <Field
+                    label="¿A quién llamamos primero?"
+                    htmlFor="informacion_adicional"
+                    optional
+                    hint="No escribas alergias ni medicinas. Eso va en la ficha médica."
+                    error={clientErrors.informacion_adicional || errors.informacion_adicional}
+                >
+                    <FormTextarea
+                        id="informacion_adicional"
+                        rows="3"
+                        value={data.informacion_adicional}
+                        onChange={(e) => setData('informacion_adicional', e.target.value)}
+                        placeholder="Ejemplo: Llamar primero a Rosa, la abuela."
+                    />
+                </Field>
+            </SectionCard>
+
+            <FormFooter processing={processing} hint={incompleteHint} />
         </form>
     );
 }

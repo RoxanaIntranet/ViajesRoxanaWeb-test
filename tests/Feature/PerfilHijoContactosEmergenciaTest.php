@@ -71,6 +71,51 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $this->assertSame(100, $hijo->porcentaje_perfil);
     }
 
+    public function test_guardar_perfil_sin_genero_pais_ni_celular_no_borra_los_valores(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo([
+            'genero' => 'femenino',
+            'pais_origen' => 'Perú',
+            'celular' => '912345678',
+        ]);
+
+        $this->actingAs($padre)
+            ->post(route('perfil.hijo.update', $hijo), [
+                'informacion_adicional' => 'Llamar primero a Rosa.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $hijo->refresh();
+        $this->assertSame('femenino', $hijo->genero);
+        $this->assertSame('Perú', $hijo->pais_origen);
+        $this->assertSame('912345678', $hijo->celular);
+        $this->assertSame('Llamar primero a Rosa.', $hijo->informacion_adicional);
+    }
+
+    public function test_padre_puede_corregir_genero_pais_y_celular(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo([
+            'genero' => 'masculino',
+            'pais_origen' => 'Chile',
+            'celular' => '',
+        ]);
+
+        $this->actingAs($padre)
+            ->post(route('perfil.hijo.update', $hijo), [
+                'genero' => 'femenino',
+                'pais_origen' => 'Perú',
+                'celular' => '912345678',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $hijo->refresh();
+        $this->assertSame('femenino', $hijo->genero);
+        $this->assertSame('Perú', $hijo->pais_origen);
+        $this->assertSame('912345678', $hijo->celular);
+    }
+
     public function test_no_permite_usar_el_telefono_del_padre_como_contacto_extra(): void
     {
         [$padre, $hijo] = $this->padreConHijo();
