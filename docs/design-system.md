@@ -75,7 +75,8 @@ Los mensajes feedback usan **SweetAlert2 toast** vía `resources/js/utils/swal.j
 
 En registro (paso 1 y errores de envío) y en vinculación de hijo se reutilizan estos toasts.
 El login OTP también los usa para código enviado, verificado, incorrecto, expirado, intentos agotados y errores del proveedor.
-No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast`.
+La ficha pública NFC usa `showConfirm` + `showToast` para el aviso a padres del TC.
+No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast` / `showConfirm`.
 `showWarning` sigue siendo un modal; la advertencia en esquina usa `showToast(..., 'warning')`.
 
 ## Botón flotante de WhatsApp

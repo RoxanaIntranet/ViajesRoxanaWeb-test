@@ -25,15 +25,17 @@ class HijoLocationController extends Controller
                 ->orderBy('created_at', 'desc')
                 ->first();
 
-            if (!$lastLocation) {
+            if (!$lastLocation || $lastLocation->latitud === null || $lastLocation->latitud === ''
+                || $lastLocation->longitud === null || $lastLocation->longitud === '') {
                 return response()->json([
-                    'success' => false,
-                    'message' => 'No se encontraron datos de ubicación para este hijo',
+                    'success' => true,
+                    'location' => null,
+                    'message' => 'Ubicación aún no registrada',
                     'hijo' => [
                         'id' => $hijo->id,
-                        'nombres' => $hijo->nombres
-                    ]
-                ], 404);
+                        'nombres' => $hijo->nombres,
+                    ],
+                ]);
             }
 
             return response()->json([
@@ -60,13 +62,18 @@ class HijoLocationController extends Controller
                 ] : null
             ]);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::error('Error obteniendo ubicación del hijo: ' . $e->getMessage());
-            
+
             return response()->json([
-                'success' => false,
-                'message' => 'Error interno del servidor al obtener la ubicación'
-            ], 500);
+                'success' => true,
+                'location' => null,
+                'message' => 'Ubicación aún no registrada',
+                'hijo' => [
+                    'id' => $hijo->id,
+                    'nombres' => $hijo->nombres,
+                ],
+            ]);
         }
     }
 

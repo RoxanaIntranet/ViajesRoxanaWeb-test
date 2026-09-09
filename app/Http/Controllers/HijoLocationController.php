@@ -27,88 +27,117 @@ class HijoLocationController extends Controller
             ], 403);
         }
 
-        $redisLocation = null;
         try {
-            $redisLocation = app(GeolocalizacionRedisService::class)->getLocation($hijo->id);
-        } catch (\Exception $e) {
-            \Log::error('Error obteniendo ubicación Redis del hijo: ' . $e->getMessage());
-        }
-
-        // GPS en vivo (Redis, 10 min). Si no hay, se usa el último comunicado de trazabilidad.
-        if (isset($redisLocation['latitud'], $redisLocation['longitud'])) {
-            $timestamp = Carbon::parse($redisLocation['timestamp'] ?? now());
-
-            return response()->json([
-                'success' => true,
-                'location' => [
-                    'latitude' => (float) $redisLocation['latitud'],
-                    'longitude' => (float) $redisLocation['longitud'],
-                    'descripcion' => null,
-                    'timestamp' => $timestamp->toISOString(),
-                    'formatted_time' => $timestamp->format('Y-m-d H:i:s'),
-                    'minutes_ago' => $timestamp->diffInMinutes(now()),
-                    'human_time' => $timestamp->diffForHumans(),
-                ],
-                'hijo' => [
-                    'id' => $hijo->id,
-                    'nombres' => $hijo->nombres,
-                    'doc_tipo' => $hijo->doc_tipo,
-                    'doc_numero' => $hijo->doc_numero,
-                ],
-                'paquete' => null,
-            ]);
-        }
-
-        try {
-            // Obtener la última ubicación registrada desde la tabla Trazabilidad
-            $lastLocation = Trazabilidad::where('hijo_id', $hijo->id)
+            // El parte del coordinador es la fuente del modal "Ver ubicación".
+            // Redis solo se usa si aún no hubo primer envío de trazabilidad.
+            $trazabilidad = Trazabilidad::where('hijo_id', $hijo->id)
                 ->with(['paquete:id,nombre,destino'])
                 ->orderBy('created_at', 'desc')
                 ->first();
 
-            if (!$lastLocation) {
+            if ($this->hasCoordinates($trazabilidad?->latitud, $trazabilidad?->longitud)) {
                 return response()->json([
-                    'success' => false,
-                    'message' => 'No se encontraron datos de ubicación para este hijo',
-                    'hijo' => [
-                        'id' => $hijo->id,
-                        'nombres' => $hijo->nombres
-                    ]
-                ], 404);
+                    'success' => true,
+                    'location' => $this->formatLocationPayload(
+                        (float) $trazabilidad->latitud,
+                        (float) $trazabilidad->longitud,
+                        $trazabilidad->descripcion,
+                        $trazabilidad->created_at
+                    ),
+                    'hijo' => $this->hijoPayload($hijo),
+                    'paquete' => $this->paquetePayload($trazabilidad->paquete),
+                ]);
             }
 
-            return response()->json([
-                'success' => true,
-                'location' => [
-                    'latitude' => $lastLocation->latitud ? (float) $lastLocation->latitud : null,
-                    'longitude' => $lastLocation->longitud ? (float) $lastLocation->longitud : null,
-                    'descripcion' => $lastLocation->descripcion,
-                    'timestamp' => $lastLocation->created_at->toISOString(),
-                    'formatted_time' => $lastLocation->created_at->format('Y-m-d H:i:s'),
-                    'minutes_ago' => $lastLocation->created_at->diffInMinutes(now()),
-                    'human_time' => $lastLocation->created_at->diffForHumans()
-                ],
-                'hijo' => [
-                    'id' => $hijo->id,
-                    'nombres' => $hijo->nombres,
-                    'doc_tipo' => $hijo->doc_tipo,
-                    'doc_numero' => $hijo->doc_numero
-                ],
-                'paquete' => $lastLocation->paquete ? [
-                    'id' => $lastLocation->paquete->id,
-                    'nombre' => $lastLocation->paquete->nombre,
-                    'destino' => $lastLocation->paquete->destino
-                ] : null
-            ]);
+            $redisLocation = $this->redisLocationOrNull($hijo->id);
+            if ($redisLocation && $this->hasCoordinates($redisLocation['latitud'] ?? null, $redisLocation['longitud'] ?? null)) {
+                return response()->json([
+                    'success' => true,
+                    'location' => $this->formatLocationPayload(
+                        (float) $redisLocation['latitud'],
+                        (float) $redisLocation['longitud'],
+                        $trazabilidad?->descripcion,
+                        Carbon::parse($redisLocation['timestamp'] ?? now())
+                    ),
+                    'hijo' => $this->hijoPayload($hijo),
+                    'paquete' => $this->paquetePayload($trazabilidad?->paquete),
+                ]);
+            }
 
-        } catch (\Exception $e) {
+            // Sin primer envío: 200 controlado. Un 404/500 se veía como error alarmante en el modal.
+            return $this->emptyLocationResponse($hijo);
+        } catch (\Throwable $e) {
             \Log::error('Error obteniendo ubicación del hijo: ' . $e->getMessage());
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Error interno del servidor al obtener la ubicación'
-            ], 500);
+
+            return $this->emptyLocationResponse($hijo);
         }
+    }
+
+    private function emptyLocationResponse(Hijo $hijo): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'location' => null,
+            'message' => 'Ubicación aún no registrada',
+            'hijo' => [
+                'id' => $hijo->id,
+                'nombres' => $hijo->nombres,
+            ],
+        ]);
+    }
+
+    private function redisLocationOrNull(int $hijoId): ?array
+    {
+        try {
+            return app(GeolocalizacionRedisService::class)->getLocation($hijoId);
+        } catch (\Throwable $e) {
+            \Log::error('Error obteniendo ubicación Redis del hijo: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    private function hasCoordinates(mixed $latitud, mixed $longitud): bool
+    {
+        return $latitud !== null && $latitud !== '' && $longitud !== null && $longitud !== '';
+    }
+
+    private function formatLocationPayload(float $latitud, float $longitud, ?string $descripcion, $timestamp): array
+    {
+        $time = $timestamp instanceof Carbon ? $timestamp : Carbon::parse($timestamp);
+
+        return [
+            'latitude' => $latitud,
+            'longitude' => $longitud,
+            'descripcion' => $descripcion,
+            'timestamp' => $time->toISOString(),
+            'formatted_time' => $time->format('Y-m-d H:i:s'),
+            'minutes_ago' => $time->diffInMinutes(now()),
+            'human_time' => $time->diffForHumans(),
+        ];
+    }
+
+    private function hijoPayload(Hijo $hijo): array
+    {
+        return [
+            'id' => $hijo->id,
+            'nombres' => $hijo->nombres,
+            'doc_tipo' => $hijo->doc_tipo,
+            'doc_numero' => $hijo->doc_numero,
+        ];
+    }
+
+    private function paquetePayload($paquete): ?array
+    {
+        if (!$paquete) {
+            return null;
+        }
+
+        return [
+            'id' => $paquete->id,
+            'nombre' => $paquete->nombre,
+            'destino' => $paquete->destino,
+        ];
     }
 
     /**

@@ -187,8 +187,8 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             >
                 <YesNoToggle
                     name="tiene_alergia_alimentaria"
-                    question={`¿Algún alimento le cae mal a ${firstName}?`}
-                    hint="Lactosa, gluten u otro. Si hincha o cuesta respirar, anótalo en la ficha médica."
+                    question="¿Algún alimento le causa alergia o intolerancia?"
+                    hint="Lactosa, gluten u otro alimento. Si presenta alguna alergia o intolerancia."
                     value={data.tiene_alergia_alimentaria}
                     onChange={(value) => {
                         setData({
@@ -205,7 +205,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
 
                 {intoleranciaActiva && (
                     <Field
-                        label="¿Cuál?"
+                        label="Indica Cuál."
                         htmlFor="alimento_alergia"
                         error={errors.alimento_alergia}
                     >
@@ -213,7 +213,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                             id="alimento_alergia"
                             value={data.alimento_alergia}
                             onChange={(e) => setData('alimento_alergia', e.target.value)}
-                            placeholder="Ej. Lactosa o gluten"
+                            placeholder="Ej. Lactosa, gluten u otro alimento"
                         />
                     </Field>
                 )}
@@ -279,7 +279,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                         rows="3"
                         value={data.detalle_preferencia_alimentaria}
                         onChange={(e) => setData('detalle_preferencia_alimentaria', e.target.value)}
-                        placeholder="Horarios, apoyo al comer u otra nota"
+                        placeholder="Ej. Horarios, apoyo al comer u otra nota"
                     />
                 </Field>
             </SectionCard>

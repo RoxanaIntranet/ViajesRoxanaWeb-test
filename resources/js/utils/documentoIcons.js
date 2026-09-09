@@ -4,6 +4,7 @@ import {
   Briefcase,
   Calendar,
   ClipboardList,
+  CloudSun,
   FileDown,
   FileText,
   HeartPulse,
@@ -16,6 +17,7 @@ import {
   Plane,
   Route,
   ShieldCheck,
+  Shirt,
   Ticket,
   Users,
   Wallet,
@@ -47,6 +49,8 @@ export const DOCUMENTO_ICONOS = [
   { name: 'Phone', label: 'Contacto', Icon: Phone },
   { name: 'Wallet', label: 'Pagos', Icon: Wallet },
   { name: 'AlertTriangle', label: 'Importante', Icon: AlertTriangle },
+  { name: 'CloudSun', label: 'Clima', Icon: CloudSun },
+  { name: 'Shirt', label: 'Ropa', Icon: Shirt },
 ];
 
 export const DEFAULT_DOCUMENTO_ICONO = 'FileText';

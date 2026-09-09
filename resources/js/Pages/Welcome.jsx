@@ -13,6 +13,7 @@ import mapboxService from '@/services/mapboxService';
 import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
 import { showToast } from '@/utils/swal';
 import { TIPO_VIAJE_FULL_DAY } from '@/utils/tipoViaje';
+import { EMPTY_LOCATION_TITLE, readLastLocationResponse } from '@/utils/locationHelpers';
 import { UsersIcon } from '@heroicons/react/24/outline';
 
 // Beneficios informativos del empty state (padre sin hijos). No son acciones: anticipan lo que se habilita al vincular.
@@ -238,22 +239,9 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                         credentials: 'same-origin'
                     });
 
-                    if (response.status === 404) {
-                        setLastLocation(null);
-                        setCurrentAddress('Sin datos de ubicación');
-                        setLocationError(null);
-                        return;
-                    }
+                    const { location } = await readLastLocationResponse(response);
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-                    }
-
-                    const data = await response.json();
-                    const location = data.location;
-                    const hasCoords = location?.latitude != null && location?.longitude != null;
-
-                    if (data.success && hasCoords) {
+                    if (location) {
                         setLastLocation(location);
                         setLastUpdate(new Date(location.timestamp));
                         
@@ -268,15 +256,14 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             setCurrentAddress('Dirección no disponible');
                         }
                     } else {
-                        // Hijo sin evento de trazabilidad: estado vacío, no error rojo.
                         setLastLocation(null);
-                        setCurrentAddress('Sin datos de ubicación');
+                        setCurrentAddress(EMPTY_LOCATION_TITLE);
                         setLocationError(null);
                     }
                 } catch (error) {
                     console.error('Error cargando ubicación del hijo:', error);
-                    setLocationError(error.message || 'Error al cargar ubicación');
-                    setCurrentAddress('Error al obtener ubicación');
+                    setLocationError(null);
+                    setCurrentAddress(EMPTY_LOCATION_TITLE);
                     setLastLocation(null);
                 } finally {
                     setLocationLoading(false);

@@ -37,11 +37,12 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
     : null;
 
   const tiposEncargado = [
+    { value: 'directiva', label: 'Directiva' },
     { value: 'padre', label: 'Padre' },
-    { value: 'madre', label: 'Madre' },
-    { value: 'tutor_legal', label: 'Tutor Legal' },
-    { value: 'familiar', label: 'Familiar' },
-    { value: 'otro', label: 'Guía Turística' }
+    { value: 'Jefe', label: 'Jefe' },
+    { value: 'Colegio', label: 'Colegio' },
+    { value: 'director', label: 'Director' },
+    { value: 'otro', label: 'Otro' }
   ];
 
   const handleSubmit = (e) => {

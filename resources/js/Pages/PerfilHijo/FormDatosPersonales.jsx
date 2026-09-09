@@ -231,7 +231,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                     label="Celular del estudiante"
                     htmlFor="celular"
                     optional
-                    hint="Solo si tiene un número propio. No pongas el tuyo."
+                    hint="Solo si el alumno tiene un número propio."
                     error={clientErrors.celular || errors.celular}
                 >
                     <FormInput

@@ -70,6 +70,8 @@ class Grupo extends Model
         'Phone',
         'Wallet',
         'AlertTriangle',
+        'CloudSun',
+        'Shirt',
     ];
 
     public function paquete()

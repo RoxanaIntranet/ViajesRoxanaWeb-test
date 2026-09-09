@@ -48,7 +48,7 @@ export default function ContactosEmergencia({
                     <Bell className="h-5 w-5" strokeWidth={2} />
                 </span>
                 <div className="min-w-0">
-                    <p className="text-base font-bold text-emerald-900">Tú ya recibes los avisos</p>
+                    <p className="text-base font-bold text-emerald-900">Este número ya recibe las notificaciones por WhatsApp</p>
                     <p className="mt-0.5 text-sm text-emerald-800/80">
                         {[padre?.name || 'Tu cuenta', padre?.parentesco, telefonoPadre].filter(Boolean).join(' · ')}
                     </p>

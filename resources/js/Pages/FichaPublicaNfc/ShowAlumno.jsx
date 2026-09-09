@@ -786,6 +786,7 @@ export default function Show({
                 onClick={handleEnviarUbicacion}
                 disabled={enviandoUbicacion}
               />
+              {/* boton para solicitar asistencia */}
               <ActionButton
                 color="orange"
                 icon={ShieldPlus}
@@ -798,6 +799,9 @@ export default function Show({
                 onClick={handleAbrirModalAsistencia}
                 disabled={solicitandoAsistencia}
               />
+              {/* boton para avisar al padre */}
+
+              
             </div>
 
             <AsistenciaModal
@@ -809,6 +813,8 @@ export default function Show({
               onChangeDescripcion={setDescripcionAsistencia}
               onSubmit={handleEnviarSolicitudAsistencia}
             />
+
+            
 
             <div className="flex items-start gap-3 rounded-2xl bg-[#e8eef5] px-4 py-4 text-sm text-gray-700">
               <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#0061D5]" strokeWidth={1.75} />

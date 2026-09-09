@@ -14,6 +14,7 @@ import InteractiveMap from '@/Components/InteractiveMap';
 import ErrorBoundary from '@/Components/ErrorBoundary';
 import mapboxService from '@/services/mapboxService';
 import { showConfirm, showDelete, showSuccess, showError } from '@/utils/swal';
+import { EMPTY_LOCATION_HINT, EMPTY_LOCATION_TITLE, readLastLocationResponse } from '@/utils/locationHelpers';
 import {
     compressImageToMaxSize,
     readFileAsDataUrl,
@@ -488,7 +489,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
     useEffect(() => {
         if (!locationHijo?.id) {
             setLastLocation(null);
-            setCurrentAddress('Sin datos de ubicación');
+            setCurrentAddress(EMPTY_LOCATION_TITLE);
             setLastUpdate(null);
             setLocationError(null);
             return;
@@ -508,23 +509,9 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                     credentials: 'same-origin',
                 });
 
-                if (response.status === 404) {
-                    setLastLocation(null);
-                    setCurrentAddress('Sin datos de ubicación');
-                    setLastUpdate(null);
-                    setLocationError(null);
-                    return;
-                }
+                const { location } = await readLastLocationResponse(response);
 
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-                }
-
-                const payload = await response.json();
-                const location = payload.location;
-                const coordsOk = location?.latitude != null && location?.longitude != null;
-
-                if (payload.success && coordsOk) {
+                if (location) {
                     setLastLocation(location);
                     setLastUpdate(new Date(location.timestamp));
 
@@ -537,14 +524,14 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                     }
                 } else {
                     setLastLocation(null);
-                    setCurrentAddress('Sin datos de ubicación');
+                    setCurrentAddress(EMPTY_LOCATION_TITLE);
                     setLastUpdate(null);
                     setLocationError(null);
                 }
             } catch (error) {
                 console.error('Error cargando ubicación del hijo:', error);
-                setLocationError(error.message || 'Error al cargar ubicación');
-                setCurrentAddress('Error al obtener ubicación');
+                setLocationError(null);
+                setCurrentAddress(EMPTY_LOCATION_TITLE);
                 setLastLocation(null);
             } finally {
                 setLocationLoading(false);
@@ -994,7 +981,7 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
                                         </>
                                     ) : (
                                         <p className="text-sm text-gray-500">
-                                            Aún no se ha registrado la ubicación de {locationHijo.nombres}.
+                                            {EMPTY_LOCATION_TITLE}. {EMPTY_LOCATION_HINT}.
                                         </p>
                                     )}
                                 </div>

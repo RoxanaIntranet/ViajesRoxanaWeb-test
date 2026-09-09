@@ -12,7 +12,7 @@ export const SCREEN_TITLES = {
 export const SCREEN_HELPERS = {
     perfil: 'Actualiza tus datos',
     salud: 'El doctor del viaje usa estos datos si el estudiante se siente mal.',
-    nutricion: 'Sirve para las comidas del hotel. Las alergias graves van en la ficha médica.',
+    nutricion: 'Nos ayudará a considerar sus necesidades de alimentación.',
 };
 
 export const SCREEN_PROGRESS_TONES = {

@@ -347,7 +347,6 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             <SectionCard
                 icon={Pill}
                 title="Enfermedad y medicamentos"
-                description={`Lo que ${firstName} necesita durante el viaje.`}
             >
                 <YesNoToggle
                     name="tiene_enfermedad"
@@ -371,7 +370,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                 />
 
                 {tieneEnfermedad === 'Sí' && (
-                    <Field label="¿Cuál?" htmlFor="condicion_medica" error={errors.condicion_medica}>
+                    <Field label="¿Cuál es la enfermedad o condición?" htmlFor="condicion_medica" error={errors.condicion_medica}>
                         <FormInput
                             id="condicion_medica"
                             value={data.condicion_medica}
@@ -429,12 +428,12 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             <SectionCard
                 icon={AlertTriangle}
                 title="Alergias"
-                description="Medicinas, picaduras o comida que le dé una reacción fuerte."
+                description="Medicinas que le ocasionen una reacción fuerte."
             >
                 <YesNoToggle
                     name="tiene_alergia"
                     question={`¿${firstName} tiene alguna alergia?`}
-                    hint="Si un alimento hincha o cuesta respirar, anótalo aquí. Lo de las comidas va en nutrición."
+                    hint="Si tiene alguna alergia, anótala aquí."
                     value={tieneAlergia}
                     onChange={(value) => {
                         setTieneAlergia(value);
@@ -453,16 +452,16 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
 
                 {tieneAlergia === 'Sí' && (
                     <div className="grid gap-4">
-                        <Field label="¿A qué?" htmlFor="detalle_alergia" error={errors.detalle_alergia}>
+                        <Field label="¿Qué alergias tiene?" htmlFor="detalle_alergia" error={errors.detalle_alergia}>
                             <FormInput
                                 id="detalle_alergia"
                                 value={data.detalle_alergia}
                                 onChange={(e) => setData('detalle_alergia', e.target.value)}
-                                placeholder="Ej. Penicilina o maní"
+                                placeholder="Ej. Penicilina"
                             />
                         </Field>
                         <Field
-                            label="¿Qué hay que hacer?"
+                            label="¿Qué cuidados debemos tener en caso de una reacción?"
                             htmlFor="observaciones_alergia"
                             optional
                             hint="Medicamento de rescate o a quién avisar."
@@ -585,7 +584,6 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                     label="¿Hay alguna condición de salud o actividad física que debamos saber?"
                     htmlFor="informacion_adicional"
                     optional
-                    hint="Solo lo que no escribiste arriba."
                     error={errors.informacion_adicional}
                 >
                     <FormTextarea
@@ -593,7 +591,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                         rows="3"
                         value={data.informacion_adicional}
                         onChange={(e) => setData('informacion_adicional', e.target.value)}
-                        placeholder="algo que debamos saber"
+                        placeholder="Ej. Necesita usar su inhalador frecuentemente."
                     />
                 </Field>
             </SectionCard>
