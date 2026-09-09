@@ -1,25 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Checkbox } from '@/Components/ui';
+import { AlertTriangle, ClipboardList, Droplets, Pill, Shield, Syringe } from 'lucide-react';
 import {
     Field,
-    FormCard,
+    FormCheckbox,
     FormFooter,
     FormInput,
     FormSelect,
     FormTextarea,
+    SectionCard,
     YesNoToggle,
 } from '@/Pages/PerfilHijo/formUi';
 import {
     formatMissingHint,
     getFirstName,
     hasFormError,
-    notifyError,
     notifyFichaSaludSaved,
+    notifyMissingField,
     notifySaveFailed,
 } from '@/Pages/PerfilHijo/utils';
 
-const VACUNAS = [
+const VACUNA_NO_RECUERDA = 'No recuerda';
+const VACUNA_OTROS = 'Otros';
+const VACUNAS_CONOCIDAS = [
     'Tétano',
     'Hepatitis B',
     'Sarampión',
@@ -28,15 +31,50 @@ const VACUNAS = [
     'Fiebre amarilla',
     'Tuberculosis',
     'COVID-19',
-    'Otros',
+    VACUNA_NO_RECUERDA,
 ];
+const VACUNAS = [...VACUNAS_CONOCIDAS, VACUNA_OTROS];
+
+function splitVacunas(checklist = []) {
+    const known = [];
+    const custom = [];
+
+    checklist.forEach((vacuna) => {
+        if (vacuna === VACUNA_OTROS) return;
+        if (VACUNAS_CONOCIDAS.includes(vacuna)) known.push(vacuna);
+        else custom.push(vacuna);
+    });
+
+    return {
+        known,
+        otrosTexto: custom.join(', '),
+        otrosChecked: custom.length > 0 || checklist.includes(VACUNA_OTROS),
+    };
+}
+
+function buildVacunasChecklist(checklist = [], vacunaOtros = '') {
+    const known = checklist.filter((vacuna) => vacuna !== VACUNA_OTROS);
+    const detalle = String(vacunaOtros || '').trim();
+
+    if (!checklist.includes(VACUNA_OTROS)) {
+        return known;
+    }
+
+    return detalle ? [...known, detalle] : [...known, VACUNA_OTROS];
+}
+
+function answeredYesNo(value) {
+    return value === 'Sí' || value === 'No';
+}
 
 export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
-    const { data, setData, post, processing, errors } = useForm({
+    const illnessText = String(saludFicha?.condicion_medica || saludFicha?.detalle_enfermedad || '').trim();
+    const vacunasIniciales = splitVacunas(saludFicha?.vacunas_checklist || []);
+    const { data, setData, post, processing, errors, transform } = useForm({
         grupo_sanguineo: saludFicha?.grupo_sanguineo || '',
         factor_rh: saludFicha?.factor_rh || '',
         recibe_tratamientos: saludFicha?.recibe_tratamientos || '',
-        condicion_medica: saludFicha?.condicion_medica || '',
+        condicion_medica: illnessText,
         nombre_medicamento: saludFicha?.nombre_medicamento || '',
         frecuencia: saludFicha?.frecuencia || '',
         quien_administra: saludFicha?.quien_administra || '',
@@ -51,7 +89,10 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         frecuencia_alergia: saludFicha?.frecuencia_alergia || '',
         quien_administra_alergia: saludFicha?.quien_administra_alergia || '',
         observaciones_alergia: saludFicha?.observaciones_alergia || '',
-        vacunas_checklist: saludFicha?.vacunas_checklist || [],
+        vacunas_checklist: vacunasIniciales.otrosChecked
+            ? [...vacunasIniciales.known, VACUNA_OTROS]
+            : vacunasIniciales.known,
+        vacuna_otros: vacunasIniciales.otrosTexto,
         dosis_covid: saludFicha?.dosis_covid || '',
         efectos_covid: saludFicha?.efectos_covid || '',
         tiene_seguro_particular: saludFicha?.tiene_seguro_particular || '',
@@ -63,9 +104,15 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         archivo_adjunto: null,
     });
 
-    const [tieneEnfermedad, setTieneEnfermedad] = useState(saludFicha?.detalle_enfermedad ? 'Sí' : '');
-    const [tieneAlergia, setTieneAlergia] = useState(saludFicha?.detalle_alergia ? 'Sí' : '');
-    const [tomaMedicamento, setTomaMedicamento] = useState(saludFicha?.nombre_medicamento ? 'Sí' : '');
+    const [tieneEnfermedad, setTieneEnfermedad] = useState(
+        illnessText ? 'Sí' : (saludFicha ? 'No' : '')
+    );
+    const [tieneAlergia, setTieneAlergia] = useState(
+        saludFicha?.detalle_alergia ? 'Sí' : (saludFicha ? 'No' : '')
+    );
+    const [tomaMedicamento, setTomaMedicamento] = useState(
+        saludFicha?.nombre_medicamento ? 'Sí' : (saludFicha ? 'No' : '')
+    );
 
     const firstName = getFirstName(hijo?.nombres) || 'el estudiante';
 
@@ -80,116 +127,159 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         if (data.factor_rh) filled += 1;
         else missing.push('factor Rh');
 
-        if (data.recibe_tratamientos === 'Sí' || data.recibe_tratamientos === 'No') filled += 1;
-        else missing.push('tratamientos');
+        if (answeredYesNo(tieneEnfermedad) && answeredYesNo(tomaMedicamento)) filled += 1;
+        else missing.push('enfermedad o medicamentos');
 
-        if (data.tiene_seguro_particular === 'Sí' || data.tiene_seguro_particular === 'No') filled += 1;
-        else missing.push('seguro particular');
+        if (answeredYesNo(data.tiene_seguro_particular)) filled += 1;
+        else missing.push('seguro');
 
-        if (data.recibe_tratamientos === 'Sí') {
+        if (tieneEnfermedad === 'Sí' || tomaMedicamento === 'Sí') {
             total += 1;
-            if (data.condicion_medica) filled += 1;
-            else missing.push('condición médica');
-        }
-
-        if (tieneEnfermedad === 'Sí') {
-            total += 1;
-            if (data.detalle_enfermedad) filled += 1;
-            else missing.push('enfermedad');
+            const hasDetail = (tieneEnfermedad === 'Sí' && String(data.condicion_medica || '').trim())
+                || (tomaMedicamento === 'Sí' && String(data.nombre_medicamento || '').trim());
+            if (hasDetail) filled += 1;
+            else missing.push(tieneEnfermedad === 'Sí' ? 'cuál es la enfermedad' : 'nombre del medicamento');
         }
 
         if (tieneAlergia === 'Sí') {
             total += 1;
-            if (data.detalle_alergia) filled += 1;
+            if (String(data.detalle_alergia || '').trim()) filled += 1;
             else missing.push('alergia');
         }
 
-        if (data.vacunas_checklist.length > 0) {
+        if (data.tiene_seguro_particular === 'Sí') {
             total += 1;
-            filled += 1;
-        } else {
-            missing.push('Vacunas');
+            if (String(data.nombre_seguro || '').trim()) filled += 1;
+            else missing.push('nombre del seguro');
         }
 
         return {
             percentage: total > 0 ? Math.round((filled / total) * 100) : 0,
             missingHint: formatMissingHint(missing),
         };
-    }, [data, tieneEnfermedad, tieneAlergia]);
+    }, [data, tieneEnfermedad, tomaMedicamento, tieneAlergia]);
 
     useEffect(() => {
         onProgressChange?.({ percentage, missingHint });
     }, [percentage, missingHint]);
 
+    transform((form) => {
+        const recibeTratamientos = (tieneEnfermedad === 'Sí' || tomaMedicamento === 'Sí') ? 'Sí' : 'No';
+        const condicion = tieneEnfermedad === 'Sí' ? String(form.condicion_medica || '').trim() : '';
+
+        const { vacuna_otros: vacunaOtrosDetalle, ...rest } = form;
+
+        return {
+            ...rest,
+            recibe_tratamientos: recibeTratamientos,
+            condicion_medica: condicion,
+            // El doctor todavía lee enfermedades_preexistentes; se guarda el mismo dato.
+            detalle_enfermedad: condicion,
+            nombre_medicamento: tomaMedicamento === 'Sí' ? form.nombre_medicamento : '',
+            frecuencia: tomaMedicamento === 'Sí' ? form.frecuencia : '',
+            medicamento_enfermedad: '',
+            frecuencia_enfermedad: '',
+            quien_administra_enfermedad: '',
+            observaciones_enfermedad: '',
+            detalle_alergia: tieneAlergia === 'Sí' ? form.detalle_alergia : '',
+            observaciones_alergia: tieneAlergia === 'Sí' ? form.observaciones_alergia : '',
+            medicamento_control: tieneAlergia === 'Sí' ? form.medicamento_control : '',
+            nombre_seguro: form.tiene_seguro_particular === 'Sí' ? form.nombre_seguro : '',
+            numero_poliza: form.tiene_seguro_particular === 'Sí' ? form.numero_poliza : '',
+            telefono_contacto: form.tiene_seguro_particular === 'Sí' ? form.telefono_contacto : '',
+            administradora: form.tiene_seguro_particular === 'Sí' ? form.administradora : '',
+            vacunas_checklist: buildVacunasChecklist(form.vacunas_checklist, vacunaOtrosDetalle),
+        };
+    });
+
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        if (!data.grupo_sanguineo || !data.factor_rh) {
-            notifyError(
-                'Faltan datos obligatorios',
-                'Por favor, selecciona tu grupo sanguíneo y factor Rh antes de guardar.'
-            );
+        if (!data.grupo_sanguineo) {
+            notifyMissingField('grupo_sanguineo', 'Falta el tipo de sangre', 'Elige el grupo sanguíneo.');
             return;
         }
 
-        if (
-            data.recibe_tratamientos !== 'Sí' && data.recibe_tratamientos !== 'No'
-            || data.tiene_seguro_particular !== 'Sí' && data.tiene_seguro_particular !== 'No'
-        ) {
-            notifyError(
-                'Faltan preguntas por responder',
-                'Por favor, indica "Sí" o "No" en todas las preguntas sobre el estado de salud.'
-            );
+        if (!data.factor_rh) {
+            notifyMissingField('factor_rh', 'Falta el tipo de sangre', 'Elige si es positivo o negativo.');
             return;
         }
 
-        const needsDetail = (
-            (data.recibe_tratamientos === 'Sí' && !String(data.condicion_medica || '').trim())
-            || (tomaMedicamento === 'Sí' && !String(data.nombre_medicamento || '').trim())
-            || (tieneEnfermedad === 'Sí' && !String(data.detalle_enfermedad || '').trim())
-            || (tieneAlergia === 'Sí' && !String(data.detalle_alergia || '').trim())
-        );
+        if (!answeredYesNo(tieneEnfermedad)) {
+            notifyMissingField('tiene_enfermedad', 'Faltan preguntas', `Indica si ${firstName} tiene alguna enfermedad.`);
+            return;
+        }
 
-        if (needsDetail) {
-            notifyError(
-                'Especificación requerida',
-                'Seleccionaste una opción que requiere detalle; completa el campo de texto correspondiente.'
-            );
+        if (tieneEnfermedad === 'Sí' && !String(data.condicion_medica || '').trim()) {
+            notifyMissingField('condicion_medica', 'Falta un dato', `Escribe cuál es la enfermedad o condición de ${firstName}.`);
+            return;
+        }
+
+        if (!answeredYesNo(tomaMedicamento)) {
+            notifyMissingField('toma_medicamento', 'Faltan preguntas', 'Indica si toma algún medicamento ahora.');
+            return;
+        }
+
+        if (tomaMedicamento === 'Sí' && !String(data.nombre_medicamento || '').trim()) {
+            notifyMissingField('nombre_medicamento', 'Falta un dato', 'Escribe el nombre del medicamento.');
+            return;
+        }
+
+        if (!answeredYesNo(tieneAlergia)) {
+            notifyMissingField('tiene_alergia', 'Faltan preguntas', `Indica si ${firstName} tiene alguna alergia.`);
+            return;
+        }
+
+        if (tieneAlergia === 'Sí' && !String(data.detalle_alergia || '').trim()) {
+            notifyMissingField('detalle_alergia', 'Falta un dato', 'Escribe a qué es alérgico.');
+            return;
+        }
+
+        if (!answeredYesNo(data.tiene_seguro_particular)) {
+            notifyMissingField('tiene_seguro_particular', 'Faltan preguntas', 'Indica si tiene otro seguro de salud.');
+            return;
+        }
+
+        if (data.tiene_seguro_particular === 'Sí' && !String(data.nombre_seguro || '').trim()) {
+            notifyMissingField('nombre_seguro', 'Falta un dato', 'Escribe el nombre del seguro.');
+            return;
+        }
+
+        if (data.vacunas_checklist.includes(VACUNA_OTROS) && !String(data.vacuna_otros || '').trim()) {
+            notifyMissingField('vacuna_otros', 'Falta un dato', 'Escribe el nombre de la otra vacuna.');
             return;
         }
 
         if ((data.informacion_adicional || '').length > 2000) {
-            notifyError(
-                'Texto demasiado largo',
-                'La información adicional no debe superar los 2000 caracteres.'
-            );
+            notifyMissingField('informacion_adicional', 'Texto muy largo', 'La nota extra no debe pasar de 2000 caracteres.');
             return;
         }
 
         post(route('salud.ficha.store', hijo.id), {
             onSuccess: () => notifyFichaSaludSaved(),
             onError: (formErrors) => {
-                if (hasFormError(formErrors, ['grupo_sanguineo', 'factor_rh'])) {
-                    notifyError(
-                        'Faltan datos obligatorios',
-                        'Por favor, selecciona tu grupo sanguíneo y factor Rh antes de guardar.'
-                    );
+                if (hasFormError(formErrors, ['grupo_sanguineo'])) {
+                    notifyMissingField('grupo_sanguineo', 'Falta el tipo de sangre', 'Elige el grupo sanguíneo.');
                     return;
                 }
 
-                if (hasFormError(formErrors, ['recibe_tratamientos', 'tiene_seguro_particular'])) {
-                    notifyError(
-                        'Faltan preguntas por responder',
-                        'Por favor, indica "Sí" o "No" en todas las preguntas sobre el estado de salud.'
-                    );
+                if (hasFormError(formErrors, ['factor_rh'])) {
+                    notifyMissingField('factor_rh', 'Falta el tipo de sangre', 'Elige si es positivo o negativo.');
+                    return;
+                }
+
+                if (hasFormError(formErrors, ['recibe_tratamientos'])) {
+                    notifyMissingField('tiene_enfermedad', 'Faltan preguntas', 'Responde Sí o No en enfermedad y medicamento.');
+                    return;
+                }
+
+                if (hasFormError(formErrors, ['tiene_seguro_particular'])) {
+                    notifyMissingField('tiene_seguro_particular', 'Faltan preguntas', 'Indica si tiene otro seguro de salud.');
                     return;
                 }
 
                 if (hasFormError(formErrors, ['informacion_adicional', 'observaciones', 'observaciones_alergia', 'observaciones_enfermedad'])) {
-                    notifyError(
-                        'Texto demasiado largo',
-                        'La información adicional no debe superar el límite de caracteres permitido.'
-                    );
+                    notifyMissingField('informacion_adicional', 'Texto muy largo', 'La nota extra no debe pasar el límite permitido.');
                     return;
                 }
 
@@ -199,329 +289,319 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
     };
 
     const handleVacunaChange = (vacuna, checked) => {
+        if (vacuna === VACUNA_NO_RECUERDA) {
+            setData({
+                ...data,
+                vacunas_checklist: checked ? [VACUNA_NO_RECUERDA] : [],
+                vacuna_otros: checked ? '' : data.vacuna_otros,
+            });
+            return;
+        }
+
+        const withoutUnknown = data.vacunas_checklist.filter((item) => item !== VACUNA_NO_RECUERDA);
         const updated = checked
-            ? [...data.vacunas_checklist, vacuna]
-            : data.vacunas_checklist.filter((item) => item !== vacuna);
-        setData('vacunas_checklist', updated);
+            ? [...withoutUnknown, vacuna]
+            : withoutUnknown.filter((item) => item !== vacuna);
+
+        setData({
+            ...data,
+            vacunas_checklist: updated,
+            vacuna_otros: vacuna === VACUNA_OTROS && !checked ? '' : data.vacuna_otros,
+        });
     };
 
     return (
-        <form onSubmit={handleSubmit}>
-            <FormCard>
-                <div className="grid gap-10 lg:grid-cols-2">
-                    <section className="space-y-6">
-                        <h3 className="text-lg font-bold text-gray-900">Información médica básica</h3>
+        <form onSubmit={handleSubmit} >
+            <SectionCard
+                icon={Droplets}
+                title="Tipo de sangre"
+                description="El doctor lo usa si hay una emergencia."
+            >
+                <Field label="Grupo sanguíneo" htmlFor="grupo_sanguineo" error={errors.grupo_sanguineo}>
+                    <FormSelect
+                        id="grupo_sanguineo"
+                        value={data.grupo_sanguineo}
+                        onChange={(e) => setData('grupo_sanguineo', e.target.value)}
+                    >
+                        <option value="">Seleccionar</option>
+                        <option value="O">O</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="AB">AB</option>
+                    </FormSelect>
+                </Field>
 
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <Field label="Grupo sanguíneo" htmlFor="grupo_sanguineo" hint="O, A, B o AB" error={errors.grupo_sanguineo}>
-                                <FormSelect
-                                    id="grupo_sanguineo"
-                                    value={data.grupo_sanguineo}
-                                    onChange={(e) => setData('grupo_sanguineo', e.target.value)}
-                                >
-                                    <option value="">Seleccionar</option>
-                                    <option value="O">O</option>
-                                    <option value="A">A</option>
-                                    <option value="B">B</option>
-                                    <option value="AB">AB</option>
-                                </FormSelect>
-                            </Field>
+                <Field label="¿Es positivo o negativo?" htmlFor="factor_rh" error={errors.factor_rh}>
+                    <FormSelect
+                        id="factor_rh"
+                        value={data.factor_rh}
+                        onChange={(e) => setData('factor_rh', e.target.value)}
+                    >
+                        <option value="">Seleccionar</option>
+                        <option value="+">Positivo (+)</option>
+                        <option value="-">Negativo (−)</option>
+                    </FormSelect>
+                </Field>
+            </SectionCard>
 
-                            <Field label="Factor Rh" htmlFor="factor_rh" hint="Positivo (+) o negativo (-)" error={errors.factor_rh}>
-                                <FormSelect
-                                    id="factor_rh"
-                                    value={data.factor_rh}
-                                    onChange={(e) => setData('factor_rh', e.target.value)}
-                                >
-                                    <option value="">Seleccionar</option>
-                                    <option value="+">Positivo (+)</option>
-                                    <option value="-">Negativo (-)</option>
-                                </FormSelect>
-                            </Field>
-                        </div>
+            <SectionCard
+                icon={Pill}
+                title="Enfermedad y medicamentos"
+                description={`Lo que ${firstName} necesita durante el viaje.`}
+            >
+                <YesNoToggle
+                    name="tiene_enfermedad"
+                    question={`¿${firstName} tiene alguna enfermedad o condición?`}
+                    hint="Ejemplo: asma, diabetes o epilepsia."
+                    value={tieneEnfermedad}
+                    onChange={(value) => {
+                        setTieneEnfermedad(value);
+                        if (value === 'No') {
+                            setData({
+                                ...data,
+                                condicion_medica: '',
+                                detalle_enfermedad: '',
+                                medicamento_enfermedad: '',
+                                frecuencia_enfermedad: '',
+                                quien_administra_enfermedad: '',
+                                observaciones_enfermedad: '',
+                            });
+                        }
+                    }}
+                />
 
-                        <div>
-                            <YesNoToggle
-                                question="¿Recibe tratamiento médico actualmente?"
-                                value={data.recibe_tratamientos}
-                                onChange={(value) => {
-                                    setData({
-                                        ...data,
-                                        recibe_tratamientos: value,
-                                        condicion_medica: value === 'No' ? '' : data.condicion_medica,
-                                    });
-                                }}
-                            />
-                            {errors.recibe_tratamientos && (
-                                <p className="mt-1 text-sm text-red-600">{errors.recibe_tratamientos}</p>
-                            )}
-                        </div>
-
-                        {data.recibe_tratamientos === 'Sí' && (
-                            <Field label="Condición médica" htmlFor="condicion_medica" error={errors.condicion_medica}>
-                                <FormInput
-                                    id="condicion_medica"
-                                    value={data.condicion_medica}
-                                    onChange={(e) => setData('condicion_medica', e.target.value)}
-                                    placeholder="Ej. Asma, diabetes"
-                                />
-                            </Field>
-                        )}
-
-                        <YesNoToggle
-                            question="¿Tiene alguna enfermedad preexistente?"
-                            value={tieneEnfermedad}
-                            onChange={(value) => {
-                                setTieneEnfermedad(value);
-                                if (value === 'No') {
-                                    setData({
-                                        ...data,
-                                        detalle_enfermedad: '',
-                                        medicamento_enfermedad: '',
-                                        frecuencia_enfermedad: '',
-                                        quien_administra_enfermedad: '',
-                                        observaciones_enfermedad: '',
-                                    });
-                                }
-                            }}
+                {tieneEnfermedad === 'Sí' && (
+                    <Field label="¿Cuál?" htmlFor="condicion_medica" error={errors.condicion_medica}>
+                        <FormInput
+                            id="condicion_medica"
+                            value={data.condicion_medica}
+                            onChange={(e) => setData('condicion_medica', e.target.value)}
+                            placeholder="Ej. Asma"
                         />
+                    </Field>
+                )}
 
-                        {tieneEnfermedad === 'Sí' && (
-                            <div className="grid gap-4">
-                                <Field label="Detalle de la enfermedad" htmlFor="detalle_enfermedad" error={errors.detalle_enfermedad}>
-                                    <FormInput
-                                        id="detalle_enfermedad"
-                                        value={data.detalle_enfermedad}
-                                        onChange={(e) => setData('detalle_enfermedad', e.target.value)}
-                                        placeholder="Ej. Epilepsia"
-                                    />
-                                </Field>
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <Field label="Medicamento" htmlFor="medicamento_enfermedad" error={errors.medicamento_enfermedad}>
-                                        <FormInput
-                                            id="medicamento_enfermedad"
-                                            value={data.medicamento_enfermedad}
-                                            onChange={(e) => setData('medicamento_enfermedad', e.target.value)}
-                                        />
-                                    </Field>
-                                    <Field label="Frecuencia" htmlFor="frecuencia_enfermedad" error={errors.frecuencia_enfermedad}>
-                                        <FormInput
-                                            id="frecuencia_enfermedad"
-                                            value={data.frecuencia_enfermedad}
-                                            onChange={(e) => setData('frecuencia_enfermedad', e.target.value)}
-                                            placeholder="Ej. 1 vez al día"
-                                        />
-                                    </Field>
-                                </div>
-                            </div>
-                        )}
+                <YesNoToggle
+                    name="toma_medicamento"
+                    question="¿Toma algún medicamento ahora?"
+                    value={tomaMedicamento}
+                    onChange={(value) => {
+                        setTomaMedicamento(value);
+                        if (value === 'No') {
+                            setData({
+                                ...data,
+                                nombre_medicamento: '',
+                                frecuencia: '',
+                                quien_administra: '',
+                                observaciones: '',
+                            });
+                        }
+                    }}
+                />
 
-                        <YesNoToggle
-                            question={`¿${firstName} tiene alguna alergia?`}
-                            value={tieneAlergia}
-                            onChange={(value) => {
-                                setTieneAlergia(value);
-                                if (value === 'No') {
-                                    setData({
-                                        ...data,
-                                        detalle_alergia: '',
-                                        medicamento_control: '',
-                                        frecuencia_alergia: '',
-                                        quien_administra_alergia: '',
-                                        observaciones_alergia: '',
-                                    });
-                                }
-                            }}
-                        />
-
-                        {tieneAlergia === 'Sí' && (
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Field label="Detalle de la alergia" htmlFor="detalle_alergia" error={errors.detalle_alergia}>
-                                    <FormInput
-                                        id="detalle_alergia"
-                                        value={data.detalle_alergia}
-                                        onChange={(e) => setData('detalle_alergia', e.target.value)}
-                                        placeholder="Ej. Penicilina, maní"
-                                    />
-                                </Field>
-                                <Field label="Medicamento de control" htmlFor="medicamento_control" error={errors.medicamento_control}>
-                                    <FormInput
-                                        id="medicamento_control"
-                                        value={data.medicamento_control}
-                                        onChange={(e) => setData('medicamento_control', e.target.value)}
-                                        placeholder="Ej. Loratadina"
-                                    />
-                                </Field>
-                            </div>
-                        )}
-                    </section>
-
-                    <section className="space-y-6">
-                        <h3 className="text-lg font-bold text-gray-900">Medicamentos y vacunas</h3>
-
-                        <YesNoToggle
-                            question="¿Toma algún medicamento actualmente?"
-                            value={tomaMedicamento}
-                            onChange={(value) => {
-                                setTomaMedicamento(value);
-                                setData({
-                                    ...data,
-                                    recibe_tratamientos:
-                                        value === 'Sí' && data.recibe_tratamientos !== 'Sí'
-                                            ? 'Sí'
-                                            : data.recibe_tratamientos,
-                                    nombre_medicamento: value === 'No' ? '' : data.nombre_medicamento,
-                                    frecuencia: value === 'No' ? '' : data.frecuencia,
-                                    quien_administra: value === 'No' ? '' : data.quien_administra,
-                                    observaciones: value === 'No' ? '' : data.observaciones,
-                                });
-                            }}
-                        />
-
-                        {tomaMedicamento === 'Sí' && (
-                            <div className="grid gap-4">
-                                <Field label="Nombre del medicamento" htmlFor="nombre_medicamento" error={errors.nombre_medicamento}>
-                                    <FormInput
-                                        id="nombre_medicamento"
-                                        value={data.nombre_medicamento}
-                                        onChange={(e) => setData('nombre_medicamento', e.target.value)}
-                                        placeholder="Ej. Salbutamol"
-                                    />
-                                </Field>
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <Field label="Frecuencia" htmlFor="frecuencia" error={errors.frecuencia}>
-                                        <FormInput
-                                            id="frecuencia"
-                                            value={data.frecuencia}
-                                            onChange={(e) => setData('frecuencia', e.target.value)}
-                                            placeholder="Ej. Cada 8 horas"
-                                        />
-                                    </Field>
-                                    <Field label="¿Quién lo administra?" htmlFor="quien_administra" error={errors.quien_administra}>
-                                        <FormInput
-                                            id="quien_administra"
-                                            value={data.quien_administra}
-                                            onChange={(e) => setData('quien_administra', e.target.value)}
-                                        />
-                                    </Field>
-                                </div>
-                            </div>
-                        )}
-
-                        <div>
-                            <p className="mb-3 text-sm font-semibold text-gray-800">Vacunas registradas</p>
-                            <div className="grid grid-cols-2 gap-3">
-                                {VACUNAS.map((vacuna) => (
-                                    <label key={vacuna} className="flex items-center gap-2 text-sm text-gray-700">
-                                        <Checkbox
-                                            checked={data.vacunas_checklist.includes(vacuna)}
-                                            onChange={(e) => handleVacunaChange(vacuna, e.target.checked)}
-                                        />
-                                        {vacuna}
-                                    </label>
-                                ))}
-                            </div>
-                        </div>
-
-                        {data.vacunas_checklist.includes('COVID-19') && (
-                            <Field label="Dosis de COVID-19" htmlFor="dosis_covid" error={errors.dosis_covid}>
-                                <FormInput
-                                    id="dosis_covid"
-                                    value={data.dosis_covid}
-                                    onChange={(e) => setData('dosis_covid', e.target.value)}
-                                    placeholder="Ej. 2 dosis"
-                                />
-                            </Field>
-                        )}
-
-                        <div>
-                            <YesNoToggle
-                                question="¿Tiene seguro particular?"
-                                value={data.tiene_seguro_particular}
-                                onChange={(value) => {
-                                    setData({
-                                        ...data,
-                                        tiene_seguro_particular: value,
-                                        nombre_seguro: value === 'No' ? '' : data.nombre_seguro,
-                                        administradora: value === 'No' ? '' : data.administradora,
-                                        numero_poliza: value === 'No' ? '' : data.numero_poliza,
-                                        telefono_contacto: value === 'No' ? '' : data.telefono_contacto,
-                                    });
-                                }}
-                            />
-                            {errors.tiene_seguro_particular && (
-                                <p className="mt-1 text-sm text-red-600">{errors.tiene_seguro_particular}</p>
-                            )}
-                        </div>
-
-                        {data.tiene_seguro_particular === 'Sí' && (
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Field label="Nombre del seguro" htmlFor="nombre_seguro" error={errors.nombre_seguro}>
-                                    <FormInput
-                                        id="nombre_seguro"
-                                        value={data.nombre_seguro}
-                                        onChange={(e) => setData('nombre_seguro', e.target.value)}
-                                    />
-                                </Field>
-                                <Field label="Administradora" htmlFor="administradora" error={errors.administradora}>
-                                    <FormInput
-                                        id="administradora"
-                                        value={data.administradora}
-                                        onChange={(e) => setData('administradora', e.target.value)}
-                                    />
-                                </Field>
-                                <Field label="N.º de póliza" htmlFor="numero_poliza" error={errors.numero_poliza}>
-                                    <FormInput
-                                        id="numero_poliza"
-                                        value={data.numero_poliza}
-                                        onChange={(e) => setData('numero_poliza', e.target.value)}
-                                    />
-                                </Field>
-                                <Field label="Teléfono de contacto" htmlFor="telefono_contacto" error={errors.telefono_contacto}>
-                                    <FormInput
-                                        id="telefono_contacto"
-                                        value={data.telefono_contacto}
-                                        onChange={(e) => setData('telefono_contacto', e.target.value)}
-                                    />
-                                </Field>
-                            </div>
-                        )}
-
-                        <Field
-                            label="Indicaciones médicas adicionales"
-                            htmlFor="informacion_adicional"
-                            optional
-                            hint="Incluye solo información que no hayas registrado antes."
-                            error={errors.informacion_adicional}
-                        >
-                            <FormTextarea
-                                id="informacion_adicional"
-                                rows="3"
-                                value={data.informacion_adicional}
-                                onChange={(e) => setData('informacion_adicional', e.target.value)}
+                {tomaMedicamento === 'Sí' && (
+                    <div className="grid gap-4">
+                        <Field label="Nombre del medicamento" htmlFor="nombre_medicamento" error={errors.nombre_medicamento}>
+                            <FormInput
+                                id="nombre_medicamento"
+                                value={data.nombre_medicamento}
+                                onChange={(e) => setData('nombre_medicamento', e.target.value)}
+                                placeholder="Ej. Salbutamol"
                             />
                         </Field>
+                        <Field
+                            label="¿Cada cuánto?"
+                            htmlFor="frecuencia"
+                            optional
+                            error={errors.frecuencia}
+                        >
+                            <FormInput
+                                id="frecuencia"
+                                value={data.frecuencia}
+                                onChange={(e) => setData('frecuencia', e.target.value)}
+                                placeholder="Ej. Cada 8 horas"
+                            />
+                        </Field>
+                    </div>
+                )}
+            </SectionCard>
 
-                        {tieneAlergia === 'Sí' && (
-                            <Field
-                                label="Reacción e indicaciones"
-                                htmlFor="observaciones_alergia"
-                                error={errors.observaciones_alergia}
-                            >
-                                <FormTextarea
-                                    id="observaciones_alergia"
-                                    rows="3"
-                                    value={data.observaciones_alergia}
-                                    onChange={(e) => setData('observaciones_alergia', e.target.value)}
-                                    placeholder="Describe la reacción y cómo actuar"
-                                />
-                            </Field>
-                        )}
-                    </section>
+            <SectionCard
+                icon={AlertTriangle}
+                title="Alergias"
+                description="Medicinas, picaduras o comida que le dé una reacción fuerte."
+            >
+                <YesNoToggle
+                    name="tiene_alergia"
+                    question={`¿${firstName} tiene alguna alergia?`}
+                    hint="Si un alimento hincha o cuesta respirar, anótalo aquí. Lo de las comidas va en nutrición."
+                    value={tieneAlergia}
+                    onChange={(value) => {
+                        setTieneAlergia(value);
+                        if (value === 'No') {
+                            setData({
+                                ...data,
+                                detalle_alergia: '',
+                                medicamento_control: '',
+                                frecuencia_alergia: '',
+                                quien_administra_alergia: '',
+                                observaciones_alergia: '',
+                            });
+                        }
+                    }}
+                />
+
+                {tieneAlergia === 'Sí' && (
+                    <div className="grid gap-4">
+                        <Field label="¿A qué?" htmlFor="detalle_alergia" error={errors.detalle_alergia}>
+                            <FormInput
+                                id="detalle_alergia"
+                                value={data.detalle_alergia}
+                                onChange={(e) => setData('detalle_alergia', e.target.value)}
+                                placeholder="Ej. Penicilina o maní"
+                            />
+                        </Field>
+                        <Field
+                            label="¿Qué hay que hacer?"
+                            htmlFor="observaciones_alergia"
+                            optional
+                            hint="Medicamento de rescate o a quién avisar."
+                            error={errors.observaciones_alergia}
+                        >
+                            <FormTextarea
+                                id="observaciones_alergia"
+                                rows="3"
+                                value={data.observaciones_alergia}
+                                onChange={(e) => setData('observaciones_alergia', e.target.value)}
+                                placeholder="Ej. Dar loratadina y avisar al doctor"
+                            />
+                        </Field>
+                    </div>
+                )}
+            </SectionCard>
+
+            <SectionCard
+                icon={Shield}
+                title="Seguro"
+                description="Además del seguro del viaje, ¿tiene otro?"
+            >
+                <YesNoToggle
+                    name="tiene_seguro_particular"
+                    question="¿Tiene otro seguro de salud?"
+                    value={data.tiene_seguro_particular}
+                    onChange={(value) => {
+                        setData({
+                            ...data,
+                            tiene_seguro_particular: value,
+                            nombre_seguro: value === 'No' ? '' : data.nombre_seguro,
+                            administradora: value === 'No' ? '' : data.administradora,
+                            numero_poliza: value === 'No' ? '' : data.numero_poliza,
+                            telefono_contacto: value === 'No' ? '' : data.telefono_contacto,
+                        });
+                    }}
+                />
+                {errors.tiene_seguro_particular && (
+                    <p className="mt-1 text-base text-red-600">{errors.tiene_seguro_particular}</p>
+                )}
+
+                {data.tiene_seguro_particular === 'Sí' && (
+                    <div className="grid gap-4">
+                        <Field label="Nombre del seguro" htmlFor="nombre_seguro" error={errors.nombre_seguro}>
+                            <FormInput
+                                id="nombre_seguro"
+                                value={data.nombre_seguro}
+                                onChange={(e) => setData('nombre_seguro', e.target.value)}
+                                placeholder="Ej. Pacífico o SIS"
+                                maxLength={30}
+                            />
+                        </Field>
+                        <Field
+                            label="Número de póliza"
+                            htmlFor="numero_poliza"
+                            optional
+                            error={errors.numero_poliza}
+                        >
+                            <FormInput
+                                id="numero_poliza"
+                                value={data.numero_poliza}
+                                onChange={(e) => setData('numero_poliza', e.target.value)}
+                                placeholder="Si lo tienes a mano"
+                                maxLength={20}
+                            />
+                        </Field>
+                        <Field
+                            label="Teléfono de aseguradora"
+                            htmlFor="telefono_contacto"
+                            optional
+                            error={errors.telefono_contacto}
+                        >
+                            <FormInput
+                                id="telefono_contacto"
+                                value={data.telefono_contacto}
+                                onChange={(e) => setData('telefono_contacto', e.target.value)}
+                                placeholder="Ej. 987654321"
+                                maxLength={15}
+                            />
+                        </Field>
+                    </div>
+                )}
+            </SectionCard>
+
+            <SectionCard
+                icon={Syringe}
+                title="Vacunas"
+                description="Márcalas solo si las recuerdas. No es obligatorio."
+            >
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                    {VACUNAS.map((vacuna) => (
+                        <FormCheckbox
+                            key={vacuna}
+                            id={`vacuna-${vacuna}`}
+                            checked={data.vacunas_checklist.includes(vacuna)}
+                            onChange={(e) => handleVacunaChange(vacuna, e.target.checked)}
+                        >
+                            {vacuna}
+                        </FormCheckbox>
+                    ))}
                 </div>
-            </FormCard>
+                {data.vacunas_checklist.includes(VACUNA_OTROS) && (
+                    <Field label="¿Cuál vacuna?" htmlFor="vacuna_otros">
+                        <FormInput
+                            id="vacuna_otros"
+                            value={data.vacuna_otros}
+                            onChange={(e) => setData('vacuna_otros', e.target.value)}
+                            placeholder="Ej. Varicela"
+                            maxLength={80}
+                        />
+                    </Field>
+                )}
+            </SectionCard>
 
-            <FormFooter updatedAt={saludFicha?.updated_at} processing={processing} />
+            <SectionCard
+                icon={ClipboardList}
+                title="Algo más para el doctor"
+            >
+                <Field
+                    label="¿Hay alguna condición de salud o actividad física que debamos saber?"
+                    htmlFor="informacion_adicional"
+                    optional
+                    hint="Solo lo que no escribiste arriba."
+                    error={errors.informacion_adicional}
+                >
+                    <FormTextarea
+                        id="informacion_adicional"
+                        rows="3"
+                        value={data.informacion_adicional}
+                        onChange={(e) => setData('informacion_adicional', e.target.value)}
+                        placeholder="algo que debamos saber"
+                    />
+                </Field>
+            </SectionCard>
+
+            <FormFooter
+                processing={processing}
+                submitLabel="Guardar ficha"
+            />
         </form>
     );
 }

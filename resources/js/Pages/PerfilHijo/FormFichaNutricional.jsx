@@ -1,33 +1,62 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from '@inertiajs/react';
+import { Apple, Utensils } from 'lucide-react';
 import {
     Field,
-    FormCard,
     FormFooter,
     FormInput,
+    FormSelect,
+    FormTextarea,
+    SectionCard,
     YesNoToggle,
 } from '@/Pages/PerfilHijo/formUi';
 import {
     formatMissingHint,
+    getFirstName,
     hasFormError,
-    notifyError,
     notifyFichaNutricionSaved,
+    notifyMissingField,
     notifySaveFailed,
 } from '@/Pages/PerfilHijo/utils';
 
+const DIETA_PRESETS = ['Omnívora', 'Vegetariana', 'Vegana'];
+const DIETA_OPTIONS = [
+    { value: 'Omnívora', label: 'Come de todo' },
+    { value: 'Vegetariana', label: 'Vegetariana' },
+    { value: 'Vegana', label: 'Vegana' },
+    { value: 'Otra', label: 'Otra' },
+];
+
+function dietaChipFromValue(value) {
+    const trimmed = String(value || '').trim();
+    if (!trimmed) return '';
+    if (DIETA_PRESETS.includes(trimmed)) return trimmed;
+    return 'Otra';
+}
+
 export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressChange }) {
-    const { data, setData, post, processing, errors } = useForm({
-        peso: nutricionFicha?.peso || '',
-        talla: nutricionFicha?.talla || '',
+    const notasIniciales = [
+        nutricionFicha?.detalle_preferencia_alimentaria,
+        nutricionFicha?.necesidades_comidas,
+    ].filter((value) => String(value || '').trim()).join('\n');
+
+    const { data, setData, post, processing, errors, transform } = useForm({
         tiene_alergia_alimentaria: nutricionFicha?.tiene_alergia_alimentaria || '',
         alimento_alergia: nutricionFicha?.alimento_alergia || '',
         reaccion_alergia: nutricionFicha?.reaccion_alergia || '',
         alimento_evitar: nutricionFicha?.alimento_evitar || '',
         especificar_dieta: nutricionFicha?.especificar_dieta || '',
-        detalle_preferencia_alimentaria: nutricionFicha?.detalle_preferencia_alimentaria || '',
+        detalle_preferencia_alimentaria: notasIniciales,
         restriccion_cultural: nutricionFicha?.restriccion_cultural || '',
         necesidades_comidas: nutricionFicha?.necesidades_comidas || '',
     });
+
+    const [dietaEsOtra, setDietaEsOtra] = useState(
+        dietaChipFromValue(nutricionFicha?.especificar_dieta) === 'Otra'
+    );
+
+    const firstName = getFirstName(hijo?.nombres) || 'el estudiante';
+    const dietaChip = dietaEsOtra ? 'Otra' : dietaChipFromValue(data.especificar_dieta);
 
     const { percentage, missingHint } = useMemo(() => {
         const missing = [];
@@ -35,17 +64,15 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
         let filled = 0;
 
         if (data.tiene_alergia_alimentaria === 'Sí' || data.tiene_alergia_alimentaria === 'No') filled += 1;
-        else missing.push('intolerancia alimentaria');
+        else missing.push('intolerancia');
 
         if (String(data.especificar_dieta || '').trim() !== '') filled += 1;
         else missing.push('tipo de alimentación');
 
         if (data.tiene_alergia_alimentaria === 'Sí') {
-            total += 2;
-            if (data.alimento_alergia) filled += 1;
-            else missing.push('tipo de intolerancia');
-            if (data.reaccion_alergia) filled += 1;
-            else missing.push('indicaciones');
+            total += 1;
+            if (String(data.alimento_alergia || '').trim()) filled += 1;
+            else missing.push('cuál intolerancia');
         }
 
         return {
@@ -58,32 +85,48 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
         onProgressChange?.({ percentage, missingHint });
     }, [percentage, missingHint]);
 
+    transform((form) => ({
+        ...form,
+        alimento_alergia: form.tiene_alergia_alimentaria === 'Sí' ? form.alimento_alergia : '',
+        reaccion_alergia: form.tiene_alergia_alimentaria === 'Sí' ? form.reaccion_alergia : '',
+        // Una sola nota extra: se guarda aquí y no se duplica en necesidades.
+        necesidades_comidas: '',
+    }));
+
+    const handleDietaChange = (chip) => {
+        if (chip === 'Otra') {
+            setDietaEsOtra(true);
+            const current = String(data.especificar_dieta || '').trim();
+            setData('especificar_dieta', DIETA_PRESETS.includes(current) ? '' : current);
+            return;
+        }
+
+        setDietaEsOtra(false);
+        setData('especificar_dieta', chip);
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
 
         if (data.tiene_alergia_alimentaria !== 'Sí' && data.tiene_alergia_alimentaria !== 'No') {
-            notifyError(
-                'Faltan preguntas por responder',
-                'Indica si tiene alguna intolerancia alimentaria antes de guardar.'
+            notifyMissingField(
+                'tiene_alergia_alimentaria',
+                'Falta una pregunta',
+                `Indica si algún alimento le cae mal a ${firstName}.`
             );
+            return;
+        }
+
+        if (data.tiene_alergia_alimentaria === 'Sí' && !String(data.alimento_alergia || '').trim()) {
+            notifyMissingField('alimento_alergia', 'Falta un dato', 'Escribe cuál es la intolerancia.');
             return;
         }
 
         if (!String(data.especificar_dieta || '').trim()) {
-            notifyError(
-                'Faltan datos obligatorios',
-                'Completa el tipo de alimentación antes de guardar los cambios.'
-            );
-            return;
-        }
-
-        if (
-            data.tiene_alergia_alimentaria === 'Sí'
-            && (!String(data.alimento_alergia || '').trim() || !String(data.reaccion_alergia || '').trim())
-        ) {
-            notifyError(
-                'Especificación requerida',
-                'Seleccionaste una opción que requiere detalle; completa el campo de texto correspondiente.'
+            notifyMissingField(
+                dietaChip === 'Otra' ? 'especificar_dieta_otra' : 'especificar_dieta',
+                'Falta un dato',
+                'Elige cómo come normalmente.'
             );
             return;
         }
@@ -94,14 +137,14 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             data.alimento_evitar,
             data.especificar_dieta,
             data.restriccion_cultural,
-            data.necesidades_comidas,
         ].some((value) => String(value || '').length > 500)
             || String(data.detalle_preferencia_alimentaria || '').length > 1000;
 
         if (tooLong) {
-            notifyError(
-                'Texto demasiado largo',
-                'Revisa los campos de texto; alguno supera el límite de caracteres permitido.'
+            notifyMissingField(
+                'detalle_preferencia_alimentaria',
+                'Texto muy largo',
+                'Revisa las cajas de texto; alguna se pasó de largo.'
             );
             return;
         }
@@ -110,18 +153,21 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             onSuccess: () => notifyFichaNutricionSaved(),
             onError: (formErrors) => {
                 if (hasFormError(formErrors, ['tiene_alergia_alimentaria'])) {
-                    notifyError(
-                        'Faltan preguntas por responder',
-                        'Indica si tiene alguna intolerancia alimentaria antes de guardar.'
+                    notifyMissingField(
+                        'tiene_alergia_alimentaria',
+                        'Falta una pregunta',
+                        `Indica si algún alimento le cae mal a ${firstName}.`
                     );
                     return;
                 }
 
-                if (hasFormError(formErrors, ['alimento_alergia', 'reaccion_alergia'])) {
-                    notifyError(
-                        'Especificación requerida',
-                        'Seleccionaste una opción que requiere detalle; completa el campo de texto correspondiente.'
-                    );
+                if (hasFormError(formErrors, ['alimento_alergia'])) {
+                    notifyMissingField('alimento_alergia', 'Falta un dato', 'Escribe cuál es la intolerancia.');
+                    return;
+                }
+
+                if (hasFormError(formErrors, ['especificar_dieta'])) {
+                    notifyMissingField('especificar_dieta', 'Falta un dato', 'Elige cómo come normalmente.');
                     return;
                 }
 
@@ -134,146 +180,114 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
 
     return (
         <form onSubmit={handleSubmit}>
-            <FormCard>
-                {/* Una sola grilla: cada fila alinea un campo izquierdo con uno derecho. */}
-                <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2 lg:items-stretch">
-                    <h3 className="order-1 text-lg font-bold text-gray-900">
-                        Alimentación e intolerancias
-                    </h3>
-                    <h3 className="order-6 text-lg font-bold text-gray-900 lg:order-2">
-                        Preferencias y necesidades
-                    </h3>
+            <SectionCard
+                icon={Apple}
+                title="Qué puede comer"
+                description={`Sirve para las comidas.`}
+            >
+                <YesNoToggle
+                    name="tiene_alergia_alimentaria"
+                    question={`¿Algún alimento le cae mal a ${firstName}?`}
+                    hint="Lactosa, gluten u otro. Si hincha o cuesta respirar, anótalo en la ficha médica."
+                    value={data.tiene_alergia_alimentaria}
+                    onChange={(value) => {
+                        setData({
+                            ...data,
+                            tiene_alergia_alimentaria: value,
+                            alimento_alergia: value === 'No' ? '' : data.alimento_alergia,
+                            reaccion_alergia: value === 'No' ? '' : data.reaccion_alergia,
+                        });
+                    }}
+                />
+                {errors.tiene_alergia_alimentaria && (
+                    <p className="mt-1 text-base text-red-600">{errors.tiene_alergia_alimentaria}</p>
+                )}
 
-                    <div className="order-2 lg:order-3">
-                        <YesNoToggle
-                            question="¿Tiene alguna intolerancia alimentaria?"
-                            value={data.tiene_alergia_alimentaria}
-                            onChange={(value) => {
-                                setData({
-                                    ...data,
-                                    tiene_alergia_alimentaria: value,
-                                    alimento_alergia: value === 'No' ? '' : data.alimento_alergia,
-                                    reaccion_alergia: value === 'No' ? '' : data.reaccion_alergia,
-                                });
-                            }}
-                        />
-                        {errors.tiene_alergia_alimentaria && (
-                            <p className="mt-1 text-sm text-red-600">{errors.tiene_alergia_alimentaria}</p>
-                        )}
-                    </div>
-
+                {intoleranciaActiva && (
                     <Field
-                        label="Restricción cultural o religiosa"
-                        htmlFor="restriccion_cultural"
-                        optional
-                        error={errors.restriccion_cultural}
-                        className="order-7 lg:order-4"
+                        label="¿Cuál?"
+                        htmlFor="alimento_alergia"
+                        error={errors.alimento_alergia}
                     >
                         <FormInput
-                            id="restriccion_cultural"
-                            value={data.restriccion_cultural}
-                            onChange={(e) => setData('restriccion_cultural', e.target.value)}
-                            placeholder="Ej. Sin cerdo, comida halal o kosher"
+                            id="alimento_alergia"
+                            value={data.alimento_alergia}
+                            onChange={(e) => setData('alimento_alergia', e.target.value)}
+                            placeholder="Ej. Lactosa o gluten"
                         />
                     </Field>
+                )}
 
-                    {intoleranciaActiva && (
-                        <Field
-                            label="Tipo de intolerancia"
-                            htmlFor="alimento_alergia"
-                            error={errors.alimento_alergia}
-                            className="order-3 lg:order-5"
-                        >
-                            <FormInput
-                                id="alimento_alergia"
-                                value={data.alimento_alergia}
-                                onChange={(e) => setData('alimento_alergia', e.target.value)}
-                                placeholder="Ej. Lactosa, gluten o fructosa"
-                            />
-                        </Field>
-                    )}
-
-                    <Field
-                        label="Alimentos que evita"
-                        htmlFor="alimento_evitar"
-                        optional
-                        error={errors.alimento_evitar}
-                        className="order-8 lg:order-6"
+                <Field
+                    label="¿Qué come normalmente?"
+                    htmlFor="especificar_dieta"
+                    error={errors.especificar_dieta}
+                >
+                    <FormSelect
+                        id="especificar_dieta"
+                        value={dietaChip}
+                        onChange={(e) => handleDietaChange(e.target.value)}
                     >
-                        <FormInput
-                            id="alimento_evitar"
-                            value={data.alimento_evitar}
-                            onChange={(e) => setData('alimento_evitar', e.target.value)}
-                            placeholder="Ej. Picante, mariscos o lácteos"
-                        />
-                    </Field>
+                        <option value="">Seleccionar</option>
+                        {DIETA_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </FormSelect>
+                </Field>
 
-                    {intoleranciaActiva && (
-                        <Field
-                            label="Indicaciones"
-                            htmlFor="reaccion_alergia"
-                            error={errors.reaccion_alergia}
-                            className="order-4 lg:order-7"
-                        >
-                            <FormInput
-                                id="reaccion_alergia"
-                                value={data.reaccion_alergia}
-                                onChange={(e) => setData('reaccion_alergia', e.target.value)}
-                                placeholder="Describe qué debe evitar"
-                            />
-                        </Field>
-                    )}
-
-                    <Field
-                        label="Necesidades durante las comidas"
-                        htmlFor="necesidades_comidas"
-                        optional
-                        hint="Horarios regulares, apoyo durante las comidas u otra."
-                        error={errors.necesidades_comidas}
-                        className="order-9 lg:order-8"
-                    >
+                {dietaChip === 'Otra' && (
+                    <Field label="Describe la alimentación" htmlFor="especificar_dieta_otra" error={errors.especificar_dieta}>
                         <FormInput
-                            id="necesidades_comidas"
-                            value={data.necesidades_comidas}
-                            onChange={(e) => setData('necesidades_comidas', e.target.value)}
-                            placeholder="Ej. Horarios fijos o apoyo al comer"
-                        />
-                    </Field>
-
-                    <Field
-                        label="Tipo de alimentación"
-                        htmlFor="especificar_dieta"
-                        hint="Omnívora, vegetariana, vegana u otra."
-                        error={errors.especificar_dieta}
-                        className="order-5 lg:order-9"
-                    >
-                        <FormInput
-                            id="especificar_dieta"
-                            value={data.especificar_dieta}
+                            id="especificar_dieta_otra"
+                            value={DIETA_PRESETS.includes(data.especificar_dieta) ? '' : data.especificar_dieta}
                             onChange={(e) => setData('especificar_dieta', e.target.value)}
-                            placeholder="Ej. Omnívora, vegetariana o vegana"
+                            placeholder="Ej. Sin cerdo"
                         />
                     </Field>
+                )}
+            </SectionCard>
 
-                    <Field
-                        label="Indicaciones nutricionales adicionales"
-                        htmlFor="detalle_preferencia_alimentaria"
-                        optional
-                        hint="Incluye únicamente información que no hayas registrado antes."
-                        error={errors.detalle_preferencia_alimentaria}
-                        className="order-10 lg:order-10"
-                    >
-                        <FormInput
-                            id="detalle_preferencia_alimentaria"
-                            value={data.detalle_preferencia_alimentaria}
-                            onChange={(e) => setData('detalle_preferencia_alimentaria', e.target.value)}
-                            placeholder="Escribe una indicación importante"
-                        />
-                    </Field>
-                </div>
-            </FormCard>
+            <SectionCard
+                icon={Utensils}
+                title="Para las comidas"
+                description="Opcional. Ayuda al hotel si hay algo que no deba comer."
+            >
+                <Field
+                    label="¿Hay algo que no deba comer?"
+                    htmlFor="alimento_evitar"
+                    optional
+                    error={errors.alimento_evitar}
+                >
+                    <FormInput
+                        id="alimento_evitar"
+                        value={data.alimento_evitar}
+                        onChange={(e) => setData('alimento_evitar', e.target.value)}
+                        placeholder="Ej. Picante o mariscos"
+                    />
+                </Field>
 
-            <FormFooter updatedAt={nutricionFicha?.updated_at} processing={processing} />
+                <Field
+                    label="¿Algo más para las comidas?"
+                    htmlFor="detalle_preferencia_alimentaria"
+                    optional
+                    error={errors.detalle_preferencia_alimentaria}
+                >
+                    <FormTextarea
+                        id="detalle_preferencia_alimentaria"
+                        rows="3"
+                        value={data.detalle_preferencia_alimentaria}
+                        onChange={(e) => setData('detalle_preferencia_alimentaria', e.target.value)}
+                        placeholder="Horarios, apoyo al comer u otra nota"
+                    />
+                </Field>
+            </SectionCard>
+
+            <FormFooter
+                processing={processing}
+                submitLabel="Guardar ficha"
+            />
         </form>
     );
 }

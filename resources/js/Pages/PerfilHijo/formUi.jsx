@@ -53,22 +53,22 @@ function InfoHint({ text }) {
 export function Field({ label, htmlFor, hint, optional = false, info, error, className = '', children }) {
     return (
         <div className={className}>
-            <Label htmlFor={htmlFor} className="mb-1.5 text-base font-semibold text-gray-800">
+            <Label htmlFor={htmlFor}>
                 {label}
                 {optional && (
-                    <span className="ml-1 text-sm font-medium text-gray-500">(opcional)</span>
+                    <span className="ml-1 text-lg font-medium text-gray-500">(opcional)</span>
                 )}
                 {info && <InfoHint text={info} />}
             </Label>
             {children}
-            {hint && <p className="mt-1 text-sm text-gray-600">{hint}</p>}
+            {hint && <p className="mt-1 text-lg leading-relaxed text-gray-700">{hint}</p>}
             <FormError message={error} />
         </div>
     );
 }
 
-export function FormInput(props) {
-    return <Input {...props} />;
+export function FormInput({ className = '', ...props }) {
+    return <Input className={`min-h-[52px] text-base ${className}`} {...props} />;
 }
 
 /** Código de país + número local, igual que el registro. WhatsApp necesita ambos. */
@@ -103,7 +103,7 @@ export function PhoneWithCountryInput({
                     ))}
                 </select>
                 <div
-                    className="pointer-events-none flex items-center justify-between gap-0.5 rounded-input bg-surface-input py-3 pl-3 pr-1.5 text-sm text-gray-900 ring-1 ring-transparent transition-colors duration-200 peer-focus:ring-2 peer-focus:ring-red-500"
+                    className="pointer-events-none flex min-h-[52px] items-center justify-between gap-0.5 rounded-input bg-surface-input py-3 pl-3 pr-1.5 text-base text-gray-900 ring-1 ring-transparent transition-colors duration-200 peer-focus:ring-2 peer-focus:ring-red-500"
                     aria-hidden
                 >
                     <span>+{countryCode}</span>
@@ -145,7 +145,7 @@ export function LockedInput(props) {
 export function FormSelect({ children, className = '', ...props }) {
     return (
         <div className="relative">
-            <Select className={`appearance-none pr-10 ${className}`} {...props}>
+            <Select className={`min-h-[52px] appearance-none pr-10 text-base ${className}`} {...props}>
                 {children}
             </Select>
             <ChevronDown
@@ -169,7 +169,7 @@ export function SectionCard({ title, description, icon: Icon, children }) {
                 <div className="min-w-0">
                     <h3 className="text-lg font-bold text-gray-900">{title}</h3>
                     {description && (
-                        <p className="mt-1 text-sm leading-relaxed text-gray-600">{description}</p>
+                        <p className="mt-1 text-base leading-relaxed text-gray-600">{description}</p>
                     )}
                 </div>
             </div>
@@ -205,44 +205,57 @@ export function IdentitySummary({ name, document, birthDate, initials }) {
 export function FormTextarea({ className = '', ...props }) {
     return (
         <textarea
-            className={`w-full rounded-input border border-transparent bg-surface-input px-4 py-3 text-gray-900 placeholder-gray-500 transition-colors duration-200 focus:border-red-500 focus:ring-2 focus:ring-red-500 ${className}`}
+            className={`min-h-[52px] w-full rounded-input border border-transparent bg-surface-input px-4 py-3 text-base text-gray-900 placeholder-gray-500 transition-colors duration-200 focus:border-red-500 focus:ring-2 focus:ring-red-500 ${className}`}
             {...props}
         />
     );
 }
 
-export function YesNoToggle({ question, value, onChange, name }) {
+export function YesNoToggle({ question, value, onChange, name, hint }) {
     return (
-        <div>
-            <p className="mb-2 text-sm font-semibold text-gray-800">{question}</p>
-            <div className="grid grid-cols-2 gap-2">
+        <fieldset
+            id={name}
+            tabIndex={-1}
+            className="rounded-input focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+        >
+            <legend className="mb-2 text-lg font-semibold text-gray-800">{question}</legend>
+            {hint && <p className="mb-2 text-lg leading-relaxed text-gray-700">{hint}</p>}
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={question}>
                 {['Sí', 'No'].map((option) => {
                     const selected = value === option;
+                    const optionId = name ? `${name}-${option}` : undefined;
 
                     return (
-                        <button
+                        <label
                             key={option}
-                            type="button"
-                            name={name}
-                            onClick={() => onChange(option)}
-                            className={`rounded-input border px-4 py-2.5 text-sm font-semibold transition-colors ${
+                            htmlFor={optionId}
+                            className={`flex min-h-[52px] cursor-pointer items-center justify-center rounded-input border px-4 py-3 text-base font-semibold transition-colors ${
                                 selected
                                     ? 'border-brand bg-red-50 text-brand'
                                     : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                             }`}
                         >
+                            <input
+                                id={optionId}
+                                type="radio"
+                                name={name}
+                                value={option}
+                                checked={selected}
+                                onChange={() => onChange(option)}
+                                className="sr-only"
+                            />
                             {option}
-                        </button>
+                        </label>
                     );
                 })}
             </div>
-        </div>
+        </fieldset>
     );
 }
 
-export function ChoiceChips({ id, name, value, onChange, options = [] }) {
+export function ChoiceChips({ id, name, value, onChange, options = [], className = 'grid-cols-2' }) {
     return (
-        <div id={id} className="grid grid-cols-2 gap-2">
+        <div id={id} className={`grid gap-2 ${className}`}>
             {options.map((option) => {
                 const optionValue = option.value ?? option;
                 const optionLabel = option.label ?? option;
@@ -254,7 +267,7 @@ export function ChoiceChips({ id, name, value, onChange, options = [] }) {
                         type="button"
                         name={name}
                         onClick={() => onChange(optionValue)}
-                        className={`min-h-[48px] rounded-input border px-4 py-2.5 text-base font-semibold transition-colors ${
+                        className={`min-h-[52px] rounded-input border px-4 py-3 text-base font-semibold transition-colors ${
                             selected
                                 ? 'border-brand bg-red-50 text-brand'
                                 : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
@@ -270,7 +283,7 @@ export function ChoiceChips({ id, name, value, onChange, options = [] }) {
 
 export function FormCheckbox({ id, name, checked, onChange, children }) {
     return (
-        <label htmlFor={id} className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1">
+        <label htmlFor={id} className="flex min-h-[52px] cursor-pointer items-center gap-3 py-1">
             <Checkbox
                 id={id}
                 name={name}
@@ -278,7 +291,7 @@ export function FormCheckbox({ id, name, checked, onChange, children }) {
                 onChange={onChange}
                 className="mt-0.5 h-5 w-5 shrink-0"
             />
-            <span className="text-base font-medium text-gray-800">{children}</span>
+            <span className="text-lg font-medium text-gray-800">{children}</span>
         </label>
     );
 }
@@ -329,7 +342,7 @@ export function FormFooter({
             loading={processing}
             loadingText={loadingText}
             fullWidth={fullWidth}
-            className={`gap-2 rounded-xl px-6 py-3 text-base ${fullWidth ? '' : 'shrink-0'}`}
+            className={`min-h-[52px] gap-2 rounded-xl px-6 py-3 text-base ${fullWidth ? '' : 'shrink-0'}`}
         >
             {showIcon && <Save className="h-4 w-4" strokeWidth={2} />}
             {submitLabel}
@@ -341,8 +354,8 @@ export function FormFooter({
             <>
                 <div className="h-28" aria-hidden />
                 <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-100 bg-white/95 px-4 pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-sm pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+2rem))]">
-                    <div className="mx-auto w-full max-w-6xl">
-                        {hint && <p className="mb-2 text-sm font-medium text-gray-600">{hint}</p>}
+                    <div className="mx-auto w-full max-w-xl">
+                        {hint && <p className="mb-2 text-base font-medium text-gray-700">{hint}</p>}
                         {button}
                     </div>
                 </div>
@@ -352,7 +365,7 @@ export function FormFooter({
 
     return (
         <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            {hint && <p className="text-sm font-medium text-gray-600">{hint}</p>}
+            {hint && <p className="text-base font-medium text-gray-700">{hint}</p>}
             {button}
         </div>
     );

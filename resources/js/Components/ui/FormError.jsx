@@ -4,7 +4,7 @@ export default function FormError({ message, className = '', ...props }) {
     return (
         <p
             {...props}
-            className={`mt-1 text-sm text-red-600 ${className}`}
+            className={`mt-1 text-base text-red-600 ${className}`}
             role="alert"
         >
             {message}

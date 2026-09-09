@@ -36,7 +36,7 @@ import { Button, Input, Label } from '@/Components/ui';
 | `Button` | `variant`, `size`, `fullWidth`, `loading` | Acciones principales y secundarias |
 | `Input` | `leftIcon`, `rightElement`, `isFocused`, `wrapperClassName` | Campos de texto |
 | `Select` | — | Listas desplegables |
-| `Label` | `required` | Etiquetas de formulario |
+| `Label` | `required` | Etiquetas de formulario. Tamaño por defecto: `text-lg` (18px), para lectura fácil en móvil. |
 | `Checkbox` | — | Casillas de verificación |
 | `FormError` | `message` | Mensajes de validación |
 | `TextLink` | `href` | Links de marca (Inertia) |

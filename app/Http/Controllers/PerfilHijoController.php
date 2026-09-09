@@ -159,13 +159,16 @@ class PerfilHijoController extends Controller
 
         // Procesar tratamientos actuales
         $tratamientos = [];
-        if ($validated['recibe_tratamientos'] === 'Sí' && !empty($validated['condicion_medica'])) {
+        // Enfermedad y medicamento se piden juntos: basta con uno de los dos para guardar el bloque.
+        $tieneTratamiento = $validated['recibe_tratamientos'] === 'Sí'
+            && (!empty($validated['condicion_medica']) || !empty($validated['nombre_medicamento']));
+        if ($tieneTratamiento) {
             $tratamientos[] = [
-                'condicion_medica' => $validated['condicion_medica'],
-                'medicamento' => $validated['nombre_medicamento'],
-                'frecuencia' => $validated['frecuencia'],
-                'administrador' => $validated['quien_administra'],
-                'observaciones' => $validated['observaciones']
+                'condicion_medica' => $validated['condicion_medica'] ?? '',
+                'medicamento' => $validated['nombre_medicamento'] ?? '',
+                'frecuencia' => $validated['frecuencia'] ?? '',
+                'administrador' => $validated['quien_administra'] ?? '',
+                'observaciones' => $validated['observaciones'] ?? ''
             ];
         }
         $dataToSave['tratamientos_actuales'] = $tratamientos;
@@ -310,10 +313,10 @@ class PerfilHijoController extends Controller
             'peso' => 'nullable|numeric|min:0',
             'talla' => 'nullable|numeric|min:0',
             'tiene_alergia_alimentaria' => 'required|in:Sí,No',
-            'alimento_alergia' => 'nullable|string|max:500',
+            'alimento_alergia' => 'nullable|required_if:tiene_alergia_alimentaria,Sí|string|max:500',
             'reaccion_alergia' => 'nullable|string|max:500',
             'alimento_evitar' => 'nullable|string|max:500',
-            'especificar_dieta' => 'nullable|string|max:500',
+            'especificar_dieta' => 'required|string|max:500',
             'detalle_preferencia_alimentaria' => 'nullable|string|max:1000',
             'restriccion_cultural' => 'nullable|string|max:500',
             'necesidades_comidas' => 'nullable|string|max:500',
@@ -533,64 +536,24 @@ class PerfilHijoController extends Controller
         ]);
 
         if (($data['recibe_tratamientos'] ?? null) === 'Sí') {
-            $tratamientoFields = [
-                $data['condicion_medica'] ?? null,
-                $data['nombre_medicamento'] ?? null,
-                $data['frecuencia'] ?? null,
-                $data['quien_administra'] ?? null,
-            ];
-
-            $totalFields += count($tratamientoFields);
-            $filledFields += $this->countFilledFields($tratamientoFields);
-        }
-
-        $enfermedadFields = [
-            $data['detalle_enfermedad'] ?? null,
-            $data['medicamento_enfermedad'] ?? null,
-            $data['frecuencia_enfermedad'] ?? null,
-            $data['quien_administra_enfermedad'] ?? null,
-        ];
-
-        if ($this->countFilledFields($enfermedadFields) > 0) {
-            $totalFields += count($enfermedadFields);
-            $filledFields += $this->countFilledFields($enfermedadFields);
-        }
-
-        $alergiaFields = [
-            $data['detalle_alergia'] ?? null,
-            $data['medicamento_control'] ?? null,
-            $data['frecuencia_alergia'] ?? null,
-            $data['quien_administra_alergia'] ?? null,
-        ];
-
-        if ($this->countFilledFields($alergiaFields) > 0) {
-            $totalFields += count($alergiaFields);
-            $filledFields += $this->countFilledFields($alergiaFields);
-        }
-
-        $vacunasChecklist = $data['vacunas_checklist'] ?? [];
-        if (!empty($vacunasChecklist)) {
             $totalFields += 1;
-            $filledFields += 1;
-
-            if (in_array('COVID-19', $vacunasChecklist, true)) {
-                $totalFields += 1;
-                $filledFields += $this->countFilledFields([
-                    $data['dosis_covid'] ?? null,
-                ]);
+            $hasDetail = $this->hasFilledValue($data['condicion_medica'] ?? null)
+                || $this->hasFilledValue($data['nombre_medicamento'] ?? null);
+            if ($hasDetail) {
+                $filledFields += 1;
             }
         }
 
-        if (($data['tiene_seguro_particular'] ?? null) === 'Sí') {
-            $seguroFields = [
-                $data['nombre_seguro'] ?? null,
-                $data['administradora'] ?? null,
-                $data['numero_poliza'] ?? null,
-                $data['telefono_contacto'] ?? null,
-            ];
+        if ($this->hasFilledValue($data['detalle_alergia'] ?? null)) {
+            $totalFields += 1;
+            $filledFields += 1;
+        }
 
-            $totalFields += count($seguroFields);
-            $filledFields += $this->countFilledFields($seguroFields);
+        if (($data['tiene_seguro_particular'] ?? null) === 'Sí') {
+            $totalFields += 1;
+            $filledFields += $this->countFilledFields([
+                $data['nombre_seguro'] ?? null,
+            ]);
         }
 
         return $this->calculatePercentage($filledFields, $totalFields);
@@ -605,13 +568,10 @@ class PerfilHijoController extends Controller
         ]);
 
         if (($data['tiene_alergia_alimentaria'] ?? null) === 'Sí') {
-            $alergiaFields = [
+            $totalFields += 1;
+            $filledFields += $this->countFilledFields([
                 $data['alimento_alergia'] ?? null,
-                $data['reaccion_alergia'] ?? null,
-            ];
-
-            $totalFields += count($alergiaFields);
-            $filledFields += $this->countFilledFields($alergiaFields);
+            ]);
         }
 
         return $this->calculatePercentage($filledFields, $totalFields);

@@ -119,7 +119,7 @@ export default function ResetPassword({ token, email }) {
                     <div className="mt-6">
                         <Label
                             htmlFor="password"
-                            className="text-xs font-semibold uppercase tracking-wide text-gray-500"
+                            className="font-semibold text-gray-900"
                         >
                             Nueva contraseña
                         </Label>
@@ -141,7 +141,7 @@ export default function ResetPassword({ token, email }) {
                     <div className="mt-6">
                         <Label
                             htmlFor="password_confirmation"
-                            className="text-xs font-semibold uppercase tracking-wide text-gray-500"
+                            className="font-semibold text-gray-900"
                         >
                             Confirmar contraseña
                         </Label>

@@ -10,7 +10,7 @@ export default function Label({
         <label
             {...props}
             htmlFor={htmlFor}
-            className={`block text-xs font-medium text-gray-600 mb-1.5 ${className}`}
+            className={`block mb-2 text-lg font-semibold text-gray-800 ${className}`}
         >
             {value ?? children}
             {required && <span className="text-brand-dark">*</span>}

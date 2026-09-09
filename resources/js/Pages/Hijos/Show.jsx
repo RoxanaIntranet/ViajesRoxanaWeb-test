@@ -67,16 +67,15 @@ export default function Show({
   const nutricionFields = [
     { key: 'peso', label: 'Peso' },
     { key: 'talla', label: 'Talla' },
-    { key: 'tiene_alergia_alimentaria', label: 'Alergia alimentaria' },
-    { key: 'alimento_alergia', label: 'Alimento que produce alergia' },
-    { key: 'reaccion_alergia', label: 'Reacción a la alergia' },
+    { key: 'tiene_alergia_alimentaria', label: 'Intolerancia alimentaria' },
+    { key: 'alimento_alergia', label: 'Tipo de intolerancia' },
+    { key: 'reaccion_alergia', label: 'Indicaciones de intolerancia' },
     { key: 'evita_alimentos', label: 'Evita alimentos' },
     { key: 'alimento_evitar', label: 'Alimentos a evitar' },
     { key: 'tiene_dieta_especial', label: 'Dieta especial' },
     { key: 'especificar_dieta', label: 'Detalle de dieta' },
     { key: 'tiene_preferencia_alimentaria', label: 'Preferencia alimentaria' },
     { key: 'detalle_preferencia_alimentaria', label: 'Detalle de preferencia alimentaria' },
-    { key: 'restriccion_cultural', label: 'Restricción cultural o religiosa' },
     { key: 'necesidades_comidas', label: 'Necesidades durante las comidas' },
   ];
 

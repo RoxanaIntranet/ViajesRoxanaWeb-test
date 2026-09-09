@@ -486,7 +486,7 @@ function NutritionCard({ nutricion }) {
       <div className="grid grid-cols-1 gap-4 border-t border-orange-50 px-5 py-4 sm:grid-cols-2">
         <MedicalField label="Peso" value={formatNutricionMedida(nutricion.peso, 'kg')} />
         <MedicalField label="Talla" value={formatNutricionMedida(nutricion.talla, 'cm')} />
-        <MedicalField label="Alergias alimentarias" value={resumenAlergias} />
+        <MedicalField label="Intolerancia" value={resumenAlergias} />
         <MedicalField label="Alimentos que evita" value={resumenEvita} />
         <MedicalField label="Dieta especial" value={resumenDieta} />
         <MedicalField label="Preferencias alimentarias" value={resumenPreferencias} />
@@ -494,10 +494,10 @@ function NutritionCard({ nutricion }) {
 
       {expanded && (
         <div className="space-y-3 border-t border-orange-50 px-5 py-4">
-          <NutritionSection title="Alergias alimentarias" icon={AlertTriangle} visible={tieneAlergias}>
-            <MedicalField label="¿Tiene alergia alimentaria?" value={nutricion.tiene_alergia_alimentaria} />
-            <InfoField label="Alimento" value={nutricion.alimento_alergia} />
-            <InfoField label="Reacción" value={nutricion.reaccion_alergia} />
+          <NutritionSection title="Intolerancia alimentaria" icon={AlertTriangle} visible={tieneAlergias}>
+            <MedicalField label="¿Tiene intolerancia?" value={nutricion.tiene_alergia_alimentaria} />
+            <InfoField label="Cuál" value={nutricion.alimento_alergia} />
+            <InfoField label="Indicaciones" value={nutricion.reaccion_alergia} />
           </NutritionSection>
 
           <NutritionSection title="Alimentos que evita" icon={UtensilsCrossed} visible={tieneEvita}>
@@ -518,7 +518,6 @@ function NutritionCard({ nutricion }) {
             <div className="sm:col-span-2">
               <InfoField label="Detalle" value={nutricion.detalle_preferencia_alimentaria} />
             </div>
-            <InfoField label="Restricción cultural o religiosa" value={nutricion.restriccion_cultural} />
             <InfoField label="Necesidades durante las comidas" value={nutricion.necesidades_comidas} />
           </NutritionSection>
         </div>

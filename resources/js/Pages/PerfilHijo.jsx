@@ -105,6 +105,7 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
                         hijo={hijo}
                         percentage={currentPercentage}
                         missingHint={liveProgress?.missingHint}
+                        sectionCompletion={sectionCompletion}
                         onBack={backToDashboard}
                         onNavigate={openFicha}
                     >

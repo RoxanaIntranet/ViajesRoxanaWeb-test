@@ -148,7 +148,7 @@ function FieldLabel({ htmlFor, required, icon, children }) {
         <Label
             htmlFor={htmlFor}
             required
-            className="text-sm font-semibold text-gray-900"
+            className="font-semibold text-gray-900"
         >
             <span className="inline-flex items-center gap-1.5">
                 <span className="text-brand">{icon}</span>
@@ -488,7 +488,7 @@ export default function Register({ groupCodeVerified }) {
                                 <Label
                                     htmlFor="codigo"
                                     required
-                                    className="text-sm font-semibold text-gray-900"
+                                    className="font-semibold text-gray-900"
                                 >
                                     <span className="inline-flex items-center gap-1.5">
                                         <span className="text-brand">

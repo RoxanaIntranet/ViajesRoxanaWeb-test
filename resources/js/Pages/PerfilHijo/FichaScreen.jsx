@@ -1,36 +1,28 @@
-import { Apple, ArrowLeft, Plus, UserRound } from 'lucide-react';
-import { getFirstName, getInitials, formatEscolaridad, SCREEN_HELPERS, SCREEN_PROGRESS_TONES, SCREEN_TITLES } from '@/Pages/PerfilHijo/utils';
+import { Apple, ArrowLeft, Check, HeartPulse, UserRound } from 'lucide-react';
+import { formatEscolaridad, getFirstName, SCREEN_HELPERS, SCREEN_PROGRESS_TONES, SCREEN_TITLES } from '@/Pages/PerfilHijo/utils';
 
 const TABS = [
-    { id: 'perfil', label: 'Datos personales', icon: UserRound },
-    { id: 'salud', label: 'Ficha médica', icon: Plus },
-    { id: 'nutricion', label: 'Ficha nutricional', icon: Apple },
+    { id: 'perfil', label: 'Datos', fullLabel: 'Datos personales', icon: UserRound },
+    { id: 'salud', label: 'Médica', fullLabel: 'Ficha médica', icon: HeartPulse },
+    { id: 'nutricion', label: 'Nutrición', fullLabel: 'Ficha nutricional', icon: Apple },
 ];
 
-const TAB_ACTIVE = {
-    perfil: 'border-brand bg-red-50 text-brand',
-    salud: 'border-emerald-600 bg-emerald-600 text-white',
-    nutricion: 'border-brand bg-red-50 text-brand',
-};
-
-const TAB_ICON = {
-    perfil: 'text-brand',
-    salud: 'text-emerald-600',
-    nutricion: 'text-orange-500',
-};
-
-// Clases completas aquí (archivo .jsx) para que Tailwind las incluya en el CSS.
 const PROGRESS_BAR = {
     perfil: 'bg-brand',
     salud: 'bg-emerald-500',
     nutricion: 'bg-orange-500',
 };
 
+function isComplete(percentage) {
+    return Number(percentage) >= 100;
+}
+
 export default function FichaScreen({
     activeScreen,
     hijo,
     percentage = 0,
     missingHint = null,
+    sectionCompletion = {},
     onBack,
     onNavigate,
     children,
@@ -42,25 +34,32 @@ export default function FichaScreen({
         : `${SCREEN_TITLES[activeScreen]} de ${studentName}`;
     const helper = SCREEN_HELPERS[activeScreen];
     const escolaridad = formatEscolaridad(hijo);
-    const tabs = hijo?.ver_fichas ? TABS : TABS.filter((tab) => tab.id === 'perfil');
+    const tabs = hijo?.ver_fichas ? TABS : [];
+    const completion = {
+        ...sectionCompletion,
+        [activeScreen]: percentage,
+    };
 
     return (
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
             <button
                 type="button"
                 onClick={onBack}
-                className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-brand transition-colors hover:text-brand-dark"
+                className="mb-5 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-brand transition-colors hover:text-brand-dark"
             >
                 <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
                 Volver al perfil
             </button>
 
-            <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{title}</h1>
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{title}</h1>
+            {escolaridad && (
+                <p className="mt-1 text-sm font-semibold text-gray-600">{escolaridad}</p>
+            )}
 
-                <div className="flex flex-wrap gap-2">
-                    {tabs.map((tab) => {
-                        const Icon = tab.icon;
+            {tabs.length > 1 && (
+                <nav className="mt-5 grid grid-cols-3 gap-2" aria-label="Fichas del estudiante">
+                    {tabs.map((tab, index) => {
+                        const complete = isComplete(completion[tab.id]);
                         const isActive = tab.id === activeScreen;
 
                         return (
@@ -68,70 +67,72 @@ export default function FichaScreen({
                                 key={tab.id}
                                 type="button"
                                 onClick={() => onNavigate(tab.id)}
-                                className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition-colors ${
+                                aria-current={isActive ? 'page' : undefined}
+                                aria-label={`${tab.fullLabel}, ${complete ? 'completa' : 'falta completar'}`}
+                                className={`flex min-h-[88px] flex-col items-center justify-center rounded-2xl border-2 px-1.5 py-3 text-center transition-colors ${
                                     isActive
-                                        ? TAB_ACTIVE[tab.id]
-                                        : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-50'
+                                        ? 'border-brand bg-red-50 shadow-sm'
+                                        : 'border-gray-200 bg-white'
                                 }`}
                             >
                                 <span
-                                    className={`flex h-6 w-6 items-center justify-center rounded-full ${
-                                        isActive && tab.id === 'salud' ? 'bg-white/20' : 'bg-white'
+                                    className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
+                                        complete
+                                            ? 'bg-emerald-500 text-white'
+                                            : isActive
+                                                ? 'bg-brand text-white'
+                                                : 'bg-gray-200 text-gray-600'
                                     }`}
                                 >
-                                    <Icon
-                                        className={`h-3.5 w-3.5 ${isActive && tab.id === 'salud' ? 'text-white' : TAB_ICON[tab.id]}`}
-                                        strokeWidth={2.5}
-                                    />
+                                    {complete ? (
+                                        <Check className="h-4 w-4" strokeWidth={3} />
+                                    ) : (
+                                        index + 1
+                                    )}
                                 </span>
-                                {tab.label}
+                                <span className={`mt-1.5 text-xs font-bold leading-tight sm:text-sm ${
+                                    isActive ? 'text-brand-dark' : 'text-gray-800'
+                                }`}
+                                >
+                                    {tab.label}
+                                </span>
+                                <span
+                                    className={`mt-0.5 text-[11px] font-semibold sm:text-xs ${
+                                        complete ? 'text-emerald-700' : 'text-orange-600'
+                                    }`}
+                                >
+                                    {complete ? 'Listo' : 'Falta'}
+                                </span>
                             </button>
                         );
                     })}
-                </div>
-            </div>
+                </nav>
+            )}
 
-            <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-red-50 text-sm font-bold text-brand">
-                        {hijo?.foto ? (
-                            <img src={hijo.foto} alt={hijo.nombres} className="h-full w-full object-cover" />
-                        ) : (
-                            getInitials(hijo?.nombres)
-                        )}
-                    </div>
-                    <div>
-                        {escolaridad && (
-                            <p className="text-sm font-bold text-gray-800">{escolaridad}</p>
-                        )}
-                        <p className={`text-sm text-gray-500 ${escolaridad ? 'mt-0.5' : ''}`}>{helper}</p>
-                    </div>
-                </div>
+            <p className="mt-4 text-sm leading-relaxed text-gray-600">{helper}</p>
 
-                <div className="w-full sm:max-w-xs">
-                    <p className={`text-sm font-bold ${tone.text}`}>
-                        {activeScreen === 'perfil' && Number(percentage) < 100
-                            ? 'Falta el familiar de aviso'
-                            : `${percentage}% completado`}
+            <div className="mt-4">
+                <p className={`text-sm font-bold ${tone.text}`}>
+                    {Number(percentage) >= 100
+                        ? 'Esta ficha está completa'
+                        : `${percentage}% completado`}
+                </p>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200">
+                    <div
+                        className={`h-2 rounded-full transition-all duration-500 ${PROGRESS_BAR[activeScreen] ?? PROGRESS_BAR.perfil}`}
+                        style={{ width: `${Math.min(Math.max(Number(percentage) || 0, 0), 100)}%` }}
+                    />
+                </div>
+                {missingHint ? (
+                    <p className="mt-2 text-sm text-gray-600">
+                        Falta: <span className={`font-semibold ${tone.text}`}>{missingHint.label}</span>
                     </p>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200">
-                        <div
-                            className={`h-2 rounded-full transition-all duration-500 ${PROGRESS_BAR[activeScreen] ?? PROGRESS_BAR.perfil}`}
-                            style={{ width: `${Math.min(Math.max(Number(percentage) || 0, 0), 100)}%` }}
-                        />
-                    </div>
-                    {activeScreen === 'perfil' && Number(percentage) < 100 ? null : missingHint ? (
-                        <p className="mt-2 text-xs text-gray-500">
-                            {missingHint.count === 1 ? 'Falta 1 dato' : `Faltan ${missingHint.count} datos`}:{' '}
-                            <span className={`font-semibold ${tone.text}`}>{missingHint.label}</span>
-                        </p>
-                    ) : (
-                        <p className="mt-2 text-xs text-gray-400">Todos los datos obligatorios están completos.</p>
-                    )}
-                </div>
+                ) : Number(percentage) >= 100 ? (
+                    <p className="mt-2 text-sm text-emerald-700">Ya puedes pasar a la siguiente ficha.</p>
+                ) : null}
             </div>
 
-            {children}
+            <div className="mt-6">{children}</div>
         </div>
     );
 }

@@ -100,7 +100,7 @@ export default function ForgotPassword({
                             <div>
                                 <Label
                                     htmlFor="email"
-                                    className="text-sm font-semibold text-gray-900"
+                                    className="font-semibold text-gray-900"
                                 >
                                     Correo electrónico
                                 </Label>

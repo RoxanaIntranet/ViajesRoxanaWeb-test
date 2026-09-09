@@ -251,61 +251,50 @@ Este familiar **no necesita crear una cuenta**. Solo recibe avisos.
 Pantalla: **Perfil → Ficha médica**.  
 La usa el doctor y el personal autorizado durante el viaje (también desde la pulsera, según el caso).
 
-### Información médica básica
+### Tipo de sangre
 
-| Dato | Obligatorio | Opciones / ejemplos |
+| Dato | Obligatorio | Opciones |
 | --- | --- | --- |
 | Grupo sanguíneo | Sí | O, A, B o AB |
 | Factor Rh | Sí | Positivo (+) o Negativo (−) |
-| ¿Recibe tratamiento médico actualmente? | Sí | Sí / No |
-| Condición médica | Solo si respondió Sí | Ejemplo: asma, diabetes |
-| ¿Tiene alguna enfermedad preexistente? | Sí (Sí / No) | Si dice Sí, debe detallar |
-| Detalle de la enfermedad | Si dijo Sí | Ejemplo: epilepsia |
-| Medicamento de esa enfermedad | No | Nombre del fármaco |
-| Frecuencia | No | Ejemplo: 1 vez al día |
-| ¿El estudiante tiene alguna alergia? | Sí (Sí / No) | Si dice Sí, debe detallar |
-| Detalle de la alergia | Si dijo Sí | Ejemplo: penicilina, maní |
-| Medicamento de control | No | Ejemplo: loratadina |
-| Reacción e indicaciones | Si hay alergia | Cómo actúa y qué hacer |
 
-### Medicamentos y vacunas
+### Enfermedad y medicamentos
+
+Una sola pregunta de enfermedad y otra de medicamento. No se pide “tratamiento” y “enfermedad preexistente” por separado.
 
 | Dato | Obligatorio | Notas |
 | --- | --- | --- |
-| ¿Toma algún medicamento actualmente? | Sí / No | Si dice Sí, pide detalle |
+| ¿Tiene alguna enfermedad o condición? | Sí (Sí / No) | Ejemplo: asma, diabetes, epilepsia |
+| ¿Cuál? | Si dijo Sí | — |
+| ¿Toma algún medicamento ahora? | Sí (Sí / No) | — |
 | Nombre del medicamento | Si dijo Sí | Ejemplo: salbutamol |
-| Frecuencia | No | Ejemplo: cada 8 horas |
-| ¿Quién lo administra? | No | Quién se lo da en el viaje |
-| Vacunas registradas | Recomendado | Marca las que recuerde |
-| Dosis de COVID-19 | Solo si marcó COVID-19 | Ejemplo: 2 dosis |
+| ¿Cada cuánto? | No | Ejemplo: cada 8 horas |
 
-Vacunas que puede marcar:
+### Alergias
 
-- Tétano
-- Hepatitis B
-- Sarampión
-- Rubeola
-- Gripe
-- Fiebre amarilla
-- Tuberculosis
-- COVID-19
-- No recuerda
-
-### Seguro particular
+Medicinas, picaduras o **comida con reacción fuerte** (hinchazón, dificultad para respirar). Eso no va en nutrición.
 
 | Dato | Obligatorio | Notas |
 | --- | --- | --- |
-| ¿Tiene seguro particular? | Sí | Sí / No |
-| Nombre del seguro | Si dijo Sí | — |
-| Administradora | Si dijo Sí | — |
-| N.º de póliza | Si dijo Sí | — |
-| Teléfono de contacto del seguro | Si dijo Sí | — |
+| ¿Tiene alguna alergia? | Sí (Sí / No) | — |
+| ¿A qué? | Si dijo Sí | Ejemplo: penicilina, maní |
+| ¿Qué hay que hacer? | No | Medicamento de rescate o a quién avisar |
 
-### Extra
+### Seguro
 
 | Dato | Obligatorio | Notas |
 | --- | --- | --- |
-| Indicaciones médicas adicionales | No | Máximo 2000 caracteres. Solo lo que no escribió antes |
+| ¿Tiene otro seguro de salud? | Sí (Sí / No) | Además del seguro del viaje |
+| Nombre del seguro | Si dijo Sí | Ejemplo: Pacífico o SIS |
+| Número de póliza | No | — |
+| Teléfono del seguro | No | — |
+
+### Extra (opcional)
+
+| Dato | Obligatorio | Notas |
+| --- | --- | --- |
+| Vacunas | No | Márcalas si las recuerda. Incluye “No recuerda” |
+| Algo más para el doctor | No | Máximo 2000 caracteres. Solo lo que no escribió antes |
 
 Mensaje útil para campañas: *“Cinco minutos ahora evitan dudas el día del viaje.”*
 
@@ -314,25 +303,22 @@ Mensaje útil para campañas: *“Cinco minutos ahora evitan dudas el día del v
 ## Paso 7 — Ficha nutricional (obligatoria)
 
 Pantalla: **Perfil → Ficha nutricional**.  
-Sirve para comidas del viaje, hoteles y el equipo médico.
+Sirve para comidas del viaje y hoteles. Las alergias graves (reacción fuerte) van en la ficha médica.
 
-### Alimentación e intolerancias
-
-| Dato | Obligatorio | Ejemplos |
-| --- | --- | --- |
-| ¿Tiene alguna intolerancia alimentaria? | Sí | Sí / No |
-| Tipo de intolerancia | Si dijo Sí | Lactosa, gluten, fructosa |
-| Indicaciones | Si dijo Sí | Qué debe evitar y cómo actuar |
-| Tipo de alimentación | Sí | Omnívora, vegetariana, vegana u otra |
-
-### Preferencias y necesidades (opcionales)
+### Qué puede comer
 
 | Dato | Obligatorio | Ejemplos |
 | --- | --- | --- |
-| Restricción cultural o religiosa | No | Sin cerdo, comida halal o kosher |
-| Alimentos que evita | No | Picante, mariscos, lácteos |
-| Necesidades durante las comidas | No | Horarios fijos, apoyo al comer |
-| Indicaciones nutricionales adicionales | No | Solo lo que no registró antes |
+| ¿Algún alimento le cae mal? | Sí | Intolerancia: lactosa, gluten |
+| ¿Cuál? | Si dijo Sí | Lactosa, gluten |
+| ¿Qué come normalmente? | Sí | Come de todo, vegetariana, vegana u otra |
+
+### Para las comidas (opcionales)
+
+| Dato | Obligatorio | Ejemplos |
+| --- | --- | --- |
+| ¿Hay algo que no deba comer? | No | Picante, mariscos |
+| ¿Algo más para las comidas? | No | Horarios, apoyo al comer |
 
 ---
 
@@ -432,16 +418,16 @@ Usar esta checklist en mails, stories o folletos del colegio.
 ### Para la ficha médica
 
 - Grupo sanguíneo y factor Rh
-- Tratamientos, enfermedades y alergias (con detalle si dice Sí)
-- Medicamentos actuales
-- Vacunas
-- Seguro particular (con póliza si tiene)
+- Enfermedad o condición, y medicamento si toma
+- Alergias (medicinas, picaduras o comida con reacción fuerte)
+- Otro seguro de salud, si tiene
+- Vacunas, si las recuerda (opcional)
 
 ### Para la ficha nutricional
 
-- Intolerancias (con detalle si dice Sí)
-- Tipo de alimentación
-- Restricciones, eviteos y necesidades de comida (opcionales)
+- Si algún alimento le cae mal (intolerancia)
+- Cómo come normalmente (come de todo, vegetariana, vegana u otra)
+- Alimentos que no debe comer y notas para el hotel (opcionales)
 
 ### Para cada maleta
 

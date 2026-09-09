@@ -311,7 +311,7 @@ export default function Login({ canResetPassword, status }) {
 
                             <form onSubmit={submit}>
                                 <div className="mb-5">
-                                    <Label htmlFor="email" className="text-sm font-semibold text-gray-900">
+                                    <Label htmlFor="email" className="font-semibold text-gray-900">
                                         Correo electrónico
                                     </Label>
                                     <Input
@@ -329,7 +329,7 @@ export default function Login({ canResetPassword, status }) {
                                 </div>
 
                                 <div className="mb-5">
-                                    <Label htmlFor="password" className="text-sm font-semibold text-gray-900">
+                                    <Label htmlFor="password" className="font-semibold text-gray-900">
                                         Contraseña
                                     </Label>
                                     <PasswordInput
@@ -531,7 +531,7 @@ export default function Login({ canResetPassword, status }) {
                             </div>
 
                             <form onSubmit={verifyCode}>
-                                <Label className="mb-3 block text-sm font-semibold text-gray-900">
+                                <Label className="mb-3 block font-semibold text-gray-900">
                                     Código de verificación
                                 </Label>
                                 <OtpCodeInput

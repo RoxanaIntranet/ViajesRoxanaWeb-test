@@ -10,9 +10,9 @@ export const SCREEN_TITLES = {
 };
 
 export const SCREEN_HELPERS = {
-    perfil: 'Agrega un familiar por si no contestas el teléfono.',
-    salud: 'Mantén actualizada la información médica necesaria para un viaje seguro.',
-    nutricion: 'Mantén actualizada la información nutricional necesaria para un viaje seguro.',
+    perfil: 'Actualiza tus datos',
+    salud: 'El doctor del viaje usa estos datos si el estudiante se siente mal.',
+    nutricion: 'Sirve para las comidas del hotel. Las alergias graves van en la ficha médica.',
 };
 
 export const SCREEN_PROGRESS_TONES = {
@@ -51,6 +51,28 @@ export function formatMissingHint(missingItems) {
         count: items.length,
         label: items[0],
     };
+}
+
+/** Baja hasta el campo que falta y lo deja listo para completar. */
+export function scrollToField(id) {
+    if (!id) return;
+
+    requestAnimationFrame(() => {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        const focusable = el.matches('input, select, textarea, fieldset')
+            ? el
+            : el.querySelector('input:not([type="hidden"]), select, textarea');
+
+        try {
+            focusable?.focus({ preventScroll: true });
+        } catch {
+            focusable?.focus();
+        }
+    });
 }
 
 export function calculateAge(birthDate) {
@@ -300,6 +322,11 @@ export function notifyError(title, text) {
     return showToast(title, 'error', 'top-end', text);
 }
 
+export function notifyMissingField(id, title, text) {
+    notifyError(title, text);
+    scrollToField(id);
+}
+
 export function notifyWarning(title, text) {
     return showToast(title, 'warning', 'top-end', text);
 }
@@ -313,15 +340,15 @@ export function notifyPerfilSaved() {
 
 export function notifyFichaSaludSaved() {
     return notifySuccess(
-        '¡Ficha médica actualizada!',
-        'Los datos de salud se han guardado correctamente.'
+        'Ficha médica guardada',
+        'El doctor ya puede ver estos datos.'
     );
 }
 
 export function notifyFichaNutricionSaved() {
     return notifySuccess(
-        '¡Ficha nutricional actualizada!',
-        'Tus restricciones alimentarias se han guardado correctamente.'
+        'Ficha nutricional guardada',
+        'El equipo ya sabe qué puede comer.'
     );
 }
 
