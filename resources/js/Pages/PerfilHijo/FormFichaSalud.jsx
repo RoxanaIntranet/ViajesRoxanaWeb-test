@@ -15,7 +15,6 @@ import {
     formatMissingHint,
     getFirstName,
     hasFormError,
-    notifyFichaSaludSaved,
     notifyMissingField,
     notifySaveFailed,
 } from '@/Pages/PerfilHijo/utils';
@@ -256,7 +255,6 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         }
 
         post(route('salud.ficha.store', hijo.id), {
-            onSuccess: () => notifyFichaSaludSaved(),
             onError: (formErrors) => {
                 if (hasFormError(formErrors, ['grupo_sanguineo'])) {
                     notifyMissingField('grupo_sanguineo', 'Falta el tipo de sangre', 'Elige el grupo sanguíneo.');

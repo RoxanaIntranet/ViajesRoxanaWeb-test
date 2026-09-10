@@ -200,6 +200,8 @@ Y cinco accesos:
 
 El perfil muestra un **porcentaje de avance**. El objetivo de comunicación: *“Completa las fichas antes del viaje para que el equipo médico y el coordinador tengan todo listo.”*
 
+Al guardar una ficha, si todavía falta otra, vuelve a las tres tarjetas del perfil para seguir. Cuando las **tres** están listas, pasa al **inicio** (panel familiar) con un mensaje de confirmación: el siguiente paso suele ser el equipaje. Si el grupo no pide fichas médicas, basta con completar los datos personales.
+
 ---
 
 ## Paso 5 — Datos personales del estudiante
@@ -243,6 +245,8 @@ Puede agregar **1 familiar extra** (abuela, tía, hermano u otro familiar):
 **El perfil se considera completo** cuando hay un contacto de emergencia extra con nombre y teléfono.
 
 Este familiar **no necesita crear una cuenta**. Solo recibe avisos.
+
+Al guardar con el familiar de aviso, si aún faltan la ficha médica o la nutricional, vuelve a las tarjetas del perfil. Si ya no falta nada, va al **panel familiar**.
 
 ---
 
@@ -298,6 +302,8 @@ Medicinas, picaduras o **comida con reacción fuerte** (hinchazón, dificultad p
 
 Mensaje útil para campañas: *“Cinco minutos ahora evitan dudas el día del viaje.”*
 
+Al guardar, si aún faltan otras fichas, vuelve a las tarjetas del perfil. Si las tres están listas, va al **panel familiar**.
+
 ---
 
 ## Paso 7 — Ficha nutricional (obligatoria)
@@ -319,6 +325,8 @@ Sirve para comidas del viaje y hoteles. Las alergias graves (reacción fuerte) v
 | --- | --- | --- |
 | ¿Hay algo que no deba comer? | No | Picante, mariscos |
 | ¿Algo más para las comidas? | No | Horarios, apoyo al comer |
+
+Al guardar, si las tres fichas ya están listas, va al **panel familiar**. Si falta alguna, vuelve a las tarjetas del perfil.
 
 ---
 

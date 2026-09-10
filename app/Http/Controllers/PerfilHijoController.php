@@ -94,6 +94,11 @@ class PerfilHijoController extends Controller
             'inscripciones.grupo:id,nombre,ver_fichas',
         ]);
 
+        // Con familiar de aviso: Welcome si ya no falta ninguna ficha; si no, el dashboard del perfil.
+        if (($data['porcentaje_perfil'] ?? 0) === 100) {
+            return $this->redirectAfterFicha($hijo, 'perfil');
+        }
+
         return redirect()->back()->with([
             'message' => '✅ Perfil actualizado correctamente',
             'hijo' => $this->hijoParaVista($hijo),
@@ -259,7 +264,7 @@ class PerfilHijoController extends Controller
             $dataToSave
         );
 
-        return Redirect::back()->with('message', 'Ficha de salud guardada exitosamente.');
+        return $this->redirectAfterFicha($hijo, 'salud');
     }
 
     /**
@@ -350,7 +355,7 @@ class PerfilHijoController extends Controller
             $dataToSave
         );
 
-        return Redirect::back()->with('message', 'Ficha nutricional guardada exitosamente.');
+        return $this->redirectAfterFicha($hijo, 'nutricion');
     }
 
     /**
@@ -382,6 +387,40 @@ class PerfilHijoController extends Controller
         }
 
         return Redirect::back()->with('error', 'No se encontró la ficha nutricional.');
+    }
+
+    private function redirectAfterFicha(Hijo $hijo, string $tipo)
+    {
+        if ($this->fichasObligatoriasCompletas($hijo)) {
+            return redirect('/')->with('ficha_toast', $tipo);
+        }
+
+        return redirect()->route('perfil.hijo', $hijo)->with('ficha_toast', $tipo);
+    }
+
+    /**
+     * Datos personales al 100%. Si el grupo pide fichas médicas, también salud y nutrición al 100%.
+     */
+    private function fichasObligatoriasCompletas(Hijo $hijo): bool
+    {
+        $hijo->refresh()->loadMissing([
+            'inscripciones.grupo:id,nombre,ver_fichas',
+            'saludFicha:id,hijo_id,porcentaje_salud',
+            'nutricionFicha:id,hijo_id,porcentaje_nutricion',
+        ]);
+
+        if ((int) $hijo->porcentaje_perfil !== 100) {
+            return false;
+        }
+
+        if (! $hijo->puedeVerFichas()) {
+            return true;
+        }
+
+        $salud = (int) ($hijo->saludFicha?->porcentaje_salud ?? 0);
+        $nutricion = (int) ($hijo->nutricionFicha?->porcentaje_nutricion ?? 0);
+
+        return $salud === 100 && $nutricion === 100;
     }
 
     /**

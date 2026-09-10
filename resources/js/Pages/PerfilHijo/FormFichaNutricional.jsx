@@ -14,7 +14,6 @@ import {
     formatMissingHint,
     getFirstName,
     hasFormError,
-    notifyFichaNutricionSaved,
     notifyMissingField,
     notifySaveFailed,
 } from '@/Pages/PerfilHijo/utils';
@@ -150,7 +149,6 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
         }
 
         post(route('nutricion.ficha.store', hijo.id), {
-            onSuccess: () => notifyFichaNutricionSaved(),
             onError: (formErrors) => {
                 if (hasFormError(formErrors, ['tiene_alergia_alimentaria'])) {
                     notifyMissingField(

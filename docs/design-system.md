@@ -76,6 +76,7 @@ Los mensajes feedback usan **SweetAlert2 toast** vía `resources/js/utils/swal.j
 En registro (paso 1 y errores de envío) y en vinculación de hijo se reutilizan estos toasts.
 El login OTP también los usa para código enviado, verificado, incorrecto, expirado, intentos agotados y errores del proveedor.
 La ficha pública NFC usa `showConfirm` + `showToast` para el aviso a padres del TC.
+Tras completar las fichas obligatorias del hijo, Welcome muestra el mismo toast de éxito (`flash.ficha_toast`), igual que el toast post-registro. Si aún falta una ficha, el toast aparece en el perfil.
 No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast` / `showConfirm`.
 `showWarning` sigue siendo un modal; la advertencia en esquina usa `showToast(..., 'warning')`.
 

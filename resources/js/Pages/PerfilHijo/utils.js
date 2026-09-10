@@ -1,4 +1,4 @@
-import { showSuccess, showToast } from '@/utils/swal';
+import { showToast } from '@/utils/swal';
 import { formatPhoneDisplay, splitStoredPhone, toE164 } from '@/utils/phoneCountry';
 
 export const FICHA_SCREENS = ['perfil', 'salud', 'nutricion'];
@@ -314,10 +314,6 @@ export function getStatusStyles(tone) {
     return STATUS_STYLES[tone] ?? STATUS_STYLES.red;
 }
 
-export function notifySuccess(title, text) {
-    return showSuccess(title, text);
-}
-
 export function notifyError(title, text) {
     return showToast(title, 'error', 'top-end', text);
 }
@@ -331,26 +327,21 @@ export function notifyWarning(title, text) {
     return showToast(title, 'warning', 'top-end', text);
 }
 
-export function notifyPerfilSaved() {
-    return notifySuccess(
-        'Listo. Ya tienes el familiar de aviso.',
-        ''
-    );
-}
-
-export function notifyFichaSaludSaved() {
-    return notifySuccess(
-        'Ficha médica guardada',
-        'El doctor ya puede ver estos datos.'
-    );
-}
-
-export function notifyFichaNutricionSaved() {
-    return notifySuccess(
-        'Ficha nutricional guardada',
-        'El equipo ya sabe qué puede comer.'
-    );
-}
+/** Textos del toast al guardar cada ficha. Welcome los muestra al terminar las 3; el perfil, si aún falta alguna. */
+export const FICHA_TOASTS = {
+    perfil: {
+        title: 'Listo. Ya tienes el familiar de aviso.',
+        text: '',
+    },
+    salud: {
+        title: 'Ficha médica guardada',
+        text: 'El doctor ya puede ver estos datos.',
+    },
+    nutricion: {
+        title: 'Ficha nutricional guardada',
+        text: 'El equipo ya sabe qué puede comer.',
+    },
+};
 
 export function notifySaveFailed() {
     return notifyError(

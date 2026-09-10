@@ -20,7 +20,6 @@ import {
     hasCompleteEmergencyContact,
     hasFormError,
     normalizeContactosEmergencia,
-    notifyPerfilSaved,
     notifySaveFailed,
     telefonoCoincide,
 } from '@/Pages/PerfilHijo/utils';
@@ -140,12 +139,12 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
 
         post(route('perfil.hijo.update', hijo.id), {
             onSuccess: (response) => {
-                if (savingIncomplete) {
-                    setIncompleteHint('Falta el teléfono de un familiar para completar esto.');
-                } else {
-                    notifyPerfilSaved();
-                    setIncompleteHint(null);
+                // Completo: el servidor manda al dashboard o a Welcome. Solo sincronizamos si se quedó aquí.
+                if (!savingIncomplete) {
+                    return;
                 }
+
+                setIncompleteHint('Falta el teléfono de un familiar para completar esto.');
 
                 if (response?.props?.flash?.hijo) {
                     const hijoActualizado = response.props.flash.hijo;

@@ -59,6 +59,7 @@ class HandleInertiaRequests extends Middleware
                 'message' => fn () => $request->session()->get('message'),
                 'hijo' => fn () => $request->session()->get('hijo'),
                 'registration_toast' => fn () => $request->session()->get('registration_toast'),
+                'ficha_toast' => fn () => $request->session()->get('ficha_toast'),
             ],
             'notificaciones' => fn () => $this->notificacionesRecientes($request),
             // Número para wa.me; null oculta el botón flotante en el cliente.

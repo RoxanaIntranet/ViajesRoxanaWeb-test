@@ -54,7 +54,8 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                     ],
                 ],
             ])
-            ->assertRedirect()
+            ->assertRedirect('/')
+            ->assertSessionHas('ficha_toast', 'perfil')
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('contactos_emergencia', 1);
@@ -80,10 +81,12 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         ]);
 
         $this->actingAs($padre)
+            ->from(route('perfil.hijo', $hijo))
             ->post(route('perfil.hijo.update', $hijo), [
                 'informacion_adicional' => 'Llamar primero a Rosa.',
             ])
-            ->assertRedirect()
+            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertSessionMissing('ficha_toast')
             ->assertSessionHasNoErrors();
 
         $hijo->refresh();
@@ -102,12 +105,14 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         ]);
 
         $this->actingAs($padre)
+            ->from(route('perfil.hijo', $hijo))
             ->post(route('perfil.hijo.update', $hijo), [
                 'genero' => 'femenino',
                 'pais_origen' => 'Perú',
                 'celular' => '912345678',
             ])
-            ->assertRedirect()
+            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertSessionMissing('ficha_toast')
             ->assertSessionHasNoErrors();
 
         $hijo->refresh();
@@ -155,7 +160,8 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                     ],
                 ],
             ])
-            ->assertRedirect()
+            ->assertRedirect('/')
+            ->assertSessionHas('ficha_toast', 'perfil')
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('contactos_emergencia', [
@@ -189,13 +195,14 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $otro = User::factory()->create(['rol' => 1]);
 
         $this->actingAs($padre)
+            ->from(route('perfil.hijo', $hijo))
             ->post(route('perfil.hijo.update', $hijo), [
                 'user_id' => $otro->id,
                 'password_hijo' => 'hackeado',
                 'ver_fichas' => false,
                 'pais_origen' => 'Perú',
             ])
-            ->assertRedirect()
+            ->assertRedirect(route('perfil.hijo', $hijo))
             ->assertSessionHasNoErrors();
 
         $hijo->refresh();
@@ -219,7 +226,8 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'informacion_adicional' => '',
                 'archivo_adjunto' => UploadedFile::fake()->create('receta.pdf', 100, 'application/pdf'),
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertSessionHas('ficha_toast', 'salud');
 
         $ruta = SaludFicha::where('hijo_id', $hijo->id)->first()->archivos_adjuntos;
         $this->assertNotEmpty($ruta);
@@ -232,10 +240,47 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'tiene_seguro_particular' => 'No',
                 'informacion_adicional' => '',
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertSessionHas('ficha_toast', 'salud');
 
         $this->assertSame($ruta, SaludFicha::where('hijo_id', $hijo->id)->first()->archivos_adjuntos);
         $this->assertSame('A', SaludFicha::where('hijo_id', $hijo->id)->first()->grupo_sanguineo);
+    }
+
+    public function test_guardar_ficha_nutricion_sin_las_demas_sigue_en_el_perfil(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo();
+        $this->subgrupoActivoConInscripcion($padre, $hijo);
+
+        $this->actingAs($padre)
+            ->post(route('nutricion.ficha.store', $hijo), [
+                'tiene_alergia_alimentaria' => 'No',
+                'especificar_dieta' => 'Omnívora',
+            ])
+            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertSessionHas('ficha_toast', 'nutricion')
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('nutricion_fichas', [
+            'hijo_id' => $hijo->id,
+            'especificar_dieta' => 'Omnívora',
+        ]);
+    }
+
+    public function test_completar_las_tres_fichas_redirige_al_inicio(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo();
+        $this->subgrupoActivoConInscripcion($padre, $hijo);
+        $this->completarPerfilYSalud($hijo);
+
+        $this->actingAs($padre)
+            ->post(route('nutricion.ficha.store', $hijo), [
+                'tiene_alergia_alimentaria' => 'No',
+                'especificar_dieta' => 'Omnívora',
+            ])
+            ->assertRedirect('/')
+            ->assertSessionHas('ficha_toast', 'nutricion')
+            ->assertSessionHasNoErrors();
     }
 
     public function test_home_no_expone_password_hijo(): void
@@ -359,6 +404,30 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $this->assertEqualsCanonicalizing(['51987654321', '51912345678'], $celulares);
         $this->assertCount(1, Trazabilidad::all());
         $this->assertDatabaseHas('trazabilidad', ['hijo_id' => $hijo->id]);
+    }
+
+    private function completarPerfilYSalud(Hijo $hijo): void
+    {
+        ContactoEmergencia::create([
+            'hijo_id' => $hijo->id,
+            'nombre' => 'Rosa Pérez',
+            'parentesco' => 'Abuelo(a)',
+            'telefono' => '51912345678',
+            'recibe_notificaciones' => true,
+            'es_principal' => true,
+        ]);
+
+        $hijo->update([
+            'nums_emergencia' => ['51912345678'],
+            'porcentaje_perfil' => 100,
+        ]);
+
+        SaludFicha::create([
+            'hijo_id' => $hijo->id,
+            'grupo_sanguineo' => 'O',
+            'factor_rh' => '+',
+            'porcentaje_salud' => 100,
+        ]);
     }
 
     /**

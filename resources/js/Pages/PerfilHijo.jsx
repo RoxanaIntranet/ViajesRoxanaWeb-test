@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Dashboard from '@/Pages/PerfilHijo/Dashboard';
 import FichaScreen from '@/Pages/PerfilHijo/FichaScreen';
@@ -8,12 +8,16 @@ import FormFichaNutricional from '@/Pages/PerfilHijo/FormFichaNutricional';
 import FormFichaSalud from '@/Pages/PerfilHijo/FormFichaSalud';
 import {
     FICHA_SCREENS,
+    FICHA_TOASTS,
     getSectionCompletion,
 } from '@/Pages/PerfilHijo/utils';
+import { showToast } from '@/utils/swal';
 
 export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
+    const { flash } = usePage().props;
     const [activeScreen, setActiveScreen] = useState(null);
     const [liveProgress, setLiveProgress] = useState(null);
+    const fichaToastShown = useRef(false);
 
     useEffect(() => {
         try {
@@ -35,6 +39,21 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
             }
         } catch {}
     }, [activeScreen]);
+
+    // Toast al guardar una ficha si aún falta otra (Welcome muestra el de las tres listas).
+    useEffect(() => {
+        const toast = FICHA_TOASTS[flash?.ficha_toast];
+        if (!toast?.title || fichaToastShown.current) {
+            return;
+        }
+
+        fichaToastShown.current = true;
+        const timer = setTimeout(() => {
+            showToast(toast.title, 'success', 'top-end', toast.text || '');
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [flash?.ficha_toast]);
 
     const sectionCompletion = useMemo(
         () => getSectionCompletion(hijo, saludFicha, nutricionFicha),
