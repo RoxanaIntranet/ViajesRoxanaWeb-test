@@ -57,35 +57,29 @@ class RegisteredUserController extends Controller
     }
 
     /**
+     * Validate step-1 fields (including uniqueness) without creating the account.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function checkStep1(Request $request): RedirectResponse
+    {
+        $this->ensureRegistrationGroup($request);
+        $this->validateStep1($request);
+
+        return redirect()->route('register');
+    }
+
+    /**
      * Handle an incoming registration request.
      *
      * @throws \Illuminate\Validation\ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
-        $groupId = $request->session()->get('registration_group_id');
-        if (! $groupId || ! Grupo::query()->whereKey($groupId)->exists()) {
-            throw ValidationException::withMessages([
-                'codigo' => 'Código de institución inválido. Verifícalo e inténtalo nuevamente.',
-            ]);
-        }
-
-        $tipoDoc = (int) $request->input('tipo_doc');
+        $this->ensureRegistrationGroup($request);
+        $this->validateStep1($request);
 
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'phone_country_code' => ['required', 'regex:/^\d{1,4}$/'],
-            'phone' => ['required', 'regex:/^\d{6,15}$/'],
-            'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
-            'dni' => [
-                'required',
-                'max:20',
-                'unique:'.User::class,
-                $tipoDoc === 1 ? 'regex:/^\d+$/' : 'regex:/^[A-Za-z0-9]+$/',
-            ],
-            'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8'],
-            'fecha_nacimiento' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/\d/'],
             'privacy_policy_accepted' => ['accepted'],
             'terms_accepted' => ['accepted'],
@@ -93,21 +87,9 @@ class RegisteredUserController extends Controller
         ], [
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'password.regex' => 'La contraseña debe incluir al menos una letra mayúscula y un número.',
-            'dni.regex' => $tipoDoc === 1
-                ? 'El documento solo debe contener números.'
-                : 'El documento solo debe contener letras y números.',
-            'fecha_nacimiento.before' => 'La fecha de nacimiento debe ser anterior a hoy.',
-            'fecha_nacimiento.after' => 'La fecha de nacimiento no es válida.',
         ]);
 
-        $fullPhone = preg_replace('/\D/', '', $request->phone_country_code)
-            .preg_replace('/\D/', '', $request->phone);
-
-        if (User::where('phone', $fullPhone)->exists()) {
-            throw ValidationException::withMessages([
-                'phone' => __('validation.unique', ['attribute' => __('validation.attributes.phone')]),
-            ]);
-        }
+        $fullPhone = $this->fullPhoneFrom($request);
 
         $user = User::create([
             'name' => $request->name,
@@ -161,5 +143,63 @@ class RegisteredUserController extends Controller
             'title' => '¡Cuenta creada con éxito!',
             'text' => $toastText,
         ]);
+    }
+
+    /**
+     * The group code session is required both to show the wizard and to create the account.
+     */
+    private function ensureRegistrationGroup(Request $request): void
+    {
+        $groupId = $request->session()->get('registration_group_id');
+        if (! $groupId || ! Grupo::query()->whereKey($groupId)->exists()) {
+            throw ValidationException::withMessages([
+                'codigo' => 'Código de institución inválido. Verifícalo e inténtalo nuevamente.',
+            ]);
+        }
+    }
+
+    /**
+     * Shared step-1 rules: format plus unique email, DNI and full phone.
+     * Used on Continuar and again on Crear cuenta (source of truth).
+     */
+    private function validateStep1(Request $request): void
+    {
+        $tipoDoc = (int) $request->input('tipo_doc');
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
+            'phone_country_code' => ['required', 'regex:/^\d{1,4}$/'],
+            'phone' => ['required', 'regex:/^\d{6,15}$/'],
+            'tipo_doc' => ['required', 'integer', 'in:1,2,3'],
+            'dni' => [
+                'required',
+                'max:20',
+                'unique:'.User::class,
+                $tipoDoc === 1 ? 'regex:/^\d+$/' : 'regex:/^[A-Za-z0-9]+$/',
+            ],
+            'parentesco' => ['required', 'integer', 'in:1,2,3,4,5,6,7,8'],
+            'fecha_nacimiento' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+        ], [
+            'dni.regex' => $tipoDoc === 1
+                ? 'El documento solo debe contener números.'
+                : 'El documento solo debe contener letras y números.',
+            'fecha_nacimiento.before' => 'La fecha de nacimiento debe ser anterior a hoy.',
+            'fecha_nacimiento.after' => 'La fecha de nacimiento no es válida.',
+        ]);
+
+        $fullPhone = $this->fullPhoneFrom($request);
+
+        if (User::existsWithFullPhone($fullPhone)) {
+            throw ValidationException::withMessages([
+                'phone' => __('validation.unique', ['attribute' => __('validation.attributes.phone')]),
+            ]);
+        }
+    }
+
+    private function fullPhoneFrom(Request $request): string
+    {
+        return preg_replace('/\D/', '', $request->phone_country_code)
+            .preg_replace('/\D/', '', $request->phone);
     }
 }

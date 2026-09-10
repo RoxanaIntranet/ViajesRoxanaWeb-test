@@ -111,6 +111,9 @@ Route::middleware(['guest', 'nocache'])->group(function () {
     Route::post('register/verify-group', [RegisteredUserController::class, 'verifyGroupCode'])
         ->name('register.verify-group');
 
+    Route::post('register/check-step-1', [RegisteredUserController::class, 'checkStep1'])
+        ->name('register.check-step-1');
+
     Route::post('register', [RegisteredUserController::class, 'store']);
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])

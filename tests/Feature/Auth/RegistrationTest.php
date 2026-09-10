@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Grupo;
 use App\Models\Paquete;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -139,6 +140,79 @@ class RegistrationTest extends TestCase
         ]);
         $response->assertRedirect('/?registrar_hijo=1');
         $response->assertSessionHas('registration_toast.title', '¡Cuenta creada con éxito!');
+    }
+
+    public function test_step_one_check_requires_a_verified_group_code(): void
+    {
+        $response = $this->post(route('register.check-step-1'), $this->registrationData());
+
+        $response->assertSessionHasErrors('codigo');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', [
+            'email' => 'test@example.com',
+        ]);
+    }
+
+    public function test_step_one_check_accepts_available_personal_data(): void
+    {
+        $response = $this->withSession([
+            'registration_group_id' => $this->group->id,
+        ])->post(route('register.check-step-1'), $this->registrationData());
+
+        $response->assertRedirect(route('register'));
+        $response->assertSessionHasNoErrors();
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', [
+            'email' => 'test@example.com',
+        ]);
+    }
+
+    public function test_step_one_check_rejects_duplicate_email(): void
+    {
+        User::factory()->create([
+            'email' => 'test@example.com',
+            'phone' => '51911111111',
+            'dni' => '87654321',
+        ]);
+
+        $response = $this->withSession([
+            'registration_group_id' => $this->group->id,
+        ])->post(route('register.check-step-1'), $this->registrationData());
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_step_one_check_rejects_duplicate_dni(): void
+    {
+        User::factory()->create([
+            'email' => 'otro@example.com',
+            'phone' => '51911111111',
+            'dni' => '12345678',
+        ]);
+
+        $response = $this->withSession([
+            'registration_group_id' => $this->group->id,
+        ])->post(route('register.check-step-1'), $this->registrationData());
+
+        $response->assertSessionHasErrors('dni');
+        $this->assertGuest();
+    }
+
+    public function test_step_one_check_rejects_duplicate_phone(): void
+    {
+        User::factory()->create([
+            'email' => 'otro@example.com',
+            'phone' => '51987654321',
+            'dni' => '87654321',
+        ]);
+
+        $response = $this->withSession([
+            'registration_group_id' => $this->group->id,
+        ])->post(route('register.check-step-1'), $this->registrationData());
+
+        $response->assertSessionHasErrors('phone');
+        $this->assertGuest();
     }
 
     public function test_registration_requires_fecha_nacimiento(): void

@@ -147,12 +147,17 @@ function FieldLabel({ htmlFor, required, icon, children }) {
     return (
         <Label
             htmlFor={htmlFor}
-            required
             className="font-semibold text-gray-900"
         >
+            {/* El * va junto al texto: Label lo pone al final y en 2 columnas queda en otra línea. */}
             <span className="inline-flex items-center gap-1.5">
                 <span className="text-brand">{icon}</span>
-                {children}
+                <span>
+                    {children}
+                    {required !== false && (
+                        <span className="text-brand-dark">*</span>
+                    )}
+                </span>
             </span>
         </Label>
     );
@@ -309,23 +314,70 @@ export default function Register({ groupCodeVerified }) {
         return Object.keys(next).length === 0;
     };
 
+    const showDuplicateFieldToast = (errs) => {
+        const uniqueKeys = ["email", "dni", "phone"].filter((key) => errs[key]);
+        if (uniqueKeys.length === 0) {
+            return false;
+        }
+
+        // Un solo campo: el mensaje de Laravel («El campo X ya ha sido registrado»).
+        showToast(
+            "No se pudo completar el registro",
+            "error",
+            "top-end",
+            uniqueKeys.length === 1
+                ? errs[uniqueKeys[0]]
+                : "Algunos datos ingresados ya se encuentran registrados.",
+        );
+
+        return true;
+    };
+
     const handleContinue = (e) => {
         e.preventDefault();
-        if (validateStep1()) {
-            setStep1Errors({});
-            setStep(2);
-            showSuccess(
-                "¡Datos guardados correctamente!",
-                "Hemos guardado tu información. Continuemos con el siguiente paso.",
-            );
-        } else {
+        if (!validateStep1()) {
             showToast(
                 "Hay campos incompletos",
                 "error",
                 "top-end",
                 "Revisa los campos marcados en rojo e inténtalo de nuevo.",
             );
+            return;
         }
+
+        setStep1Errors({});
+
+        // Unicidad de correo, documento y teléfono: el cliente no puede saberlo.
+        post(route("register.check-step-1"), {
+            preserveState: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                setStep(2);
+                showSuccess(
+                    "¡Datos guardados correctamente!",
+                    "Hemos guardado tu información. Continuemos con el siguiente paso.",
+                );
+            },
+            onError: (errs) => {
+                if (showDuplicateFieldToast(errs)) {
+                    return;
+                }
+
+                showToast(
+                    "Hay campos incompletos",
+                    "error",
+                    "top-end",
+                    "Revisa los campos marcados en rojo e inténtalo de nuevo.",
+                );
+            },
+        }).catch(() => {
+            showToast(
+                "Error de conexión",
+                "error",
+                "top-end",
+                "No pudimos procesar tus datos. Inténtalo más tarde.",
+            );
+        });
     };
 
     const validateStep2 = () => {
@@ -398,19 +450,11 @@ export default function Register({ groupCodeVerified }) {
         post(route("register"), {
             onFinish: () => reset("password", "password_confirmation"),
             onError: (errs) => {
-                // Datos ya registrados (email, DNI o teléfono unique)
+                if (showDuplicateFieldToast(errs)) {
+                    return;
+                }
+
                 if (
-                    Object.keys(errs).some((key) =>
-                        ["email", "dni", "phone"].includes(key),
-                    )
-                ) {
-                    showToast(
-                        "No se pudo completar el registro",
-                        "error",
-                        "top-end",
-                        "Algunos datos ingresados ya se encuentran registrados.",
-                    );
-                } else if (
                     Object.keys(errs).some((key) => STEP2_ERROR_KEYS.includes(key))
                 ) {
                     // Errores típicos del paso 2 (password/confirmación/aceptación)
@@ -583,7 +627,8 @@ export default function Register({ groupCodeVerified }) {
                                     <div className="mt-4 border-b border-gray-200" />
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {/* 2 cols en tablet ancha; 1 col cuando el split (lg) deja ~45% al form; 2 cols otra vez en xl. */}
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                                     <div>
                                         <FieldLabel
                                             htmlFor="name"
@@ -621,6 +666,7 @@ export default function Register({ groupCodeVerified }) {
                                             name="email"
                                             type="email"
                                             autoComplete="email"
+                                            maxLength={50}
                                             placeholder="Ej. tucorreo@gmail.com"
                                             value={data.email}
                                             onChange={(e) =>
@@ -785,8 +831,8 @@ export default function Register({ groupCodeVerified }) {
                                         />
                                     </div>
 
-                                    {/* Ancho completo: código de país + número ocupan dos columnas. */}
-                                    <div>
+                                    {/* Misma lógica que la grilla: ancho completo solo cuando hay 2 columnas. */}
+                                    <div className="sm:col-span-2 lg:col-span-1 xl:col-span-2">
                                         <FieldLabel
                                             htmlFor="phone"
                                             required
@@ -880,6 +926,8 @@ export default function Register({ groupCodeVerified }) {
                                         type="button"
                                         fullWidth
                                         onClick={handleContinue}
+                                        loading={processing}
+                                        loadingText="Verificando..."
                                     >
                                         Continuar
                                     </Button>

@@ -52,6 +52,9 @@ export default function ContactosEmergencia({
                     <p className="mt-0.5 text-sm text-emerald-800/80">
                         {[padre?.name || 'Tu cuenta', padre?.parentesco, telefonoPadre].filter(Boolean).join(' · ')}
                     </p>
+                    <p className="mt-1 text-sm text-emerald-800/80">
+                        Los avisos llegan solo cuando el viaje ya ha empezado.
+                    </p>
                 </div>
             </div>
 
@@ -114,7 +117,7 @@ export default function ContactosEmergencia({
                         checked={notificationsOn}
                         onChange={() => updateContacto({ recibe_notificaciones: !notificationsOn })}
                     >
-                        También enviarle los avisos del viaje por WhatsApp
+                        Avisarle por WhatsApp solo cuando el viaje ya haya empezado.
                     </FormCheckbox>
 
                     {tieneDatos && (

@@ -12,11 +12,11 @@ Permitir que un **apoderado** cree su cuenta en la intranet con datos personales
 
 Antes de mostrar el registro, el visitante debe validar un código existente de `grupos.codigo`. La autorización se conserva temporalmente en la sesión y no se guarda en `users`.
 
-El registro se presenta en **dos pasos** tras la validación del código (UX en una sola pantalla, un solo `POST` al final):
+El registro se presenta en **dos pasos** tras la validación del código (UX en una sola pantalla; el alta es un solo `POST`, y **Continuar** consulta unicidad sin crear usuario):
 
 | Paso | Contenido |
 | --- | --- |
-| **1** | Nombre, correo, tipo y número de documento, parentesco, fecha de nacimiento, teléfono (código de país + número, fila completa). Botón **Continuar** con validación en cliente. |
+| **1** | Nombre, correo, tipo y número de documento, parentesco, fecha de nacimiento, teléfono (código de país + número, fila completa). Botón **Continuar** con validación en cliente y unicidad en servidor. |
 | **2** | Contraseña, confirmación, checkboxes (privacidad, términos, marketing opcional). **Volver** / **Crear cuenta**. |
 
 Layout desktop:
@@ -55,20 +55,31 @@ RegisteredUserController@create
 Inertia: Auth/Register.jsx
 ```
 
-### Paso 1 (solo frontend)
+### Paso 1 (cliente + unicidad en servidor)
 
 ```
 Usuario completa datos → Continuar
   ↓
-validateStep1() en Register.jsx
+validateStep1() en Register.jsx (formato y vacíos)
   ↓
-OK → toast éxito («¡Datos guardados correctamente!») + step = 2
-Fallo → toast error («Hay campos incompletos») + errores en campos
+Fallo de formato → toast error («Hay campos incompletos») + errores en campos
+  ↓
+OK de formato → POST /register/check-step-1
+  ↓
+RegisteredUserController@checkStep1 (mismas reglas de unicidad que el alta)
+  ↓
+Email, DNI o teléfono ya usados → 422, el padre se queda en el paso 1
+  toast «No se pudo completar el registro» + mensaje del campo
+  («El campo correo electrónico ya ha sido registrado.»)
+  ↓
+Datos libres → toast éxito («¡Datos guardados correctamente!») + step = 2
 ```
 
-Tras el `POST` final, otros toasts de error reutilizan el mismo diseño:
+No se crea usuario ni borrador. El `POST` solo consulta si correo, documento y teléfono ya existen.
 
-- Datos duplicados (email/DNI/teléfono) → «No se pudo completar el registro»
+Otros toasts de error reutilizan el mismo diseño:
+
+- Datos duplicados (email/DNI/teléfono) → «No se pudo completar el registro» (también en **Crear cuenta** si hay carrera entre dos altas)
 - Fallo de red/servidor → «Error de conexión»
 
 ### Registro definitivo
@@ -120,7 +131,7 @@ useEffect en Register.jsx:
 | `app/Jobs/SendWelcomeEmailJob.php` | Correo post-registro |
 | `app/Jobs/SendWelcomeWhatsAppJob.php` | WhatsApp post-registro |
 | `app/Models/User.php` | Modelo y casts (`tipo_doc`, `parentesco`, `fecha_nacimiento`, flags legales) |
-| `routes/web.php` | `GET/POST register` (middleware `guest`) |
+| `routes/web.php` | `GET/POST register` y `POST register/check-step-1` (middleware `guest`) |
 
 ### Rutas
 
@@ -128,6 +139,7 @@ useEffect en Register.jsx:
 | --- | --- | --- | --- |
 | GET | `/register` | `register` | `guest`, `nocache` |
 | POST | `/register/verify-group` | `register.verify-group` | `guest`, `nocache` |
+| POST | `/register/check-step-1` | `register.check-step-1` | `guest`, `nocache` |
 | POST | `/register` | — | `guest`, `nocache` |
 
 ---
@@ -210,6 +222,7 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 ### Unicidad
 
 - Correo, DNI y teléfono completo no pueden repetirse en `users`.
+- El aviso («El campo :attribute ya ha sido registrado.») se muestra al pulsar **Continuar**, no al crear la cuenta. El alta vuelve a validar por si dos personas usan el mismo dato a la vez.
 
 ### Código de grupo previo
 
@@ -223,15 +236,23 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 **Fecha:** Julio 2026
 
-### Wizard en frontend, un solo POST
+### Wizard en frontend, un solo POST de alta
 
-**Por qué:** Mejora UX sin duplicar endpoints ni guardar borradores en servidor; `useForm` mantiene todo el payload entre pasos.
+**Por qué:** Mejora UX sin guardar borradores en servidor; `useForm` mantiene todo el payload entre pasos.
 
 **Alternativa descartada:** `POST` por paso con sesión temporal. Más complejidad y riesgo de abandono a medias en BD.
 
-### Validación doble (paso 1 en cliente, todo en servidor)
+### Unicidad al Continuar (`POST /register/check-step-1`)
 
-**Por qué:** Feedback inmediato al pulsar **Continuar**; Laravel sigue siendo la fuente de verdad al crear el usuario.
+**Fecha:** Septiembre 2026
+
+**Por qué:** Correo, documento y teléfono duplicados solo los conoce el servidor. Si se validan al **Crear cuenta**, el padre ya llenó contraseña y consentimientos. El check no crea usuario: solo reutiliza las reglas del paso 1 y responde 422 o deja pasar al paso 2.
+
+**Alternativa descartada:** Seguir validando unicidad solo en el `POST` final. El padre veía el aviso tarde y volvía al paso 1.
+
+### Validación doble (formato en cliente, unicidad y alta en servidor)
+
+**Por qué:** Feedback inmediato de vacíos y formato al pulsar **Continuar**; Laravel confirma unicidad en ese mismo clic y vuelve a ser la fuente de verdad al crear el usuario.
 
 ### Panel promocional a la derecha
 
@@ -247,7 +268,7 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 | Situación | Comportamiento |
 | --- | --- |
-| Email, DNI o teléfono duplicado | 422, mensaje en campo correspondiente; paso 1 si aplica |
+| Email, DNI o teléfono duplicado | 422 en **Continuar** (`check-step-1`); mensaje en el campo y toast; el padre no pasa al paso 2. El alta final repite la regla |
 | Contraseña sin mayúscula o &lt; 8 caracteres | 422 en `password`; usuario permanece en paso 2 |
 | Confirmación distinta | Bloqueo en frontend; Laravel también valida `confirmed` |
 | Privacidad/términos no marcados | Botón deshabilitado; backend `accepted` |

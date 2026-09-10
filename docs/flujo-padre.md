@@ -83,12 +83,12 @@ Sin este código no se abre el formulario de cuenta.
 | Dato | Obligatorio | Notas |
 | --- | --- | --- |
 | Nombre completo | Sí | Del padre o apoderado, no del alumno |
-| Correo electrónico | Sí | Será el usuario para entrar. No puede repetirse |
+| Correo electrónico | Sí | Será el usuario para entrar. No puede repetirse. Si ya existe, el aviso aparece al pulsar **Continuar** |
 | Tipo de documento | Sí | DNI, carnet de extranjería o pasaporte |
-| Documento de identidad | Sí | No puede repetirse |
+| Documento de identidad | Sí | No puede repetirse. Si ya existe, el aviso aparece al pulsar **Continuar** |
 | Parentesco con el alumno | Sí | Padre, Madre, Apoderado, Tutor(a), Abuelo(a), Tío(a), Hermano(a) u Otros |
 | Fecha de nacimiento | Sí | Del padre o apoderado, no del alumno. Debe ser anterior a hoy |
-| Teléfono | Sí | Código de país + número. Ejemplo Perú: `51` + `987654321`. No puede repetirse |
+| Teléfono | Sí | Código de país + número. Ejemplo Perú: `51` + `987654321`. No puede repetirse. Si ya existe, el aviso aparece al pulsar **Continuar** |
 
 ### 1.3 Contraseña y permisos
 
@@ -226,12 +226,12 @@ Si el colegio dejó estos datos vacíos o mal, el padre los actualiza aquí.
 | País de origen | Recomendado | Perú por defecto. También Argentina, Bolivia, Brasil, Chile, Colombia, Ecuador, España, Estados Unidos, México, Paraguay, Uruguay, Venezuela u Otro |
 | Celular del estudiante | No | Solo si tiene un número propio. No debe ser el del padre |
 | Un familiar de aviso | Sí, para considerar el perfil completo | Nombre, parentesco y teléfono de WhatsApp. **No** puede ser el mismo número de la cuenta del padre |
-| Avisos por WhatsApp a ese familiar | No | Marcado por defecto. Si lo deja activo, ese familiar también recibe los partes del viaje |
+| Avisos por WhatsApp a ese familiar | No | Marcado por defecto. Si lo deja activo, ese familiar también recibe avisos **solo cuando el viaje ya empezó**. Guardar la ficha no envía ningún mensaje |
 | Indicación para una emergencia | No | Máximo 1000 caracteres. **No** repetir alergias ni medicamentos: eso va en las otras fichas. Ejemplo: “Llamar primero a Rosa, la abuela.” |
 
 ### Contactos de emergencia
 
-El padre **ya es el contacto principal**. Recibe siempre los avisos del viaje en el teléfono de su cuenta.
+El padre **ya es el contacto principal**. Le escribiremos por WhatsApp **solo cuando el viaje ya haya empezado**, no al guardar el perfil.
 
 Puede agregar **1 familiar extra** (abuela, tía, hermano u otro familiar):
 
@@ -240,11 +240,11 @@ Puede agregar **1 familiar extra** (abuela, tía, hermano u otro familiar):
 | Nombre y apellido | Sí |
 | Parentesco | Sí: Padre, Madre, Apoderado, Tutor(a), Abuelo(a), Tío(a), Hermano(a) u Otros |
 | Teléfono | Sí. Código de país + número, igual que en el registro. **No** puede ser el mismo de la cuenta del padre |
-| También enviarle los avisos por WhatsApp | No. Viene marcado; puede desmarcarlo |
+| Avisarle por WhatsApp solo cuando el viaje ya haya empezado (no ahora) | No. Viene marcado; puede desmarcarlo. Guardar no envía ningún mensaje |
 
 **El perfil se considera completo** cuando hay un contacto de emergencia extra con nombre y teléfono.
 
-Este familiar **no necesita crear una cuenta**. Solo recibe avisos.
+Este familiar **no necesita crear una cuenta**. Si la casilla está activa, recibe avisos solo cuando el viaje ya empezó.
 
 Al guardar con el familiar de aviso, si aún faltan la ficha médica o la nutricional, vuelve a las tarjetas del perfil. Si ya no falta nada, va al **panel familiar**.
 
@@ -476,7 +476,7 @@ Pide el enlace desde “Olvidé mi contraseña” o entra con un código de 6 d�
 - Hablar de **tranquilidad** y **viaje seguro**, no de “sistema” ni “intranet”.
 - Pedir **datos exactos** del documento y la fecha: un dígito mal impide vincular.
 - Separar lo **obligatorio** (cuenta, vinculación, familiar de aviso, fichas médicas y nutrición, fotos de maleta) de lo **opcional** (promociones, indicación de emergencia, señas de la maleta).
-- Recordar que el padre **ya recibe avisos**: el familiar extra es un respaldo, no un reemplazo.
+- Recordar que el padre **recibirá los partes durante el viaje**: el familiar extra es un respaldo, no un reemplazo. Completar la ficha no dispara WhatsApp.
 
 Texto corto de ejemplo:
 

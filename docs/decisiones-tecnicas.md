@@ -24,7 +24,7 @@
 | Decisión | Resumen | Doc |
 | --- | --- | --- |
 | Código de grupo solo en sesión | Habilita registro sin persistir el grupo en `users` | [register.md](./modulos/register.md) |
-| Wizard de registro en un solo POST | UX de 2 pasos sin borradores en servidor | register |
+| Wizard de registro: un POST de alta + check de unicidad al Continuar | UX de 2 pasos sin borradores; el aviso de correo/DNI/teléfono ya usados aparece en el paso 1 | register |
 | OTP de login con hash en `login_otps` | Acceso sin contraseña; un código vigente por usuario | [login.md](./modulos/login.md) |
 | `PostLoginRedirector` compartido | Misma redirección por rol para password, OTP y middleware `guest` | login |
 | `guest` en GET login + POST sin `guest` | GET redirige si hay sesión; POST permite cambiar de cuenta si Atrás restauró el formulario | login, arquitectura |

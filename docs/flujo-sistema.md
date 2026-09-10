@@ -72,8 +72,8 @@ flowchart TB
 ### Registro y acceso
 
 1. El visitante accede a `GET /register` e ingresa un código existente de grupo; `POST /register/verify-group` guarda temporalmente el ID del grupo en sesión.
-2. Con esa sesión habilitada, el usuario completa `GET/POST /register` (datos personales, documento, parentesco, fecha de nacimiento y teléfono).
-3. Laravel crea el registro en `users`, cifra la contraseña y lo inicia en sesión; el ID temporal del grupo se elimina y no se persiste en el usuario.
+2. Con esa sesión habilitada, el usuario completa el paso 1 de `GET /register`. Al pulsar **Continuar**, `POST /register/check-step-1` valida formato y unicidad de correo, documento y teléfono sin crear la cuenta. Si alguno ya existe, el padre se queda en el paso 1 con el mensaje de campo ya registrado.
+3. En el paso 2, `POST /register` vuelve a validar esos datos, crea el registro en `users`, cifra la contraseña y lo inicia en sesión; el ID temporal del grupo se elimina y no se persiste en el usuario.
 4. El sistema dispara el correo de bienvenida mediante un job y procura enviar un WhatsApp de bienvenida por json.pe, saludando por el primer nombre y pidiendo continuar en la misma pantalla para vincular al hijo. Si WhatsApp falla, el usuario se conserva.
 5. Redirige a `/` con `registrar_hijo=1` y un flash `registration_toast`; en Welcome aparece un toast SweetAlert2 tras la transición (incluye mención de promociones si aceptó marketing).
 6. En accesos posteriores, el padre inicia sesión en `/login` y llega a la pantalla principal (`/`) solo si su cuenta conserva `estado = true`; una cuenta desactivada no puede autenticarse.
@@ -115,7 +115,7 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`, con el primer nombre del padre y el nombre del hijo); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
 6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
 7. Al guardar una ficha, si **aún falta** otra (datos, salud o nutrición, según `ver_fichas` del grupo), vuelve al dashboard del perfil para continuar. Cuando las tres están al 100% (o solo datos si el grupo no pide fichas médicas), redirige a `/` (Welcome) con un flash `ficha_toast`. Si el perfil se guarda sin familiar de aviso, permanece en el formulario.
-8. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre ya recibe avisos por `users.phone`; los extra no necesitan cuenta. El teléfono del extra se guarda con código de país, igual que en el registro, para que WhatsApp de trazabilidad llegue al número correcto.
+8. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre y el extra con opt-in reciben los partes de trazabilidad **cuando el viaje esté en curso**, no al guardar la ficha. El extra no necesita cuenta. Su teléfono se guarda con código de país, igual que en el registro, para que WhatsApp de trazabilidad llegue al número correcto.
 9. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
 Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo los administradores.

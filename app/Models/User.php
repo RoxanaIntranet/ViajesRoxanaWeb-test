@@ -114,6 +114,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Teléfono completo (código de país + número, solo dígitos) ya usado en otra cuenta.
+     */
+    public static function existsWithFullPhone(string $fullPhone): bool
+    {
+        return static::query()->where('phone', $fullPhone)->exists();
+    }
+
+    /**
      * Alumnos cuyo equipaje puede gestionar: los propios (padre) o los inscritos
      * en subgrupos donde este usuario es Tour Coordinador.
      */
