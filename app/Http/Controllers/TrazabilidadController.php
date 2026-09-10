@@ -256,13 +256,21 @@ class TrazabilidadController extends Controller
         float $latitud,
         float $longitud
     ): string {
-        $mensaje = "Sr(a) {$nombrePadre}, su alumno(a) ({$nombresHijos}): {$descripcion}";
-        $mensaje .= "\n\n📍 Ubicación: https://maps.google.com/maps?q={$latitud},{$longitud}";
-        $mensaje .= "\nCoordenadas: Lat {$latitud}, Lng {$longitud}";
-        $mensaje .= "\n\n🌎 Subgrupo: {$subgrupo->nombre}";
-        $mensaje .= "\n👥 Grupo: {$subgrupo->grupo->nombre}";
-        $mensaje .= "\n⏰ " . now('America/Lima')->format('d/m/Y H:i:s');
-        $mensaje .= "\n\nSistema de Trazabilidad - Viajes Roxana";
+        $hora = now('America/Lima')->format('h:i a');
+
+        $mensaje = "Hola, *{$nombrePadre}* 👋\n\n";
+
+        $mensaje .= "*{$nombresHijos}* {$descripcion}\n\n";
+
+        $mensaje .= "📍 Puedes seguir el recorrido del grupo en tiempo real desde aquí:\n\n";
+        $mensaje .= "👉 *SEGUIR EL RECORRIDO*\n";
+        $mensaje .= "https://maps.google.com/maps?q={$latitud},{$longitud}\n\n";
+
+        $mensaje .= "👥 Grupo: {$subgrupo->grupo->nombre}\n";
+        $mensaje .= "🕐 Última actualización: {$hora}\n\n";
+
+        $mensaje .= "🛡️ *Sistema de Seguridad y Seguimiento*\n";
+        $mensaje .= "Viajes Roxana";
 
         return $mensaje;
     }
