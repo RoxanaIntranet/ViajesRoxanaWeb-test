@@ -61,8 +61,8 @@ flowchart TB
 
 1. El administrador crea paquetes turísticos, grupos y subgrupos, y asigna el doctor y el TC responsable.
 2. El administrador carga la lista de participantes pre-inscritos por grupo, con tipo y número de documento, fecha de nacimiento y datos escolares.
-3. El padre ingresa esos tres datos para buscar la pre-inscripción. Si existe una única coincidencia pendiente, revisa los datos enmascarados y confirma la vinculación.
-4. Al confirmar, el sistema crea el hijo copiando nombre, documento, fecha de nacimiento, género, grado, sección y pasaporte del participante, y su inscripción con el paquete y grupo pre-asignados; además marca al participante como vinculado. Si no hay coincidencia, falta la fecha de nacimiento o hay resultados duplicados, el padre debe contactar a soporte.
+3. El padre ingresa esos tres datos para buscar la pre-inscripción. Si el padrón no tiene fecha de nacimiento, igual coincide con el documento y se usa la fecha que indica el padre. Si existe una única coincidencia pendiente, revisa los datos enmascarados y confirma la vinculación.
+4. Al confirmar, el sistema crea el hijo copiando nombre, documento, fecha de nacimiento (la del padrón o, si estaba vacía, la que ingresó el padre), género, grado, sección y pasaporte del participante, y su inscripción con el paquete y grupo pre-asignados; además marca al participante como vinculado. Si no hay coincidencia o hay resultados duplicados, el padre debe contactar a soporte.
 5. El administrador asigna posteriormente cada inscripción a un subgrupo operativo. La inscripción permanece válida mientras esa asignación está pendiente.
 6. Durante la operación se administran equipaje, pulseras NFC, ubicación y trazabilidad.
 7. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
@@ -109,7 +109,7 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 ### Gestión del hijo y sus fichas
 
 1. Desde la pantalla principal, el padre abre “Vincular hijo” e ingresa tipo de documento, número y fecha de nacimiento.
-2. El sistema consulta únicamente pre-inscripciones pendientes que coincidan exactamente. El padre no puede crear hijos manualmente.
+2. El sistema consulta pre-inscripciones pendientes del mismo documento. La fecha debe coincidir, salvo que el padrón la tenga vacía: en ese caso se acepta la que ingresa el padre. El padre no puede crear hijos manualmente.
 3. El resultado se comunica con el toast unificado: coincidencia única (éxito), sin coincidencia (error), varias coincidencias (error a soporte) o ya vinculado (advertencia).
 4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
 5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`, con el primer nombre del padre y el nombre del hijo); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
@@ -123,7 +123,7 @@ Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo lo
 ### Inscripción a un viaje
 
 1. El colegio o administrador carga al participante con su paquete y grupo.
-2. El padre autenticado encuentra la pre-inscripción por documento y fecha de nacimiento.
+2. El padre autenticado encuentra la pre-inscripción por documento y fecha de nacimiento (si el padrón no tiene fecha, se usa la que él ingresa).
 3. Al confirmar la coincidencia, el sistema crea al hijo y su `inscripcion` en el grupo preasignado.
 4. El padre no selecciona subgrupo. Esa asignación es una tarea operativa posterior del administrador.
 

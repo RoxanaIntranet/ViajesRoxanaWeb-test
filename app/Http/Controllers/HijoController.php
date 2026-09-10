@@ -210,7 +210,7 @@ class HijoController extends Controller
 
                 $hijo = Hijo::create([
                     'user_id' => Auth::id(),
-                    ...$participante->datosParaHijo(),
+                    ...$participante->datosParaHijo($credentials['fecha_nacimiento']),
                 ]);
 
                 $inscripcion = Inscripcion::create([
@@ -220,13 +220,20 @@ class HijoController extends Controller
                     'usuario_id' => Auth::id(),
                 ]);
 
-                $participante->update([
+                $participanteUpdates = [
                     'estado' => Participante::ESTADO_VINCULADO,
                     'hijo_id' => $hijo->id,
                     'usuario_id' => Auth::id(),
                     'inscripcion_id' => $inscripcion->id,
                     'vinculado_at' => now(),
-                ]);
+                ];
+
+                // Si el colegio no cargó la fecha, se completa con la que indicó el padre.
+                if (!$participante->fecha_nacimiento && filled($credentials['fecha_nacimiento'])) {
+                    $participanteUpdates['fecha_nacimiento'] = $credentials['fecha_nacimiento'];
+                }
+
+                $participante->update($participanteUpdates);
 
                 return $hijo->load('user');
             });
@@ -882,15 +889,27 @@ class HijoController extends Controller
 
     private function preinscripcionQuery(array $credentials)
     {
-        $query = Participante::query()
+        return $this->constrainParticipanteByCredentials(Participante::query(), $credentials);
+    }
+
+    /**
+     * Documento + fecha. Si el padrón no tiene fecha, igual coincide con la que envía el padre.
+     * Sin fecha del padre: solo grupos full day (no exigen esa validación).
+     */
+    private function constrainParticipanteByCredentials($query, array $credentials)
+    {
+        $query
             ->where('doc_tipo', $credentials['doc_tipo'])
             ->where('doc_numero', $credentials['doc_numero']);
 
         if (filled($credentials['fecha_nacimiento'])) {
-            return $query->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento']);
+            return $query->where(function ($fechaQuery) use ($credentials) {
+                $fechaQuery
+                    ->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento'])
+                    ->orWhereNull('fecha_nacimiento');
+            });
         }
 
-        // Sin fecha: solo participantes de grupos full day.
         return $query->whereHas(
             'grupo',
             fn ($grupoQuery) => $grupoQuery->where('tipo_viaje', Grupo::TIPO_VIAJE_FULL_DAY)
@@ -899,19 +918,12 @@ class HijoController extends Controller
 
     private function preinscripcionAlreadyLinked(array $credentials, ?int $participanteId = null): bool
     {
-        $participanteVinculado = Participante::query()
-            ->where('doc_tipo', $credentials['doc_tipo'])
-            ->where('doc_numero', $credentials['doc_numero'])
+        $participanteVinculado = $this->constrainParticipanteByCredentials(
+            Participante::query(),
+            $credentials
+        )
             ->vinculados()
             ->when($participanteId, fn ($query) => $query->whereKey($participanteId))
-            ->when(
-                filled($credentials['fecha_nacimiento']),
-                fn ($query) => $query->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento']),
-                fn ($query) => $query->whereHas(
-                    'grupo',
-                    fn ($grupoQuery) => $grupoQuery->where('tipo_viaje', Grupo::TIPO_VIAJE_FULL_DAY)
-                )
-            )
             ->exists();
 
         $hijoVinculado = Hijo::query()
@@ -919,7 +931,11 @@ class HijoController extends Controller
             ->where('doc_numero', $credentials['doc_numero'])
             ->when(
                 filled($credentials['fecha_nacimiento']),
-                fn ($query) => $query->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento'])
+                fn ($query) => $query->where(function ($fechaQuery) use ($credentials) {
+                    $fechaQuery
+                        ->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento'])
+                        ->orWhereNull('fecha_nacimiento');
+                })
             )
             ->exists();
 

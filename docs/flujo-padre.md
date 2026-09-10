@@ -152,7 +152,7 @@ En la pantalla de inicio aparece **Vincular Estudiante**. El padre no escribe el
 | --- | --- | --- |
 | Tipo de documento | Sí | DNI, carnet de extranjería o pasaporte |
 | Número de documento | Sí | El del menor |
-| Fecha de nacimiento | Sí | Exactamente como está en la lista |
+| Fecha de nacimiento | Sí | Como está en la lista. Si el colegio no la cargó, el padre la ingresa y queda guardada |
 
 ### Qué ve al confirmar
 
@@ -171,7 +171,7 @@ Al confirmar, el hijo queda asociado a su cuenta y se crea la inscripción al vi
 
 | Situación | Qué decirle al padre |
 | --- | --- |
-| No aparece el alumno | Revisar documento y fecha. Si están bien, escribir a soporte: el colegio aún no lo cargó o hay un error. |
+| No aparece el alumno | Revisar documento y fecha. Si el colegio no cargó la fecha, igual se puede vincular con la que indiques. Si el documento está bien y no aparece, escribir a soporte. |
 | Varios resultados iguales | Escribir a soporte. |
 | Ya está vinculado a otra cuenta | Ese documento ya tiene un apoderado. Soporte debe revisar. |
 

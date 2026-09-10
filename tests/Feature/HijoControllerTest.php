@@ -238,20 +238,54 @@ class HijoControllerTest extends TestCase
         Log::shouldNotHaveReceived('error');
     }
 
-    public function test_search_requires_an_exact_preinscription_match(): void
+    public function test_parent_can_link_when_preinscription_has_no_birth_date(): void
+    {
+        Bus::fake();
+
+        $parent = $this->parentUser();
+        $participante = $this->preinscrito([
+            'fecha_nacimiento' => null,
+        ]);
+        $credentials = [
+            'doc_tipo' => 'DNI',
+            'doc_numero' => $participante->doc_numero,
+            'fecha_nacimiento' => '2012-09-29',
+        ];
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.buscar-preinscripcion'), $credentials)
+            ->assertOk()
+            ->assertJsonPath('participante.id', $participante->id);
+
+        $this->postJson(route('hijos.vincular-preinscripcion'), [
+            'participante_id' => $participante->id,
+            ...$credentials,
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('hijos', [
+            'user_id' => $parent->id,
+            'doc_numero' => $participante->doc_numero,
+            'fecha_nacimiento' => '2012-09-29',
+        ]);
+        $this->assertDatabaseHas('participantes', [
+            'id' => $participante->id,
+            'fecha_nacimiento' => '2012-09-29',
+            'estado' => Participante::ESTADO_VINCULADO,
+        ]);
+    }
+
+    public function test_search_does_not_match_when_birth_date_differs(): void
     {
         $parent = $this->parentUser();
-        $docNumero = $this->uniqueDoc();
-        $this->preinscrito([
-            'doc_numero' => $docNumero,
-            'fecha_nacimiento' => null,
+        $participante = $this->preinscrito([
+            'fecha_nacimiento' => '2012-09-29',
         ]);
 
         $this->actingAs($parent)
             ->postJson(route('hijos.buscar-preinscripcion'), [
                 'doc_tipo' => 'DNI',
-                'doc_numero' => $docNumero,
-                'fecha_nacimiento' => '2012-09-29',
+                'doc_numero' => $participante->doc_numero,
+                'fecha_nacimiento' => '2010-01-01',
             ])
             ->assertNotFound()
             ->assertJsonPath('code', 'not_found');

@@ -94,14 +94,15 @@ class Participante extends Model
 
     /**
      * Campos escolares que se copian al hijo al confirmar la vinculación.
+     * Si el padrón no tiene fecha, se usa la que indicó el padre.
      */
-    public function datosParaHijo(): array
+    public function datosParaHijo(?string $fechaNacimientoPadre = null): array
     {
         return [
             'nombres' => $this->nombres,
             'doc_tipo' => $this->doc_tipo,
             'doc_numero' => $this->doc_numero,
-            'fecha_nacimiento' => $this->fecha_nacimiento,
+            'fecha_nacimiento' => $this->fecha_nacimiento ?? $fechaNacimientoPadre,
             'genero' => $this->genero,
             'grado' => $this->grado,
             'seccion' => $this->seccion,

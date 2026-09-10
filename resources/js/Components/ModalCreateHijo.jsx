@@ -33,7 +33,7 @@ const LINK_TOAST = {
     not_found: {
         type: 'error',
         title: 'No se encontró al Estudiante',
-        text: 'Verifica el documento o ingresa la fecha de nacimiento si el viaje lo requiere.',
+        text: 'Verifica el documento y la fecha de nacimiento. Si el alumno no está en la lista, escribe a soporte.',
     },
     ambiguous: {
         type: 'error',
@@ -235,7 +235,7 @@ export default function ModalCreateHijo({
                     </div>
                     <p className="mt-3 text-sm text-gray-500">
                         {step === 'search'
-                            ? 'Ingresa el documento del menor. La fecha de nacimiento es obligatoria salvo en viajes full day.'
+                            ? 'Ingresa el documento y la fecha de nacimiento del menor. Si el colegio no cargó la fecha, se guardará la que indiques.'
                             : 'Verifica que la información corresponda al estudiante que deseas vincular a tu cuenta.'}
                     </p>
                 </div>

@@ -112,7 +112,7 @@ erDiagram
 
 Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
 
-Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. El `subgrupo_id` nullable representa una asignación operativa posterior y opcional: puede cambiarse o retirarse sin eliminar la inscripción al grupo. Al vincular una pre-inscripción, `Participante::datosParaHijo()` copia al hijo los datos escolares ya cargados (`genero`, `grado`, `seccion`, `pasaporte`) junto con identificación y fecha de nacimiento.
+Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. El `subgrupo_id` nullable representa una asignación operativa posterior y opcional: puede cambiarse o retirarse sin eliminar la inscripción al grupo. Al vincular una pre-inscripción, `Participante::datosParaHijo()` copia al hijo los datos escolares ya cargados (`genero`, `grado`, `seccion`, `pasaporte`) junto con identificación y fecha de nacimiento. Si el padrón no tiene fecha, se guarda la que indicó el padre.
 
 El acceso a las fichas de salud y nutrición lo define `grupos.ver_fichas`. Si el grupo lo tiene desactivado, el perfil del hijo inscrito no muestra esas fichas. Un hijo las ve si al menos uno de sus grupos de inscripción las tiene activas.
 
