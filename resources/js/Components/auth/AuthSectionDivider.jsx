@@ -1,4 +1,15 @@
-export default function AuthSectionDivider({ className = '' }) {
+export default function AuthSectionDivider({ className = '', label }) {
+    // label="o" en login: separador tipográfico. Sin label: línea con círculo (recuperar contraseña).
+    if (label) {
+        return (
+            <div className={`my-2 flex items-center gap-3 ${className}`} role="separator">
+                <span className="h-px flex-1 bg-gray-200" aria-hidden="true" />
+                <span className="text-sm font-semibold text-brand">{label}</span>
+                <span className="h-px flex-1 bg-gray-200" aria-hidden="true" />
+            </div>
+        );
+    }
+
     return (
         <div className={`relative my-6 ${className}`}>
             <div className="border-t border-gray-200" />

@@ -4,10 +4,10 @@ import axios from 'axios';
 import {
     ArrowLeft,
     ArrowRight,
+    ChevronRight,
     Lock,
     Mail,
     MessageCircle,
-    ShieldCheck,
 } from 'lucide-react';
 import AuthBrandHeader from '@/Components/auth/AuthBrandHeader';
 import AuthCard from '@/Components/auth/AuthCard';
@@ -389,24 +389,32 @@ export default function Login({ canResetPassword, status }) {
                                 </Button>
                             </form>
 
-                            <AuthSectionDivider />
+                            <AuthSectionDivider label="O" />
 
-                            <Button
-                                type="button"
-                                variant="outline"
-                                fullWidth
-                                size="lg"
-                                loading={otpProcessing}
-                                loadingText="Comprobando..."
-                                className="gap-2"
-                                onClick={openOtpChannels}
-                            >
-                                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                                Iniciar sesión sin contraseña
-                            </Button>
+                            <div className="text-center">
+                                <button
+                                    type="button"
+                                    disabled={otpProcessing}
+                                    className="inline-flex items-center gap-1 text-sm font-semibold text-brand transition-colors hover:text-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+                                    onClick={openOtpChannels}
+                                >
+                                    {otpProcessing
+                                        ? 'Comprobando...'
+                                        : 'Iniciar sesión con código de acceso'}
+                                    {!otpProcessing && (
+                                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                    )}
+                                </button>
+                                <p className="mt-1 text-sm text-gray-500">
+                                    Recibe un código por WhatsApp o correo.
+                                </p>
+                            </div>
 
-                            <p className="mt-5 text-center text-sm text-gray-600">
-                                ¿No tienes cuenta? <TextLink href={route('register')}>Regístrate</TextLink>
+                            <p className="mt-7 text-center text-sm text-gray-600">
+                                ¿Aún no tienes cuenta?{' '}
+                                <TextLink href={route('register')} className="uppercase">
+                                    Regístrate
+                                </TextLink>
                             </p>
 
                             <AuthSecurityBadge className="mt-6" />
