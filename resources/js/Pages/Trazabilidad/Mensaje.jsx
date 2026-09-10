@@ -5,6 +5,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
+import TextInput from '@/Components/TextInput';
 import Swal from 'sweetalert2';
 
 // Cada atajo tiene color propio para distinguir el tipo de aviso de un vistazo.
@@ -39,6 +40,7 @@ const ATAJOS_MENSAJE = [
 export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
   const [data, setData] = useState({
     descripcion: '',
+    url_mapa: subgrupo?.url_mapa || '',
     latitud: null,
     longitud: null,
   });
@@ -113,6 +115,16 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
       return;
     }
 
+    if (!data.url_mapa.trim()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Enlace del mapa requerido',
+        text: 'Pega el enlace de seguimiento GPS de este subgrupo.',
+        confirmButtonColor: '#059669',
+      });
+      return;
+    }
+
     if (!data.latitud || !data.longitud) {
       Swal.fire({
         icon: 'warning',
@@ -148,11 +160,12 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
 
       router.post(route('trazabilidad.enviar-mensaje', subgrupo.id), {
         descripcion: data.descripcion,
+        url_mapa: data.url_mapa,
         latitud: data.latitud,
         longitud: data.longitud,
       }, {
         onError: (formErrors) => {
-          const mensaje = formErrors.descripcion || 'Error al enviar el mensaje. Intenta nuevamente.';
+          const mensaje = formErrors.descripcion || formErrors.url_mapa || 'Error al enviar el mensaje. Intenta nuevamente.';
           Swal.fire({
             icon: 'error',
             title: 'Error',
@@ -249,6 +262,19 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
               <span>Se enviará por WhatsApp con la ubicación GPS</span>
               <span>{data.descripcion?.length || 0}/500</span>
             </div>
+            
+          </div>
+
+          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
+            <InputLabel htmlFor="url_mapa" value="Enlace del mapa" className="text-lg font-semibold mb-3" />
+            <TextInput
+              id="url_mapa"
+              type="url"
+              value={data.url_mapa}
+              onChange={(e) => setData((prev) => ({ ...prev, url_mapa: e.target.value }))}
+              placeholder="https://gps..."
+            />
+            <InputError message={errors.url_mapa} className="mt-2" />
           </div>
 
           <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
@@ -313,7 +339,7 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
               </SecondaryButton>
               <PrimaryButton
                 type="submit"
-                disabled={processing || !data.descripcion.trim() || !data.latitud || !data.longitud || padres.length === 0}
+                disabled={processing || !data.descripcion.trim() || !data.url_mapa.trim() || !data.latitud || !data.longitud || padres.length === 0}
                 className="flex-1 justify-center py-4 bg-green-600 hover:bg-green-700"
               >
                 {processing ? 'Enviando...' : 'Enviar WhatsApp a padres'}

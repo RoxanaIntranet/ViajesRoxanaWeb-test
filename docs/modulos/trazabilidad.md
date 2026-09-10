@@ -11,7 +11,7 @@ Notificar por WhatsApp a los padres de participantes inscritos en el grupo y asi
 El coordinador o administrador:
 
 1. Entra a **Trazabilidad** y ve los subgrupos con viaje en curso hoy.
-2. Elige un subgrupo, redacta un mensaje (o usa un atajo) y confirma su ubicación GPS.
+2. Elige un subgrupo, redacta un mensaje (o usa un atajo), pega el **enlace del mapa** de ese subgrupo y confirma su ubicación GPS.
 3. Al confirmar, el sistema envía WhatsApp al **padre de la cuenta** (`users.rol = 1`) y, aparte, a los **contactos de emergencia extra** del hijo que tengan notificaciones activas.
 4. Se registra un evento en la tabla `trazabilidad` por cada hijo y una notificación en `notificaciones`.
 
@@ -34,7 +34,7 @@ Lista subgrupos activos (grupo con fechas que incluyen hoy)
         ↓
 GET /trazabilidad/mensaje/{subgrupo}
         ↓
-Formulario: atajos de mensaje + texto libre + GPS + vista previa de padres
+Formulario: atajos de mensaje + texto libre + enlace del mapa + GPS + vista previa de padres
         ↓
 POST /trazabilidad/mensaje/{subgrupo}
         ↓
@@ -71,7 +71,7 @@ Por cada padre con hijos asignados al subgrupo:
 
 - `trazabilidad` — historial de eventos (mensaje + GPS por hijo)
 - `contactos_emergencia` — familiares extra del hijo (opt-in de avisos)
-- `subgrupos` — unidad operativa del mensaje
+- `subgrupos` — unidad operativa del mensaje; `url_mapa` es el enlace de seguimiento GPS de ese subgrupo
 - `grupos` — fechas del viaje
 - `inscripciones` — vínculo hijo ↔ grupo ↔ padre (`usuario_id`); `subgrupo_id` es la asignación operativa opcional
 - `users` — padres con `rol = 1` y campo `phone`
@@ -89,7 +89,7 @@ Por cada padre con hijos asignados al subgrupo:
 4. Si un padre tiene varios hijos en el mismo subgrupo, recibe **un solo mensaje** con todos los nombres.
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
 6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp.
-7. El mensaje de WhatsApp incluye enlace a Google Maps con las coordenadas GPS.
+7. El mensaje de WhatsApp incluye el **enlace del mapa** del subgrupo (`subgrupos.url_mapa`). No va hardcodeado: el coordinador lo pega o edita en el formulario. Cada subgrupo puede tener un mapa distinto (por ejemplo otro sharing de GPS). Al enviar, el enlace se guarda en el subgrupo para el próximo aviso.
 8. El formulario ofrece atajos de mensaje (bus, hotel, destino, almuerzo). Al tocar uno se rellena el texto; el coordinador puede editarlo antes de enviar. El backend sigue recibiendo el mismo campo `descripcion`.
 
 ---
@@ -161,7 +161,7 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 | ------------------------- | ------------------------------------------------- |
 | “No hay padres inscritos” | No hay participantes asignados al subgrupo o sus inscripciones no tienen un padre válido |
 | “Nadie … tiene teléfono”  | `users.phone` vacío y contactos sin teléfono      |
-| WhatsApp no llega         | `WHATSAPP_TOKEN` inválido o API caída             |
+| “El campo url mapa debe ser una URL válida” | El enlace no empieza con `http://` o `https://` |
 | Lista vacía               | Ningún subgrupo activo con grupo en fechas de hoy |
 
 

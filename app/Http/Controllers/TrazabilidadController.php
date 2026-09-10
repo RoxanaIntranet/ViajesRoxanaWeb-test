@@ -64,9 +64,13 @@ class TrazabilidadController extends Controller
     {
         $validated = $request->validate([
             'descripcion' => 'required|string|max:500',
+            'url_mapa' => 'required|url|max:500',
             'latitud' => 'required|numeric|between:-90,90',
             'longitud' => 'required|numeric|between:-180,180',
         ]);
+
+        // Cada subgrupo tiene su propio enlace de seguimiento; se guarda para el próximo envío.
+        $subgrupo->update(['url_mapa' => $validated['url_mapa']]);
 
         $subgrupo->load(['grupo.paquete']);
 
@@ -117,8 +121,7 @@ class TrazabilidadController extends Controller
                         $nombresHijos,
                         $validated['descripcion'],
                         $subgrupo,
-                        $validated['latitud'],
-                        $validated['longitud']
+                        $validated['url_mapa']
                     );
 
                     $whatsappEnviado = WhatsAppService::enviarMensajeTrazabilidad(
@@ -253,8 +256,7 @@ class TrazabilidadController extends Controller
         string $nombresHijos,
         string $descripcion,
         Subgrupo $subgrupo,
-        float $latitud,
-        float $longitud
+        string $urlMapa
     ): string {
         $hora = now('America/Lima')->format('h:i a');
 
@@ -264,7 +266,7 @@ class TrazabilidadController extends Controller
 
         $mensaje .= "📍 Puedes seguir el recorrido del grupo en tiempo real desde aquí:\n\n";
         $mensaje .= "👉 *SEGUIR EL RECORRIDO*\n";
-        $mensaje .= "https://gps.viajesroxana.com/ui/sharing/d008a02c0a849fd7e854833f52941913\n\n";
+        $mensaje .= "{$urlMapa}\n\n";
 
         $mensaje .= "👥 Grupo: {$subgrupo->grupo->nombre}\n";
         $mensaje .= "🕐 Última actualización: {$hora}\n\n";

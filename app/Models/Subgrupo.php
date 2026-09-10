@@ -26,7 +26,8 @@ class Subgrupo extends Model
         'email_encargado_secundario',
         'capacidad_maxima',
         'activo',
-        'observaciones'
+        'observaciones',
+        'url_mapa',
     ];
 
     protected $casts = [

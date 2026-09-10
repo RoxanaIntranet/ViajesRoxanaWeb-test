@@ -394,6 +394,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $this->actingAs($admin)
             ->post(route('trazabilidad.enviar-mensaje', $subgrupo), [
                 'descripcion' => 'Llegamos al hotel.',
+                'url_mapa' => 'https://gps.viajesroxana.com/ui/sharing/ejemplo-subgrupo',
                 'latitud' => -12.0464,
                 'longitud' => -77.0428,
             ])
@@ -404,6 +405,10 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $this->assertEqualsCanonicalizing(['51987654321', '51912345678'], $celulares);
         $this->assertCount(1, Trazabilidad::all());
         $this->assertDatabaseHas('trazabilidad', ['hijo_id' => $hijo->id]);
+        $this->assertDatabaseHas('subgrupos', [
+            'id' => $subgrupo->id,
+            'url_mapa' => 'https://gps.viajesroxana.com/ui/sharing/ejemplo-subgrupo',
+        ]);
     }
 
     private function completarPerfilYSalud(Hijo $hijo): void
