@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -49,10 +50,6 @@ class PulseraNfc extends Model
         'estado' => 'integer',
     ];
 
-    protected $appends = [
-        'url_publica',
-    ];
-
     public function getUrlPublicaAttribute(): string
     {
         return route('ficha-publica.show', ['token' => $this->token]);
@@ -66,5 +63,97 @@ class PulseraNfc extends Model
     public function equipaje()
     {
         return $this->belongsTo(Equipaje::class);
+    }
+
+    public function tieneDestinoAsignado(): bool
+    {
+        return (int) $this->tipo === self::TIPO_MALETA
+            ? $this->equipaje_id !== null
+            : $this->hijo_id !== null;
+    }
+
+    /**
+     * Destino y estado van juntos: una asignación nueva (o Disponible con destino)
+     * pasa a Asignada. Sin destino, Asignada vuelve a Disponible.
+     * Perdida / bloqueada / dañada se respetan si el destino no cambió.
+     */
+    public function sincronizarEstadoConDestino(bool $teniaDestino): void
+    {
+        $tieneDestino = $this->tieneDestinoAsignado();
+        $estado = (int) $this->estado;
+
+        if ($tieneDestino) {
+            if (!$teniaDestino || $estado === self::ESTADO_DISPONIBLE) {
+                $this->estado = self::ESTADO_ASIGNADA;
+            }
+
+            return;
+        }
+
+        if ($estado === self::ESTADO_ASIGNADA) {
+            $this->estado = self::ESTADO_DISPONIBLE;
+        }
+    }
+
+    public function scopeBuscar(Builder $query, ?string $search): Builder
+    {
+        $term = trim((string) $search);
+
+        if ($term === '') {
+            return $query;
+        }
+
+        $like = '%'.$term.'%';
+        $needle = mb_strtolower($term);
+
+        return $query->where(function (Builder $q) use ($like, $needle) {
+            $q->where('nombre', 'like', $like)
+                ->orWhere('token', 'like', $like);
+
+            $tipos = collect(self::TIPOS)
+                ->filter(fn (string $label) => str_contains(mb_strtolower($label), $needle))
+                ->keys();
+
+            if ($tipos->isNotEmpty()) {
+                $q->orWhereIn('tipo', $tipos->all());
+            }
+
+            $estados = collect(self::ESTADOS)
+                ->filter(fn (string $label) => str_contains(mb_strtolower($label), $needle))
+                ->keys();
+
+            if ($estados->isNotEmpty()) {
+                $q->orWhereIn('estado', $estados->all());
+            }
+
+            $q->orWhereHas('hijo', function (Builder $hijoQuery) use ($like) {
+                $hijoQuery->where('nombres', 'like', $like)
+                    ->orWhere('doc_numero', 'like', $like);
+            })->orWhereHas('equipaje', function (Builder $equipajeQuery) use ($like) {
+                $equipajeQuery->where('tip_maleta', 'like', $like)
+                    ->orWhere('num_etiqueta', 'like', $like)
+                    ->orWhere('color', 'like', $like)
+                    ->orWhere('marca', 'like', $like)
+                    ->orWhereHas('hijo', function (Builder $hijoQuery) use ($like) {
+                        $hijoQuery->where('nombres', 'like', $like)
+                            ->orWhere('doc_numero', 'like', $like);
+                    });
+            });
+        });
+    }
+
+    public function scopePorEstado(Builder $query, mixed $estado): Builder
+    {
+        if ($estado === null || $estado === '') {
+            return $query;
+        }
+
+        $valor = (int) $estado;
+
+        if (!array_key_exists($valor, self::ESTADOS)) {
+            return $query;
+        }
+
+        return $query->where('estado', $valor);
     }
 }

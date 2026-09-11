@@ -10,8 +10,20 @@ import PulseraFormModal, { destinoLabels, estadoLabels } from './PulseraFormModa
 
 function pageLabel(label) {
   return label
-    .replace('&laquo; Previous', 'Anterior')
-    .replace('Next &raquo;', 'Siguiente');
+    .replace(/<[^>]+>/g, '')
+    .replace(/&laquo;/g, '«')
+    .replace(/&raquo;/g, '»')
+    .replace(/&nbsp;/g, ' ')
+    .replace('Previous', 'Anterior')
+    .replace('Next', 'Siguiente')
+    .trim();
+}
+
+function buildIndexQuery({ search = '', estado = '' } = {}) {
+  const query = {};
+  if (search) query.search = search;
+  if (estado) query.estado = estado;
+  return query;
 }
 
 function estadoBadgeClass(estado) {
@@ -83,23 +95,36 @@ async function copyPublicUrl(url) {
 
 export default function Index({ pulseras, filters, hijos, equipajes }) {
   const [search, setSearch] = useState(filters.search || '');
+  const [estado, setEstado] = useState(filters.estado ? String(filters.estado) : '');
   const [showPulseraModal, setShowPulseraModal] = useState(false);
   const [selectedPulsera, setSelectedPulsera] = useState(null);
+  const hasFilters = Boolean(filters.search || filters.estado);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    router.get(route('Fichas-nfc.index'), { search }, {
+  const applyFilters = (next = {}) => {
+    router.get(route('Fichas-nfc.index'), buildIndexQuery({
+      search,
+      estado,
+      ...next,
+    }), {
       preserveState: true,
       replace: true,
     });
   };
 
-  const clearSearch = () => {
+  const handleSearch = (e) => {
+    e.preventDefault();
+    applyFilters({ search, estado });
+  };
+
+  const handleEstadoChange = (value) => {
+    setEstado(value);
+    applyFilters({ search, estado: value });
+  };
+
+  const clearFilters = () => {
     setSearch('');
-    router.get(route('Fichas-nfc.index'), {}, {
-      preserveState: true,
-      replace: true,
-    });
+    setEstado('');
+    applyFilters({ search: '', estado: '' });
   };
 
   const confirmDelete = async (pulsera) => {
@@ -110,8 +135,9 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
 
     if (result.isConfirmed) {
       router.delete(route('Fichas-nfc.destroy', pulsera.id), {
-        onSuccess: () => showSuccess('Pulsera eliminada', 'La Fichas NFC fue eliminada exitosamente.'),
-        onError: () => showError('Error', 'No se pudo eliminar la Fichas NFC.'),
+        preserveScroll: true,
+        onSuccess: () => showSuccess('Pulsera eliminada', 'La ficha NFC fue eliminada exitosamente.'),
+        onError: () => showError('Error', 'No se pudo eliminar la ficha NFC.'),
       });
     }
   };
@@ -155,7 +181,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
           <Card padding="none" className="overflow-hidden">
             <div className="px-4 sm:px-5 md:px-8 py-5 sm:py-6 md:py-8">
               <div className="mb-5 sm:mb-8">
-                <form onSubmit={handleSearch} className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 sm:gap-4 items-end">
+                <form onSubmit={handleSearch} className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-3 sm:gap-4 items-end">
                   <TextInput
                     type="text"
                     value={search}
@@ -163,6 +189,19 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
                     placeholder="Buscar por token, alumno, maleta o etiqueta..."
                     className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 placeholder-gray-400"
                   />
+                  <select
+                    value={estado}
+                    onChange={(e) => handleEstadoChange(e.target.value)}
+                    aria-label="Filtrar por estado"
+                    className="w-full sm:w-44 px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                  >
+                    <option value="">Todos los estados</option>
+                    {Object.entries(estadoLabels).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
                   <div className="flex w-full sm:w-auto gap-2 sm:gap-3">
                     <PrimaryButton
                       type="submit"
@@ -173,10 +212,10 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
                       </svg>
                       Buscar
                     </PrimaryButton>
-                    {search && (
+                    {hasFilters && (
                       <SecondaryButton
                         type="button"
-                        onClick={clearSearch}
+                        onClick={clearFilters}
                         className="flex-1 sm:flex-none gap-2 px-4 sm:px-5 py-3"
                       >
                         Limpiar
@@ -195,6 +234,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <div className="text-base font-semibold text-gray-900">{pulsera.nombre}</div>
+                              <div className="text-xs text-gray-500">ID {pulsera.id}</div>
                               <div className="mt-1 font-mono text-sm text-gray-600">{pulsera.token}</div>
                             </div>
                             <EstadoBadge estado={pulsera.estado} />
@@ -227,7 +267,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
                           <div className="mt-4 flex items-center justify-end gap-2">
                             <button
                               type="button"
-                              onClick={() => copyPublicUrl(pulsera.url_publica)}
+                              onClick={() => copyPublicUrl(route('ficha-publica.show', pulsera.token))}
                               className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors"
                               title="Copiar URL pública"
                             >
@@ -265,10 +305,10 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
                 ) : (
                   <div className="px-2 py-10 text-center text-gray-500">
                     <p className="text-base font-medium mb-1">
-                      {search ? 'No se encontraron pulseras' : 'No hay pulseras registradas'}
+                      {hasFilters ? 'No se encontraron pulseras' : 'No hay pulseras registradas'}
                     </p>
                     <p className="text-sm">
-                      {search ? 'Intenta con otros términos de búsqueda.' : 'Comienza creando tu primera Fichas NFC.'}
+                      {hasFilters ? 'Intenta con otros filtros o términos de búsqueda.' : 'Comienza creando tu primera Fichas NFC.'}
                     </p>
                   </div>
                 )}
@@ -292,6 +332,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
                         <tr key={pulsera.id} className="hover:bg-gray-50 transition-colors duration-150">
                           <td className="px-5 py-4 whitespace-nowrap">
                             <div className="text-sm font-medium text-gray-900">{pulsera.nombre}</div>
+                            <div className="text-xs text-gray-500">ID {pulsera.id}</div>
                           </td>
                           <td className="px-5 py-4 whitespace-nowrap">
                             <div className="text-sm font-mono text-gray-700">{pulsera.token}</div>
@@ -323,7 +364,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
                             <div className="flex items-center justify-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => copyPublicUrl(pulsera.url_publica)}
+                                onClick={() => copyPublicUrl(route('ficha-publica.show', pulsera.token))}
                                 className="inline-flex items-center justify-center w-9 h-9 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors duration-200"
                                 title="Copiar URL pública"
                               >
@@ -398,6 +439,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
       </div>
 
       <PulseraFormModal
+        key={selectedPulsera?.id ?? 'create'}
         show={showPulseraModal}
         pulsera={selectedPulsera}
         hijos={hijos}

@@ -226,4 +226,161 @@ class FichaPublicaEquipajeNfcTest extends TestCase
             ->assertRedirect(route('Fichas-nfc.index'))
             ->assertSessionHasErrors(['hijo_id', 'equipaje_id']);
     }
+
+    public function test_admin_can_update_and_delete_bracelet(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $hijo = Hijo::factory()->create();
+        $pulsera = PulseraNfc::factory()->create();
+
+        $this->actingAs($admin)
+            ->put(route('Fichas-nfc.update', $pulsera), [
+                'nombre' => 'Sin correa',
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+                'tipo' => PulseraNfc::TIPO_ALUMNO,
+                'hijo_id' => $hijo->id,
+                'equipaje_id' => '',
+            ])
+            ->assertRedirect(route('Fichas-nfc.index'))
+            ->assertSessionHasNoErrors();
+
+        $pulsera->refresh();
+        $this->assertSame('Sin correa', $pulsera->nombre);
+        $this->assertSame($hijo->id, $pulsera->hijo_id);
+        $this->assertSame(PulseraNfc::ESTADO_ASIGNADA, $pulsera->estado);
+
+        $this->actingAs($admin)
+            ->delete(route('Fichas-nfc.destroy', $pulsera))
+            ->assertRedirect(route('Fichas-nfc.index'));
+
+        $this->assertDatabaseMissing('pulseras_nfc', ['id' => $pulsera->id]);
+    }
+
+    public function test_can_mark_assigned_bracelet_as_lost(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $hijo = Hijo::factory()->create();
+        $pulsera = PulseraNfc::factory()->create([
+            'hijo_id' => $hijo->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('Fichas-nfc.update', $pulsera), [
+                'nombre' => $pulsera->nombre,
+                'estado' => PulseraNfc::ESTADO_PERDIDA,
+                'tipo' => PulseraNfc::TIPO_ALUMNO,
+                'hijo_id' => $hijo->id,
+                'equipaje_id' => '',
+            ])
+            ->assertRedirect(route('Fichas-nfc.index'))
+            ->assertSessionHasNoErrors();
+
+        $pulsera->refresh();
+        $this->assertSame(PulseraNfc::ESTADO_PERDIDA, $pulsera->estado);
+        $this->assertSame($hijo->id, $pulsera->hijo_id);
+    }
+
+    public function test_unassigning_bracelet_returns_it_to_available(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $hijo = Hijo::factory()->create();
+        $pulsera = PulseraNfc::factory()->create([
+            'hijo_id' => $hijo->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('Fichas-nfc.update', $pulsera), [
+                'nombre' => $pulsera->nombre,
+                'estado' => PulseraNfc::ESTADO_ASIGNADA,
+                'tipo' => PulseraNfc::TIPO_ALUMNO,
+                'hijo_id' => '',
+                'equipaje_id' => '',
+            ])
+            ->assertRedirect(route('Fichas-nfc.index'))
+            ->assertSessionHasNoErrors();
+
+        $pulsera->refresh();
+        $this->assertNull($pulsera->hijo_id);
+        $this->assertSame(PulseraNfc::ESTADO_DISPONIBLE, $pulsera->estado);
+    }
+
+    public function test_admin_can_create_several_bracelets_in_one_request(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $before = PulseraNfc::query()->count();
+        $conHuecoAntes = PulseraNfc::query()->where('nombre', 'Con hueco')->count();
+
+        $this->actingAs($admin)
+            ->post(route('Fichas-nfc.store'), [
+                'nombre' => 'Con hueco',
+                'cantidad' => 3,
+            ])
+            ->assertRedirect(route('Fichas-nfc.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($before + 3, PulseraNfc::query()->count());
+        $this->assertSame(
+            $conHuecoAntes + 3,
+            PulseraNfc::query()->where('nombre', 'Con hueco')->where('estado', PulseraNfc::ESTADO_DISPONIBLE)->count()
+        );
+    }
+
+    public function test_index_can_filter_by_estado(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $perdida = PulseraNfc::factory()->create(['estado' => PulseraNfc::ESTADO_PERDIDA]);
+        PulseraNfc::factory()->create(['estado' => PulseraNfc::ESTADO_DISPONIBLE]);
+
+        $this->actingAs($admin)
+            ->get(route('Fichas-nfc.index', ['estado' => PulseraNfc::ESTADO_PERDIDA]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('PulseraNfc/Index')
+                ->where('filters.estado', (string) PulseraNfc::ESTADO_PERDIDA)
+                ->where('pulseras.data.0.id', $perdida->id)
+                ->where('pulseras.data.0.estado', PulseraNfc::ESTADO_PERDIDA)
+            );
+    }
+
+    public function test_index_pagination_does_not_repeat_rows_with_the_same_created_at(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $createdAt = now();
+        $pulseras = PulseraNfc::factory()->count(15)->create([
+            'estado' => PulseraNfc::ESTADO_DANADA,
+        ]);
+
+        PulseraNfc::query()
+            ->whereIn('id', $pulseras->pluck('id'))
+            ->update([
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+            ]);
+
+        $ids = collect();
+
+        foreach ([1, 2] as $pageNumber) {
+            $this->actingAs($admin)
+                ->get(route('Fichas-nfc.index', [
+                    'estado' => PulseraNfc::ESTADO_DANADA,
+                    'page' => $pageNumber,
+                ]))
+                ->assertOk()
+                ->assertInertia(function ($page) use ($ids) {
+                    $rows = $page->toArray()['props']['pulseras']['data'] ?? [];
+
+                    foreach ($rows as $row) {
+                        $ids->push($row['id']);
+                    }
+
+                    return $page->component('PulseraNfc/Index');
+                });
+        }
+
+        $this->assertNotEmpty($ids);
+        $this->assertSame($ids->count(), $ids->unique()->count());
+    }
 }

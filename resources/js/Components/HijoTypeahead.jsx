@@ -61,6 +61,7 @@ export default function HijoTypeahead({
     excludeInscripcionId = null,
     error = null,
     placeholder = 'Buscar hijo por nombre o documento...',
+    showInscripcionEstado = true,
 }) {
     const containerRef = useRef(null);
     const [query, setQuery] = useState('');
@@ -152,13 +153,13 @@ export default function HijoTypeahead({
                                             {hijo.user?.name && (
                                                 <p className="text-xs text-gray-500 truncate">Apoderado: {hijo.user.name}</p>
                                             )}
-                                            {estado.inscrito && estado.paquetes.length > 0 && (
+                                            {showInscripcionEstado && estado.inscrito && estado.paquetes.length > 0 && (
                                                 <p className="text-xs text-gray-500 truncate mt-0.5">
                                                     {estado.paquetes.join(', ')}
                                                 </p>
                                             )}
                                         </div>
-                                        <EstadoBadge estado={estado} compact />
+                                        {showInscripcionEstado && <EstadoBadge estado={estado} compact />}
                                     </div>
                                 </button>
                             );
@@ -169,7 +170,7 @@ export default function HijoTypeahead({
                 </div>
             )}
 
-            {selectedHijo && selectedEstado && (
+            {showInscripcionEstado && selectedHijo && selectedEstado && (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                     <EstadoBadge estado={selectedEstado} />
                     {selectedEstado.inscrito && selectedEstado.paquetes.length > 0 && !selectedEstado.enPaqueteSeleccionado && (
@@ -180,7 +181,7 @@ export default function HijoTypeahead({
                 </div>
             )}
 
-            {(error || selectedEstado?.enPaqueteSeleccionado) && (
+            {(error || (showInscripcionEstado && selectedEstado?.enPaqueteSeleccionado)) && (
                 <p className="mt-2 text-sm text-red-600">
                     {error || 'Este hijo ya se encuentra inscrito en el paquete seleccionado.'}
                 </p>

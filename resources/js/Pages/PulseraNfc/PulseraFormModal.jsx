@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useForm } from '@inertiajs/react';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
@@ -16,32 +16,30 @@ export const destinoLabels = {
   2: 'Maleta',
 };
 
-const emptyCreate = {
-  nombre: 'Correa',
-  cantidad: '1',
+export const estadoLabels = {
+  1: 'Disponible',
+  2: 'Asignada',
+  3: 'Perdida',
+  4: 'Bloqueada',
+  5: 'Dañada',
 };
 
 function createFormData() {
-  return emptyCreate;
+  return {
+    nombre: 'Correa',
+    cantidad: '1',
+  };
 }
 
 function editFormData(pulsera) {
   return {
-    nombre: pulsera.nombre || '',
+    nombre: pulsera.nombre || 'Correa',
     estado: String(pulsera.estado || 1),
     tipo: String(pulsera.tipo || 1),
     hijo_id: pulsera.hijo_id ? String(pulsera.hijo_id) : '',
     equipaje_id: pulsera.equipaje_id ? String(pulsera.equipaje_id) : '',
   };
 }
-
-export const estadoLabels = {
-  1: 'Disponible',
-  2: 'Asignado',
-  3: 'Perdido',
-  4: 'Bloqueado',
-  5: 'Dañado',
-};
 
 export default function PulseraFormModal({
   show,
@@ -55,10 +53,12 @@ export default function PulseraFormModal({
     isEditing ? editFormData(pulsera) : createFormData()
   );
 
-  useEffect(() => {
-    setData(isEditing ? editFormData(pulsera) : createFormData());
-    clearErrors();
-  }, [pulsera, show]);
+  const nombreOptions = useMemo(() => {
+    if (data.nombre && !tipoOptions.includes(data.nombre)) {
+      return [data.nombre, ...tipoOptions];
+    }
+    return tipoOptions;
+  }, [data.nombre]);
 
   const closeModal = () => {
     reset();
@@ -126,15 +126,20 @@ export default function PulseraFormModal({
             {isEditing ? (
               <>
                 <div>
-                  <InputLabel htmlFor="pulsera-nombre" value="Nombre" />
-                  <TextInput
+                  <InputLabel htmlFor="pulsera-nombre" value="Tipo físico" />
+                  <select
                     id="pulsera-nombre"
-                    type="text"
                     value={data.nombre}
                     onChange={(e) => setData('nombre', e.target.value)}
-                    className="mt-1 block w-full"
+                    className="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500"
                     required
-                  />
+                  >
+                    {nombreOptions.map((tipo) => (
+                      <option key={tipo} value={tipo}>
+                        {tipo}
+                      </option>
+                    ))}
+                  </select>
                   <InputError message={errors.nombre} className="mt-2" />
                 </div>
 
@@ -210,6 +215,7 @@ export default function PulseraFormModal({
                       value={data.hijo_id}
                       onChange={handleHijoChange}
                       error={errors.hijo_id}
+                      showInscripcionEstado={false}
                       placeholder="Buscar hijo por nombre o documento..."
                     />
                   )}

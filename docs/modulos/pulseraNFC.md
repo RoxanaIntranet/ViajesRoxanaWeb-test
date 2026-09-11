@@ -95,12 +95,12 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | --- | --- |
 | `app/Http/Controllers/PulseraNfcController.php` | Inventario admin |
 | `app/Http/Controllers/FichaPublicaNfcController.php` | Ficha pública y asistencia |
-| `app/Models/PulseraNfc.php` | Modelo, constantes, `url_publica` |
+| `app/Models/PulseraNfc.php` | Modelo, constantes, accessor `url_publica` |
 | `resources/js/Pages/PulseraNfc/Index.jsx` | Lista admin |
 | `resources/js/Pages/PulseraNfc/PulseraFormModal.jsx` | Alta / edición |
 | `resources/js/Pages/FichaPublicaNfc/ShowAlumno.jsx` | Ficha alumno |
 | `resources/js/Pages/FichaPublicaNfc/ShowEquipaje.jsx` | Ficha maleta |
-| `routes/web.php` | Rutas admin y públicas |
+| `routes/web.php` | Rutas admin y públicas. El resource usa `parameters(['Fichas-nfc' => 'pulsera'])` para el route-model binding. |
 
 ### Rutas
 
