@@ -74,6 +74,11 @@ Route::post('/ficha/{token}/asistencia', [FichaPublicaNfcController::class, 'sol
     ->name('ficha-publica.asistencia')
     ->where('token', '[A-Fa-f0-9]{32}');
 
+Route::post('/ficha/{token}/whatsapp', [FichaPublicaNfcController::class, 'enviarMensajeWhatsApp'])
+    ->middleware('throttle:5,1')
+    ->name('ficha-publica.whatsapp')
+    ->where('token', '[A-Fa-f0-9]{32}');
+
 
 // Ruta pública para ver equipajes por DNI del hijo (NFC)
 Route::get('/tag/{dni_hijo}', [EquipajeController::class, 'showByDni'])

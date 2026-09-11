@@ -108,9 +108,14 @@ class User extends Authenticatable
         return $this->hasMany(Subgrupo::class, 'tc_id');
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->is_admin || (int) $this->rol === self::ROL_ADMIN;
+    }
+
     public function isTc(): bool
     {
-        return (int) $this->rol === 3;
+        return (int) $this->rol === self::ROL_TC;
     }
 
     /**

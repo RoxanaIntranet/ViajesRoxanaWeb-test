@@ -8,6 +8,7 @@ use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\User;
 use App\Services\ImageStorageService;
+use App\Services\WhatsAppService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,6 +49,7 @@ class FichaPublicaNfcController extends Controller
                 'disponible' => false,
                 'autenticado' => Auth::check(),
                 'puede_ver_nutricion' => $this->puedeVerNutricion(),
+                'puede_enviar_whatsapp' => $this->puedeEnviarWhatsAppFamilia(),
                 'motivo' => $this->motivoNoDisponible($pulsera),
             ]);
         }
@@ -55,9 +57,14 @@ class FichaPublicaNfcController extends Controller
         // Solo cargamos la ficha de salud si hay sesión: evita filtrar datos médicos al público.
         $autenticado = Auth::check();
         $puedeVerNutricion = $this->puedeVerNutricion();
+        $puedeEnviarWhatsApp = $this->puedeEnviarWhatsAppFamilia();
 
         $relaciones = $this->relacionesViaje();
         $relaciones[] = 'contactosEmergencia';
+
+        if ($puedeEnviarWhatsApp) {
+            $relaciones[] = 'user:id,name,phone';
+        }
 
         if ($autenticado) {
             $relaciones[] = 'saludFicha';
@@ -71,6 +78,7 @@ class FichaPublicaNfcController extends Controller
             ->with($relaciones)
             ->first([
                 'id',
+                'user_id',
                 'nombres',
                 'fecha_nacimiento',
                 'nums_emergencia',
@@ -81,21 +89,36 @@ class FichaPublicaNfcController extends Controller
             ]);
 
         $inscripcion = $hijo->inscripciones->first();
+        $telefonosEmergencia = $hijo->telefonosEmergencia();
+        $telefonoEmergenciaPrincipal = $telefonosEmergencia[0] ?? null;
 
         return Inertia::render('FichaPublicaNfc/ShowAlumno', [
             'disponible' => true,
             'autenticado' => $autenticado,
             'puede_ver_nutricion' => $puedeVerNutricion,
+            'puede_enviar_whatsapp' => $puedeEnviarWhatsApp,
             'token' => strtoupper($token),
             'ficha' => [
                 'nombre_completo' => $hijo->nombres,
                 'fecha_nacimiento' => $hijo->fecha_nacimiento?->format('Y-m-d'),
-                'telefonos_emergencia' => $hijo->telefonosEmergencia(),
+                'telefonos_emergencia' => $telefonosEmergencia,
                 'pasatiempos' => $hijo->pasatiempos,
                 'deportes' => $hijo->deportes,
                 'plato_favorito' => $hijo->plato_favorito,
                 'color_favorito' => $hijo->color_favorito,
                 'viaje' => $this->datosViaje($inscripcion),
+                // Destinos WhatsApp solo para TC/admin: el visitante no necesita el número del padre.
+                'whatsapp' => $puedeEnviarWhatsApp ? [
+                    'padre' => [
+                        'disponible' => filled($hijo->user?->phone),
+                        'nombre' => $hijo->user?->name,
+                        'telefono_display' => $hijo->user?->phone,
+                    ],
+                    'emergencia' => [
+                        'disponible' => filled($telefonoEmergenciaPrincipal),
+                        'telefono_display' => $telefonoEmergenciaPrincipal,
+                    ],
+                ] : null,
                 // null para anónimos: el frontend no muestra MedicalCard
                 'salud' => $autenticado ? $this->datosSalud($hijo->saludFicha) : null,
                 // Solo admin y doctores: el frontend no muestra NutritionCard
@@ -231,6 +254,110 @@ class FichaPublicaNfcController extends Controller
         ], 201);
     }
 
+    /**
+     * Enviar un mensaje WhatsApp al padre y/o al contacto de emergencia principal desde la ficha pública NFC.
+     * Similar a trazabilidad, pero acotado a un solo participante.
+     */
+    public function enviarMensajeWhatsApp(Request $request, string $token)
+    {
+        $pulsera = PulseraNfc::query()
+            ->where('token', strtoupper($token))
+            ->first();
+
+        if (!$pulsera) {
+            return response()->json(['message' => 'Pulsera no encontrada.'], 404);
+        }
+
+        if (!$this->puedeMostrarFicha($pulsera)) {
+            return response()->json(['message' => $this->motivoNoDisponible($pulsera)], 422);
+        }
+
+        if (!$this->puedeEnviarWhatsAppFamilia()) {
+            return response()->json([
+                'message' => 'Solo un TC o administrador puede enviar este mensaje.',
+            ], 403);
+        }
+
+        if ($this->esPulseraMaleta($pulsera)) {
+            return response()->json([
+                'message' => 'El envío de WhatsApp solo está disponible para pulseras de alumno.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'mensaje' => ['required', 'string', 'max:500'],
+        ]);
+
+        $hijo = $pulsera->hijo()->with(['user:id,name,phone', 'contactosEmergencia'])->first();
+
+        if (!$hijo) {
+            return response()->json(['message' => 'Participante no encontrado.'], 404);
+        }
+
+        $mensaje = trim((string) $validated['mensaje']);
+        if ($mensaje === '') {
+            return response()->json(['message' => 'El mensaje es obligatorio.'], 422);
+        }
+
+        $telefonosEmergencia = $hijo->telefonosEmergencia();
+        $telefonoEmergenciaPrincipal = $telefonosEmergencia[0] ?? null;
+
+        $destinatarios = [];
+
+        // Siempre intenta enviar al padre y al número de emergencia principal (si existen).
+        if (filled($hijo->user?->phone)) {
+            $telefono = WhatsAppService::formatPhoneE164((string) $hijo->user->phone);
+            if ($telefono !== '') {
+                $destinatarios[$telefono] = [
+                    'telefono' => $telefono,
+                    'tipo' => 'padre',
+                ];
+            }
+        }
+
+        if (filled($telefonoEmergenciaPrincipal)) {
+            $telefono = WhatsAppService::formatPhoneE164((string) $telefonoEmergenciaPrincipal);
+            if ($telefono !== '') {
+                $destinatarios[$telefono] = [
+                    'telefono' => $telefono,
+                    'tipo' => 'emergencia',
+                ];
+            }
+        }
+
+        if ($destinatarios === []) {
+            return response()->json([
+                'message' => 'No hay teléfonos disponibles para enviar el mensaje.',
+            ], 422);
+        }
+
+        $enviados = 0;
+        $fallidos = 0;
+
+        foreach (array_values($destinatarios) as $destinatario) {
+            $ok = WhatsAppService::enviarMensajeFichaPublicaNfc($destinatario['telefono'], $mensaje);
+
+            Notificacion::create([
+                'hijo_id' => $hijo->id,
+                'user_id' => $hijo->user_id,
+                'mensaje' => $mensaje,
+                'celular' => $destinatario['telefono'],
+                'estado' => $ok ? 'enviado' : 'fallo',
+            ]);
+
+            $ok ? $enviados++ : $fallidos++;
+        }
+
+        $mensajeRespuesta = "Mensaje enviado a {$enviados} destinatario(s).";
+        if ($fallidos > 0) {
+            $mensajeRespuesta .= " {$fallidos} envío(s) fallaron.";
+        }
+
+        return response()->json([
+            'message' => $mensajeRespuesta,
+        ]);
+    }
+
     private function puedeMostrarFicha(PulseraNfc $pulsera): bool
     {
         $destinoAsignado = $this->esPulseraMaleta($pulsera)
@@ -265,6 +392,26 @@ class FichaPublicaNfcController extends Controller
         }
 
         return array_values(array_filter($numeros, fn ($numero) => filled($numero)));
+    }
+
+    /**
+     * En ficha pública evitamos exponer el teléfono completo del padre.
+     */
+    private function maskTelefono(?string $telefono): ?string
+    {
+        if (!$telefono) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $telefono);
+
+        if ($digits === '') {
+            return null;
+        }
+
+        $last4 = substr($digits, -4);
+
+        return '****' . $last4;
     }
 
     private function relacionesViaje(): array
@@ -352,6 +499,20 @@ class FichaPublicaNfcController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * WhatsApp a familia desde la ficha: solo TC o administrador autenticado.
+     */
+    private function puedeEnviarWhatsAppFamilia(): bool
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User) {
+            return false;
+        }
+
+        return $user->isAdmin() || $user->isTc();
     }
 
     /**

@@ -90,6 +90,15 @@ class WhatsAppService
         return self::enviarTexto($phone, $mensaje, 'trazabilidad');
     }
 
+    /**
+     * Envío desde ficha pública NFC (mensaje manual a padre / emergencia).
+     * Se usa un contexto propio para trazabilidad en logs y métricas.
+     */
+    public static function enviarMensajeFichaPublicaNfc(string $phone, string $mensaje): bool
+    {
+        return self::enviarTexto($phone, $mensaje, 'ficha-publica-nfc');
+    }
+
     public static function enviarNotificacionEquipaje($phone, $equipajeData)
     {
         $mensaje = "🧳 Viajes Roxana – Equipaje Registrado\n\n";

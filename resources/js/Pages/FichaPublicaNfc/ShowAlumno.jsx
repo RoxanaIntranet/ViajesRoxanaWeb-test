@@ -14,6 +14,7 @@ import {
   Hospital,
   Info,
   MapPin,
+  MessageCircle,
   Palette,
   Phone,
   Pill,
@@ -628,10 +629,134 @@ function AsistenciaModal({
   );
 }
 
+function WhatsAppPadreModal({
+  show,
+  mensaje,
+  disponibles,
+  error,
+  enviando,
+  onClose,
+  onChangeMensaje,
+  onApplyAtajo,
+  onSubmit,
+}) {
+  const ATAJOS = [
+    {
+      texto: 'Se habilitó la pulsera NFC',
+      clases: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100',
+    },
+    {
+      texto: 'Su hijo(a) está enfermo(a)',
+      clases: 'bg-red-50 text-red-800 border-red-200 hover:bg-red-100',
+    },
+    {
+      texto: 'Su hijo(a) subió al bus',
+      clases: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100',
+    },
+    {
+      texto: 'Su hijo(a) está en el hotel',
+      clases: 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100',
+    },
+    {
+      texto: 'Su hijo(a) llegó a su destino',
+      clases: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+    },
+    {
+      texto: 'Por favor contáctenme lo antes posible',
+      clases: 'bg-gray-50 text-gray-800 border-gray-200 hover:bg-gray-100',
+    },
+  ];
+
+  return (
+    <Modal show={show} onClose={onClose} maxWidth="md" closeable={!enviando}>
+      <div className="p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-50 text-[#108948]">
+            <MessageCircle className="h-5 w-5" strokeWidth={1.75} />
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900">Enviar mensaje por WhatsApp</h3>
+            <p className="text-sm text-gray-500">Se enviará desde el sistema a los contactos registrados</p>
+          </div>
+        </div>
+
+        <div className="space-y-1 text-sm text-gray-700">
+          <p>
+            <span className="font-medium text-gray-900">
+              {disponibles?.padre?.nombre || 'Apoderado'}
+            </span>
+            {' · '}
+            {disponibles?.padre?.telefono || 'Sin teléfono'}
+          </p>
+          <p>
+            <span className="font-medium text-gray-900">Emergencia</span>
+            {' · '}
+            {disponibles?.emergencia?.telefono || 'Sin teléfono'}
+          </p>
+        </div>
+
+        <div className="mt-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">Mensaje</p>
+        
+          <div className="mt-3 flex flex-wrap gap-2">
+            {ATAJOS.map((atajo) => (
+              <button
+                key={atajo.texto}
+                type="button"
+                onClick={() => onApplyAtajo(atajo.texto)}
+                disabled={enviando}
+                className={`rounded-full border px-3 py-2 text-xs font-semibold transition-colors ${atajo.clases} disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                {atajo.texto}
+              </button>
+            ))}
+          </div>
+          <textarea
+            id="mensaje-whatsapp"
+            rows={5}
+            maxLength={500}
+            value={mensaje}
+            onChange={(event) => onChangeMensaje(event.target.value)}
+            disabled={enviando}
+            className="mt-2 block w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-green-600 focus:ring-green-600"
+            placeholder="Escribe el mensaje..."
+          />
+          <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
+            <span>Máximo 500 caracteres</span>
+            <span>{mensaje?.length || 0}/500</span>
+          </div>
+        </div>
+
+        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={enviando}
+            className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={enviando}
+            className="rounded-xl bg-[#108948] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d7340] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {enviando ? 'Enviando...' : 'Enviar WhatsApp'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export default function Show({
   disponible,
   autenticado = false,
   puede_ver_nutricion = false,
+  puede_enviar_whatsapp = false,
   token = null,
   ficha = null,
   motivo = null,
@@ -641,6 +766,11 @@ export default function Show({
   const [modalAsistenciaAbierto, setModalAsistenciaAbierto] = useState(false);
   const [descripcionAsistencia, setDescripcionAsistencia] = useState('');
   const [errorAsistencia, setErrorAsistencia] = useState(null);
+
+  const [modalWhatsappAbierto, setModalWhatsappAbierto] = useState(false);
+  const [enviandoWhatsapp, setEnviandoWhatsapp] = useState(false);
+  const [mensajeWhatsapp, setMensajeWhatsapp] = useState('');
+  const [errorWhatsapp, setErrorWhatsapp] = useState(null);
 
   const handleEnviarUbicacion = async () => {
     const viaje = ficha?.viaje;
@@ -729,6 +859,102 @@ export default function Show({
       setSolicitandoAsistencia(false);
     }
   };
+
+  const getDisponiblesWhatsapp = () => {
+    const padre = ficha?.whatsapp?.padre;
+    const emergencia = ficha?.whatsapp?.emergencia;
+
+    return {
+      padre: padre?.disponible
+        ? { nombre: padre.nombre || 'Apoderado', telefono: padre.telefono_display }
+        : null,
+      emergencia: emergencia?.disponible
+        ? { nombre: 'Emergencia', telefono: emergencia.telefono_display }
+        : null,
+    };
+  };
+
+  const handleAbrirModalWhatsapp = () => {
+    if (!token) {
+      window.alert('No se pudo identificar la pulsera.');
+      return;
+    }
+
+    const disponibles = getDisponiblesWhatsapp();
+    const padreDisponible = Boolean(disponibles.padre);
+    const emergenciaDisponible = Boolean(disponibles.emergencia);
+
+    if (!padreDisponible && !emergenciaDisponible) {
+      window.alert('No hay teléfonos registrados para enviar WhatsApp.');
+      return;
+    }
+
+    setMensajeWhatsapp('');
+    setErrorWhatsapp(null);
+    setModalWhatsappAbierto(true);
+  };
+
+  const handleCerrarModalWhatsapp = () => {
+    if (enviandoWhatsapp) {
+      return;
+    }
+
+    setModalWhatsappAbierto(false);
+    setMensajeWhatsapp('');
+    setErrorWhatsapp(null);
+  };
+
+  const handleApplyAtajoWhatsapp = (texto) => {
+    setMensajeWhatsapp(texto);
+  };
+
+  const handleEnviarWhatsapp = async () => {
+    if (!token) {
+      window.alert('No se pudo identificar la pulsera.');
+      return;
+    }
+
+    const mensaje = (mensajeWhatsapp || '').trim();
+
+    if (!mensaje) {
+      setErrorWhatsapp('Escribe un mensaje para enviar.');
+      return;
+    }
+
+    setEnviandoWhatsapp(true);
+    setErrorWhatsapp(null);
+
+    try {
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+      const response = await fetch(route('ficha-publica.whatsapp', token), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-TOKEN': csrfToken,
+        },
+        body: JSON.stringify({ mensaje }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'No se pudo enviar el mensaje.');
+      }
+
+      setModalWhatsappAbierto(false);
+      setMensajeWhatsapp('');
+      showToast(data.message || 'Mensaje enviado por WhatsApp.');
+    } catch (error) {
+      setErrorWhatsapp(error.message || 'No se pudo enviar el mensaje por WhatsApp.');
+    } finally {
+      setEnviandoWhatsapp(false);
+    }
+  };
+
+  const whatsappDisponibles = getDisponiblesWhatsapp();
+  const whatsappTieneDestinos = Boolean(whatsappDisponibles.padre || whatsappDisponibles.emergencia);
+
   return (
     <div className="min-h-screen bg-[#f3f6f8]">
       <Head title={disponible ? ficha?.nombre_completo : 'Ficha no disponible'} />
@@ -799,9 +1025,16 @@ export default function Show({
                 onClick={handleAbrirModalAsistencia}
                 disabled={solicitandoAsistencia}
               />
-              {/* boton para avisar al padre */}
-
-              
+              {puede_enviar_whatsapp && (
+                <ActionButton
+                  color="green"
+                  icon={MessageCircle}
+                  title="Enviar WhatsApp a Apoderado"
+                  subtitle={whatsappTieneDestinos ? 'Padre y contacto de emergencia' : 'No hay teléfonos registrados'}
+                  onClick={handleAbrirModalWhatsapp}
+                  disabled={enviandoWhatsapp || !whatsappTieneDestinos}
+                />
+              )}
             </div>
 
             <AsistenciaModal
@@ -813,6 +1046,20 @@ export default function Show({
               onChangeDescripcion={setDescripcionAsistencia}
               onSubmit={handleEnviarSolicitudAsistencia}
             />
+
+            {puede_enviar_whatsapp && (
+              <WhatsAppPadreModal
+                show={modalWhatsappAbierto}
+                mensaje={mensajeWhatsapp}
+                disponibles={whatsappDisponibles}
+                error={errorWhatsapp}
+                enviando={enviandoWhatsapp}
+                onClose={handleCerrarModalWhatsapp}
+                onChangeMensaje={setMensajeWhatsapp}
+                onApplyAtajo={handleApplyAtajoWhatsapp}
+                onSubmit={handleEnviarWhatsapp}
+              />
+            )}
 
             
 

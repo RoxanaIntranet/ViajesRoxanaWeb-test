@@ -231,7 +231,6 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
 
           <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
             <InputLabel htmlFor="descripcion" value="Mensaje para los padres" className="text-lg font-semibold mb-3" />
-            <p className="text-sm text-gray-500 mb-3">Atajos: toca uno para rellenar el mensaje. Luego puedes editarlo.</p>
             <div className="flex flex-wrap gap-2 mb-4">
               {ATAJOS_MENSAJE.map((atajo) => {
                 const seleccionado = data.descripcion === atajo.texto;
