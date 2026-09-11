@@ -42,6 +42,19 @@ class WhatsAppService
     }
 
     /**
+     * Aviso corto al padre cuando las 3 fichas del hijo quedan al 100%.
+     */
+    public static function enviarFichasCompletas(string $phone, string $nombrePadre, string $nombreHijo): bool
+    {
+        $primerNombre = self::primerNombre($nombrePadre);
+
+        $mensaje = "✅ Hola, {$primerNombre}. Completaste las fichas de *{$nombreHijo}*.\n\n";
+        $mensaje .= 'El equipo ya tiene su información.';
+
+        return self::enviarTexto($phone, $mensaje, 'fichas-completas');
+    }
+
+    /**
      * Mensaje de restablecimiento de contraseña (misma solicitud que el correo reset-password).
      */
     public static function enviarRestablecerContrasena(string $phone, string $url): bool

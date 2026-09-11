@@ -114,7 +114,7 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
 5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`, con el primer nombre del padre y el nombre del hijo); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
 6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
-7. Al guardar una ficha, si **aún falta** otra (datos, salud o nutrición, según `ver_fichas` del grupo), vuelve al dashboard del perfil para continuar. Cuando las tres están al 100% (o solo datos si el grupo no pide fichas médicas), redirige a `/` (Welcome) con un flash `ficha_toast`. Si el perfil se guarda sin familiar de aviso, permanece en el formulario.
+7. Al guardar una ficha, si **aún falta** otra (datos, salud o nutrición, según `ver_fichas` del grupo), vuelve al dashboard del perfil para continuar. Cuando las tres están al 100% (o solo datos si el grupo no pide fichas médicas), redirige a `/` (Welcome) con un flash `ficha_toast`. Si el grupo pide las 3 fichas y acaban de pasar a 100% por primera vez, se encolan `SendFichasCompletasEmailJob` y `SendFichasCompletasWhatsAppJob` al padre (`users.email` / `users.phone`); un re-guardado posterior no vuelve a avisar. Ni el correo ni WhatsApp bloquean el guardado si fallan. Si el perfil se guarda sin familiar de aviso, permanece en el formulario.
 8. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre y el extra con opt-in reciben los partes de trazabilidad **cuando el viaje esté en curso**, no al guardar la ficha. El extra no necesita cuenta. Su teléfono se guarda con código de país, igual que en el registro, para que WhatsApp de trazabilidad llegue al número correcto.
 9. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
@@ -269,11 +269,11 @@ Las rutas posteriores al login están declaradas con `auth:sanctum`.
 
 | Integración | Uso actual |
 | --- | --- |
-| WhatsApp json.pe | Registro, inscripción, equipaje, trazabilidad y mensajes masivos. Requiere `WHATSAPP_API_URL` y `WHATSAPP_TOKEN`. |
+| WhatsApp json.pe | Registro, inscripción, fichas del hijo completas, equipaje, trazabilidad y mensajes masivos. Requiere `WHATSAPP_API_URL` y `WHATSAPP_TOKEN`. |
 | WhatsApp de soporte (wa.me) | Botón flotante en toda la intranet. Requiere `WHATSAPP_CONTACT_PHONE`. |
 | Twilio WhatsApp | Comando de procesamiento de notificaciones pendientes, incluidas solicitudes NFC. |
 | Mapbox | Mapas, geocodificación, rutas y distancias. Requiere `MAPBOX_ACCESS_TOKEN`. |
-| Laravel Mail | Correos de bienvenida y recuperación de contraseña; depende de SMTP operativo. Ver [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md). |
+| Laravel Mail | Correos de bienvenida, vinculación, fichas completas y recuperación de contraseña; depende de SMTP operativo. Ver [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md). |
 | DomPDF | Exportación de equipaje. |
 
 ## Limitaciones conocidas

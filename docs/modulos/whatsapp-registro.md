@@ -97,3 +97,4 @@ QUEUE_CONNECTION=database   # o redis, según entorno
 - **[recuperacion-contrasena.md](./recuperacion-contrasena.md):** mismo criterio de WhatsApp en job separado.
 - **[login.md](./login.md):** OTP también usa `WhatsAppService::enviarCodigoAcceso`.
 - **Vinculación de hijo:** jobs distintos (`SendHijoRegistradoEmailJob`, `SendHijoVinculacionWhatsAppJob`).
+- **Fichas del hijo completas:** jobs distintos (`SendFichasCompletasEmailJob`, `SendFichasCompletasWhatsAppJob`), solo al cruzar a 100% la primera vez.

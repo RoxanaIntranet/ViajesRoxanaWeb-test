@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendFichasCompletasEmailJob;
+use App\Jobs\SendFichasCompletasWhatsAppJob;
 use App\Models\ContactoEmergencia;
 use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\Notificacion;
+use App\Models\NutricionFicha;
 use App\Models\Paquete;
 use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
@@ -15,7 +18,10 @@ use App\Models\Trazabilidad;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\TestCase;
 
 class PerfilHijoContactosEmergenciaTest extends TestCase
@@ -39,6 +45,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
 
     public function test_padre_puede_guardar_familiares_extra_distintos_a_su_cuenta(): void
     {
+        Bus::fake();
         [$padre, $hijo] = $this->padreConHijo();
 
         $this->actingAs($padre)
@@ -57,6 +64,10 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             ->assertRedirect('/')
             ->assertSessionHas('ficha_toast', 'perfil')
             ->assertSessionHasNoErrors();
+
+        // Sin inscripción el grupo no pide fichas médicas: no es el aviso de las 3 fichas.
+        Bus::assertNotDispatched(SendFichasCompletasEmailJob::class);
+        Bus::assertNotDispatched(SendFichasCompletasWhatsAppJob::class);
 
         $this->assertDatabaseCount('contactos_emergencia', 1);
         $this->assertDatabaseHas('contactos_emergencia', [
@@ -249,6 +260,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
 
     public function test_guardar_ficha_nutricion_sin_las_demas_sigue_en_el_perfil(): void
     {
+        Bus::fake();
         [$padre, $hijo] = $this->padreConHijo();
         $this->subgrupoActivoConInscripcion($padre, $hijo);
 
@@ -265,11 +277,14 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             'hijo_id' => $hijo->id,
             'especificar_dieta' => 'Omnívora',
         ]);
+        Bus::assertNotDispatched(SendFichasCompletasEmailJob::class);
+        Bus::assertNotDispatched(SendFichasCompletasWhatsAppJob::class);
     }
 
-    public function test_completar_las_tres_fichas_redirige_al_inicio(): void
+    public function test_completar_las_tres_fichas_redirige_al_inicio_y_avisa_al_padre(): void
     {
-        [$padre, $hijo] = $this->padreConHijo();
+        Bus::fake();
+        [$padre, $hijo] = $this->padreConHijo(['nombres' => 'Pedro López']);
         $this->subgrupoActivoConInscripcion($padre, $hijo);
         $this->completarPerfilYSalud($hijo);
 
@@ -281,6 +296,116 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             ->assertRedirect('/')
             ->assertSessionHas('ficha_toast', 'nutricion')
             ->assertSessionHasNoErrors();
+
+        Bus::assertDispatched(SendFichasCompletasEmailJob::class, function (SendFichasCompletasEmailJob $job) use ($hijo) {
+            return $job->hijo->is($hijo);
+        });
+        Bus::assertDispatched(SendFichasCompletasWhatsAppJob::class, function (SendFichasCompletasWhatsAppJob $job) use ($padre, $hijo) {
+            return $job->user->is($padre) && $job->nombreHijo === $hijo->nombres;
+        });
+    }
+
+    public function test_volver_a_guardar_con_las_tres_fichas_completas_no_repite_el_aviso(): void
+    {
+        Bus::fake();
+        [$padre, $hijo] = $this->padreConHijo();
+        $this->subgrupoActivoConInscripcion($padre, $hijo);
+        $this->completarPerfilYSalud($hijo);
+
+        NutricionFicha::create([
+            'hijo_id' => $hijo->id,
+            'especificar_dieta' => 'Omnívora',
+            'alimento_alergia' => '__NO_APLICA__',
+            'porcentaje_nutricion' => 100,
+        ]);
+
+        $this->actingAs($padre)
+            ->post(route('nutricion.ficha.store', $hijo), [
+                'tiene_alergia_alimentaria' => 'No',
+                'especificar_dieta' => 'Omnívora',
+            ])
+            ->assertRedirect('/')
+            ->assertSessionHas('ficha_toast', 'nutricion');
+
+        Bus::assertNotDispatched(SendFichasCompletasEmailJob::class);
+        Bus::assertNotDispatched(SendFichasCompletasWhatsAppJob::class);
+    }
+
+    public function test_completar_datos_personales_como_ultima_ficha_tambien_avisa(): void
+    {
+        Bus::fake();
+        [$padre, $hijo] = $this->padreConHijo(['nombres' => 'Pedro López']);
+        $this->subgrupoActivoConInscripcion($padre, $hijo);
+
+        SaludFicha::create([
+            'hijo_id' => $hijo->id,
+            'grupo_sanguineo' => 'O',
+            'factor_rh' => '+',
+            'porcentaje_salud' => 100,
+        ]);
+        NutricionFicha::create([
+            'hijo_id' => $hijo->id,
+            'especificar_dieta' => 'Omnívora',
+            'alimento_alergia' => '__NO_APLICA__',
+            'porcentaje_nutricion' => 100,
+        ]);
+
+        $this->actingAs($padre)
+            ->post(route('perfil.hijo.update', $hijo), [
+                'contactos_emergencia' => [
+                    [
+                        'nombre' => 'Rosa Pérez',
+                        'parentesco' => 'Abuelo(a)',
+                        'telefono_country_code' => '51',
+                        'telefono' => '912345678',
+                        'recibe_notificaciones' => true,
+                    ],
+                ],
+            ])
+            ->assertRedirect('/')
+            ->assertSessionHas('ficha_toast', 'perfil');
+
+        Bus::assertDispatched(SendFichasCompletasEmailJob::class);
+        Bus::assertDispatched(SendFichasCompletasWhatsAppJob::class);
+    }
+
+    public function test_fichas_completas_whatsapp_job_usa_el_telefono_del_padre(): void
+    {
+        $parent = User::factory()->create([
+            'name' => 'María López',
+            'phone' => '51987654321',
+            'rol' => 1,
+        ]);
+        config(['services.whatsapp.token' => null]);
+        Log::spy();
+
+        (new SendFichasCompletasWhatsAppJob($parent, 'Pedro López'))->handle();
+
+        Log::shouldHaveReceived('warning')
+            ->once()
+            ->with('WhatsApp token no configurado', Mockery::on(
+                fn (array $context) => $context['contexto'] === 'fichas-completas'
+                    && $context['phone'] === '51987654321'
+            ));
+        Log::shouldNotHaveReceived('error');
+    }
+
+    public function test_plantilla_de_correo_de_fichas_completas_incluye_al_alumno(): void
+    {
+        $user = User::factory()->make(['name' => 'María López']);
+        $hijo = Hijo::factory()->make(['nombres' => 'Pedro López']);
+
+        $html = view('emails.fichas-completas', [
+            'user' => $user,
+            'hijo' => $hijo,
+            'appUrl' => 'https://grupoviajesroxana.com',
+        ])->render();
+
+        $this->assertStringContainsString('Pedro López', $html);
+        $this->assertStringContainsString('Datos personales', $html);
+        $this->assertStringContainsString('Datos médicos', $html);
+        $this->assertStringContainsString('Ficha nutricional', $html);
+        $this->assertStringContainsString('https://grupoviajesroxana.com', $html);
     }
 
     public function test_home_no_expone_password_hijo(): void

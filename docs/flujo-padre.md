@@ -200,7 +200,7 @@ Y cinco accesos:
 
 El perfil muestra un **porcentaje de avance**. El objetivo de comunicación: *“Completa las fichas antes del viaje para que el equipo médico y el coordinador tengan todo listo.”*
 
-Al guardar una ficha, si todavía falta otra, vuelve a las tres tarjetas del perfil para seguir. Cuando las **tres** están listas, pasa al **inicio** (panel familiar) con un mensaje de confirmación: el siguiente paso suele ser el equipaje. Si el grupo no pide fichas médicas, basta con completar los datos personales.
+Al guardar una ficha, si todavía falta otra, vuelve a las tres tarjetas del perfil para seguir. Cuando las **tres** están listas, pasa al **inicio** (panel familiar) con un mensaje de confirmación: el siguiente paso suele ser el equipaje. En ese momento recibe **correo y WhatsApp** de confirmación. Si el grupo no pide fichas médicas, basta con completar los datos personales (ese caso no envía este aviso de las 3 fichas).
 
 ---
 
@@ -246,7 +246,7 @@ Puede agregar **1 familiar extra** (abuela, tía, hermano u otro familiar):
 
 Este familiar **no necesita crear una cuenta**. Si la casilla está activa, recibe avisos solo cuando el viaje ya empezó.
 
-Al guardar con el familiar de aviso, si aún faltan la ficha médica o la nutricional, vuelve a las tarjetas del perfil. Si ya no falta nada, va al **panel familiar**.
+Al guardar con el familiar de aviso, si aún faltan la ficha médica o la nutricional, vuelve a las tarjetas del perfil. Si ya no falta nada, va al **panel familiar** y, si las tres fichas quedaron completas, recibe correo y WhatsApp.
 
 ---
 
@@ -302,7 +302,7 @@ Medicinas, picaduras o **comida con reacción fuerte** (hinchazón, dificultad p
 
 Mensaje útil para campañas: *“Cinco minutos ahora evitan dudas el día del viaje.”*
 
-Al guardar, si aún faltan otras fichas, vuelve a las tarjetas del perfil. Si las tres están listas, va al **panel familiar**.
+Al guardar, si aún faltan otras fichas, vuelve a las tarjetas del perfil. Si las tres están listas, va al **panel familiar** y recibe correo y WhatsApp.
 
 ---
 
@@ -326,7 +326,7 @@ Sirve para comidas del viaje y hoteles. Las alergias graves (reacción fuerte) v
 | ¿Hay algo que no deba comer? | No | Picante, mariscos |
 | ¿Algo más para las comidas? | No | Horarios, apoyo al comer |
 
-Al guardar, si las tres fichas ya están listas, va al **panel familiar**. Si falta alguna, vuelve a las tarjetas del perfil.
+Al guardar, si las tres fichas ya están listas, va al **panel familiar** y recibe correo y WhatsApp. Si falta alguna, vuelve a las tarjetas del perfil.
 
 ---
 
@@ -391,6 +391,7 @@ También existe una consulta de equipaje con el DNI del alumno, distinta del esc
 | --- | --- | --- |
 | Crea la cuenta | Bienvenida | Bienvenida |
 | Vincula al hijo | Confirmación | Confirmación |
+| Completa las 3 fichas del hijo | Confirmación (datos, médica y nutricional) | Confirmación breve |
 | Olvida la contraseña | Enlace para restablecer | El mismo enlace (si tiene teléfono) |
 | Entra con código | Código de 6 dígitos | Código de 6 dígitos (si elige WhatsApp) |
 | Registra una maleta | — | Aviso de registro (cuando está activo) |

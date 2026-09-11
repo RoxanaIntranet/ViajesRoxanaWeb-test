@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendFichasCompletasEmailJob;
+use App\Jobs\SendFichasCompletasWhatsAppJob;
 use App\Models\ContactoEmergencia;
 use App\Models\Hijo;
 use App\Models\SaludFicha;
@@ -87,6 +89,9 @@ class PerfilHijoController extends Controller
         $data['nums_emergencia'] = $this->syncContactosEmergencia($hijo, $contactos);
         $data['porcentaje_perfil'] = $this->calculatePerfilPercentage($hijo, $data);
 
+        // Estado previo: un re-guardado con las 3 fichas ya al 100% no debe repetir el aviso.
+        $yaEstabaCompleto = $this->fichasObligatoriasCompletas($hijo);
+
         $hijo->update($data);
         $hijo->refresh()->load([
             'contactosEmergencia',
@@ -96,7 +101,7 @@ class PerfilHijoController extends Controller
 
         // Con familiar de aviso: Welcome si ya no falta ninguna ficha; si no, el dashboard del perfil.
         if (($data['porcentaje_perfil'] ?? 0) === 100) {
-            return $this->redirectAfterFicha($hijo, 'perfil');
+            return $this->redirectAfterFicha($hijo, 'perfil', $yaEstabaCompleto);
         }
 
         return redirect()->back()->with([
@@ -258,13 +263,15 @@ class PerfilHijoController extends Controller
         }
         $dataToSave['archivos_adjuntos'] = $archivos;
 
+        $yaEstabaCompleto = $this->fichasObligatoriasCompletas($hijo);
+
         // Usar updateOrCreate para actualizar si existe o crear si no existe
         SaludFicha::updateOrCreate(
             ['hijo_id' => $hijo->id],
             $dataToSave
         );
 
-        return $this->redirectAfterFicha($hijo, 'salud');
+        return $this->redirectAfterFicha($hijo, 'salud', $yaEstabaCompleto);
     }
 
     /**
@@ -349,13 +356,15 @@ class PerfilHijoController extends Controller
             $dataToSave['reaccion_alergia'] = '__NO_APLICA__';
         }
 
+        $yaEstabaCompleto = $this->fichasObligatoriasCompletas($hijo);
+
         // Usar updateOrCreate para actualizar si existe o crear si no existe
         NutricionFicha::updateOrCreate(
             ['hijo_id' => $hijo->id],
             $dataToSave
         );
 
-        return $this->redirectAfterFicha($hijo, 'nutricion');
+        return $this->redirectAfterFicha($hijo, 'nutricion', $yaEstabaCompleto);
     }
 
     /**
@@ -389,9 +398,16 @@ class PerfilHijoController extends Controller
         return Redirect::back()->with('error', 'No se encontró la ficha nutricional.');
     }
 
-    private function redirectAfterFicha(Hijo $hijo, string $tipo)
+    private function redirectAfterFicha(Hijo $hijo, string $tipo, bool $yaEstabaCompleto = false)
     {
-        if ($this->fichasObligatoriasCompletas($hijo)) {
+        $completas = $this->fichasObligatoriasCompletas($hijo);
+
+        // Correo y WhatsApp solo al cruzar a 100% por primera vez, y solo si el grupo pide las 3 fichas.
+        if ($completas && ! $yaEstabaCompleto && $hijo->puedeVerFichas()) {
+            $this->notificarFichasCompletas($hijo);
+        }
+
+        if ($completas) {
             return redirect('/')->with('ficha_toast', $tipo);
         }
 
@@ -399,11 +415,50 @@ class PerfilHijoController extends Controller
     }
 
     /**
+     * Avisa al padre por correo y WhatsApp. Un fallo de cola o proveedor no deshace el guardado.
+     */
+    private function notificarFichasCompletas(Hijo $hijo): void
+    {
+        $hijo->loadMissing('user');
+        $user = $hijo->user;
+
+        if (! $user) {
+            return;
+        }
+
+        if (! empty($user->email)) {
+            try {
+                SendFichasCompletasEmailJob::dispatch($hijo);
+            } catch (\Throwable $exception) {
+                logger()->warning('No se pudo encolar el correo de fichas completas.', [
+                    'hijo_id' => $hijo->id,
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        if (! empty($user->phone)) {
+            try {
+                SendFichasCompletasWhatsAppJob::dispatch($user, $hijo->nombres);
+            } catch (\Throwable $exception) {
+                logger()->warning('No se pudo encolar WhatsApp de fichas completas.', [
+                    'hijo_id' => $hijo->id,
+                    'user_id' => $user->id,
+                    'phone' => $user->phone,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    /**
      * Datos personales al 100%. Si el grupo pide fichas médicas, también salud y nutrición al 100%.
      */
     private function fichasObligatoriasCompletas(Hijo $hijo): bool
     {
-        $hijo->refresh()->loadMissing([
+        $hijo->refresh()->load([
             'inscripciones.grupo:id,nombre,ver_fichas',
             'saludFicha:id,hijo_id,porcentaje_salud',
             'nutricionFicha:id,hijo_id,porcentaje_nutricion',

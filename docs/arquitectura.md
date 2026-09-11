@@ -151,13 +151,15 @@ La trazabilidad es un flujo independiente: el administrador selecciona un subgru
 
 | Componente | Función |
 | --- | --- |
-| `WhatsAppService` | Centraliza mensajes de bienvenida, vinculación de hijo, restablecer contraseña, OTP de login, inscripción, equipaje, trazabilidad y envíos masivos a través de json.pe. |
+| `WhatsAppService` | Centraliza mensajes de bienvenida, vinculación de hijo, fichas completas, restablecer contraseña, OTP de login, inscripción, equipaje, trazabilidad y envíos masivos a través de json.pe. |
 | `LoginOtpService` | Genera, cifra, entrega y verifica códigos temporales de acceso por correo o WhatsApp. |
 | `PostLoginRedirector` | Mantiene una sola regla de redirección por rol para login con contraseña y OTP. |
 | `GeolocalizacionRedisService` | Mantiene la última ubicación temporal y su vigencia. |
 | `SendWelcomeEmailJob` | Envía correo de bienvenida tras registrar un usuario. |
 | `SendHijoRegistradoEmailJob` | Envía el correo de vinculación de hijo (`emails.hijo-vinculacion`). |
 | `SendHijoVinculacionWhatsAppJob` | Envía WhatsApp de vinculación al teléfono del padre. |
+| `SendFichasCompletasEmailJob` | Envía el correo al completar las 3 fichas del hijo (`emails.fichas-completas`). |
+| `SendFichasCompletasWhatsAppJob` | Envía WhatsApp corto al padre al completar las 3 fichas. |
 | `MigrateGeolocalizacionToDatabase` | Migra periódicamente ubicaciones desde Redis hacia MySQL. |
 | `app:send-whatsapp-notifications` | Procesa notificaciones pendientes mediante la configuración Twilio. |
 | `MapboxController` | Evita exponer la lógica de Mapbox directamente en cada pantalla. |
