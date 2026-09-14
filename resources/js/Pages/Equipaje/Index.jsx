@@ -1,20 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, useForm, router } from '@inertiajs/react';
-import PrimaryButton from '@/Components/PrimaryButton';
-import SecondaryButton from '@/Components/SecondaryButton';
-import DangerButton from '@/Components/DangerButton';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
-import TextInput from '@/Components/TextInput';
-import InputLabel from '@/Components/InputLabel';
-import InputError from '@/Components/InputError';
-import SelectInput from '@/Components/SelectInput';
-import LocationModal from '@/Components/LocationModal';
-import InteractiveMap from '@/Components/InteractiveMap';
-import ErrorBoundary from '@/Components/ErrorBoundary';
-import mapboxService from '@/services/mapboxService';
-import { showConfirm, showDelete, showSuccess, showError } from '@/utils/swal';
-import { EMPTY_LOCATION_HINT, EMPTY_LOCATION_TITLE, readLastLocationResponse } from '@/utils/locationHelpers';
+import { Button, FormError } from '@/Components/ui';
+import {
+    ChoiceChips,
+    Field,
+    FormInput,
+    FormSelect,
+    FormTextarea,
+} from '@/Pages/PerfilHijo/formUi';
+import { showDelete, showSuccess, showError } from '@/utils/swal';
 import {
     compressImageToMaxSize,
     readFileAsDataUrl,
@@ -23,20 +19,48 @@ import {
 } from '@/utils/compressImageToMaxSize';
 import {
     ArrowLeft,
-    Bell,
     Briefcase,
     Camera,
+    Check,
+    ChevronDown,
     Clock,
     Download,
     FileText,
-    Info,
     MapPin,
     Tag,
-    UserRound,
 } from 'lucide-react';
 
 const CARACTERISTICAS_MAX = 120;
-const BRAND_GREEN = '#108948';
+
+function emptyPhotos() {
+    return { images: null, images1: null, images2: null };
+}
+
+function emptyCompressing() {
+    return { images: false, images1: false, images2: false };
+}
+
+const NORMAS_URL =
+    'https://drive.google.com/file/d/1Pmn-F4dg1XzQ6TFRwomVZTMavj0mFhlJ/view?usp=drive_link';
+
+const TIPOS_MALETA = [
+    {
+        value: 'Maleta de 8 kg',
+        title: 'Maleta de mano',
+        hint: 'Hasta 8 kg · va en la cabina',
+    },
+    {
+        value: 'Maleta de 23 kg',
+        title: 'Maleta grande',
+        hint: 'Hasta 23 kg · va en la bodega',
+    },
+];
+
+const LUGARES_REGISTRO = [
+    { value: 'casa', label: 'Casa' },
+    { value: 'colegio', label: 'Colegio' },
+    { value: 'aeropuerto', label: 'Aeropuerto' },
+];
 
 const COLORES_MALETA = [
     { value: 'Negro', hex: '#111827' },
@@ -44,13 +68,19 @@ const COLORES_MALETA = [
     { value: 'Rojo', hex: '#dc2626' },
     { value: 'Verde', hex: '#16a34a' },
     { value: 'Gris', hex: '#6b7280' },
-    { value: 'Blanco', hex: '#e5e7eb' },
+    { value: 'Blanco', hex: '#f9fafb' },
     { value: 'Amarillo', hex: '#eab308' },
     { value: 'Naranja', hex: '#ea580c' },
     { value: 'Morado', hex: '#7c3aed' },
     { value: 'Rosa', hex: '#db2777' },
     { value: 'Marrón', hex: '#92400e' },
     { value: 'Celeste', hex: '#0ea5e9' },
+];
+
+const FOTO_SLOTS = [
+    { field: 'images', title: 'Frente', hint: 'De frente' },
+    { field: 'images1', title: 'Lado', hint: 'De lado' },
+    { field: 'images2', title: 'Cierre', hint: 'Candado' },
 ];
 
 function optimizeEquipajeImage(file) {
@@ -63,51 +93,20 @@ function optimizeEquipajeImage(file) {
     });
 }
 
-function grupoLabel(hijo) {
-    const grado = (hijo?.grado || '').toString().trim();
-    const seccion = (hijo?.seccion || '').toString().trim();
-    return `${grado}${seccion}`.trim();
+function firstName(nombres) {
+    return (nombres || '').trim().split(/\s+/)[0] || '';
 }
 
 function colorHex(colorName) {
     return COLORES_MALETA.find((color) => color.value === colorName)?.hex || '#9ca3af';
 }
 
-function optionLabel(options, value, fallback = '') {
-    return options.find((item) => item.value === value)?.label || value || fallback;
+function tipoMaleta(value) {
+    return TIPOS_MALETA.find((tipo) => tipo.value === value) || null;
 }
 
-function locationTitle(descripcion, fallback = 'Ubicación registrada') {
-    if (!descripcion) {
-        return fallback;
-    }
-
-    const withoutUrl = descripcion
-        .replace(/(https?:\/\/[^\s<>"']+)/gi, '')
-        .replace(/([a-zA-Z0-9-]+\.[a-zA-Z]{2,}[^\s<>"']*)/gi, '')
-        .trim();
-
-    return withoutUrl || fallback;
-}
-
-function formatLocationTime(dateString) {
-    if (!dateString) {
-        return null;
-    }
-
-    const date = new Date(dateString);
-    const time = date.toLocaleTimeString('es-PE', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-    });
-    const isToday = date.toDateString() === new Date().toDateString();
-
-    if (isToday) {
-        return `Hoy, ${time}`;
-    }
-
-    return `${date.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })}, ${time}`;
+function lugarLabel(value) {
+    return LUGARES_REGISTRO.find((lugar) => lugar.value === value)?.label || value || '';
 }
 
 function formatRelativeFromNow(dateString) {
@@ -118,118 +117,465 @@ function formatRelativeFromNow(dateString) {
     const minutes = Math.max(0, Math.round((Date.now() - new Date(dateString).getTime()) / 60000));
 
     if (minutes < 1) {
-        return 'Actualizado hace un momento';
+        return 'Hace un momento';
     }
     if (minutes === 1) {
-        return 'Actualizado hace 1 min';
+        return 'Hace 1 min';
     }
     if (minutes < 60) {
-        return `Actualizado hace ${minutes} min`;
+        return `Hace ${minutes} min`;
     }
 
     const hours = Math.round(minutes / 60);
     if (hours < 24) {
-        return `Actualizado hace ${hours} h`;
+        return `Hace ${hours} h`;
     }
 
-    return `Actualizado el ${new Date(dateString).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })}`;
+    return `El ${new Date(dateString).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })}`;
 }
 
-function FieldIcon({ icon: Icon, left, children }) {
-    return (
-        <div className="relative">
-            {left ?? (
-                <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" strokeWidth={1.75} />
-            )}
-            {children}
-        </div>
-    );
+function scrollToId(id) {
+    requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
 }
 
-function PhotoDropZone({ id, label, preview, compressing, error, onFile }) {
+function PhotoSlot({ id, title, hint, preview, existingUrl, compressing, error, onFile }) {
     const inputRef = useRef(null);
-    const [isDragging, setIsDragging] = useState(false);
-
-    const handleFiles = (files) => {
-        const file = files?.[0];
-        if (file) {
-            onFile(file);
-        }
-    };
+    const displayUrl = preview || existingUrl;
+    const hasPhoto = Boolean(displayUrl);
 
     return (
         <div>
             <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                onDragOver={(event) => {
-                    event.preventDefault();
-                    setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(event) => {
-                    event.preventDefault();
-                    setIsDragging(false);
-                    handleFiles(event.dataTransfer.files);
-                }}
-                className={`flex min-h-[148px] w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-3 py-4 text-center transition ${
-                    isDragging
-                        ? 'border-green-500 bg-green-50'
-                        : 'border-gray-200 bg-gray-50 hover:border-green-400 hover:bg-green-50/60'
+                className={`relative flex min-h-[104px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed px-2 py-3 text-center transition sm:min-h-[132px] ${
+                    hasPhoto
+                        ? 'border-emerald-300 bg-emerald-50'
+                        : error
+                            ? 'border-red-300 bg-red-50'
+                            : 'border-gray-200 bg-gray-50 hover:border-brand/50 hover:bg-red-50/40'
                 }`}
             >
-                {preview ? (
-                    <img src={preview} alt={`Vista previa ${label}`} className="h-24 w-full rounded-lg object-cover" />
+                {hasPhoto ? (
+                    <>
+                        <img
+                            src={displayUrl}
+                            alt={`Foto ${title}`}
+                            className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <span className="absolute inset-0 bg-black/25" aria-hidden />
+                        <span className="relative z-10 mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                            <Check className="h-3 w-3" strokeWidth={3} />
+                            {title}
+                        </span>
+                        <span className="relative z-10 text-[11px] font-semibold text-white drop-shadow sm:text-xs">
+                            {compressing ? 'Cargando...' : 'Cambiar foto'}
+                        </span>
+                    </>
                 ) : (
                     <>
-                        <p className="mb-2 text-sm font-semibold text-gray-800">{label}</p>
-                        <Camera className="mb-2 h-6 w-6 text-gray-400" strokeWidth={1.75} />
-                        <span className="text-xs text-gray-500">
-                            {compressing ? 'Cargando foto...' : 'Subir foto o arrastrar imagen (jpg/jpeg/png)'}
+                        <p className="text-sm font-bold text-gray-800">{title}</p>
+                        <Camera className="my-1.5 h-6 w-6 text-gray-400" strokeWidth={1.75} />
+                        <span className="text-[11px] leading-snug text-gray-500 sm:text-xs">
+                            {compressing ? 'Cargando foto...' : hint}
                         </span>
                     </>
                 )}
             </button>
+            {/* Sin capture: en el celular el padre puede tomar foto o elegir de la galería. */}
             <input
                 ref={inputRef}
                 id={id}
                 type="file"
                 accept="image/*"
-                capture="environment"
                 className="hidden"
                 onChange={(event) => {
-                    handleFiles(event.target.files);
+                    onFile(event.target.files?.[0] || null);
                     event.target.value = '';
                 }}
             />
-            <InputError message={error} className="mt-2" />
+            <FormError message={error} className="mt-1 text-sm" />
         </div>
     );
 }
 
-export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = false, subgrupoParam = null }) {
+function MaletaFields({
+    idPrefix,
+    data,
+    setData,
+    errors,
+    previews,
+    existingUrls = emptyPhotos(),
+    compressing,
+    onImage,
+    showStudentSelect = false,
+    hijos = [],
+    isTc = false,
+    showExtra,
+    setShowExtra,
+    photoError,
+}) {
+    const colorOptions = useMemo(() => {
+        if (data.color && !COLORES_MALETA.some((color) => color.value === data.color)) {
+            return [...COLORES_MALETA, { value: data.color, hex: '#9ca3af' }];
+        }
+        return COLORES_MALETA;
+    }, [data.color]);
+
+    const lugarOptions = useMemo(() => {
+        if (data.lugar_regis && !LUGARES_REGISTRO.some((lugar) => lugar.value === data.lugar_regis)) {
+            return [...LUGARES_REGISTRO, { value: data.lugar_regis, label: data.lugar_regis }];
+        }
+        return LUGARES_REGISTRO;
+    }, [data.lugar_regis]);
+
+    const photosReady = FOTO_SLOTS.filter(({ field }) => (
+        data[field] instanceof File || Boolean(existingUrls[field]) || Boolean(previews[field])
+    )).length;
+
+    return (
+        <div className="space-y-5">
+            {showStudentSelect && (
+                <Field
+                    label={isTc ? 'Alumno' : '¿De quién es la maleta?'}
+                    htmlFor={`${idPrefix}-hijo_id`}
+                    error={errors.hijo_id}
+                >
+                    <FormSelect
+                        id={`${idPrefix}-hijo_id`}
+                        value={data.hijo_id || ''}
+                        onChange={(e) => setData('hijo_id', e.target.value)}
+                        required
+                    >
+                        <option value="">{isTc ? 'Elige un alumno' : 'Elige a tu hijo'}</option>
+                        {hijos.map((hijo) => (
+                            <option key={hijo.id} value={hijo.id}>
+                                {hijo.nombres}
+                            </option>
+                        ))}
+                    </FormSelect>
+                </Field>
+            )}
+
+            <fieldset>
+                <legend className="mb-2 text-lg font-semibold text-gray-800">Tipo de maleta</legend>
+                <div className="grid grid-cols-2 gap-2">
+                    {TIPOS_MALETA.map((tipo) => {
+                        const selected = data.tip_maleta === tipo.value;
+
+                        return (
+                            <button
+                                key={tipo.value}
+                                type="button"
+                                onClick={() => setData('tip_maleta', tipo.value)}
+                                className={`min-h-[72px] rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                                    selected
+                                        ? 'border-brand bg-red-50 text-brand-dark'
+                                        : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                <span className="block text-sm font-bold sm:text-base">{tipo.title}</span>
+                                <span className="mt-0.5 block text-[11px] font-medium leading-snug text-gray-500 sm:text-xs">
+                                    {tipo.hint}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+                <FormError message={errors.tip_maleta} />
+            </fieldset>
+
+            <fieldset>
+                <legend className="mb-2 text-lg font-semibold text-gray-800">Color</legend>
+                <p className="mb-2 text-sm text-gray-600">
+                    {data.color ? `Elegiste: ${data.color}` : 'Toca el color que más se parece.'}
+                </p>
+                <div className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap">
+                    {colorOptions.map((color) => {
+                        const selected = data.color === color.value;
+
+                        return (
+                            <button
+                                key={color.value}
+                                type="button"
+                                aria-label={color.value}
+                                aria-pressed={selected}
+                                onClick={() => setData('color', color.value)}
+                                className={`flex h-11 w-11 items-center justify-center rounded-full transition sm:h-12 sm:w-12 ${
+                                    selected ? 'ring-2 ring-brand ring-offset-2' : 'hover:scale-105'
+                                }`}
+                            >
+                                <span
+                                    className="h-8 w-8 rounded-full border border-black/15 sm:h-9 sm:w-9"
+                                    style={{ backgroundColor: color.hex }}
+                                    aria-hidden
+                                />
+                            </button>
+                        );
+                    })}
+                </div>
+                <FormError message={errors.color} />
+            </fieldset>
+
+            <Field
+                label="¿Dónde la entregarás?"
+                htmlFor={`${idPrefix}-lugar`}
+                optional
+                error={errors.lugar_regis}
+            >
+                <ChoiceChips
+                    id={`${idPrefix}-lugar`}
+                    name={`${idPrefix}-lugar`}
+                    value={data.lugar_regis}
+                    onChange={(value) => setData('lugar_regis', value)}
+                    options={lugarOptions}
+                    className="grid-cols-3"
+                />
+            </Field>
+
+            <div id={`${idPrefix}-fotos`}>
+                <div className="mb-2 flex items-end justify-between gap-3">
+                    <div>
+                        <p className="text-lg font-semibold text-gray-800">Fotos de la maleta</p>
+                        <p className="text-sm text-gray-600">Toca cada recuadro para subirla.</p>
+                    </div>
+                    <span className={`shrink-0 text-sm font-bold ${photosReady === 3 ? 'text-emerald-700' : 'text-brand-dark'}`}>
+                        {photosReady} de 3
+                    </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                    {FOTO_SLOTS.map((slot) => (
+                        <PhotoSlot
+                            key={slot.field}
+                            id={`${idPrefix}-${slot.field}`}
+                            title={slot.title}
+                            hint={slot.hint}
+                            preview={previews[slot.field]}
+                            existingUrl={existingUrls[slot.field]}
+                            compressing={compressing[slot.field]}
+                            error={errors[slot.field]}
+                            onFile={(file) => onImage(slot.field, file)}
+                        />
+                    ))}
+                </div>
+                <FormError message={photoError} className="mt-2" />
+            </div>
+
+            <div className="rounded-xl border border-gray-100 bg-gray-50/80">
+                <button
+                    type="button"
+                    onClick={() => setShowExtra((open) => !open)}
+                    className="flex min-h-[52px] w-full items-center justify-between px-4 py-3 text-left"
+                    aria-expanded={showExtra}
+                >
+                    <span className="text-base font-semibold text-gray-800">
+                        Más datos (opcional)
+                    </span>
+                    <ChevronDown
+                        className={`h-5 w-5 text-gray-500 transition ${showExtra ? 'rotate-180' : ''}`}
+                        strokeWidth={2}
+                    />
+                </button>
+                {showExtra && (
+                    <div className="space-y-4 border-t border-gray-100 px-4 pb-4 pt-3">
+                        <Field label="Marca" htmlFor={`${idPrefix}-marca`} optional error={errors.marca}>
+                            <FormInput
+                                id={`${idPrefix}-marca`}
+                                value={data.marca}
+                                onChange={(e) => setData('marca', e.target.value)}
+                                maxLength={100}
+                                placeholder="Ej. Samsonite"
+                            />
+                        </Field>
+                        <Field
+                            label="Etiqueta o nombre escrito"
+                            htmlFor={`${idPrefix}-num_etiqueta`}
+                            optional
+                            info="Si la maleta tiene una etiqueta o un nombre pegado, escríbelo aquí."
+                            error={errors.num_etiqueta}
+                        >
+                            <FormInput
+                                id={`${idPrefix}-num_etiqueta`}
+                                value={data.num_etiqueta}
+                                onChange={(e) => setData('num_etiqueta', e.target.value)}
+                                maxLength={100}
+                                placeholder="Ej. MF-01 o etiqueta azul"
+                            />
+                        </Field>
+                        <Field
+                            label="Señas para reconocerla"
+                            htmlFor={`${idPrefix}-caracteristicas`}
+                            optional
+                            error={errors.caracteristicas}
+                        >
+                            <FormTextarea
+                                id={`${idPrefix}-caracteristicas`}
+                                value={data.caracteristicas}
+                                onChange={(e) => setData('caracteristicas', e.target.value.slice(0, CARACTERISTICAS_MAX))}
+                                rows={3}
+                                maxLength={CARACTERISTICAS_MAX}
+                                placeholder="Ej. Cinta roja en el asa o un sticker."
+                            />
+                            <p className="mt-1 text-right text-xs text-gray-400">
+                                {(data.caracteristicas || '').length}/{CARACTERISTICAS_MAX}
+                            </p>
+                        </Field>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function BagCard({ equipaje, onEdit, onDelete, deleting, compact = false }) {
+    const tipo = tipoMaleta(equipaje.tip_maleta);
+
+    return (
+        <div className={`rounded-xl border border-gray-100 bg-white p-4 ${compact ? 'min-w-[260px] shrink-0 lg:min-w-0' : ''}`}>
+            <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-brand">
+                        <Briefcase className="h-5 w-5" strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="font-semibold text-gray-900">
+                            {tipo?.title || equipaje.tip_maleta || 'Maleta'}
+                        </p>
+                        <p className="truncate text-xs text-gray-500">{equipaje.hijo?.nombres}</p>
+                    </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                    Lista
+                </span>
+            </div>
+
+            <ul className="mt-3 space-y-1.5 text-sm text-gray-600">
+                {equipaje.color && (
+                    <li className="flex items-center gap-2">
+                        <span
+                            className="h-3 w-3 shrink-0 rounded-full border border-gray-200"
+                            style={{ backgroundColor: colorHex(equipaje.color) }}
+                            aria-hidden
+                        />
+                        {equipaje.color}
+                    </li>
+                )}
+                {equipaje.marca && (
+                    <li className="flex items-center gap-2">
+                        <Tag className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
+                        {equipaje.marca}
+                    </li>
+                )}
+                {equipaje.num_etiqueta && (
+                    <li className="flex items-center gap-2">
+                        <Tag className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
+                        {equipaje.num_etiqueta}
+                    </li>
+                )}
+                {equipaje.lugar_regis && (
+                    <li className="flex items-center gap-2">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
+                        {lugarLabel(equipaje.lugar_regis)}
+                    </li>
+                )}
+            </ul>
+
+            <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-gray-500">
+                <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {formatRelativeFromNow(equipaje.updated_at || equipaje.created_at)}
+            </p>
+
+            <div className="mt-3 flex gap-2">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-[44px] flex-1"
+                    onClick={() => onEdit(equipaje)}
+                >
+                    Editar
+                </Button>
+                <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    className="min-h-[44px] flex-1"
+                    disabled={deleting}
+                    onClick={() => onDelete(equipaje)}
+                >
+                    {deleting ? 'Eliminando...' : 'Eliminar'}
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+function SubmitBar({ processing, compressing, label }) {
+    const busy = processing || compressing;
+    const text = processing ? 'Guardando...' : compressing ? 'Cargando fotos...' : label;
+
+    return (
+        <>
+            <div className="h-28 lg:hidden" aria-hidden />
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pr-[5.5rem] pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-sm lg:static lg:mt-2 lg:border-0 lg:bg-transparent lg:p-0 lg:pr-0 lg:shadow-none lg:backdrop-blur-none">
+                <Button
+                    type="submit"
+                    fullWidth
+                    loading={busy}
+                    loadingText={text}
+                    className="min-h-[52px] gap-2 text-base"
+                >
+                    <Briefcase className="h-4 w-4" strokeWidth={2} />
+                    {label}
+                </Button>
+            </div>
+        </>
+    );
+}
+
+export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, subgrupoParam = null }) {
     const [showEditModal, setShowEditModal] = useState(false);
     const [selectedEquipaje, setSelectedEquipaje] = useState(null);
     const [deletingEquipaje, setDeletingEquipaje] = useState(null);
-    const [showLocationModal, setShowLocationModal] = useState(false);
-    const [imagePreviews, setImagePreviews] = useState({
+    const [createPreviews, setCreatePreviews] = useState(emptyPhotos);
+    const [editPreviews, setEditPreviews] = useState(emptyPhotos);
+    const [createCompressing, setCreateCompressing] = useState(emptyCompressing);
+    const [editCompressing, setEditCompressing] = useState(emptyCompressing);
+    const [showCreateExtra, setShowCreateExtra] = useState(false);
+    const [showEditExtra, setShowEditExtra] = useState(false);
+    const [createPhotoError, setCreatePhotoError] = useState('');
+    const [editPhotoError, setEditPhotoError] = useState('');
+
+    const initialHijoId = selectedHijo?.id
+        ? String(selectedHijo.id)
+        : hijos.length === 1
+            ? String(hijos[0].id)
+            : '';
+
+    const {
+        data,
+        setData,
+        post,
+        processing,
+        errors,
+        reset,
+    } = useForm({
+        hijo_id: initialHijoId,
+        tip_maleta: 'Maleta de 8 kg',
+        num_etiqueta: '',
+        color: '',
+        caracteristicas: '',
+        marca: '',
         images: null,
         images1: null,
         images2: null,
+        lugar_regis: '',
     });
-    const [compressingImages, setCompressingImages] = useState({
-        images: false,
-        images1: false,
-        images2: false,
-    });
-    const [currentAddress, setCurrentAddress] = useState('Obteniendo ubicación...');
-    const [lastUpdate, setLastUpdate] = useState(null);
-    const [lastLocation, setLastLocation] = useState(null);
-    const [locationLoading, setLocationLoading] = useState(false);
-    const [locationError, setLocationError] = useState(null);
 
-    const { data, setData, post, delete: destroy, processing, errors, reset } = useForm({
-        hijo_id: '',
+    const editForm = useForm({
+        _method: 'PUT',
         tip_maleta: 'Maleta de 8 kg',
         num_etiqueta: '',
         color: '',
@@ -250,196 +596,6 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
             ? route('dashboard-tc.subgrupo.show', subgrupoParam)
             : route('dashboard-tc'))
         : '/';
-
-    const tiposMaleta = [
-        { value: 'Maleta de 8 kg', label: 'Equipaje de Mano / Cabina (Hasta 8 kg)' },
-        { value: 'Maleta de 23 kg', label: 'Equipaje de Bodega / Maletero (Hasta 23 kg)' },
-    ];
-
-    const lugaresRegistro = [
-        { value: 'aeropuerto', label: 'Aeropuerto' },
-        { value: 'casa', label: 'Casa' },
-        { value: 'colegio', label: 'Colegio' },
-    ];
-
-    const resetForm = () => {
-        reset();
-        setImagePreviews({
-            images: null,
-            images1: null,
-            images2: null,
-        });
-        setCompressingImages({
-            images: false,
-            images1: false,
-            images2: false,
-        });
-    };
-
-    const openEditModal = (equipaje) => {
-        setSelectedEquipaje(equipaje);
-        setData({
-            hijo_id: data.hijo_id,
-            tip_maleta: equipaje.tip_maleta || 'Maleta de 8 kg',
-            num_etiqueta: equipaje.num_etiqueta || '',
-            color: equipaje.color || '',
-            caracteristicas: equipaje.caracteristicas || '',
-            marca: equipaje.marca || '',
-            images: equipaje.images || '',
-            images1: equipaje.images1 || '',
-            images2: equipaje.images2 || '',
-            lugar_regis: equipaje.lugar_regis || '',
-        });
-        setShowEditModal(true);
-    };
-
-    const closeModals = () => {
-        setShowEditModal(false);
-        setSelectedEquipaje(null);
-        setImagePreviews({
-            images: null,
-            images1: null,
-            images2: null,
-        });
-    };
-
-    const isCompressingAnyImage = Object.values(compressingImages).some(Boolean);
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        const result = await showConfirm(
-            '¿Confirmar registro?',
-            '¿Estás seguro de que deseas registrar este equipaje?',
-            'Sí, registrar',
-            'Cancelar'
-        );
-
-        if (!result.isConfirmed) {
-            return;
-        }
-
-        if (isCompressingAnyImage) {
-            showError('Fotos en proceso', 'Espera a que terminen de cargar las fotos antes de registrar.');
-            return;
-        }
-
-        if (!(data.images instanceof File) || !(data.images1 instanceof File) || !(data.images2 instanceof File)) {
-            showError('Fotos incompletas', 'Debes subir las 3 fotos de la maleta (frontal, lateral y cierre / candado).');
-            return;
-        }
-
-        const oversized = [data.images, data.images1, data.images2].some(
-            (file) => file.size > EQUIPAGE_IMAGE_MAX_BYTES
-        );
-        if (oversized) {
-            showError('Fotos incompletas', 'Vuelve a subir las 3 fotos de la maleta e inténtalo de nuevo.');
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append('tip_maleta', data.tip_maleta);
-        formData.append('num_etiqueta', data.num_etiqueta || '');
-        formData.append('color', data.color || '');
-        formData.append('caracteristicas', data.caracteristicas || '');
-        formData.append('marca', data.marca || '');
-        formData.append('lugar_regis', data.lugar_regis || '');
-
-        if (selectedHijo) {
-            formData.append('hijo', selectedHijo.id);
-        } else if (hijoParam) {
-            formData.append('hijo', hijoParam);
-        } else if (data.hijo_id) {
-            formData.append('hijo_id', data.hijo_id);
-        }
-
-        if (data.images instanceof File) {
-            formData.append('images', data.images);
-        }
-        if (data.images1 instanceof File) {
-            formData.append('images1', data.images1);
-        }
-        if (data.images2 instanceof File) {
-            formData.append('images2', data.images2);
-        }
-
-        post(route('equipaje.store', queryParams), {
-            data: formData,
-            forceFormData: true,
-            onSuccess: () => {
-                showSuccess('¡Equipaje registrado!', 'El equipaje ha sido registrado exitosamente.');
-                resetForm();
-            },
-            onError: () => {
-                showError('Error al registrar', 'Ocurrió un error al registrar el equipaje. Por favor, inténtalo de nuevo.');
-            },
-        });
-    };
-
-    const handleDelete = async (equipaje) => {
-        const result = await showDelete(
-            '¿Eliminar equipaje?',
-            `¿Estás seguro de que deseas eliminar el equipaje de ${equipaje?.hijo?.nombres}? Esta acción no se puede deshacer.`
-        );
-
-        if (result.isConfirmed) {
-            setDeletingEquipaje(equipaje.id);
-            destroy(route('equipaje.destroy', { equipaje: equipaje.id, ...queryParams }), {
-                onSuccess: () => {
-                    showSuccess('¡Equipaje eliminado!', 'El equipaje ha sido eliminado exitosamente.');
-                    closeModals();
-                    setDeletingEquipaje(null);
-                },
-                onError: () => {
-                    showError('Error al eliminar', 'Ocurrió un error al eliminar el equipaje. Por favor, inténtalo de nuevo.');
-                    setDeletingEquipaje(null);
-                },
-            });
-        }
-    };
-
-    const handleImageChange = async (field, file) => {
-        if (!file) {
-            setData(field, null);
-            setImagePreviews((prev) => ({
-                ...prev,
-                [field]: null,
-            }));
-            setCompressingImages((prev) => ({
-                ...prev,
-                [field]: false,
-            }));
-            return;
-        }
-
-        setCompressingImages((prev) => ({
-            ...prev,
-            [field]: true,
-        }));
-
-        try {
-            const optimizedFile = await optimizeEquipajeImage(file);
-            const previewUrl = await readFileAsDataUrl(optimizedFile);
-
-            setData(field, optimizedFile);
-            setImagePreviews((prev) => ({
-                ...prev,
-                [field]: previewUrl,
-            }));
-        } catch (error) {
-            setData(field, null);
-            setImagePreviews((prev) => ({
-                ...prev,
-                [field]: null,
-            }));
-            showError('Error con la imagen', error.message || 'No se pudo procesar la imagen seleccionada.');
-        } finally {
-            setCompressingImages((prev) => ({
-                ...prev,
-                [field]: false,
-            }));
-        }
-    };
 
     const locationHijo = selectedHijo
         || hijos.find((hijo) => String(hijo.id) === String(data.hijo_id))
@@ -462,84 +618,169 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
         }))
         : equipajes;
 
-    const colorOptions = useMemo(() => {
-        if (data.color && !COLORES_MALETA.some((color) => color.value === data.color)) {
-            return [...COLORES_MALETA, { value: data.color, hex: '#9ca3af' }];
+    const studentName = firstName(locationHijo?.nombres) || locationHijo?.nombres || '';
+    const isCompressingCreate = Object.values(createCompressing).some(Boolean);
+    const isCompressingEdit = Object.values(editCompressing).some(Boolean);
+    const hasBags = sidebarEquipajes.length > 0;
+    const submitLabel = hasBags ? 'Registrar otra maleta' : 'Registrar maleta';
+
+    const resetCreateForm = () => {
+        reset();
+        setCreatePreviews(emptyPhotos());
+        setCreateCompressing(emptyCompressing());
+        setCreatePhotoError('');
+        setShowCreateExtra(false);
+        if (initialHijoId) {
+            setData('hijo_id', initialHijoId);
         }
-        return COLORES_MALETA;
-    }, [data.color]);
+    };
 
-    const studentGroup = grupoLabel(locationHijo);
-    const hasCoords = lastLocation?.latitude != null && lastLocation?.longitude != null;
-    const mapMarkers = hasCoords
-        ? [{
-            longitude: lastLocation.longitude,
-            latitude: lastLocation.latitude,
-            title: locationTitle(lastLocation.descripcion, 'Última ubicación'),
-            description: currentAddress,
-            color: '#EF4444',
-        }]
-        : [];
+    const closeEditModal = () => {
+        setShowEditModal(false);
+        setSelectedEquipaje(null);
+        setEditPreviews(emptyPhotos());
+        setEditCompressing(emptyCompressing());
+        setEditPhotoError('');
+        editForm.reset();
+    };
 
-    useEffect(() => {
-        window.mapboxToken = window.mapboxToken || 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA';
-    }, []);
+    const openEditModal = (equipaje) => {
+        setSelectedEquipaje(equipaje);
+        editForm.setData({
+            _method: 'PUT',
+            tip_maleta: equipaje.tip_maleta || 'Maleta de 8 kg',
+            num_etiqueta: equipaje.num_etiqueta || '',
+            color: equipaje.color || '',
+            caracteristicas: equipaje.caracteristicas || '',
+            marca: equipaje.marca || '',
+            images: null,
+            images1: null,
+            images2: null,
+            lugar_regis: equipaje.lugar_regis || '',
+        });
+        setEditPreviews(emptyPhotos());
+        setShowEditExtra(Boolean(equipaje.marca || equipaje.num_etiqueta || equipaje.caracteristicas));
+        setEditPhotoError('');
+        setShowEditModal(true);
+    };
 
-    // Misma fuente que el home: última fila de trazabilidad del alumno.
-    useEffect(() => {
-        if (!locationHijo?.id) {
-            setLastLocation(null);
-            setCurrentAddress(EMPTY_LOCATION_TITLE);
-            setLastUpdate(null);
-            setLocationError(null);
+    const handleImageChange = async (field, file, setFormData, setPreviews, setCompressing) => {
+        if (!file) {
+            setFormData(field, null);
+            setPreviews((prev) => ({ ...prev, [field]: null }));
+            setCompressing((prev) => ({ ...prev, [field]: false }));
             return;
         }
 
-        const fetchLastLocation = async () => {
-            setLocationLoading(true);
-            setLocationError(null);
+        setCompressing((prev) => ({ ...prev, [field]: true }));
 
-            try {
-                const response = await fetch(`/hijo-location/${locationHijo.id}/last`, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                    },
-                    credentials: 'same-origin',
-                });
+        try {
+            const optimizedFile = await optimizeEquipajeImage(file);
+            const previewUrl = await readFileAsDataUrl(optimizedFile);
+            setFormData(field, optimizedFile);
+            setPreviews((prev) => ({ ...prev, [field]: previewUrl }));
+        } catch (error) {
+            setFormData(field, null);
+            setPreviews((prev) => ({ ...prev, [field]: null }));
+            showError('No se pudo usar esa foto', error.message || 'Elige otra imagen e inténtalo de nuevo.');
+        } finally {
+            setCompressing((prev) => ({ ...prev, [field]: false }));
+        }
+    };
 
-                const { location } = await readLastLocationResponse(response);
+    const handleSubmit = (event) => {
+        event.preventDefault();
 
-                if (location) {
-                    setLastLocation(location);
-                    setLastUpdate(new Date(location.timestamp));
+        if (!data.hijo_id && !selectedHijo && !hijoParam) {
+            showError('Falta elegir al hijo', 'Elige a qué hijo pertenece esta maleta.');
+            scrollToId('create-hijo_id');
+            return;
+        }
 
-                    try {
-                        const addressData = await mapboxService.reverseGeocode(location.longitude, location.latitude);
-                        setCurrentAddress(addressData.address);
-                    } catch (geoError) {
-                        console.error('Error en geocodificación inversa:', geoError);
-                        setCurrentAddress('Dirección no disponible');
-                    }
-                } else {
-                    setLastLocation(null);
-                    setCurrentAddress(EMPTY_LOCATION_TITLE);
-                    setLastUpdate(null);
-                    setLocationError(null);
+        if (isCompressingCreate) {
+            showError('Fotos en proceso', 'Espera a que terminen de cargar las fotos.');
+            return;
+        }
+
+        const missingPhotos = FOTO_SLOTS.some(({ field }) => !(data[field] instanceof File));
+        if (missingPhotos) {
+            setCreatePhotoError('Faltan fotos. Toca los 3 recuadros: frente, lado y cierre.');
+            scrollToId('create-fotos');
+            return;
+        }
+
+        const oversized = FOTO_SLOTS.some(({ field }) => data[field]?.size > EQUIPAGE_IMAGE_MAX_BYTES);
+        if (oversized) {
+            setCreatePhotoError('Alguna foto no se cargó bien. Tómalas otra vez.');
+            scrollToId('create-fotos');
+            return;
+        }
+
+        setCreatePhotoError('');
+
+        post(route('equipaje.store', queryParams), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                showSuccess('Maleta registrada', 'Ya puedes verla en la lista. Si tienes otra, regístrala también.');
+                resetCreateForm();
+            },
+            onError: (serverErrors) => {
+                if (serverErrors?.images || serverErrors?.images1 || serverErrors?.images2) {
+                    scrollToId('create-fotos');
                 }
-            } catch (error) {
-                console.error('Error cargando ubicación del hijo:', error);
-                setLocationError(null);
-                setCurrentAddress(EMPTY_LOCATION_TITLE);
-                setLastLocation(null);
-            } finally {
-                setLocationLoading(false);
-            }
-        };
+                showError('No se pudo registrar', 'Revisa los datos marcados en rojo e inténtalo de nuevo.');
+            },
+        });
+    };
 
-        fetchLastLocation();
-    }, [locationHijo?.id]);
+    const handleEditSubmit = (event) => {
+        event.preventDefault();
+
+        if (isCompressingEdit) {
+            showError('Fotos en proceso', 'Espera a que terminen de cargar las fotos.');
+            return;
+        }
+
+        setEditPhotoError('');
+
+        editForm.post(route('equipaje.update', { equipaje: selectedEquipaje.id, ...queryParams }), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                showSuccess('Maleta actualizada', 'Los cambios ya quedaron guardados.');
+                closeEditModal();
+            },
+            onError: () => {
+                showError('No se pudo guardar', 'Revisa los datos marcados en rojo e inténtalo de nuevo.');
+            },
+        });
+    };
+
+    const handleDelete = async (equipaje) => {
+        const result = await showDelete(
+            '¿Eliminar esta maleta?',
+            `Se quitará la maleta de ${equipaje?.hijo?.nombres || 'tu hijo'}. Esta acción no se puede deshacer.`
+        );
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        setDeletingEquipaje(equipaje.id);
+        router.delete(route('equipaje.destroy', { equipaje: equipaje.id, ...queryParams }), {
+            preserveScroll: true,
+            onSuccess: () => {
+                showSuccess('Maleta eliminada', 'Ya no aparece en la lista.');
+                closeEditModal();
+                setDeletingEquipaje(null);
+            },
+            onError: () => {
+                showError('No se pudo eliminar', 'Inténtalo de nuevo en un momento.');
+                setDeletingEquipaje(null);
+            },
+        });
+    };
 
     const openPdf = () => {
         const params = new URLSearchParams();
@@ -552,725 +793,230 @@ export default function Index({ auth, hijos, selectedHijo, hijoParam, isTc = fal
         window.open(`/equipaje/export-pdf?${params.toString()}`, '_blank');
     };
 
-    const inputWithIconClass = 'mt-1 !pl-10';
+    useEffect(() => {
+        if (errors.marca || errors.num_etiqueta || errors.caracteristicas) {
+            setShowCreateExtra(true);
+        }
+    }, [errors.marca, errors.num_etiqueta, errors.caracteristicas]);
+
+    useEffect(() => {
+        if (editForm.errors.marca || editForm.errors.num_etiqueta || editForm.errors.caracteristicas) {
+            setShowEditExtra(true);
+        }
+    }, [editForm.errors.marca, editForm.errors.num_etiqueta, editForm.errors.caracteristicas]);
+
+    const bagsBlock = (
+        <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 sm:px-5 sm:py-4">
+                <div className="flex items-center gap-2">
+                    <Briefcase className="h-5 w-5 text-brand" strokeWidth={1.75} />
+                    <h2 className="font-semibold text-gray-900">
+                        {studentName ? `Maletas de ${studentName}` : 'Maletas registradas'}
+                    </h2>
+                </div>
+                <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-brand-dark">
+                    {sidebarEquipajes.length}
+                </span>
+            </div>
+            <div className="p-4 sm:p-5">
+                {hasBags ? (
+                    <div className="flex gap-3 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+                        {sidebarEquipajes.map((equipaje) => (
+                            <BagCard
+                                key={equipaje.id}
+                                equipaje={equipaje}
+                                compact
+                                deleting={deletingEquipaje === equipaje.id}
+                                onEdit={openEditModal}
+                                onDelete={handleDelete}
+                            />
+                        ))}
+                    </div>
+                ) : (
+                    <p className="text-sm leading-relaxed text-gray-500">
+                        Aún no hay maletas. Completa el formulario y aparecerán aquí.
+                    </p>
+                )}
+            </div>
+        </section>
+    );
 
     return (
-        <AuthenticatedLayout
-            user={auth.user}
-            header={
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="flex items-center gap-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#108948] shadow-sm">
-                            <Briefcase className="h-6 w-6 text-white" strokeWidth={1.75} />
-                        </div>
-                        <div>
-                            <h2 className="text-2xl font-bold text-gray-900">Registrar maleta</h2>
-                            <p className="text-sm text-gray-600">
-                                Registra los datos de una maleta que llevará tu hijo en el viaje.
-                            </p>
-                        </div>
+        <AuthenticatedLayout>
+            <Head title="Registrar maleta" />
+
+            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                <Link
+                    href={volverHref}
+                    className="mb-4 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-brand transition-colors hover:text-brand-dark"
+                >
+                    <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
+                    Volver
+                </Link>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
+                            {studentName ? `Maleta de ${studentName}` : 'Registrar maleta'}
+                        </h1>
+                        <p className="mt-1 text-sm leading-relaxed text-gray-600 sm:text-base">
+                            Con las 3 fotos podemos reconocerla si se pierde en el viaje.
+                        </p>
                     </div>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-2">
                         <button
                             type="button"
                             onClick={openPdf}
-                            className="inline-flex items-center gap-2 rounded-lg border border-red-500 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                         >
                             <FileText className="h-4 w-4" strokeWidth={1.75} />
                             Descargar PDF
                         </button>
                         <a
-                            href="https://drive.google.com/file/d/1Pmn-F4dg1XzQ6TFRwomVZTMavj0mFhlJ/view?usp=drive_link"
+                            href={NORMAS_URL}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 rounded-lg border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                         >
                             <Download className="h-4 w-4" strokeWidth={1.75} />
-                            Descargar Normas de Equipaje
+                            Normas
                         </a>
+                    </div>
+                </div>
+
+                {hijos.length === 0 ? (
+                    <div className="mt-6 rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-gray-100">
+                        <p className="text-base text-gray-700">
+                            Primero vincula a tu hijo desde el inicio. Después podrás registrar su maleta.
+                        </p>
                         <Link
-                            href={volverHref}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                            href="/"
+                            className="mt-4 inline-flex min-h-[44px] items-center font-semibold text-brand hover:text-brand-dark"
                         >
-                            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-                            Volver
+                            Ir al inicio
                         </Link>
                     </div>
-                </div>
-            }
-        >
-            <Head title="Registrar maleta" />
-
-            <div className="py-8">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                        <div className="lg:col-span-2">
-                            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                                <div className="p-6">
-                                    <div className="mb-5 flex items-start gap-3">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
-                                            <Briefcase className="h-5 w-5" strokeWidth={1.75} />
-                                        </div>
-                                        <div>
-                                            <h3 className="text-lg font-semibold text-gray-900">Datos de la maleta</h3>
-                                            <p className="text-sm text-gray-500">
-                                                Completa la información de la maleta que llevará tu hijo.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {locationHijo && (
-                                        <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
-                                            <span className="inline-flex items-center gap-2">
-                                                <UserRound className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                                                Estudiante: <span className="font-semibold">{locationHijo.nombres}</span>
-                                            </span>
-                                            {studentGroup && (
-                                                <span>
-                                                    Grupo: <span className="font-semibold">{studentGroup}</span>
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    <form onSubmit={handleSubmit} encType="multipart/form-data" className="space-y-5">
-                                        {!selectedHijo && (
-                                            <div>
-                                                <InputLabel htmlFor="hijo_id" value={isTc ? 'Seleccionar alumno' : 'Seleccionar Hijo'} />
-                                                <FieldIcon icon={UserRound}>
-                                                    <SelectInput
-                                                        id="hijo_id"
-                                                        value={data.hijo_id || ''}
-                                                        onChange={(e) => setData('hijo_id', e.target.value)}
-                                                        className={inputWithIconClass}
-                                                        required
-                                                    >
-                                                        <option value="">{isTc ? 'Seleccionar alumno' : 'Seleccionar hijo'}</option>
-                                                        {hijos.map((hijo) => (
-                                                            <option key={hijo.id} value={hijo.id}>
-                                                                {hijo.nombres} - {hijo.doc_numero}
-                                                            </option>
-                                                        ))}
-                                                    </SelectInput>
-                                                </FieldIcon>
-                                                <InputError message={errors.hijo_id} className="mt-2" />
-                                            </div>
-                                        )}
-
-                                        <div>
-                                            <InputLabel htmlFor="tip_maleta" value="Tipo de maleta" />
-                                            <FieldIcon icon={Briefcase}>
-                                                <SelectInput
-                                                    id="tip_maleta"
-                                                    value={data.tip_maleta}
-                                                    onChange={(e) => setData('tip_maleta', e.target.value)}
-                                                    className={inputWithIconClass}
-                                                    required
-                                                >
-                                                    {tiposMaleta.map((tipo) => (
-                                                        <option key={tipo.value} value={tipo.value}>
-                                                            {tipo.label}
-                                                        </option>
-                                                    ))}
-                                                </SelectInput>
-                                            </FieldIcon>
-                                            <InputError message={errors.tip_maleta} className="mt-2" />
-                                        </div>
-
-                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                                            <div>
-                                                <InputLabel htmlFor="color" value="Color" />
-                                                <FieldIcon
-                                                    left={
-                                                        <span
-                                                            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border border-gray-200"
-                                                            style={{ backgroundColor: data.color ? colorHex(data.color) : '#111827' }}
-                                                            aria-hidden="true"
-                                                        />
-                                                    }
-                                                >
-                                                    <SelectInput
-                                                        id="color"
-                                                        value={data.color}
-                                                        onChange={(e) => setData('color', e.target.value)}
-                                                        className={inputWithIconClass}
-                                                    >
-                                                        <option value="">Seleccionar color</option>
-                                                        {colorOptions.map((color) => (
-                                                            <option key={color.value} value={color.value}>
-                                                                {color.value}
-                                                            </option>
-                                                        ))}
-                                                    </SelectInput>
-                                                </FieldIcon>
-                                                <InputError message={errors.color} className="mt-2" />
-                                            </div>
-
-                                            <div>
-                                                <InputLabel htmlFor="marca" value="Marca" />
-                                                <FieldIcon icon={Tag}>
-                                                    <TextInput
-                                                        id="marca"
-                                                        value={data.marca}
-                                                        onChange={(e) => setData('marca', e.target.value)}
-                                                        className={inputWithIconClass}
-                                                        maxLength="100"
-                                                        placeholder="Ej. Samsonite"
-                                                    />
-                                                </FieldIcon>
-                                                <InputError message={errors.marca} className="mt-2" />
-                                            </div>
-
-                                            <div>
-                                                <InputLabel htmlFor="lugar_regis" value="Lugar de registro" />
-                                                <FieldIcon icon={MapPin}>
-                                                    <SelectInput
-                                                        id="lugar_regis"
-                                                        value={data.lugar_regis}
-                                                        onChange={(e) => setData('lugar_regis', e.target.value)}
-                                                        className={inputWithIconClass}
-                                                    >
-                                                        <option value="">Seleccionar lugar</option>
-                                                        {lugaresRegistro.map((lugar) => (
-                                                            <option key={lugar.value} value={lugar.value}>
-                                                                {lugar.label}
-                                                            </option>
-                                                        ))}
-                                                    </SelectInput>
-                                                </FieldIcon>
-                                                <InputError message={errors.lugar_regis} className="mt-2" />
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            <InputLabel htmlFor="num_etiqueta" value="Etiqueta / Identificador (opcional)" />
-                                            <FieldIcon icon={Tag}>
-                                                <TextInput
-                                                    id="num_etiqueta"
-                                                    value={data.num_etiqueta}
-                                                    onChange={(e) => setData('num_etiqueta', e.target.value)}
-                                                    className={inputWithIconClass}
-                                                    maxLength="100"
-                                                    placeholder="Ej. MF-01, Etiqueta azul, etc."
-                                                />
-                                            </FieldIcon>
-                                            <p className="mt-1 text-xs text-gray-500">Esto ayuda a identificar tu maleta fácilmente.</p>
-                                            <InputError message={errors.num_etiqueta} className="mt-2" />
-                                        </div>
-
-                                        <div>
-                                            <InputLabel htmlFor="caracteristicas" value="Características distintivas (opcional)" />
-                                            <textarea
-                                                id="caracteristicas"
-                                                value={data.caracteristicas}
-                                                onChange={(e) => setData('caracteristicas', e.target.value.slice(0, CARACTERISTICAS_MAX))}
-                                                className="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-600 focus:ring-green-600"
-                                                rows="3"
-                                                maxLength={CARACTERISTICAS_MAX}
-                                                placeholder="Ej. Cinta roja en asa, sticker lateral, rayón en la parte frontal..."
-                                            />
-                                            <div className="mt-1 flex items-center justify-between">
-                                                <InputError message={errors.caracteristicas} />
-                                                <p className="ml-auto text-xs text-gray-400">
-                                                    {(data.caracteristicas || '').length}/{CARACTERISTICAS_MAX}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            <p className="mb-3 text-sm font-medium text-gray-800">Fotos de la maleta (3 obligatorias)</p>
-                                            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                                                <PhotoDropZone
-                                                    id="images"
-                                                    label="1 Frontal"
-                                                    preview={imagePreviews.images}
-                                                    compressing={compressingImages.images}
-                                                    error={errors.images}
-                                                    onFile={(file) => handleImageChange('images', file)}
-                                                />
-                                                <PhotoDropZone
-                                                    id="images1"
-                                                    label="2 Lateral"
-                                                    preview={imagePreviews.images1}
-                                                    compressing={compressingImages.images1}
-                                                    error={errors.images1}
-                                                    onFile={(file) => handleImageChange('images1', file)}
-                                                />
-                                                <PhotoDropZone
-                                                    id="images2"
-                                                    label="3 Cierre / candado"
-                                                    preview={imagePreviews.images2}
-                                                    compressing={compressingImages.images2}
-                                                    error={errors.images2}
-                                                    onFile={(file) => handleImageChange('images2', file)}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <button
-                                            type="submit"
-                                            disabled={processing || isCompressingAnyImage}
-                                            className="inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                                            style={{ backgroundColor: BRAND_GREEN }}
-                                        >
-                                            {processing ? (
-                                                'Registrando...'
-                                            ) : isCompressingAnyImage ? (
-                                                'Cargando fotos...'
-                                            ) : (
-                                                <>
-                                                    <Briefcase className="h-4 w-4" strokeWidth={1.75} />
-                                                    Registrar maleta
-                                                </>
-                                            )}
-                                        </button>
-                                    </form>
-
-                                    <div className="mt-5 flex items-start gap-3 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-800">
-                                        <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-                                        <p>Registrar correctamente la maleta ayuda a mantener un mejor control y seguridad durante el viaje.</p>
-                                    </div>
-                                </div>
+                ) : (
+                    <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+                        {hasBags && (
+                            <div className="lg:col-start-3 lg:row-start-1">
+                                {bagsBlock}
                             </div>
-                        </div>
+                        )}
 
-                        <div className="space-y-4">
-                            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                                <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-                                    <div className="flex items-center gap-2">
-                                        <Briefcase className="h-5 w-5 text-green-700" strokeWidth={1.75} />
-                                        <h3 className="font-semibold text-gray-900">Resumen de tu maleta</h3>
-                                    </div>
-                                    <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-                                        {sidebarEquipajes.length} {sidebarEquipajes.length === 1 ? 'maleta registrada' : 'maletas registradas'}
+                        <div className={hasBags ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-2'}>
+                            <form
+                                onSubmit={handleSubmit}
+                                encType="multipart/form-data"
+                                className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-6"
+                            >
+                                <div className="mb-5 hidden items-start gap-3 sm:flex">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-brand">
+                                        <Briefcase className="h-5 w-5" strokeWidth={2} />
                                     </span>
-                                </div>
-                                <div className="space-y-3 p-5">
-                                    {sidebarEquipajes.length === 0 ? (
-                                        <p className="text-sm text-gray-500">
-                                            Aún no hay maleta registrada. Completa el formulario para ver el resumen aquí.
-                                        </p>
-                                    ) : (
-                                        sidebarEquipajes.map((equipaje) => (
-                                            <div key={equipaje.id} className="rounded-xl border border-gray-100 p-4">
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="flex items-start gap-3">
-                                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
-                                                            <Briefcase className="h-5 w-5" strokeWidth={1.75} />
-                                                        </div>
-                                                        <div>
-                                                            <p className="font-semibold text-gray-900">
-                                                                {optionLabel(tiposMaleta, equipaje.tip_maleta, 'Maleta registrada')}
-                                                            </p>
-                                                            <p className="text-xs text-gray-500">{equipaje.hijo?.nombres}</p>
-                                                        </div>
-                                                    </div>
-                                                    <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
-                                                        Registrada
-                                                    </span>
-                                                </div>
-
-                                                <ul className="mt-3 space-y-1.5 text-sm text-gray-600">
-                                                    {equipaje.color && (
-                                                        <li className="flex items-center gap-2">
-                                                            <span
-                                                                className="h-3 w-3 shrink-0 rounded-full border border-gray-200"
-                                                                style={{ backgroundColor: colorHex(equipaje.color) }}
-                                                                aria-hidden="true"
-                                                            />
-                                                            Color: {equipaje.color}
-                                                        </li>
-                                                    )}
-                                                    {equipaje.marca && (
-                                                        <li className="flex items-center gap-2">
-                                                            <Tag className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
-                                                            Marca: {equipaje.marca}
-                                                        </li>
-                                                    )}
-                                                    {equipaje.num_etiqueta && (
-                                                        <li className="flex items-center gap-2">
-                                                            <Tag className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
-                                                            Etiqueta: {equipaje.num_etiqueta}
-                                                        </li>
-                                                    )}
-                                                    {equipaje.lugar_regis && (
-                                                        <li className="flex items-center gap-2">
-                                                            <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
-                                                            Lugar: {optionLabel(lugaresRegistro, equipaje.lugar_regis)}
-                                                        </li>
-                                                    )}
-                                                    {equipaje.caracteristicas && (
-                                                        <li className="flex items-start gap-2">
-                                                            <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" strokeWidth={1.75} />
-                                                            <span className="line-clamp-2">
-                                                                Características: {equipaje.caracteristicas}
-                                                            </span>
-                                                        </li>
-                                                    )}
-                                                </ul>
-
-                                                <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-gray-500">
-                                                    <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
-                                                    {formatRelativeFromNow(equipaje.updated_at || equipaje.created_at)}
-                                                </p>
-
-                                                <div className="mt-3 flex gap-2">
-                                                    <SecondaryButton
-                                                        onClick={() => openEditModal(equipaje)}
-                                                        className="flex-1 justify-center py-1.5 text-xs"
-                                                    >
-                                                        Editar
-                                                    </SecondaryButton>
-                                                    <DangerButton
-                                                        type="button"
-                                                        onClick={() => handleDelete(equipaje)}
-                                                        disabled={deletingEquipaje === equipaje.id}
-                                                        className="flex-1 justify-center py-1.5 text-xs"
-                                                    >
-                                                        {deletingEquipaje === equipaje.id ? 'Eliminando...' : 'Eliminar'}
-                                                    </DangerButton>
-                                                </div>
-                                            </div>
-                                        ))
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                                <div className="px-5 py-4">
-                                    <div className="mb-3 flex items-center gap-2">
-                                        <MapPin className="h-5 w-5 text-green-700" strokeWidth={1.75} />
-                                        <h3 className="font-semibold text-gray-900">Última ubicación registrada</h3>
-                                    </div>
-
-                                    {!locationHijo ? (
-                                        <p className="text-sm text-gray-500">Selecciona un alumno para ver su ubicación de trazabilidad.</p>
-                                    ) : locationLoading ? (
-                                        <p className="text-sm text-gray-500">Consultando ubicación...</p>
-                                    ) : hasCoords ? (
-                                        <>
-                                            <p className="font-medium text-gray-900">
-                                                {locationTitle(lastLocation.descripcion, 'Ubicación registrada')}
-                                            </p>
-                                            <p className="mt-1 text-sm text-gray-500">{currentAddress}</p>
-                                            <p className="mt-1 text-xs text-gray-400">{formatLocationTime(lastLocation.timestamp)}</p>
-
-                                            <div className="mt-3 h-40 overflow-hidden rounded-xl">
-                                                <ErrorBoundary>
-                                                    <InteractiveMap
-                                                        latitude={lastLocation.latitude}
-                                                        longitude={lastLocation.longitude}
-                                                        zoom={15}
-                                                        height="160px"
-                                                        markers={mapMarkers}
-                                                        showControls={false}
-                                                        showExternalLink={false}
-                                                        className="h-full w-full"
-                                                    />
-                                                </ErrorBoundary>
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowLocationModal(true)}
-                                                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50"
-                                            >
-                                                <MapPin className="h-4 w-4" strokeWidth={1.75} />
-                                                Ver en mapa
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <p className="text-sm text-gray-500">
-                                            {EMPTY_LOCATION_TITLE}. {EMPTY_LOCATION_HINT}.
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm">
-                                <div className="flex items-start gap-3">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                                        <Bell className="h-4 w-4" strokeWidth={1.75} />
-                                    </div>
                                     <div>
-                                        <p className="text-sm font-semibold text-gray-900">
-                                            Te notificaremos si hay un cambio importante
-                                        </p>
-                                        <p className="mt-1 text-sm text-gray-500">
-                                            Activa las notificaciones en tu perfil para mantenerte informado en todo momento.
+                                        <h2 className="text-lg font-bold text-gray-900">Datos de la maleta</h2>
+                                        <p className="mt-0.5 text-sm text-gray-600">
+                                            Elige el tipo, el color y toma las 3 fotos.
                                         </p>
                                     </div>
                                 </div>
-                            </div>
+
+                                <MaletaFields
+                                    idPrefix="create"
+                                    data={data}
+                                    setData={setData}
+                                    errors={errors}
+                                    previews={createPreviews}
+                                    compressing={createCompressing}
+                                    onImage={(field, file) => handleImageChange(
+                                        field,
+                                        file,
+                                        setData,
+                                        setCreatePreviews,
+                                        setCreateCompressing,
+                                    )}
+                                    showStudentSelect={!selectedHijo && hijos.length > 1}
+                                    hijos={hijos}
+                                    isTc={isTc}
+                                    showExtra={showCreateExtra}
+                                    setShowExtra={setShowCreateExtra}
+                                    photoError={createPhotoError}
+                                />
+
+                                <SubmitBar
+                                    processing={processing}
+                                    compressing={isCompressingCreate}
+                                    label={submitLabel}
+                                />
+                            </form>
                         </div>
+
+                        {!hasBags && (
+                            <div className="hidden lg:block">
+                                {bagsBlock}
+                            </div>
+                        )}
                     </div>
-                </div>
+                )}
             </div>
 
-            <Modal show={showEditModal} onClose={closeModals}>
-                <form
-                    onSubmit={async (e) => {
-                        e.preventDefault();
-
-                        const result = await showConfirm(
-                            '¿Confirmar actualización?',
-                            '¿Estás seguro de que deseas actualizar este equipaje?',
-                            'Sí, actualizar',
-                            'Cancelar'
-                        );
-
-                        if (!result.isConfirmed) {
-                            return;
-                        }
-
-                        if (isCompressingAnyImage) {
-                            showError('Fotos en proceso', 'Espera a que terminen de cargar las fotos antes de actualizar.');
-                            return;
-                        }
-
-                        const formData = new FormData();
-                        formData.append('_method', 'PUT');
-                        formData.append('tip_maleta', data.tip_maleta);
-                        formData.append('num_etiqueta', data.num_etiqueta || '');
-                        formData.append('color', data.color || '');
-                        formData.append('caracteristicas', data.caracteristicas || '');
-                        formData.append('marca', data.marca || '');
-                        formData.append('lugar_regis', data.lugar_regis || '');
-
-                        if (data.images instanceof File) formData.append('images', data.images);
-                        if (data.images1 instanceof File) formData.append('images1', data.images1);
-                        if (data.images2 instanceof File) formData.append('images2', data.images2);
-
-                        router.post(route('equipaje.update', { equipaje: selectedEquipaje.id, ...queryParams }), formData, {
-                            onSuccess: () => {
-                                showSuccess('¡Equipaje actualizado!', 'El equipaje ha sido actualizado exitosamente.');
-                                closeModals();
-                            },
-                            onError: () => {
-                                showError('Error al actualizar', 'Ocurrió un error al actualizar el equipaje. Por favor, inténtalo de nuevo.');
-                            },
-                        });
-                    }}
-                    encType="multipart/form-data"
-                    className="p-6"
-                >
-                    <h2 className="mb-4 text-lg font-medium text-gray-900">
-                        Editar Equipaje #{selectedEquipaje?.id}
+            <Modal show={showEditModal} onClose={closeEditModal} maxWidth="2xl">
+                <form onSubmit={handleEditSubmit} encType="multipart/form-data" className="p-5 sm:p-6">
+                    <h2 className="text-lg font-bold text-gray-900">
+                        Editar maleta{selectedEquipaje?.hijo?.nombres ? ` de ${firstName(selectedEquipaje.hijo.nombres)}` : ''}
                     </h2>
+                    <p className="mt-1 text-sm text-gray-600">
+                        Puedes cambiar los datos. Las fotos nuevas reemplazan a las anteriores.
+                    </p>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div>
-                            <InputLabel htmlFor="edit_tip_maleta" value="Tipo de Maleta" />
-                            <SelectInput
-                                id="edit_tip_maleta"
-                                value={data.tip_maleta}
-                                onChange={(e) => setData('tip_maleta', e.target.value)}
-                                className="mt-1 block w-full"
-                                required
-                            >
-                                {tiposMaleta.map((tipo) => (
-                                    <option key={tipo.value} value={tipo.value}>
-                                        {tipo.label}
-                                    </option>
-                                ))}
-                            </SelectInput>
-                            <InputError message={errors.tip_maleta} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="edit_num_etiqueta" value="Etiqueta / Identificador" />
-                            <TextInput
-                                id="edit_num_etiqueta"
-                                value={data.num_etiqueta}
-                                onChange={(e) => setData('num_etiqueta', e.target.value)}
-                                className="mt-1 block w-full"
-                                maxLength="100"
-                            />
-                            <InputError message={errors.num_etiqueta} className="mt-2" />
-                        </div>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div>
-                            <InputLabel htmlFor="edit_color" value="Color" />
-                            <SelectInput
-                                id="edit_color"
-                                value={data.color}
-                                onChange={(e) => setData('color', e.target.value)}
-                                className="mt-1 block w-full"
-                            >
-                                <option value="">Seleccionar color</option>
-                                {colorOptions.map((color) => (
-                                    <option key={color.value} value={color.value}>
-                                        {color.value}
-                                    </option>
-                                ))}
-                            </SelectInput>
-                            <InputError message={errors.color} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="edit_marca" value="Marca" />
-                            <TextInput
-                                id="edit_marca"
-                                value={data.marca}
-                                onChange={(e) => setData('marca', e.target.value)}
-                                className="mt-1 block w-full"
-                                maxLength="100"
-                                placeholder="Ej. Samsonite, American"
-                            />
-                            <InputError message={errors.marca} className="mt-2" />
-                        </div>
-                    </div>
-
-                    <div className="mt-4">
-                        <InputLabel htmlFor="edit_lugar_regis" value="Lugar de registro" />
-                        <SelectInput
-                            id="edit_lugar_regis"
-                            value={data.lugar_regis}
-                            onChange={(e) => setData('lugar_regis', e.target.value)}
-                            className="mt-1 block w-full"
-                        >
-                            <option value="">Seleccionar lugar</option>
-                            {lugaresRegistro.map((lugar) => (
-                                <option key={lugar.value} value={lugar.value}>
-                                    {lugar.label}
-                                </option>
-                            ))}
-                        </SelectInput>
-                        <InputError message={errors.lugar_regis} className="mt-2" />
-                    </div>
-
-                    <div className="mt-4">
-                        <InputLabel htmlFor="edit_caracteristicas" value="Características" />
-                        <textarea
-                            id="edit_caracteristicas"
-                            value={data.caracteristicas}
-                            onChange={(e) => setData('caracteristicas', e.target.value.slice(0, CARACTERISTICAS_MAX))}
-                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            rows="3"
-                            maxLength={CARACTERISTICAS_MAX}
+                    <div className="mt-5">
+                        <MaletaFields
+                            idPrefix="edit"
+                            data={editForm.data}
+                            setData={editForm.setData}
+                            errors={editForm.errors}
+                            previews={editPreviews}
+                            existingUrls={{
+                                images: selectedEquipaje?.images_url || null,
+                                images1: selectedEquipaje?.images1_url || null,
+                                images2: selectedEquipaje?.images2_url || null,
+                            }}
+                            compressing={editCompressing}
+                            onImage={(field, file) => handleImageChange(
+                                field,
+                                file,
+                                editForm.setData,
+                                setEditPreviews,
+                                setEditCompressing,
+                            )}
+                            showExtra={showEditExtra}
+                            setShowExtra={setShowEditExtra}
+                            photoError={editPhotoError}
                         />
-                        <div className="mt-1 flex justify-end">
-                            <p className="text-xs text-gray-400">
-                                {(data.caracteristicas || '').length}/{CARACTERISTICAS_MAX}
-                            </p>
-                        </div>
-                        <InputError message={errors.caracteristicas} className="mt-2" />
                     </div>
 
-                    <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-                        <div>
-                            <InputLabel htmlFor="edit_images" value="Vista frontal completa" />
-                            {selectedEquipaje?.images_url && (
-                                <div className="mb-2">
-                                    <p className="mb-1 text-sm text-gray-600">Imagen actual:</p>
-                                    <img src={selectedEquipaje.images_url} alt="Imagen actual 1" className="h-16 w-16 rounded border object-cover" />
-                                </div>
-                            )}
-                            <input
-                                id="edit_images"
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                onChange={(e) => handleImageChange('images', e.target.files[0] || null)}
-                                className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
-                            />
-                            {compressingImages.images && (
-                                <p className="mt-1 text-xs text-gray-500">Cargando foto...</p>
-                            )}
-                            {imagePreviews.images && (
-                                <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
-                                    <img src={imagePreviews.images} alt="Vista previa nueva 1" className="h-16 w-16 rounded border object-cover" />
-                                </div>
-                            )}
-                            <InputError message={errors.images} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="edit_images1" value="Vista Lateral completa" />
-                            {selectedEquipaje?.images1_url && (
-                                <div className="mb-2">
-                                    <p className="mb-1 text-sm text-gray-600">Imagen actual:</p>
-                                    <img src={selectedEquipaje.images1_url} alt="Imagen actual 2" className="h-16 w-16 rounded border object-cover" />
-                                </div>
-                            )}
-                            <input
-                                id="edit_images1"
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                onChange={(e) => handleImageChange('images1', e.target.files[0] || null)}
-                                className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
-                            />
-                            {compressingImages.images1 && (
-                                <p className="mt-1 text-xs text-gray-500">Cargando foto...</p>
-                            )}
-                            {imagePreviews.images1 && (
-                                <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
-                                    <img src={imagePreviews.images1} alt="Vista previa nueva 2" className="h-16 w-16 rounded border object-cover" />
-                                </div>
-                            )}
-                            <InputError message={errors.images1} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="edit_images2" value="Vista de cierres / candado" />
-                            {selectedEquipaje?.images2_url && (
-                                <div className="mb-2">
-                                    <p className="mb-1 text-sm text-gray-600">Imagen actual:</p>
-                                    <img src={selectedEquipaje.images2_url} alt="Imagen actual 3" className="h-16 w-16 rounded border object-cover" />
-                                </div>
-                            )}
-                            <input
-                                id="edit_images2"
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                onChange={(e) => handleImageChange('images2', e.target.files[0] || null)}
-                                className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
-                            />
-                            {compressingImages.images2 && (
-                                <p className="mt-1 text-xs text-gray-500">Cargando foto...</p>
-                            )}
-                            {imagePreviews.images2 && (
-                                <div className="mt-2">
-                                    <p className="mb-1 text-sm text-gray-600">Nueva imagen:</p>
-                                    <img src={imagePreviews.images2} alt="Vista previa nueva 3" className="h-16 w-16 rounded border object-cover" />
-                                </div>
-                            )}
-                            <InputError message={errors.images2} className="mt-2" />
-                        </div>
-                    </div>
-
-                    <div className="mt-6 flex justify-end space-x-3">
-                        <SecondaryButton onClick={closeModals} disabled={processing || isCompressingAnyImage}>
+                    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            className="min-h-[48px]"
+                            onClick={closeEditModal}
+                            disabled={editForm.processing || isCompressingEdit}
+                        >
                             Cancelar
-                        </SecondaryButton>
-                        <PrimaryButton disabled={processing || isCompressingAnyImage}>
-                            {processing ? 'Actualizando...' : isCompressingAnyImage ? 'Cargando fotos...' : 'Actualizar Equipaje'}
-                        </PrimaryButton>
+                        </Button>
+                        <Button
+                            type="submit"
+                            className="min-h-[48px]"
+                            loading={editForm.processing || isCompressingEdit}
+                            loadingText={isCompressingEdit ? 'Cargando fotos...' : 'Guardando...'}
+                        >
+                            Guardar cambios
+                        </Button>
                     </div>
                 </form>
             </Modal>
-
-            <LocationModal
-                isOpen={showLocationModal}
-                onClose={() => setShowLocationModal(false)}
-                selectedChild={locationHijo}
-                lastLocation={lastLocation}
-                setLastLocation={setLastLocation}
-                currentAddress={currentAddress}
-                setCurrentAddress={setCurrentAddress}
-                lastUpdate={lastUpdate}
-                setLastUpdate={setLastUpdate}
-                locationLoading={locationLoading}
-                setLocationLoading={setLocationLoading}
-                locationError={locationError}
-                setLocationError={setLocationError}
-            />
         </AuthenticatedLayout>
     );
 }

@@ -66,35 +66,13 @@ class EquipajeController extends Controller
         }
 
         if (!$hijo) {
-            return back()->withErrors(['hijo' => 'Debe seleccionar un alumno autorizado']);
+            return back()->withErrors([
+                'hijo_id' => 'Elige a qué hijo pertenece esta maleta.',
+            ]);
         }
 
-        $hijoId = $hijo->id;
+        $request->validate($this->maletaRules(true), $this->maletaMessages());
 
-        // Validación actualizada - ya no necesitamos validar hijo_id porque lo obtenemos del doc_numero
-        $validationRules = [
-            'tip_maleta' => 'required|string|in:Maleta de 8 kg,Maleta de 23 kg',
-            'num_etiqueta' => 'nullable|string|max:100',
-            'color' => 'nullable|string|max:50',
-            'caracteristicas' => 'nullable|string|max:120',
-            'marca' => 'nullable|string|max:100',
-            // El front comprime a ~280 KB; 2048 KB queda como tope de seguridad por archivo.
-            'images' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'images1' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'images2' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'lugar_regis' => 'nullable|string|max:255',
-        ];
-
-        $request->validate($validationRules);
-
-        // Usar el hijoId determinado anteriormente
-        $finalHijoId = $hijoId;
-
-        if (!$finalHijoId) {
-            abort(400, 'No se pudo determinar el hijo para el equipaje');
-        }
-
-        // Procesar las imágenes
         $imagePaths = [];
 
         foreach (self::IMAGE_FIELDS as $field) {
@@ -104,7 +82,7 @@ class EquipajeController extends Controller
         }
 
         $equipajeData = [
-            'hijo_id' => $finalHijoId,
+            'hijo_id' => $hijo->id,
             'tip_maleta' => $request->tip_maleta,
             'num_etiqueta' => $request->num_etiqueta,
             'color' => $request->color,
@@ -195,19 +173,13 @@ class EquipajeController extends Controller
         $user = auth()->user();
         $this->authorizeEquipaje($user, $equipaje);
 
-        $request->validate([
-            'hijo_id' => 'sometimes|exists:hijos,id', // Not required for updates
-            'tip_maleta' => 'required|string|in:Maleta de 8 kg,Maleta de 23 kg',
-            'num_etiqueta' => 'nullable|string|max:100',
-            'color' => 'nullable|string|max:50',
-            'caracteristicas' => 'nullable|string|max:120',
-            'marca' => 'nullable|string|max:100',
-            // Mismo tope de seguridad que en store; el front ya comprime cada foto.
-            'images' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'images1' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'images2' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'lugar_regis' => 'nullable|string|max:255',
-        ]);
+        $request->validate(
+            array_merge(
+                ['hijo_id' => 'sometimes|exists:hijos,id'],
+                $this->maletaRules(false)
+            ),
+            $this->maletaMessages()
+        );
 
         if ($request->filled('hijo_id')) {
             $hijoDestino = $this->findManagedHijo($user, $request->hijo_id);
@@ -392,6 +364,45 @@ class EquipajeController extends Controller
     private function authorizeEquipaje(User $user, Equipaje $equipaje): void
     {
         abort_unless($equipaje->hijo && $user->canManageHijoEquipaje($equipaje->hijo), 403);
+    }
+
+    /**
+     * El front comprime a ~280 KB; 2048 KB queda como tope de seguridad por archivo.
+     */
+    private function maletaRules(bool $imagesRequired): array
+    {
+        $imageRule = ($imagesRequired ? 'required' : 'nullable')
+            . '|image|mimes:jpeg,png,jpg,gif,webp|max:2048';
+
+        return [
+            'tip_maleta' => 'required|string|in:Maleta de 8 kg,Maleta de 23 kg',
+            'num_etiqueta' => 'nullable|string|max:100',
+            'color' => 'nullable|string|max:50',
+            'caracteristicas' => 'nullable|string|max:120',
+            'marca' => 'nullable|string|max:100',
+            'images' => $imageRule,
+            'images1' => $imageRule,
+            'images2' => $imageRule,
+            'lugar_regis' => 'nullable|string|max:255',
+        ];
+    }
+
+    private function maletaMessages(): array
+    {
+        return [
+            'tip_maleta.required' => 'Elige si la maleta es de mano o grande.',
+            'tip_maleta.in' => 'Elige si la maleta es de mano (8 kg) o grande (23 kg).',
+            'images.required' => 'Falta la foto de frente de la maleta.',
+            'images1.required' => 'Falta la foto del lado de la maleta.',
+            'images2.required' => 'Falta la foto del cierre o candado.',
+            'images.image' => 'La foto de frente debe ser una imagen (jpg o png).',
+            'images1.image' => 'La foto del lado debe ser una imagen (jpg o png).',
+            'images2.image' => 'La foto del cierre debe ser una imagen (jpg o png).',
+            'images.max' => 'La foto de frente es muy pesada. Tómalas de nuevo.',
+            'images1.max' => 'La foto del lado es muy pesada. Tómalas de nuevo.',
+            'images2.max' => 'La foto del cierre es muy pesada. Tómalas de nuevo.',
+            'caracteristicas.max' => 'Las señas particulares no pueden pasar de 120 caracteres.',
+        ];
     }
 
     private function equipajeRedirectParams(Request $request, $hijoId = null): array
