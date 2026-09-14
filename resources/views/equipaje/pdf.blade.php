@@ -194,7 +194,7 @@
 
         .thumb img {
             max-width: 100%;
-            max-height: 58px;
+            max-height: 90px;
         }
 
         .image-label {
@@ -241,56 +241,7 @@
             'colegio' => 'Colegio',
         ];
 
-        // DomPDF usa GD. Un WebP sin imagecreatefromwebp tira el PDF entero.
-        $imagenParaPdf = function (?string $path): ?string {
-            if (!$path) {
-                return null;
-            }
-
-            $imagePath = public_path(ltrim($path, '/'));
-            if (!is_file($imagePath)) {
-                return null;
-            }
-
-            $imageInfo = @getimagesize($imagePath);
-            $mime = $imageInfo['mime'] ?? '';
-            $isWebp = $mime === 'image/webp' || str_ends_with(strtolower($imagePath), '.webp');
-
-            if ($isWebp) {
-                if (function_exists('imagecreatefromwebp')) {
-                    $gd = @imagecreatefromwebp($imagePath);
-                    if ($gd) {
-                        ob_start();
-                        imagejpeg($gd, null, 82);
-                        imagedestroy($gd);
-
-                        return 'data:image/jpeg;base64,' . base64_encode(ob_get_clean());
-                    }
-                }
-
-                if (class_exists(\Imagick::class)) {
-                    try {
-                        $imagick = new \Imagick($imagePath);
-                        $imagick->setImageFormat('jpeg');
-                        $imagick->setImageCompressionQuality(82);
-                        $blob = $imagick->getImageBlob();
-                        $imagick->clear();
-
-                        return 'data:image/jpeg;base64,' . base64_encode($blob);
-                    } catch (\Throwable $e) {
-                        return null;
-                    }
-                }
-
-                return null;
-            }
-
-            if (!in_array($mime, ['image/jpeg', 'image/png', 'image/gif'], true)) {
-                return null;
-            }
-
-            return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($imagePath));
-        };
+        $imageStorage = app(\App\Services\ImageStorageService::class);
     @endphp
 
     <div class="page">
@@ -391,7 +342,7 @@
                                 <table class="images">
                                     <tr>
                                         @foreach($fotos as $foto)
-                                            @php $src = $imagenParaPdf($foto['path']); @endphp
+                                            @php $src = $imageStorage->toPdfDataUri($foto['path']); @endphp
                                             <td>
                                                 @if($src)
                                                     <div class="thumb">

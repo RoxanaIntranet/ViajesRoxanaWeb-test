@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
@@ -22,7 +22,6 @@ import {
     Briefcase,
     Camera,
     Check,
-    ChevronDown,
     Clock,
     Download,
     FileText,
@@ -213,8 +212,6 @@ function MaletaFields({
     showStudentSelect = false,
     hijos = [],
     isTc = false,
-    showExtra,
-    setShowExtra,
     photoError,
 }) {
     const colorOptions = useMemo(() => {
@@ -335,6 +332,52 @@ function MaletaFields({
                 />
             </Field>
 
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Marca" htmlFor={`${idPrefix}-marca`} optional error={errors.marca}>
+                    <FormInput
+                        id={`${idPrefix}-marca`}
+                        value={data.marca}
+                        onChange={(e) => setData('marca', e.target.value)}
+                        maxLength={100}
+                        placeholder="Ej. Samsonite"
+                    />
+                </Field>
+                <Field
+                    label="Etiqueta o nombre escrito"
+                    htmlFor={`${idPrefix}-num_etiqueta`}
+                    optional
+                    info="Si la maleta tiene una etiqueta o un nombre pegado, escríbelo aquí."
+                    error={errors.num_etiqueta}
+                >
+                    <FormInput
+                        id={`${idPrefix}-num_etiqueta`}
+                        value={data.num_etiqueta}
+                        onChange={(e) => setData('num_etiqueta', e.target.value)}
+                        maxLength={100}
+                        placeholder="Ej. MF-01 o etiqueta azul"
+                    />
+                </Field>
+            </div>
+
+            <Field
+                label="Señas para reconocerla"
+                htmlFor={`${idPrefix}-caracteristicas`}
+                optional
+                error={errors.caracteristicas}
+            >
+                <FormTextarea
+                    id={`${idPrefix}-caracteristicas`}
+                    value={data.caracteristicas}
+                    onChange={(e) => setData('caracteristicas', e.target.value.slice(0, CARACTERISTICAS_MAX))}
+                    rows={3}
+                    maxLength={CARACTERISTICAS_MAX}
+                    placeholder="Ej. Cinta roja en el asa o un sticker."
+                />
+                <p className="mt-1 text-right text-xs text-gray-400">
+                    {(data.caracteristicas || '').length}/{CARACTERISTICAS_MAX}
+                </p>
+            </Field>
+
             <div id={`${idPrefix}-fotos`}>
                 <div className="mb-2 flex items-end justify-between gap-3">
                     <div>
@@ -361,69 +404,6 @@ function MaletaFields({
                     ))}
                 </div>
                 <FormError message={photoError} className="mt-2" />
-            </div>
-
-            <div className="rounded-xl border border-gray-100 bg-gray-50/80">
-                <button
-                    type="button"
-                    onClick={() => setShowExtra((open) => !open)}
-                    className="flex min-h-[52px] w-full items-center justify-between px-4 py-3 text-left"
-                    aria-expanded={showExtra}
-                >
-                    <span className="text-base font-semibold text-gray-800">
-                        Más datos (opcional)
-                    </span>
-                    <ChevronDown
-                        className={`h-5 w-5 text-gray-500 transition ${showExtra ? 'rotate-180' : ''}`}
-                        strokeWidth={2}
-                    />
-                </button>
-                {showExtra && (
-                    <div className="space-y-4 border-t border-gray-100 px-4 pb-4 pt-3">
-                        <Field label="Marca" htmlFor={`${idPrefix}-marca`} optional error={errors.marca}>
-                            <FormInput
-                                id={`${idPrefix}-marca`}
-                                value={data.marca}
-                                onChange={(e) => setData('marca', e.target.value)}
-                                maxLength={100}
-                                placeholder="Ej. Samsonite"
-                            />
-                        </Field>
-                        <Field
-                            label="Etiqueta o nombre escrito"
-                            htmlFor={`${idPrefix}-num_etiqueta`}
-                            optional
-                            info="Si la maleta tiene una etiqueta o un nombre pegado, escríbelo aquí."
-                            error={errors.num_etiqueta}
-                        >
-                            <FormInput
-                                id={`${idPrefix}-num_etiqueta`}
-                                value={data.num_etiqueta}
-                                onChange={(e) => setData('num_etiqueta', e.target.value)}
-                                maxLength={100}
-                                placeholder="Ej. MF-01 o etiqueta azul"
-                            />
-                        </Field>
-                        <Field
-                            label="Señas para reconocerla"
-                            htmlFor={`${idPrefix}-caracteristicas`}
-                            optional
-                            error={errors.caracteristicas}
-                        >
-                            <FormTextarea
-                                id={`${idPrefix}-caracteristicas`}
-                                value={data.caracteristicas}
-                                onChange={(e) => setData('caracteristicas', e.target.value.slice(0, CARACTERISTICAS_MAX))}
-                                rows={3}
-                                maxLength={CARACTERISTICAS_MAX}
-                                placeholder="Ej. Cinta roja en el asa o un sticker."
-                            />
-                            <p className="mt-1 text-right text-xs text-gray-400">
-                                {(data.caracteristicas || '').length}/{CARACTERISTICAS_MAX}
-                            </p>
-                        </Field>
-                    </div>
-                )}
             </div>
         </div>
     );
@@ -543,8 +523,6 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
     const [editPreviews, setEditPreviews] = useState(emptyPhotos);
     const [createCompressing, setCreateCompressing] = useState(emptyCompressing);
     const [editCompressing, setEditCompressing] = useState(emptyCompressing);
-    const [showCreateExtra, setShowCreateExtra] = useState(false);
-    const [showEditExtra, setShowEditExtra] = useState(false);
     const [createPhotoError, setCreatePhotoError] = useState('');
     const [editPhotoError, setEditPhotoError] = useState('');
 
@@ -629,7 +607,6 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         setCreatePreviews(emptyPhotos());
         setCreateCompressing(emptyCompressing());
         setCreatePhotoError('');
-        setShowCreateExtra(false);
         if (initialHijoId) {
             setData('hijo_id', initialHijoId);
         }
@@ -659,7 +636,6 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
             lugar_regis: equipaje.lugar_regis || '',
         });
         setEditPreviews(emptyPhotos());
-        setShowEditExtra(Boolean(equipaje.marca || equipaje.num_etiqueta || equipaje.caracteristicas));
         setEditPhotoError('');
         setShowEditModal(true);
     };
@@ -792,18 +768,6 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         }
         window.open(`/equipaje/export-pdf?${params.toString()}`, '_blank');
     };
-
-    useEffect(() => {
-        if (errors.marca || errors.num_etiqueta || errors.caracteristicas) {
-            setShowCreateExtra(true);
-        }
-    }, [errors.marca, errors.num_etiqueta, errors.caracteristicas]);
-
-    useEffect(() => {
-        if (editForm.errors.marca || editForm.errors.num_etiqueta || editForm.errors.caracteristicas) {
-            setShowEditExtra(true);
-        }
-    }, [editForm.errors.marca, editForm.errors.num_etiqueta, editForm.errors.caracteristicas]);
 
     const bagsBlock = (
         <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -939,8 +903,6 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                     showStudentSelect={!selectedHijo && hijos.length > 1}
                                     hijos={hijos}
                                     isTc={isTc}
-                                    showExtra={showCreateExtra}
-                                    setShowExtra={setShowCreateExtra}
                                     photoError={createPhotoError}
                                 />
 
@@ -990,8 +952,6 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                 setEditPreviews,
                                 setEditCompressing,
                             )}
-                            showExtra={showEditExtra}
-                            setShowExtra={setShowEditExtra}
                             photoError={editPhotoError}
                         />
                     </div>

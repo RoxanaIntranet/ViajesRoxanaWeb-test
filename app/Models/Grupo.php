@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class Grupo extends Model
 {
     protected $table = 'grupos';
-    
+
     protected $fillable = [
         'paquete_id',
         'doctor_id',
@@ -21,7 +22,7 @@ class Grupo extends Model
         'activo',
         'ver_fichas',
         'documentos_links',
-        'tipo_viaje'
+        'tipo_viaje',
     ];
 
     protected $casts = [
@@ -40,8 +41,11 @@ class Grupo extends Model
     ];
 
     public const TIPO_VIAJE_PROMOCION = 1;
+
     public const TIPO_VIAJE_ESTUDIO = 2;
+
     public const TIPO_VIAJE_FULL_DAY = 3;
+
     public const TIPO_VIAJE_CITY = 4;
 
     /**
@@ -81,7 +85,7 @@ class Grupo extends Model
 
     public function doctor()
     {
-        return $this->belongsTo(User::class,'doctor_id');
+        return $this->belongsTo(User::class, 'doctor_id');
     }
 
     public function inscripciones()
@@ -107,6 +111,46 @@ class Grupo extends Model
     public function participantes()
     {
         return $this->hasMany(Participante::class);
+    }
+
+    public function itinerarios()
+    {
+        return $this->hasMany(GrupoItinerario::class)->orderBy('fecha')->orderBy('hora')->orderBy('id');
+    }
+
+    /**
+     * Un solo día si inicio y fin coinciden (Full Day u otro viaje de jornada única).
+     * La UI del itinerario usa las fechas, no tipo_viaje.
+     */
+    public function esViajeDeUnSoloDia(): bool
+    {
+        if (! $this->fecha_inicio || ! $this->fecha_fin) {
+            return true;
+        }
+
+        return $this->fecha_inicio->equalTo($this->fecha_fin);
+    }
+
+    /**
+     * Cada fecha del viaje, de inicio a fin inclusive.
+     */
+    public function diasDelViaje(): Collection
+    {
+        $dias = collect();
+
+        if (! $this->fecha_inicio || ! $this->fecha_fin) {
+            return $dias;
+        }
+
+        $cursor = $this->fecha_inicio->copy()->startOfDay();
+        $fin = $this->fecha_fin->copy()->startOfDay();
+
+        while ($cursor->lte($fin)) {
+            $dias->push($cursor->copy());
+            $cursor->addDay();
+        }
+
+        return $dias;
     }
 
     public function scopeActivos($query)

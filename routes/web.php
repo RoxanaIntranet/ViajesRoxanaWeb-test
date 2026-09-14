@@ -1,30 +1,6 @@
 <?php
+
 // importaciones de controladores
-use App\Http\Controllers\ProfileController;
-use Illuminate\Foundation\Application;
-use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use App\Http\Controllers\HijoController;
-use App\Http\Controllers\PaqueteController;
-use App\Http\Controllers\GrupoController;
-use App\Http\Controllers\ParticipanteController;
-use App\Http\Controllers\SubgrupoController;
-use App\Http\Controllers\InscripcionController;
-use App\Http\Controllers\RecorridoPaqueteController;
-use App\Http\Controllers\GeolocalizacionController;
-use App\Http\Controllers\TrazabilidadController;
-use App\Http\Controllers\NotificacionController; 
-use App\Http\Controllers\PerfilHijoController;
-use App\Http\Controllers\SendMessageController;
-use App\Http\Controllers\EquipajeController;
-use App\Http\Controllers\MisViajesController;
-use App\Http\Controllers\TcDashboardController;
-use App\Http\Controllers\DoctorDashboardController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\PulseraNfcController;
-use App\Http\Controllers\PagoController;
-use App\Http\Controllers\PagoCuotaController;
-use App\Http\Controllers\FichaPublicaNfcController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -35,6 +11,32 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\DoctorDashboardController;
+use App\Http\Controllers\EquipajeController;
+use App\Http\Controllers\FichaPublicaNfcController;
+use App\Http\Controllers\GeolocalizacionController;
+use App\Http\Controllers\GrupoController;
+use App\Http\Controllers\GrupoItinerarioController;
+use App\Http\Controllers\HijoController;
+use App\Http\Controllers\InscripcionController;
+use App\Http\Controllers\MisViajesController;
+use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\PagoController;
+use App\Http\Controllers\PagoCuotaController;
+use App\Http\Controllers\PaqueteController;
+use App\Http\Controllers\ParticipanteController;
+use App\Http\Controllers\PerfilHijoController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PulseraNfcController;
+use App\Http\Controllers\RecorridoPaqueteController;
+use App\Http\Controllers\SendMessageController;
+use App\Http\Controllers\SubgrupoController;
+use App\Http\Controllers\TcDashboardController;
+use App\Http\Controllers\TrazabilidadController;
+use App\Http\Controllers\UserController;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/', function () {
     $user = auth()->user();
@@ -78,7 +80,6 @@ Route::post('/ficha/{token}/whatsapp', [FichaPublicaNfcController::class, 'envia
     ->middleware('throttle:5,1')
     ->name('ficha-publica.whatsapp')
     ->where('token', '[A-Fa-f0-9]{32}');
-
 
 // Ruta pública para ver equipajes por DNI del hijo (NFC)
 Route::get('/tag/{dni_hijo}', [EquipajeController::class, 'showByDni'])
@@ -179,27 +180,30 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     // Alta manual reservada para administradores desde el CRUD de hijos.
     Route::post('/hijos', [HijoController::class, 'store'])->name('hijos.store');
 
-
     Route::middleware('admin')->group(function () {
         // Ruta específica debe ir antes del resource
         Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
         Route::patch('/hijos/{hijo}/pulsera-nfc', [HijoController::class, 'assignPulsera'])->name('hijos.assign-pulsera');
         Route::resource('hijos', HijoController::class)->except(['store']);
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
-            Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);
-            // {pulsera} debe coincidir con PulseraNfc $pulsera; si no, update/delete no resuelven el modelo.
-            Route::resource('Fichas-nfc', PulseraNfcController::class)
-                ->except(['show', 'create', 'edit'])
-                ->parameters(['Fichas-nfc' => 'pulsera']);
-            Route::resource('pagos', PagoController::class)->except(['show', 'create', 'edit']);
-            Route::post('pagos/{pago}/cuotas', [PagoCuotaController::class, 'store'])->name('pagos.cuotas.store');
-            Route::delete('pagos/{pago}/cuotas/{pagoCuota}', [PagoCuotaController::class, 'destroy'])->name('pagos.cuotas.destroy');
+        Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);
+        // {pulsera} debe coincidir con PulseraNfc $pulsera; si no, update/delete no resuelven el modelo.
+        Route::resource('Fichas-nfc', PulseraNfcController::class)
+            ->except(['show', 'create', 'edit'])
+            ->parameters(['Fichas-nfc' => 'pulsera']);
+        Route::resource('pagos', PagoController::class)->except(['show', 'create', 'edit']);
+        Route::post('pagos/{pago}/cuotas', [PagoCuotaController::class, 'store'])->name('pagos.cuotas.store');
+        Route::delete('pagos/{pago}/cuotas/{pagoCuota}', [PagoCuotaController::class, 'destroy'])->name('pagos.cuotas.destroy');
 
         Route::resource('paquetes', PaqueteController::class);
         Route::get('/grupos/{grupo}/participantes', [ParticipanteController::class, 'index'])->name('grupos.participantes.index');
         Route::post('/grupos/{grupo}/participantes', [ParticipanteController::class, 'store'])->name('grupos.participantes.store');
         Route::put('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'update'])->name('grupos.participantes.update');
         Route::delete('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'destroy'])->name('grupos.participantes.destroy');
+        Route::get('/grupos/{grupo}/itinerario', [GrupoItinerarioController::class, 'index'])->name('grupos.itinerario.index');
+        Route::post('/grupos/{grupo}/itinerario', [GrupoItinerarioController::class, 'store'])->name('grupos.itinerario.store');
+        Route::put('/grupos/{grupo}/itinerario/{grupoItinerario}', [GrupoItinerarioController::class, 'update'])->name('grupos.itinerario.update');
+        Route::delete('/grupos/{grupo}/itinerario/{grupoItinerario}', [GrupoItinerarioController::class, 'destroy'])->name('grupos.itinerario.destroy');
         Route::patch('/grupos/{grupo}/toggle-ver-fichas', [GrupoController::class, 'toggleVerFichas'])->name('grupos.toggle-ver-fichas');
         Route::resource('grupos', GrupoController::class);
         // Rutas específicas de subgrupos

@@ -16,9 +16,7 @@ use Inertia\Inertia;
 
 class FichaPublicaNfcController extends Controller
 {
-    public function __construct(private ImageStorageService $imageStorage)
-    {
-    }
+    public function __construct(private ImageStorageService $imageStorage) {}
 
     /**
      * Ficha pública al escanear la Fichas NFC.
@@ -31,7 +29,7 @@ class FichaPublicaNfcController extends Controller
             ->where('token', strtoupper($token))
             ->first();
 
-        if (!$pulsera) {
+        if (! $pulsera) {
             abort(404);
         }
 
@@ -44,7 +42,7 @@ class FichaPublicaNfcController extends Controller
 
     private function showAlumno(PulseraNfc $pulsera, string $token)
     {
-        if (!$this->puedeMostrarFicha($pulsera)) {
+        if (! $this->puedeMostrarFicha($pulsera)) {
             return Inertia::render('FichaPublicaNfc/ShowAlumno', [
                 'disponible' => false,
                 'autenticado' => Auth::check(),
@@ -129,7 +127,7 @@ class FichaPublicaNfcController extends Controller
 
     private function showEquipaje(PulseraNfc $pulsera, string $token)
     {
-        if (!$this->puedeMostrarFicha($pulsera)) {
+        if (! $this->puedeMostrarFicha($pulsera)) {
             return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
                 'disponible' => false,
                 'token' => strtoupper($token),
@@ -140,7 +138,7 @@ class FichaPublicaNfcController extends Controller
 
         $ficha = $this->datosFichaEquipaje($pulsera);
 
-        if (!$ficha) {
+        if (! $ficha) {
             return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
                 'disponible' => false,
                 'token' => strtoupper($token),
@@ -165,22 +163,22 @@ class FichaPublicaNfcController extends Controller
             ->where('token', strtoupper($token))
             ->first();
 
-        if (!$pulsera || !$this->esPulseraMaleta($pulsera)) {
+        if (! $pulsera || ! $this->esPulseraMaleta($pulsera)) {
             abort(404);
         }
 
-        if (!$this->puedeMostrarFicha($pulsera)) {
+        if (! $this->puedeMostrarFicha($pulsera)) {
             abort(404, $this->motivoNoDisponible($pulsera));
         }
 
         $ficha = $this->datosFichaEquipaje($pulsera);
 
-        if (!$ficha) {
+        if (! $ficha) {
             abort(404, $this->motivoFichaEquipajeNoDisponible($pulsera));
         }
 
         $etiqueta = $ficha['equipaje']['num_etiqueta'] ?? $ficha['equipaje']['id'];
-        $filename = 'maleta_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $etiqueta) . '_' . now()->format('Y-m-d') . '.pdf';
+        $filename = 'maleta_'.preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $etiqueta).'_'.now()->format('Y-m-d').'.pdf';
         $imagenesRegistradas = $ficha['equipaje']['imagenes'] ?? [];
         $soportaImagenes = extension_loaded('gd');
 
@@ -209,11 +207,11 @@ class FichaPublicaNfcController extends Controller
             ->where('token', strtoupper($token))
             ->first();
 
-        if (!$pulsera) {
+        if (! $pulsera) {
             return response()->json(['message' => 'Pulsera no encontrada.'], 404);
         }
 
-        if (!$this->puedeMostrarFicha($pulsera)) {
+        if (! $this->puedeMostrarFicha($pulsera)) {
             return response()->json(['message' => $this->motivoNoDisponible($pulsera)], 422);
         }
 
@@ -229,7 +227,7 @@ class FichaPublicaNfcController extends Controller
 
         $hijo = $pulsera->hijo()->with(['user', 'contactosEmergencia'])->first();
 
-        if (!$hijo) {
+        if (! $hijo) {
             return response()->json(['message' => 'Participante no encontrado.'], 404);
         }
 
@@ -264,15 +262,15 @@ class FichaPublicaNfcController extends Controller
             ->where('token', strtoupper($token))
             ->first();
 
-        if (!$pulsera) {
+        if (! $pulsera) {
             return response()->json(['message' => 'Pulsera no encontrada.'], 404);
         }
 
-        if (!$this->puedeMostrarFicha($pulsera)) {
+        if (! $this->puedeMostrarFicha($pulsera)) {
             return response()->json(['message' => $this->motivoNoDisponible($pulsera)], 422);
         }
 
-        if (!$this->puedeEnviarWhatsAppFamilia()) {
+        if (! $this->puedeEnviarWhatsAppFamilia()) {
             return response()->json([
                 'message' => 'Solo un TC o administrador puede enviar este mensaje.',
             ], 403);
@@ -290,7 +288,7 @@ class FichaPublicaNfcController extends Controller
 
         $hijo = $pulsera->hijo()->with(['user:id,name,phone', 'contactosEmergencia'])->first();
 
-        if (!$hijo) {
+        if (! $hijo) {
             return response()->json(['message' => 'Participante no encontrado.'], 404);
         }
 
@@ -369,11 +367,11 @@ class FichaPublicaNfcController extends Controller
 
     private function motivoNoDisponible(PulseraNfc $pulsera): string
     {
-        if ($this->esPulseraMaleta($pulsera) && !$pulsera->equipaje_id) {
+        if ($this->esPulseraMaleta($pulsera) && ! $pulsera->equipaje_id) {
             return 'Esta pulsera aún no está asignada a una maleta.';
         }
 
-        if (!$this->esPulseraMaleta($pulsera) && !$pulsera->hijo_id) {
+        if (! $this->esPulseraMaleta($pulsera) && ! $pulsera->hijo_id) {
             return 'Esta pulsera aún no está asignada a un participante.';
         }
 
@@ -387,7 +385,7 @@ class FichaPublicaNfcController extends Controller
 
     private function telefonosEmergencia(mixed $numeros): array
     {
-        if (!is_array($numeros)) {
+        if (! is_array($numeros)) {
             return [];
         }
 
@@ -399,7 +397,7 @@ class FichaPublicaNfcController extends Controller
      */
     private function maskTelefono(?string $telefono): ?string
     {
-        if (!$telefono) {
+        if (! $telefono) {
             return null;
         }
 
@@ -411,7 +409,7 @@ class FichaPublicaNfcController extends Controller
 
         $last4 = substr($digits, -4);
 
-        return '****' . $last4;
+        return '****'.$last4;
     }
 
     private function relacionesViaje(): array
@@ -427,7 +425,7 @@ class FichaPublicaNfcController extends Controller
 
     private function datosViaje($inscripcion): ?array
     {
-        if (!$inscripcion) {
+        if (! $inscripcion) {
             return null;
         }
 
@@ -451,7 +449,7 @@ class FichaPublicaNfcController extends Controller
             'coordinador_telefono' => $subgrupo?->celular_encargado_principal,
             'tc_nombre' => $tc?->name,
             'tc_telefono_llamar' => $telefonoTc['llamar'],
-            'tc_telefono_whatsapp' => $telefonoTc['valido'] ? '51' . $telefonoTc['display'] : null,
+            'tc_telefono_whatsapp' => $telefonoTc['valido'] ? '51'.$telefonoTc['display'] : null,
             'tc_puede_llamar' => $telefonoTc['valido'],
             'tc_telefono_error' => $this->motivoTelefonoTc($tc, $telefonoTc),
         ];
@@ -478,7 +476,7 @@ class FichaPublicaNfcController extends Controller
 
         return [
             'display' => $digits,
-            'llamar' => $valido ? '+51' . $digits : null,
+            'llamar' => $valido ? '+51'.$digits : null,
             'valido' => $valido,
             'vacio' => false,
         ];
@@ -486,7 +484,7 @@ class FichaPublicaNfcController extends Controller
 
     private function motivoTelefonoTc($tc, array $telefonoTc): ?string
     {
-        if (!$tc) {
+        if (! $tc) {
             return 'No hay un TC asignado.';
         }
 
@@ -494,7 +492,7 @@ class FichaPublicaNfcController extends Controller
             return 'El TC no tiene un número de celular registrado.';
         }
 
-        if (!$telefonoTc['valido']) {
+        if (! $telefonoTc['valido']) {
             return 'El número del TC no es válido. Debe ser un celular peruano de 9 dígitos que empiece en 9.';
         }
 
@@ -508,7 +506,7 @@ class FichaPublicaNfcController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             return false;
         }
 
@@ -522,7 +520,7 @@ class FichaPublicaNfcController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             return false;
         }
 
@@ -533,7 +531,7 @@ class FichaPublicaNfcController extends Controller
 
     private function datosNutricion(?NutricionFicha $nutricion): ?array
     {
-        if (!$nutricion) {
+        if (! $nutricion) {
             return null;
         }
 
@@ -553,7 +551,7 @@ class FichaPublicaNfcController extends Controller
             'necesidades_comidas',
         ])->all();
 
-        if (!$this->tieneDatosNutricion($data)) {
+        if (! $this->tieneDatosNutricion($data)) {
             return null;
         }
 
@@ -567,7 +565,7 @@ class FichaPublicaNfcController extends Controller
                 return true;
             }
 
-            if ($value !== null && $value !== '' && !is_string($value)) {
+            if ($value !== null && $value !== '' && ! is_string($value)) {
                 return true;
             }
         }
@@ -577,7 +575,7 @@ class FichaPublicaNfcController extends Controller
 
     private function datosSalud(?SaludFicha $salud): ?array
     {
-        if (!$salud) {
+        if (! $salud) {
             return null;
         }
 
@@ -612,14 +610,14 @@ class FichaPublicaNfcController extends Controller
         ])->all();
 
         $tipoSangre = null;
-        if (!empty($data['grupo_sanguineo']) && !empty($data['factor_rh'])) {
-            $tipoSangre = $data['grupo_sanguineo'] . $data['factor_rh'];
+        if (! empty($data['grupo_sanguineo']) && ! empty($data['factor_rh'])) {
+            $tipoSangre = $data['grupo_sanguineo'].$data['factor_rh'];
         }
 
         $data['tipo_sangre'] = $tipoSangre;
         $data['seguro_agencia'] = 'Medix Travel';
 
-        if (!$this->tieneDatosSalud($data)) {
+        if (! $this->tieneDatosSalud($data)) {
             return null;
         }
 
@@ -631,7 +629,7 @@ class FichaPublicaNfcController extends Controller
         unset($data['seguro_agencia']);
 
         foreach ($data as $value) {
-            if (is_array($value) && !empty($value)) {
+            if (is_array($value) && ! empty($value)) {
                 return true;
             }
 
@@ -666,7 +664,7 @@ class FichaPublicaNfcController extends Controller
             'updated_at',
         ]);
 
-        if (!$equipaje) {
+        if (! $equipaje) {
             return null;
         }
 
@@ -678,7 +676,7 @@ class FichaPublicaNfcController extends Controller
                 'nums_emergencia',
             ]);
 
-        if (!$hijo) {
+        if (! $hijo) {
             return null;
         }
 
@@ -708,7 +706,7 @@ class FichaPublicaNfcController extends Controller
 
     private function motivoFichaEquipajeNoDisponible(PulseraNfc $pulsera): string
     {
-        if (!$pulsera->equipaje()->exists()) {
+        if (! $pulsera->equipaje()->exists()) {
             return 'La maleta asociada ya no está disponible.';
         }
 
@@ -734,7 +732,7 @@ class FichaPublicaNfcController extends Controller
             }
 
             $imagenes[] = [
-                'label' => $labels[$index] ?? 'Imagen ' . ($index + 1),
+                'label' => $labels[$index] ?? 'Imagen '.($index + 1),
                 'src' => $src,
             ];
         }
@@ -744,18 +742,6 @@ class FichaPublicaNfcController extends Controller
 
     private function imagenPublicaParaPdf(string $path): ?string
     {
-        $imagePath = $this->imageStorage->path($path);
-
-        if (!$imagePath || !is_file($imagePath)) {
-            return null;
-        }
-
-        $imageInfo = @getimagesize($imagePath);
-
-        if ($imageInfo === false) {
-            return null;
-        }
-
-        return 'data:' . ($imageInfo['mime'] ?? 'image/jpeg') . ';base64,' . base64_encode(file_get_contents($imagePath));
+        return $this->imageStorage->toPdfDataUri($path);
     }
 }

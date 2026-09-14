@@ -85,6 +85,22 @@ export default function Index({ grupos, filters = {} }) {
     );
   };
 
+  const ItinerarioButton = ({ grupo, withLabel = false }) => (
+    <Link
+      href={route('grupos.itinerario.index', grupo.id)}
+      className={`inline-flex items-center justify-center rounded-lg text-teal-700 hover:text-teal-800 hover:bg-teal-50 transition-colors ${
+        withLabel ? 'h-10 px-3' : 'w-9 h-9'
+      }`}
+      title="Itinerario"
+      aria-label="Itinerario"
+    >
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      {withLabel && <span className="ml-1.5 text-sm font-medium">Itinerario</span>}
+    </Link>
+  );
+
   const VerFichasToggle = ({ grupo }) => (
     <div className="flex items-center gap-3">
       <button
@@ -216,7 +232,9 @@ export default function Index({ grupos, filters = {} }) {
                           </div>
 
                           {/* Actions */}
-                          <div className="mt-4 flex items-center justify-end gap-2">
+                          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                            <ItinerarioButton grupo={grupo} withLabel />
+
                             <Link
                               href={route('grupos.participantes.index', grupo.id)}
                               className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-orange-700 hover:text-orange-800 hover:bg-orange-50 transition-colors"
@@ -335,6 +353,8 @@ export default function Index({ grupos, filters = {} }) {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-center">
                             <div className="flex items-center justify-center gap-2">
+                              <ItinerarioButton grupo={grupo} />
+
                               <Link
                                 href={route('grupos.participantes.index', grupo.id)}
                                 className="inline-flex items-center justify-center w-9 h-9 text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-lg transition-colors duration-200"
