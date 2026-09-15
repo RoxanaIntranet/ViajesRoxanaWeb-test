@@ -78,6 +78,32 @@ const DOC_HELP = {
     pasaporte: 'Ingresa el número de pasaporte del menor.',
 };
 
+const DOCUMENT_MAX_LENGTH = {
+    DNI: 8,
+    carnet_extranjeria: 20,
+    pasaporte: 12,
+};
+
+const DOC_PLACEHOLDER = {
+    DNI: 'Ej. 12345678',
+    carnet_extranjeria: 'Ej. 001578234',
+    pasaporte: 'Ej. AB1234567',
+};
+
+const isNumericDocumentType = (tipoDoc) =>
+    tipoDoc === 'DNI' || tipoDoc === 'carnet_extranjeria';
+
+function sanitizeDocument(raw, tipoDoc) {
+    const maxLength = DOCUMENT_MAX_LENGTH[tipoDoc] ?? 20;
+    const cleaned = isNumericDocumentType(tipoDoc)
+        ? String(raw).replace(/\D/g, '')
+        : String(raw)
+              .replace(/[^A-Za-z0-9]/g, '')
+              .toUpperCase();
+
+    return cleaned.slice(0, maxLength);
+}
+
 function DetailRow({ icon: Icon, label, value, isLast = false }) {
     return (
         <div
@@ -252,9 +278,17 @@ export default function ModalCreateHijo({
                                         id="doc_tipo"
                                         name="doc_tipo"
                                         value={data.doc_tipo}
-                                        onChange={(event) =>
-                                            setData({ ...data, doc_tipo: event.target.value })
-                                        }
+                                        onChange={(event) => {
+                                            const docTipo = event.target.value;
+                                            setData((current) => ({
+                                                ...current,
+                                                doc_tipo: docTipo,
+                                                doc_numero: sanitizeDocument(
+                                                    current.doc_numero,
+                                                    docTipo,
+                                                ),
+                                            }));
+                                        }}
                                         leftIcon={<IdCard className="h-4 w-4" />}
                                     >
                                         <option value="DNI">DNI</option>
@@ -272,10 +306,27 @@ export default function ModalCreateHijo({
                                         id="doc_numero"
                                         name="doc_numero"
                                         value={data.doc_numero}
-                                        onChange={(event) =>
-                                            setData({ ...data, doc_numero: event.target.value })
+                                        maxLength={
+                                            DOCUMENT_MAX_LENGTH[data.doc_tipo] ?? 20
                                         }
-                                        placeholder="Ej. 12345678"
+                                        inputMode={
+                                            isNumericDocumentType(data.doc_tipo)
+                                                ? 'numeric'
+                                                : 'text'
+                                        }
+                                        onChange={(event) =>
+                                            setData({
+                                                ...data,
+                                                doc_numero: sanitizeDocument(
+                                                    event.target.value,
+                                                    data.doc_tipo,
+                                                ),
+                                            })
+                                        }
+                                        placeholder={
+                                            DOC_PLACEHOLDER[data.doc_tipo] ||
+                                            DOC_PLACEHOLDER.DNI
+                                        }
                                         leftIcon={<User className="h-4 w-4" />}
                                         required
                                     />

@@ -52,14 +52,31 @@ const parentescoOptions = [
     { value: "8", label: "Otros" },
 ];
 
-// DNI: solo dígitos; carnet y pasaporte: alfanumérico.
+// DNI y carné: solo dígitos; pasaporte: alfanumérico.
 const dniPlaceholderByTipoDoc = {
     1: "Ej. 71655501",
     2: "Ej. 001578234",
     3: "Ej. AB1234567",
 };
 
-const isNumericDocumentType = (tipoDoc) => tipoDoc === "1";
+const DOCUMENT_MAX_LENGTH = {
+    1: 8, // DNI
+    2: 20, // Carné de extranjería
+    3: 12, // Pasaporte
+};
+
+const isNumericDocumentType = (tipoDoc) => tipoDoc === "1" || tipoDoc === "2";
+
+function sanitizeDocument(raw, tipoDoc) {
+    const maxLength = DOCUMENT_MAX_LENGTH[tipoDoc] ?? 20;
+    const cleaned = isNumericDocumentType(tipoDoc)
+        ? String(raw).replace(/\D/g, "")
+        : String(raw)
+              .replace(/[^A-Za-z0-9]/g, "")
+              .toUpperCase();
+
+    return cleaned.slice(0, maxLength);
+}
 
 const STEP2_ERROR_KEYS = [
     "password",
@@ -690,12 +707,17 @@ export default function Register({ groupCodeVerified }) {
                                             id="tipo_doc"
                                             name="tipo_doc"
                                             value={data.tipo_doc}
-                                            onChange={(e) =>
-                                                setData(
-                                                    "tipo_doc",
-                                                    e.target.value,
-                                                )
-                                            }
+                                            onChange={(e) => {
+                                                const tipoDoc = e.target.value;
+                                                setData((current) => ({
+                                                    ...current,
+                                                    tipo_doc: tipoDoc,
+                                                    dni: sanitizeDocument(
+                                                        current.dni,
+                                                        tipoDoc,
+                                                    ),
+                                                }));
+                                            }}
                                         >
                                             <option value="" disabled>
                                                 Selecciona una opción
@@ -724,7 +746,11 @@ export default function Register({ groupCodeVerified }) {
                                             name="dni"
                                             type="text"
                                             autoComplete="off"
-                                            maxLength={12}
+                                            maxLength={
+                                                DOCUMENT_MAX_LENGTH[
+                                                    data.tipo_doc
+                                                ] ?? 20
+                                            }
                                             placeholder={
                                                 dniPlaceholderByTipoDoc[
                                                     data.tipo_doc
@@ -738,22 +764,15 @@ export default function Register({ groupCodeVerified }) {
                                                     ? "numeric"
                                                     : "text"
                                             }
-                                            onChange={(e) => {
-                                                const raw = e.target.value;
+                                            onChange={(e) =>
                                                 setData(
                                                     "dni",
-                                                    isNumericDocumentType(
+                                                    sanitizeDocument(
+                                                        e.target.value,
                                                         data.tipo_doc,
-                                                    )
-                                                        ? raw.replace(/\D/g, "")
-                                                        : raw
-                                                              .replace(
-                                                                  /[^A-Za-z0-9]/g,
-                                                                  "",
-                                                              )
-                                                              .toUpperCase(),
-                                                );
-                                            }}
+                                                    ),
+                                                )
+                                            }
                                         />
                                         <FormError
                                             message={fieldError("dni")}
