@@ -29,6 +29,25 @@ import {
   Users,
 } from 'lucide-react';
 
+async function parseJsonResponse(response) {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
+}
+
+function mensajeErrorApi(data, fallback) {
+  const raw = typeof data?.message === 'string' ? data.message.trim() : '';
+
+  // APP_DEBUG puede devolver SQLSTATE; no lo mostramos en el modal.
+  if (!raw || /SQLSTATE|SQL:|Exception/i.test(raw)) {
+    return fallback;
+  }
+
+  return raw;
+}
+
 function formatShortDate(dateString) {
   if (!dateString) return null;
 
@@ -669,67 +688,73 @@ function WhatsAppPadreModal({
 
   return (
     <Modal show={show} onClose={onClose} maxWidth="md" closeable={!enviando}>
-      <div className="p-6">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-50 text-[#108948]">
-            <MessageCircle className="h-5 w-5" strokeWidth={1.75} />
+      <div className="flex max-h-[calc(100dvh-3rem)] flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-green-50 text-[#108948]">
+              <MessageCircle className="h-5 w-5" strokeWidth={1.75} />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900">Enviar mensaje por WhatsApp</h3>
+              <p className="text-sm text-gray-500">Se enviará desde el sistema a los contactos registrados</p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900">Enviar mensaje por WhatsApp</h3>
-            <p className="text-sm text-gray-500">Se enviará desde el sistema a los contactos registrados</p>
+
+          <div className="space-y-1 text-sm text-gray-700">
+            <p>
+              <span className="font-medium text-gray-900">
+                {disponibles?.padre?.nombre || 'Apoderado'}
+              </span>
+              {' · '}
+              {disponibles?.padre?.telefono || 'Sin teléfono'}
+            </p>
+            <p>
+              <span className="font-medium text-gray-900">Emergencia</span>
+              {' · '}
+              {disponibles?.emergencia?.telefono || 'Sin teléfono'}
+            </p>
           </div>
+
+          <div className="mt-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">Mensaje</p>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {ATAJOS.map((atajo) => (
+                <button
+                  key={atajo.texto}
+                  type="button"
+                  onClick={() => onApplyAtajo(atajo.texto)}
+                  disabled={enviando}
+                  className={`rounded-full border px-3 py-2 text-xs font-semibold transition-colors ${atajo.clases} disabled:cursor-not-allowed disabled:opacity-60`}
+                >
+                  {atajo.texto}
+                </button>
+              ))}
+            </div>
+            <textarea
+              id="mensaje-whatsapp"
+              rows={5}
+              maxLength={500}
+              value={mensaje}
+              onChange={(event) => onChangeMensaje(event.target.value)}
+              disabled={enviando}
+              className="mt-2 block w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-green-600 focus:ring-green-600"
+              placeholder="Escribe el mensaje..."
+            />
+            <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
+              <span>Máximo 500 caracteres</span>
+              <span>{mensaje?.length || 0}/500</span>
+            </div>
+          </div>
+
+          {error && (
+            <p className="mt-3 max-h-24 overflow-y-auto break-words text-sm text-red-600">
+              {error}
+            </p>
+          )}
         </div>
 
-        <div className="space-y-1 text-sm text-gray-700">
-          <p>
-            <span className="font-medium text-gray-900">
-              {disponibles?.padre?.nombre || 'Apoderado'}
-            </span>
-            {' · '}
-            {disponibles?.padre?.telefono || 'Sin teléfono'}
-          </p>
-          <p>
-            <span className="font-medium text-gray-900">Emergencia</span>
-            {' · '}
-            {disponibles?.emergencia?.telefono || 'Sin teléfono'}
-          </p>
-        </div>
-
-        <div className="mt-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">Mensaje</p>
-        
-          <div className="mt-3 flex flex-wrap gap-2">
-            {ATAJOS.map((atajo) => (
-              <button
-                key={atajo.texto}
-                type="button"
-                onClick={() => onApplyAtajo(atajo.texto)}
-                disabled={enviando}
-                className={`rounded-full border px-3 py-2 text-xs font-semibold transition-colors ${atajo.clases} disabled:cursor-not-allowed disabled:opacity-60`}
-              >
-                {atajo.texto}
-              </button>
-            ))}
-          </div>
-          <textarea
-            id="mensaje-whatsapp"
-            rows={5}
-            maxLength={500}
-            value={mensaje}
-            onChange={(event) => onChangeMensaje(event.target.value)}
-            disabled={enviando}
-            className="mt-2 block w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-green-600 focus:ring-green-600"
-            placeholder="Escribe el mensaje..."
-          />
-          <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
-            <span>Máximo 500 caracteres</span>
-            <span>{mensaje?.length || 0}/500</span>
-          </div>
-        </div>
-
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-gray-100 bg-white px-6 py-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}
@@ -844,10 +869,10 @@ export default function Show({
         body: JSON.stringify({ descripcion: descripcionAsistencia.trim() }),
       });
 
-      const data = await response.json();
+      const data = await parseJsonResponse(response);
 
       if (!response.ok) {
-        throw new Error(data.message || 'No se pudo registrar la solicitud.');
+        throw new Error(mensajeErrorApi(data, 'No se pudo registrar la solicitud.'));
       }
 
       setModalAsistenciaAbierto(false);
@@ -936,10 +961,10 @@ export default function Show({
         body: JSON.stringify({ mensaje }),
       });
 
-      const data = await response.json();
+      const data = await parseJsonResponse(response);
 
       if (!response.ok) {
-        throw new Error(data.message || 'No se pudo enviar el mensaje.');
+        throw new Error(mensajeErrorApi(data, 'No se pudo enviar el mensaje.'));
       }
 
       setModalWhatsappAbierto(false);

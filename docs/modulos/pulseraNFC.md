@@ -72,6 +72,8 @@ Autenticado: + salud
 Admin / rol 2 / doctor: + nutrición
   ↓
 Opcional: POST /ficha/{token}/asistencia → notificación pendiente
+  ↓
+TC / admin: POST /ficha/{token}/whatsapp → WhatsApp al padre y emergencia
 ```
 
 ### Escaneo público (maleta)
@@ -110,6 +112,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | GET | `/ficha/{token}` | `ficha-publica.show` | Público (`token` hex 32) |
 | GET | `/ficha/{token}/pdf` | `ficha-publica.pdf` | Público (solo pulseras tipo maleta) |
 | POST | `/ficha/{token}/asistencia` | `ficha-publica.asistencia` | Público |
+| POST | `/ficha/{token}/whatsapp` | `ficha-publica.whatsapp` | Público (solo TC o admin autenticado) |
 
 > Relacionado pero distinto: `GET /tag/{dni_hijo}` consulta equipaje por DNI (no usa token de pulsera).
 
@@ -133,7 +136,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 - `hijos`, `equipajes` — destinos de asignación
 - `contactos_emergencia` — teléfonos de emergencia en la ficha pública (con respaldo de `hijos.nums_emergencia`)
 - `salud_fichas`, `nutricion_fichas` — datos sensibles en ficha alumno
-- `notificaciones` — solicitudes de asistencia NFC (`estado = pendiente`)
+- `notificaciones` — solicitudes NFC pendientes y registro de WhatsApp a familia. `mensaje` es `TEXT` (hasta 500 caracteres de contenido, con emojis y enlaces).
 - `inscripciones` / `grupos` / `subgrupos` — contexto de viaje en la ficha
 
 ---
@@ -156,6 +159,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 - Sesión autenticada: puede ver salud.
 - Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
 - Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
+- WhatsApp a familia: solo TC o administrador autenticado; envía el texto (máx. 500) al padre y al teléfono de emergencia principal, y guarda una `notificacion` por destinatario. El modal de envío hace scroll si el contenido no cabe en pantalla.
 
 ---
 
@@ -185,6 +189,8 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | Pulsera disponible / perdida / bloqueada / dañada | Ficha no disponible con mensaje |
 | Maleta ya con otra pulsera | Error de validación al asignar |
 | Asistencia en pulsera de maleta | `422` |
+| WhatsApp sin ser TC/admin | `403` |
+| Mensaje WhatsApp vacío o mayor a 500 caracteres | `422` |
 | Usuario sin permiso de nutrición | Prop `nutricion` en `null` |
 
 ---

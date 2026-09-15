@@ -15,12 +15,12 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('hijo_id');
             $table->unsignedBigInteger('user_id');
-            $table->string('mensaje');
+            // TEXT: los avisos NFC/trazabilidad pueden llegar a 500 caracteres con emojis y enlaces.
+            $table->text('mensaje');
             $table->string('celular');
             $table->enum('estado', ['pendiente', 'enviado', 'fallo']);
             $table->foreign('hijo_id')->references('id')->on('hijos')->onDelete('cascade');
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
-
 
             $table->timestamps();
         });

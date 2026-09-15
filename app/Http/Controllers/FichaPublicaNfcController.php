@@ -12,7 +12,9 @@ use App\Services\WhatsAppService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Throwable;
 
 class FichaPublicaNfcController extends Controller
 {
@@ -239,13 +241,24 @@ class FichaPublicaNfcController extends Controller
         $telefonosEmergencia = $hijo->telefonosEmergencia();
         $celular = $hijo->user?->phone ?? ($telefonosEmergencia[0] ?? 'N/D');
 
-        Notificacion::create([
-            'hijo_id' => $hijo->id,
-            'user_id' => $hijo->user_id,
-            'mensaje' => $mensaje,
-            'celular' => $celular,
-            'estado' => 'pendiente',
-        ]);
+        try {
+            Notificacion::create([
+                'hijo_id' => $hijo->id,
+                'user_id' => $hijo->user_id,
+                'mensaje' => $mensaje,
+                'celular' => $celular,
+                'estado' => 'pendiente',
+            ]);
+        } catch (Throwable $e) {
+            Log::error('Error al registrar asistencia NFC', [
+                'hijo_id' => $hijo->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'No se pudo registrar la solicitud. Intenta de nuevo.',
+            ], 500);
+        }
 
         return response()->json([
             'message' => 'Solicitud de asistencia registrada correctamente.',
@@ -332,18 +345,29 @@ class FichaPublicaNfcController extends Controller
         $enviados = 0;
         $fallidos = 0;
 
-        foreach (array_values($destinatarios) as $destinatario) {
-            $ok = WhatsAppService::enviarMensajeFichaPublicaNfc($destinatario['telefono'], $mensaje);
+        try {
+            foreach (array_values($destinatarios) as $destinatario) {
+                $ok = WhatsAppService::enviarMensajeFichaPublicaNfc($destinatario['telefono'], $mensaje);
 
-            Notificacion::create([
+                Notificacion::create([
+                    'hijo_id' => $hijo->id,
+                    'user_id' => $hijo->user_id,
+                    'mensaje' => $mensaje,
+                    'celular' => $destinatario['telefono'],
+                    'estado' => $ok ? 'enviado' : 'fallo',
+                ]);
+
+                $ok ? $enviados++ : $fallidos++;
+            }
+        } catch (Throwable $e) {
+            Log::error('Error al enviar WhatsApp desde ficha pública NFC', [
                 'hijo_id' => $hijo->id,
-                'user_id' => $hijo->user_id,
-                'mensaje' => $mensaje,
-                'celular' => $destinatario['telefono'],
-                'estado' => $ok ? 'enviado' : 'fallo',
+                'error' => $e->getMessage(),
             ]);
 
-            $ok ? $enviados++ : $fallidos++;
+            return response()->json([
+                'message' => 'No se pudo enviar el mensaje. Intenta de nuevo.',
+            ], 500);
         }
 
         $mensajeRespuesta = "Mensaje enviado a {$enviados} destinatario(s).";

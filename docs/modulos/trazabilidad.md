@@ -75,7 +75,7 @@ Por cada padre con hijos asignados al subgrupo:
 - `grupos` — fechas del viaje
 - `inscripciones` — vínculo hijo ↔ grupo ↔ padre (`usuario_id`); `subgrupo_id` es la asignación operativa opcional
 - `users` — padres con `rol = 1` y campo `phone`
-- `notificaciones` — registro del envío WhatsApp
+- `notificaciones` — registro del envío WhatsApp. `mensaje` es `TEXT` para caber el texto del aviso (hasta 500 caracteres, con emojis).
 
 ---
 
@@ -162,7 +162,7 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 | “No hay padres inscritos” | No hay participantes asignados al subgrupo o sus inscripciones no tienen un padre válido |
 | “Nadie … tiene teléfono”  | `users.phone` vacío y contactos sin teléfono      |
 | “El campo url mapa debe ser una URL válida” | El enlace no empieza con `http://` o `https://` |
-| Lista vacía               | Ningún subgrupo activo con grupo en fechas de hoy |
+| “Data too long for column mensaje” | Columna antigua `VARCHAR(255)`; debe ser `TEXT`. Correr migraciones. |
 
 
 ---
