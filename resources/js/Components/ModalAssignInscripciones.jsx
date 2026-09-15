@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -14,9 +14,26 @@ export default function ModalAssignInscripciones({
     inscripciones = [],
 }) {
     const [search, setSearch] = useState('');
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         inscripcion_ids: [],
     });
+
+    useEffect(() => {
+        if (show) {
+            setData('inscripcion_ids', []);
+            setSearch('');
+            clearErrors();
+        }
+    }, [show]);
+
+    useEffect(() => {
+        const availableIds = new Set(inscripciones.map((inscripcion) => inscripcion.id));
+
+        setData((currentData) => ({
+            ...currentData,
+            inscripcion_ids: currentData.inscripcion_ids.filter((id) => availableIds.has(id)),
+        }));
+    }, [inscripciones]);
 
     const filteredInscripciones = useMemo(() => {
         const term = search.trim().toLowerCase();

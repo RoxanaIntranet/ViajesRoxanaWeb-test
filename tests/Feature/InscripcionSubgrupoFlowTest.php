@@ -103,7 +103,7 @@ class InscripcionSubgrupoFlowTest extends TestCase
         $this->assertSame($subgrupoLleno->id, $ocupante->fresh()->subgrupo_id);
     }
 
-    public function test_asignacion_en_bloque_solo_toma_inscripciones_sin_subgrupo_del_mismo_grupo(): void
+    public function test_asignacion_en_bloque_ignora_ids_repetidos_del_mismo_subgrupo(): void
     {
         $admin = $this->admin();
         $padre = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
@@ -115,12 +115,41 @@ class InscripcionSubgrupoFlowTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('subgrupos.assign-inscripciones', $subgrupo), [
-                'inscripcion_ids' => [$primera->id, $segunda->id],
+                'inscripcion_ids' => [$primera->id],
             ])
             ->assertSessionDoesntHaveErrors();
 
         $this->assertSame($subgrupo->id, $primera->fresh()->subgrupo_id);
+
+        // Simula un modal que reenvía una selección anterior junto con una nueva.
+        $this->actingAs($admin)
+            ->post(route('subgrupos.assign-inscripciones', $subgrupo), [
+                'inscripcion_ids' => [$primera->id, $segunda->id],
+            ])
+            ->assertSessionDoesntHaveErrors();
+
         $this->assertSame($subgrupo->id, $segunda->fresh()->subgrupo_id);
+    }
+
+    public function test_asignacion_en_bloque_rechaza_ids_de_otro_subgrupo(): void
+    {
+        $admin = $this->admin();
+        $padre = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        $paquete = $this->paquete();
+        $grupo = $this->grupo($paquete);
+        $destino = $this->subgrupo($grupo, 'Destino');
+        $otroSubgrupo = $this->subgrupo($grupo, 'Otro');
+        $yaAsignada = $this->inscripcion($padre, $paquete, $grupo, $otroSubgrupo);
+        $pendiente = $this->inscripcion($padre, $paquete, $grupo);
+
+        $this->actingAs($admin)
+            ->post(route('subgrupos.assign-inscripciones', $destino), [
+                'inscripcion_ids' => [$yaAsignada->id, $pendiente->id],
+            ])
+            ->assertSessionHasErrors('inscripcion_ids');
+
+        $this->assertSame($otroSubgrupo->id, $yaAsignada->fresh()->subgrupo_id);
+        $this->assertNull($pendiente->fresh()->subgrupo_id);
     }
 
     private function admin(): User

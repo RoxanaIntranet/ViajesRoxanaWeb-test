@@ -303,20 +303,25 @@ class SubgrupoController extends Controller
                 ]);
             }
 
-            if ($inscripciones->contains(fn ($inscripcion) => $inscripcion->subgrupo_id !== null)) {
+            if ($inscripciones->contains(
+                fn ($inscripcion) => $inscripcion->subgrupo_id !== null
+                    && (int) $inscripcion->subgrupo_id !== (int) $subgrupo->id
+            )) {
                 throw ValidationException::withMessages([
-                    'inscripcion_ids' => 'Una de las inscripciones ya fue asignada. Actualiza la página e inténtalo nuevamente.',
+                    'inscripcion_ids' => 'Una de las inscripciones ya pertenece a otro subgrupo. Actualiza la página e inténtalo nuevamente.',
                 ]);
             }
 
+            // Repetir IDs ya asignados a este subgrupo es seguro; solo consumen cupo los pendientes.
+            $inscripcionesPendientes = $inscripciones->whereNull('subgrupo_id');
             $ocupacion = Inscripcion::where('subgrupo_id', $subgrupo->id)->count();
-            if ($ocupacion + $inscripciones->count() > $subgrupo->capacidad_maxima) {
+            if ($ocupacion + $inscripcionesPendientes->count() > $subgrupo->capacidad_maxima) {
                 throw ValidationException::withMessages([
                     'inscripcion_ids' => 'El subgrupo no tiene cupos suficientes para esta asignación.',
                 ]);
             }
 
-            Inscripcion::whereKey($inscripciones->modelKeys())
+            Inscripcion::whereKey($inscripcionesPendientes->modelKeys())
                 ->update(['subgrupo_id' => $subgrupo->id]);
         });
 
