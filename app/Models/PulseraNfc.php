@@ -11,6 +11,7 @@ class PulseraNfc extends Model
     use HasFactory;
 
     public const TIPO_ALUMNO = 1;
+
     public const TIPO_MALETA = 2;
 
     public const TIPOS = [
@@ -19,9 +20,13 @@ class PulseraNfc extends Model
     ];
 
     public const ESTADO_DISPONIBLE = 1;
+
     public const ESTADO_ASIGNADA = 2;
+
     public const ESTADO_PERDIDA = 3;
+
     public const ESTADO_BLOQUEADA = 4;
+
     public const ESTADO_DANADA = 5;
 
     public const ESTADOS = [
@@ -36,6 +41,7 @@ class PulseraNfc extends Model
 
     protected $fillable = [
         'hijo_id',
+        'participante_id',
         'tipo',
         'equipaje_id',
         'nombre',
@@ -45,6 +51,7 @@ class PulseraNfc extends Model
 
     protected $casts = [
         'hijo_id' => 'integer',
+        'participante_id' => 'integer',
         'tipo' => 'integer',
         'equipaje_id' => 'integer',
         'estado' => 'integer',
@@ -60,6 +67,11 @@ class PulseraNfc extends Model
         return $this->belongsTo(Hijo::class);
     }
 
+    public function participante()
+    {
+        return $this->belongsTo(Participante::class);
+    }
+
     public function equipaje()
     {
         return $this->belongsTo(Equipaje::class);
@@ -69,7 +81,7 @@ class PulseraNfc extends Model
     {
         return (int) $this->tipo === self::TIPO_MALETA
             ? $this->equipaje_id !== null
-            : $this->hijo_id !== null;
+            : $this->hijo_id !== null || $this->participante_id !== null;
     }
 
     /**
@@ -83,7 +95,7 @@ class PulseraNfc extends Model
         $estado = (int) $this->estado;
 
         if ($tieneDestino) {
-            if (!$teniaDestino || $estado === self::ESTADO_DISPONIBLE) {
+            if (! $teniaDestino || $estado === self::ESTADO_DISPONIBLE) {
                 $this->estado = self::ESTADO_ASIGNADA;
             }
 
@@ -129,6 +141,9 @@ class PulseraNfc extends Model
             $q->orWhereHas('hijo', function (Builder $hijoQuery) use ($like) {
                 $hijoQuery->where('nombres', 'like', $like)
                     ->orWhere('doc_numero', 'like', $like);
+            })->orWhereHas('participante', function (Builder $participanteQuery) use ($like) {
+                $participanteQuery->where('nombres', 'like', $like)
+                    ->orWhere('doc_numero', 'like', $like);
             })->orWhereHas('equipaje', function (Builder $equipajeQuery) use ($like) {
                 $equipajeQuery->where('tip_maleta', 'like', $like)
                     ->orWhere('num_etiqueta', 'like', $like)
@@ -150,7 +165,7 @@ class PulseraNfc extends Model
 
         $valor = (int) $estado;
 
-        if (!array_key_exists($valor, self::ESTADOS)) {
+        if (! array_key_exists($valor, self::ESTADOS)) {
             return $query;
         }
 

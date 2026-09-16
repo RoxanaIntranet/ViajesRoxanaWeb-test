@@ -18,28 +18,27 @@ Un subgrupo **no crea una inscripción**. La inscripción pertenece al grupo y l
 
 ```mermaid
 flowchart LR
-    Preinscripcion[Preinscripción] --> Vinculacion[Vinculación del padre]
-    Vinculacion --> Inscripcion[Inscripción al grupo]
-    Inscripcion --> Pendiente[Sin subgrupo]
-    Pendiente --> Asignacion[Asignación administrativa]
+    Preinscripcion[Preinscripción] --> Asignacion[Preasignación administrativa]
     Asignacion --> Subgrupo[Subgrupo]
+    Subgrupo --> Vinculacion[Vinculación del padre]
+    Vinculacion --> Inscripcion[Inscripción que hereda subgrupo]
     Subgrupo --> Operacion[TC, equipaje y trazabilidad]
 ```
 
-1. El participante queda inscrito en un grupo mediante la vinculación de su pre-inscripción o el CRUD administrativo.
-2. La inscripción se crea con `subgrupo_id = null`.
-3. El administrador selecciona un subgrupo y asigna una o varias inscripciones sin subgrupo del mismo grupo.
-4. También puede reasignar una inscripción desde el listado general o retirarla del subgrupo.
-5. Retirar la asignación establece `subgrupo_id = null`; no elimina la inscripción ni saca al participante del viaje.
+1. El colegio carga al participante en el padrón del grupo.
+2. El administrador puede asignar al subgrupo una plaza pendiente (`participantes.subgrupo_id`) o una inscripción ya vinculada.
+3. Cuando el padre vincula, la nueva inscripción hereda el subgrupo del padrón.
+4. Vinculados cuentan desde `inscripciones`; pendientes cuentan desde `participantes`. Esto evita consumir dos cupos.
+5. También puede reasignar o retirar la asignación sin eliminar la plaza ni la inscripción.
 
 ## Reglas de negocio
 
 1. La capacidad de `grupos.capacidad` limita cuántas inscripciones puede tener el viaje.
-2. La capacidad de `subgrupos.capacidad_maxima` limita cuántas inscripciones pueden asignarse a ese subgrupo. La **suma** de esas capacidades no puede superar `grupos.capacidad` (grupo de 30: 20 + 10 sí; 20 + 11 no).
+2. La capacidad de `subgrupos.capacidad_maxima` limita la ocupación operativa: inscripciones vinculadas más participantes pendientes preasignados. La **suma** de capacidades no puede superar `grupos.capacidad`.
 3. Solo se puede asignar una inscripción a un subgrupo activo perteneciente al mismo grupo.
-4. Una inscripción puede permanecer sin subgrupo mientras se organiza la operación.
+4. Una plaza puede permanecer sin subgrupo mientras se organiza la operación.
 5. Cambiar una inscripción a otro grupo retira automáticamente su asignación anterior.
-6. Los participantes sin subgrupo no aparecen en el dashboard, equipaje filtrado ni trazabilidad del TC.
+6. Los pendientes preasignados se muestran en el detalle administrativo del subgrupo, pero no reciben trazabilidad hasta tener un padre vinculado.
 7. El padre no elige subgrupo durante el registro ni durante la vinculación.
 
 ## Pantallas y rutas
@@ -49,8 +48,10 @@ flowchart LR
 | GET | `/grupos/{grupo}` | Subgrupos de un grupo; el alta se hace aquí y “ver inscripciones” abre el detalle. |
 | GET | `/subgrupos` | Lista administrativa de subgrupos. |
 | GET | `/subgrupos/{subgrupo}` | Detalle y participantes asignados. Con `?from=grupo` el volver regresa al grupo. |
-| POST | `/subgrupos/{subgrupo}/asignaciones` | Asignación en bloque de inscripciones existentes. |
+| POST | `/subgrupos/{subgrupo}/asignaciones` | Asignación en bloque de vinculados y pendientes. |
 | PATCH | `/inscripciones/{inscripcion}/subgrupo` | Asignar, reasignar o retirar un subgrupo. |
+| PATCH | `/participantes/{participante}/subgrupo` | Asignar o retirar el subgrupo de una plaza pendiente. |
+| GET/PATCH | `/check-in` | Búsqueda rápida y confirmación de subgrupo y NFC. |
 | GET | `/dashboard-tc/subgrupos/{subgrupo}` | Vista de solo lectura para el TC asignado. |
 
 Las rutas administrativas usan `auth`, `admin` y `nocache`. La vista del TC usa `auth`, `verified`, `tc` y `nocache`.
@@ -60,8 +61,9 @@ Las rutas administrativas usan `auth`, `admin` y `nocache`. La vista del TC usa 
 | Archivo | Responsabilidad |
 | --- | --- |
 | `app/Models/Subgrupo.php` | Relaciones, estado y capacidad del subgrupo. |
-| `app/Http/Controllers/SubgrupoController.php` | CRUD, detalle y asignación en bloque. |
-| `app/Http/Controllers/InscripcionController.php` | Inscripción al grupo y cambio individual de subgrupo. |
+| `app/Actions/AssignSubgrupo.php` | Regla única de compatibilidad, capacidad, bloqueo y sincronización del subgrupo. |
+| `app/Http/Controllers/SubgrupoController.php` | CRUD, detalle y delegación de la asignación en bloque. |
+| `app/Http/Controllers/InscripcionController.php` | Inscripción al grupo y delegación del cambio individual de subgrupo. |
 | `resources/js/Pages/Grupos/ShowSubgrupos.jsx` | Alta de subgrupos desde el grupo. |
 | `resources/js/Pages/Subgrupos/Index.jsx` | Lista administrativa. |
 | `resources/js/Pages/Subgrupos/Show.jsx` | Operación de un subgrupo. |

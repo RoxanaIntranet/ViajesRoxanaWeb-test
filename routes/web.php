@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\EquipajeController;
 use App\Http\Controllers\FichaPublicaNfcController;
@@ -181,6 +182,9 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/hijos', [HijoController::class, 'store'])->name('hijos.store');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/check-in', [CheckInController::class, 'index'])->name('check-in.index');
+        Route::patch('/check-in/{participante}', [CheckInController::class, 'update'])->name('check-in.update');
+
         // Ruta específica debe ir antes del resource
         Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
         Route::patch('/hijos/{hijo}/pulsera-nfc', [HijoController::class, 'assignPulsera'])->name('hijos.assign-pulsera');
@@ -200,6 +204,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::post('/grupos/{grupo}/participantes', [ParticipanteController::class, 'store'])->name('grupos.participantes.store');
         Route::put('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'update'])->name('grupos.participantes.update');
         Route::delete('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'destroy'])->name('grupos.participantes.destroy');
+        Route::patch('/participantes/{participante}/subgrupo', [ParticipanteController::class, 'updateSubgrupo'])
+            ->name('participantes.update-subgrupo');
         Route::get('/grupos/{grupo}/itinerario', [GrupoItinerarioController::class, 'index'])->name('grupos.itinerario.index');
         Route::post('/grupos/{grupo}/itinerario', [GrupoItinerarioController::class, 'store'])->name('grupos.itinerario.store');
         Route::put('/grupos/{grupo}/itinerario/{grupoItinerario}', [GrupoItinerarioController::class, 'update'])->name('grupos.itinerario.update');

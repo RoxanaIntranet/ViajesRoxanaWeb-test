@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class Subgrupo extends Model
 {
@@ -32,7 +32,7 @@ class Subgrupo extends Model
 
     protected $casts = [
         'activo' => 'boolean',
-        'capacidad_maxima' => 'integer'
+        'capacidad_maxima' => 'integer',
     ];
 
     public function grupo()
@@ -48,6 +48,12 @@ class Subgrupo extends Model
     public function inscripciones()
     {
         return $this->hasMany(Inscripcion::class);
+    }
+
+    public function participantesPendientes()
+    {
+        return $this->hasMany(Participante::class)
+            ->where('estado', Participante::ESTADO_PENDIENTE);
     }
 
     public function trazabilidades()
@@ -67,7 +73,11 @@ class Subgrupo extends Model
 
     public function scopeConCapacidad($query)
     {
-        return $query->whereRaw('(SELECT COUNT(*) FROM inscripciones WHERE subgrupo_id = subgrupos.id) < capacidad_maxima');
+        return $query->whereRaw(
+            '((SELECT COUNT(*) FROM inscripciones WHERE subgrupo_id = subgrupos.id)
+            + (SELECT COUNT(*) FROM participantes WHERE subgrupo_id = subgrupos.id AND estado = ?)) < capacidad_maxima',
+            [Participante::ESTADO_PENDIENTE]
+        );
     }
 
     public function getInscripcionesCountAttribute()
@@ -77,12 +87,21 @@ class Subgrupo extends Model
 
     public function getCapacidadDisponibleAttribute()
     {
-        return $this->capacidad_maxima - $this->inscripciones_count;
+        return max(0, $this->capacidad_maxima - $this->ocupacionOperativa());
     }
 
     public function tieneCapacidad()
     {
-        return $this->inscripciones_count < $this->capacidad_maxima;
+        return $this->ocupacionOperativa() < $this->capacidad_maxima;
+    }
+
+    /**
+     * Vinculados cuentan desde inscripciones y pendientes desde el padrón.
+     * Así una vinculación nunca consume dos cupos.
+     */
+    public function ocupacionOperativa(): int
+    {
+        return $this->inscripciones()->count() + $this->participantesPendientes()->count();
     }
 
     public function getEncargadoPrincipalCompletoAttribute()
@@ -91,13 +110,13 @@ class Subgrupo extends Model
             'tipo' => $this->tipo_encargado_principal,
             'nombre' => $this->nombre_encargado_principal,
             'celular' => $this->celular_encargado_principal,
-            'email' => $this->email_encargado_principal
+            'email' => $this->email_encargado_principal,
         ];
     }
 
     public function getEncargadoSecundarioCompletoAttribute()
     {
-        if (!$this->nombre_encargado_secundario) {
+        if (! $this->nombre_encargado_secundario) {
             return null;
         }
 
@@ -105,7 +124,7 @@ class Subgrupo extends Model
             'tipo' => $this->tipo_encargado_secundario,
             'nombre' => $this->nombre_encargado_secundario,
             'celular' => $this->celular_encargado_secundario,
-            'email' => $this->email_encargado_secundario
+            'email' => $this->email_encargado_secundario,
         ];
     }
 }

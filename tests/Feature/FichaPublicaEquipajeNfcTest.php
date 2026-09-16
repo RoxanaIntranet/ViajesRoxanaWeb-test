@@ -33,7 +33,7 @@ class FichaPublicaEquipajeNfcTest extends TestCase
             Artisan::call('migrate', ['--path' => $path, '--force' => true]);
         }
 
-        if (!Schema::hasTable('equipajes')) {
+        if (! Schema::hasTable('equipajes')) {
             Schema::create('equipajes', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('hijo_id');
@@ -51,21 +51,27 @@ class FichaPublicaEquipajeNfcTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('pulseras_nfc')) {
+        if (! Schema::hasTable('pulseras_nfc')) {
             Artisan::call('migrate', [
                 '--path' => 'database/migrations/2026_07_08_000000_create_pulseras_nfc_table.php',
                 '--force' => true,
             ]);
         }
 
-        if (!Schema::hasColumn('pulseras_nfc', 'tipo')) {
+        if (! Schema::hasColumn('pulseras_nfc', 'tipo')) {
             Artisan::call('migrate', [
                 '--path' => 'database/migrations/2026_07_21_000000_add_tipo_and_equipaje_id_to_pulseras_nfc_table.php',
                 '--force' => true,
             ]);
         }
 
-        if (!Schema::hasTable('inscripciones')) {
+        if (! Schema::hasColumn('pulseras_nfc', 'participante_id')) {
+            Schema::table('pulseras_nfc', function (Blueprint $table) {
+                $table->unsignedBigInteger('participante_id')->nullable();
+            });
+        }
+
+        if (! Schema::hasTable('inscripciones')) {
             Schema::create('inscripciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('hijo_id');

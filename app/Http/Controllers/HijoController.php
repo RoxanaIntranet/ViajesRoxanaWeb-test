@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssignPulseraAlumno;
+use App\Actions\VincularPreinscripcion;
 use App\Jobs\SendHijoRegistradoEmailJob;
 use App\Jobs\SendHijoVinculacionWhatsAppJob;
-use App\Models\Hijo;
 use App\Models\Grupo;
+use App\Models\Hijo;
 use App\Models\Inscripcion;
-use App\Models\Participante;
-use App\Models\User;
-use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
 use App\Models\PulseraNfc;
+use App\Models\SaludFicha;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -23,14 +24,14 @@ class HijoController extends Controller
 {
     /**
      * Display a listing of the resource.
-     */     
+     */
     public function index(Request $request)
     {
         $search = $this->searchTerm($request);
         $hijosQuery = $this->hijosWithPulseraQuery($search);
 
         // Si no es admin, mostrar solo sus propios datos
-        if (!Auth::user()->is_admin) {
+        if (! Auth::user()->is_admin) {
             $user = User::with(['hijos' => $hijosQuery])->findOrFail(Auth::id());
 
             return Inertia::render('Hijos/Index', [
@@ -69,7 +70,7 @@ class HijoController extends Controller
     public function allChildren(Request $request)
     {
         // Only admin can access this view
-        if (!Auth::user()->is_admin) {
+        if (! Auth::user()->is_admin) {
             abort(403, 'No tienes permisos para acceder a esta vista.');
         }
 
@@ -102,30 +103,32 @@ class HijoController extends Controller
     public function create()
     {
         $users = null;
-        
+
         // Si es admin, obtener todos los usuarios para el selector
         if (Auth::user()->is_admin) {
             $users = User::select('id', 'name', 'email')
-                        ->orderBy('name')
-                        ->get();
+                ->orderBy('name')
+                ->get();
         }
-        
+
         return Inertia::render('Hijos/Create', [
-            'users' => $users
+            'users' => $users,
         ]);
     }
 
     /**
      * Busca una pre-inscripción pendiente antes de revelar sus datos al padre.
      */
-    public function buscarPreinscripcion(Request $request)
-    {
+    public function buscarPreinscripcion(
+        Request $request,
+        VincularPreinscripcion $vincularPreinscripcion
+    ) {
         $this->ensureParentUser();
 
         $validated = $this->validatePreinscripcionRequest($request);
         $credentials = $this->preinscripcionCredentials($validated);
 
-        $participantes = $this->preinscripcionQuery($credentials)
+        $participantes = $vincularPreinscripcion->matchingQuery($credentials)
             ->pendientes()
             ->with([
                 'grupo:id,nombre',
@@ -159,7 +162,7 @@ class HijoController extends Controller
             ], 404);
         }
 
-        if ($this->preinscripcionAlreadyLinked($credentials)) {
+        if ($vincularPreinscripcion->alreadyLinked($credentials)) {
             return $this->alreadyLinkedJsonResponse();
         }
 
@@ -174,8 +177,10 @@ class HijoController extends Controller
     /**
      * Convierte una pre-inscripción validada en hijo e inscripción del padre.
      */
-    public function vincularPreinscripcion(Request $request)
-    {
+    public function vincularPreinscripcion(
+        Request $request,
+        VincularPreinscripcion $vincularPreinscripcion
+    ) {
         $this->ensureParentUser();
 
         $validated = $request->validate([
@@ -185,58 +190,16 @@ class HijoController extends Controller
 
         $credentials = $this->preinscripcionCredentials($validated);
 
-        if ($this->preinscripcionAlreadyLinked($credentials, $validated['participante_id'])) {
+        if ($vincularPreinscripcion->alreadyLinked($credentials, $validated['participante_id'])) {
             return $this->alreadyLinkedJsonResponse();
         }
 
         try {
-            $hijo = DB::transaction(function () use ($validated, $credentials) {
-                // El bloqueo evita que dos padres vinculen al mismo participante al mismo tiempo.
-                $participante = $this->preinscripcionQuery($credentials)
-                    ->lockForUpdate()
-                    ->whereKey($validated['participante_id'])
-                    ->pendientes()
-                    ->first();
-
-                if (!$participante) {
-                    if ($this->preinscripcionAlreadyLinked($credentials, $validated['participante_id'])) {
-                        throw new \RuntimeException('already_linked');
-                    }
-
-                    throw ValidationException::withMessages([
-                        'participante_id' => 'Esta pre-inscripción ya no está disponible para vincular.',
-                    ]);
-                }
-
-                $hijo = Hijo::create([
-                    'user_id' => Auth::id(),
-                    ...$participante->datosParaHijo($credentials['fecha_nacimiento']),
-                ]);
-
-                $inscripcion = Inscripcion::create([
-                    'hijo_id' => $hijo->id,
-                    'paquete_id' => $participante->paquete_id,
-                    'grupo_id' => $participante->grupo_id,
-                    'usuario_id' => Auth::id(),
-                ]);
-
-                $participanteUpdates = [
-                    'estado' => Participante::ESTADO_VINCULADO,
-                    'hijo_id' => $hijo->id,
-                    'usuario_id' => Auth::id(),
-                    'inscripcion_id' => $inscripcion->id,
-                    'vinculado_at' => now(),
-                ];
-
-                // Si el colegio no cargó la fecha, se completa con la que indicó el padre.
-                if (!$participante->fecha_nacimiento && filled($credentials['fecha_nacimiento'])) {
-                    $participanteUpdates['fecha_nacimiento'] = $credentials['fecha_nacimiento'];
-                }
-
-                $participante->update($participanteUpdates);
-
-                return $hijo->load('user');
-            });
+            $hijo = $vincularPreinscripcion->execute(
+                (int) $validated['participante_id'],
+                $credentials,
+                Auth::user()
+            );
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (\RuntimeException $exception) {
@@ -273,7 +236,7 @@ class HijoController extends Controller
      */
     public function store(Request $request)
     {
-        if (!Auth::user()->is_admin) {
+        if (! Auth::user()->is_admin) {
             throw ValidationException::withMessages([
                 'hijo' => 'Los hijos deben vincularse desde una pre-inscripción registrada por el colegio.',
             ]);
@@ -292,7 +255,7 @@ class HijoController extends Controller
             'plato_favorito' => 'nullable|string|max:255',
             'color_favorito' => 'nullable|string|max:100',
             'informacion_adicional' => 'nullable|string',
-            'codigo_grupo' => 'nullable|string|exists:grupos,codigo'
+            'codigo_grupo' => 'nullable|string|exists:grupos,codigo',
         ];
 
         $requestData = $request->all();
@@ -311,7 +274,7 @@ class HijoController extends Controller
 
         $validated = $request->validate($validationRules);
 
-        if (!Auth::user()->is_admin) {
+        if (! Auth::user()->is_admin) {
             $validated['user_id'] = Auth::id();
         }
 
@@ -321,8 +284,8 @@ class HijoController extends Controller
 
             $hijo = Hijo::create($validated);
             $hijo->load('user');
-            
-            if (!empty($codigoGrupo)) {
+
+            if (! empty($codigoGrupo)) {
                 $grupo = Grupo::where('codigo', $codigoGrupo)->first();
 
                 if ($grupo) {
@@ -343,7 +306,7 @@ class HijoController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Hijo registrado exitosamente.',
-                    'hijo' => $hijo->load('user')
+                    'hijo' => $hijo->load('user'),
                 ], 201);
             }
 
@@ -351,23 +314,23 @@ class HijoController extends Controller
             if ($request->header('X-Inertia')) {
                 return back()->with([
                     'success' => 'Hijo registrado exitosamente.',
-                    'hijo' => $hijo->load('user')
+                    'hijo' => $hijo->load('user'),
                 ]);
             }
 
             // Si es una petición normal, redireccionar como antes
             return Redirect::route('hijos.index')
-                          ->with('success', 'Hijo registrado exitosamente.')
-                          ->with('hijo', $hijo);
+                ->with('success', 'Hijo registrado exitosamente.')
+                ->with('hijo', $hijo);
         } catch (\Exception $e) {
             if ($request->wantsJson() || $request->header('X-Inertia')) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Error interno al crear el hijo: ' . $e->getMessage()
+                    'message' => 'Error interno al crear el hijo: '.$e->getMessage(),
                 ], 500);
             }
 
-            return back()->withErrors(['error' => 'Error interno al crear el hijo: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => 'Error interno al crear el hijo: '.$e->getMessage()]);
         }
     }
 
@@ -377,17 +340,17 @@ class HijoController extends Controller
     public function show(Hijo $hijo)
     {
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para ver este hijo.');
         }
-        
+
         return Inertia::render('Hijos/Show', [
             'hijo' => $hijo->load([
                 'user',
                 'inscripciones.grupo.paquete',
                 'saludFicha',
                 'nutricionFicha',
-            ])
+            ]),
         ]);
     }
 
@@ -397,22 +360,22 @@ class HijoController extends Controller
     public function edit(Hijo $hijo)
     {
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para editar este hijo.');
         }
-        
+
         $users = null;
-        
+
         // Si es admin, obtener todos los usuarios para el selector
         if (Auth::user()->is_admin) {
             $users = User::select('id', 'name', 'email')
-                        ->orderBy('name')
-                        ->get();
+                ->orderBy('name')
+                ->get();
         }
-        
+
         return Inertia::render('Hijos/Edit', [
             'hijo' => $hijo,
-            'users' => $users
+            'users' => $users,
         ]);
     }
 
@@ -422,14 +385,14 @@ class HijoController extends Controller
     public function update(Request $request, Hijo $hijo)
     {
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para editar este hijo.');
         }
 
         $validated = $request->validate([
             'user_id' => 'required|exists:users,id',
             'nombres' => 'required|string|max:255',
-            'doc_numero' => 'required|string|max:20|unique:hijos,doc_numero,' . $hijo->id,
+            'doc_numero' => 'required|string|max:20|unique:hijos,doc_numero,'.$hijo->id,
             'nums_emergencia' => 'nullable|array|max:5',
             'nums_emergencia.*' => 'nullable|string|max:20',
             'fecha_nacimiento' => 'nullable|date|before:today',
@@ -439,7 +402,7 @@ class HijoController extends Controller
         $validated['doc_tipo'] = $hijo->doc_tipo;
 
         // Si no es admin, mantener el usuario actual
-        if (!Auth::user()->is_admin) {
+        if (! Auth::user()->is_admin) {
             $validated['user_id'] = $hijo->user_id;
         }
 
@@ -451,7 +414,7 @@ class HijoController extends Controller
         }
 
         return Redirect::route('hijos.index')
-                      ->with('success', 'Hijo actualizado exitosamente.');
+            ->with('success', 'Hijo actualizado exitosamente.');
     }
 
     /**
@@ -460,7 +423,7 @@ class HijoController extends Controller
     public function destroy(Hijo $hijo)
     {
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para eliminar este hijo.');
         }
 
@@ -479,7 +442,7 @@ class HijoController extends Controller
     {
         $hijo = Hijo::where('doc_numero', $dni)->first();
 
-        if (!$hijo) {
+        if (! $hijo) {
             return response()->json(null, 404);
         }
 
@@ -492,30 +455,30 @@ class HijoController extends Controller
     public function destroyParent(User $user)
     {
         // Only admin can delete parents
-        if (!Auth::user()->is_admin) {
+        if (! Auth::user()->is_admin) {
             abort(403, 'No tienes permisos para eliminar padres.');
         }
 
         // Prevent deleting admin users
         if ($user->is_admin) {
             return Redirect::route('hijos.index')
-                          ->with('error', 'No se puede eliminar un usuario administrador.');
+                ->with('error', 'No se puede eliminar un usuario administrador.');
         }
 
         // Prevent self-deletion
         if ($user->id === Auth::id()) {
             return Redirect::route('hijos.index')
-                          ->with('error', 'No puedes eliminarte a ti mismo.');
+                ->with('error', 'No puedes eliminarte a ti mismo.');
         }
 
         try {
             $user->delete(); // This will cascade delete all related data via the User model's booted method
 
             return Redirect::route('hijos.index')
-                          ->with('success', 'Padre y todas sus dependencias eliminados exitosamente.');
+                ->with('success', 'Padre y todas sus dependencias eliminados exitosamente.');
         } catch (\Exception $e) {
             return Redirect::route('hijos.index')
-                          ->with('error', 'Error al eliminar el padre: ' . $e->getMessage());
+                ->with('error', 'Error al eliminar el padre: '.$e->getMessage());
         }
     }
 
@@ -527,7 +490,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para ver este perfil.');
         }
 
@@ -538,7 +501,7 @@ class HijoController extends Controller
         return Inertia::render('PerfilHijo', [
             'hijo' => $hijo,
             'saludFicha' => $saludFicha,
-            'nutricionFicha' => $nutricionFicha
+            'nutricionFicha' => $nutricionFicha,
         ]);
     }
 
@@ -550,13 +513,13 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para editar este perfil.');
         }
 
         $validated = $request->validate([
             'nombres' => 'required|string|max:255',
-            'doc_numero' => 'required|string|max:20|unique:hijos,doc_numero,' . $hijo->id,
+            'doc_numero' => 'required|string|max:20|unique:hijos,doc_numero,'.$hijo->id,
             'fecha_nacimiento' => 'nullable|date|before:today',
             'foto' => 'nullable|string',
             'pasatiempos' => 'nullable|string',
@@ -572,7 +535,7 @@ class HijoController extends Controller
 
         return Redirect::back()->with([
             'message' => 'Perfil actualizado exitosamente.',
-            'hijo' => $hijo->fresh()
+            'hijo' => $hijo->fresh(),
         ]);
     }
 
@@ -588,7 +551,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para gestionar esta ficha.');
         }
 
@@ -598,7 +561,7 @@ class HijoController extends Controller
             'seguros' => 'nullable|string|max:255',
             'emergencia_contacto' => 'nullable|string|max:255',
             'emergencia_telefono' => 'nullable|string|max:20',
-            'observaciones' => 'nullable|string'
+            'observaciones' => 'nullable|string',
         ]);
 
         $validated['hijo_id'] = $hijo->id;
@@ -620,7 +583,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para ver esta ficha.');
         }
 
@@ -628,7 +591,7 @@ class HijoController extends Controller
 
         return response()->json([
             'hijo' => $hijo,
-            'saludFicha' => $saludFicha
+            'saludFicha' => $saludFicha,
         ]);
     }
 
@@ -640,7 +603,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para editar esta ficha.');
         }
 
@@ -652,7 +615,7 @@ class HijoController extends Controller
             'seguros' => 'nullable|string|max:255',
             'emergencia_contacto' => 'nullable|string|max:255',
             'emergencia_telefono' => 'nullable|string|max:20',
-            'observaciones' => 'nullable|string'
+            'observaciones' => 'nullable|string',
         ]);
 
         $saludFicha->update($validated);
@@ -668,7 +631,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para eliminar esta ficha.');
         }
 
@@ -676,6 +639,7 @@ class HijoController extends Controller
 
         if ($saludFicha) {
             $saludFicha->delete();
+
             return Redirect::back()->with('message', 'Ficha de salud eliminada exitosamente.');
         }
 
@@ -694,7 +658,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para gestionar esta ficha.');
         }
 
@@ -705,7 +669,7 @@ class HijoController extends Controller
             'preferencias' => 'nullable|string',
             'alergias_alimentarias' => 'nullable|string',
             'intolerancias' => 'nullable|string',
-            'otras_notas' => 'nullable|string'
+            'otras_notas' => 'nullable|string',
         ]);
 
         $validated['hijo_id'] = $hijo->id;
@@ -727,7 +691,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para ver esta ficha.');
         }
 
@@ -735,7 +699,7 @@ class HijoController extends Controller
 
         return response()->json([
             'hijo' => $hijo,
-            'nutricionFicha' => $nutricionFicha
+            'nutricionFicha' => $nutricionFicha,
         ]);
     }
 
@@ -747,7 +711,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para editar esta ficha.');
         }
 
@@ -760,7 +724,7 @@ class HijoController extends Controller
             'preferencias' => 'nullable|string',
             'alergias_alimentarias' => 'nullable|string',
             'intolerancias' => 'nullable|string',
-            'otras_notas' => 'nullable|string'
+            'otras_notas' => 'nullable|string',
         ]);
 
         $nutricionFicha->update($validated);
@@ -776,7 +740,7 @@ class HijoController extends Controller
         $hijo = Hijo::where('doc_numero', $docNumero)->firstOrFail();
 
         // Verificar permisos
-        if (!Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
+        if (! Auth::user()->is_admin && $hijo->user_id !== Auth::id()) {
             abort(403, 'No tienes permisos para eliminar esta ficha.');
         }
 
@@ -784,6 +748,7 @@ class HijoController extends Controller
 
         if ($nutricionFicha) {
             $nutricionFicha->delete();
+
             return Redirect::back()->with('message', 'Ficha nutricional eliminada exitosamente.');
         }
 
@@ -793,9 +758,12 @@ class HijoController extends Controller
     /**
      * Asignar o desasignar Fichas NFC a un hijo.
      */
-    public function assignPulsera(Request $request, Hijo $hijo)
-    {
-        if (!Auth::user()->is_admin) {
+    public function assignPulsera(
+        Request $request,
+        Hijo $hijo,
+        AssignPulseraAlumno $assignPulseraAlumno
+    ) {
+        if (! Auth::user()->is_admin) {
             abort(403, 'No tienes permisos para asignar pulseras NFC.');
         }
 
@@ -803,31 +771,10 @@ class HijoController extends Controller
             'pulsera_id' => ['nullable', 'integer', 'exists:pulseras_nfc,id'],
         ]);
 
-        DB::transaction(function () use ($hijo, $validated) {
-            // Liberar la pulsera actual del hijo, si tiene una.
-            PulseraNfc::where('hijo_id', $hijo->id)->update([
-                'hijo_id' => null,
-                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
-            ]);
-
-            if (!empty($validated['pulsera_id'])) {
-                $pulsera = PulseraNfc::findOrFail($validated['pulsera_id']);
-
-                if (
-                    $pulsera->estado !== PulseraNfc::ESTADO_DISPONIBLE
-                    && $pulsera->hijo_id !== $hijo->id
-                ) {
-                    throw ValidationException::withMessages([
-                        'pulsera_id' => 'La pulsera seleccionada no está disponible.',
-                    ]);
-                }
-
-                $pulsera->update([
-                    'hijo_id' => $hijo->id,
-                    'estado' => PulseraNfc::ESTADO_ASIGNADA,
-                ]);
-            }
-        });
+        $assignPulseraAlumno->toHijo(
+            $hijo->id,
+            isset($validated['pulsera_id']) ? (int) $validated['pulsera_id'] : null
+        );
 
         return back()->with('success', 'Fichas NFC actualizada exitosamente.');
     }
@@ -857,8 +804,11 @@ class HijoController extends Controller
     private function getPulserasDisponibles()
     {
         return PulseraNfc::query()
+            ->where('tipo', PulseraNfc::TIPO_ALUMNO)
             ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
             ->whereNull('hijo_id')
+            ->whereNull('participante_id')
+            ->whereNull('equipaje_id')
             ->orderBy('nombre')
             ->orderBy('token')
             ->get(['id', 'nombre', 'token']);
@@ -887,61 +837,6 @@ class HijoController extends Controller
         ];
     }
 
-    private function preinscripcionQuery(array $credentials)
-    {
-        return $this->constrainParticipanteByCredentials(Participante::query(), $credentials);
-    }
-
-    /**
-     * Documento + fecha. Si el padrón no tiene fecha, igual coincide con la que envía el padre.
-     * Sin fecha del padre: solo grupos full day (no exigen esa validación).
-     */
-    private function constrainParticipanteByCredentials($query, array $credentials)
-    {
-        $query
-            ->where('doc_tipo', $credentials['doc_tipo'])
-            ->where('doc_numero', $credentials['doc_numero']);
-
-        if (filled($credentials['fecha_nacimiento'])) {
-            return $query->where(function ($fechaQuery) use ($credentials) {
-                $fechaQuery
-                    ->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento'])
-                    ->orWhereNull('fecha_nacimiento');
-            });
-        }
-
-        return $query->whereHas(
-            'grupo',
-            fn ($grupoQuery) => $grupoQuery->where('tipo_viaje', Grupo::TIPO_VIAJE_FULL_DAY)
-        );
-    }
-
-    private function preinscripcionAlreadyLinked(array $credentials, ?int $participanteId = null): bool
-    {
-        $participanteVinculado = $this->constrainParticipanteByCredentials(
-            Participante::query(),
-            $credentials
-        )
-            ->vinculados()
-            ->when($participanteId, fn ($query) => $query->whereKey($participanteId))
-            ->exists();
-
-        $hijoVinculado = Hijo::query()
-            ->where('doc_tipo', $credentials['doc_tipo'])
-            ->where('doc_numero', $credentials['doc_numero'])
-            ->when(
-                filled($credentials['fecha_nacimiento']),
-                fn ($query) => $query->where(function ($fechaQuery) use ($credentials) {
-                    $fechaQuery
-                        ->whereDate('fecha_nacimiento', $credentials['fecha_nacimiento'])
-                        ->orWhereNull('fecha_nacimiento');
-                })
-            )
-            ->exists();
-
-        return $participanteVinculado || $hijoVinculado;
-    }
-
     private function alreadyLinkedJsonResponse()
     {
         return response()->json([
@@ -957,11 +852,11 @@ class HijoController extends Controller
     {
         $user = $hijo->user;
 
-        if (!$user) {
+        if (! $user) {
             return;
         }
 
-        if (!empty($user->email)) {
+        if (! empty($user->email)) {
             try {
                 SendHijoRegistradoEmailJob::dispatch($hijo);
             } catch (\Throwable $exception) {
@@ -974,7 +869,7 @@ class HijoController extends Controller
             }
         }
 
-        if (!empty($user->phone)) {
+        if (! empty($user->phone)) {
             try {
                 SendHijoVinculacionWhatsAppJob::dispatch($user, $hijo->nombres);
             } catch (\Throwable $exception) {
@@ -999,7 +894,7 @@ class HijoController extends Controller
     {
         return collect(preg_split('/\s+/', trim($names)))
             ->filter()
-            ->map(fn (string $name) => mb_substr($name, 0, 4) . '*****')
+            ->map(fn (string $name) => mb_substr($name, 0, 4).'*****')
             ->implode(' ');
     }
 }

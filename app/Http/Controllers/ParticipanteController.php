@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssignSubgrupo;
 use App\Models\Grupo;
 use App\Models\Participante;
 use Illuminate\Http\Request;
@@ -98,6 +99,23 @@ class ParticipanteController extends Controller
         $participante->delete();
 
         return back()->with('success', 'Participante eliminado correctamente.');
+    }
+
+    public function updateSubgrupo(
+        Request $request,
+        Participante $participante,
+        AssignSubgrupo $assignSubgrupo
+    ) {
+        $validated = $request->validate([
+            'subgrupo_id' => ['nullable', 'integer', 'exists:subgrupos,id'],
+        ]);
+
+        $assignSubgrupo->toParticipant(
+            $participante->id,
+            isset($validated['subgrupo_id']) ? (int) $validated['subgrupo_id'] : null
+        );
+
+        return back()->with('success', 'Asignación operativa actualizada correctamente.');
     }
 
     private function validateParticipante(Request $request, Grupo $grupo, ?Participante $participante = null): array

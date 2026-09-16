@@ -38,7 +38,10 @@
 | Decisión | Resumen | Doc |
 | --- | --- | --- |
 | Vinculación por pre-inscripción | El padre no crea hijos libres; confirma coincidencia única | [flujo-sistema.md](./flujo-sistema.md) |
-| Inscripción al grupo y subgrupo posterior | La inscripción consume capacidad del grupo; `subgrupo_id` es una asignación operativa nullable administrada después | [subgrupos.md](./modulos/subgrupos.md) |
+| Padrón operable antes de vincular | `participantes.subgrupo_id` y `pulseras_nfc.participante_id` permiten preparar el viaje sin crear hijos ni padres ficticios | [subgrupos.md](./modulos/subgrupos.md), [pulseraNFC.md](./modulos/pulseraNFC.md) |
+| Transferencia al vincular | La inscripción hereda el subgrupo y la pulsera conserva el token al pasar del padrón al hijo | flujo-sistema |
+| Check-in por DNI o nombre | Admin resuelve subgrupo y NFC de último minuto en una sola transacción | flujo-sistema |
+| Subgrupo como asignación operativa nullable | Puede decidirse antes sobre el padrón o después sobre la inscripción; retirarlo no elimina la plaza del viaje | [subgrupos.md](./modulos/subgrupos.md) |
 | Trazabilidad por subgrupo activo | WhatsApp al padre y a contactos de emergencia con opt-in; un registro `trazabilidad` por hijo | [trazabilidad.md](./modulos/trazabilidad.md) |
 | Ubicación en Redis + job 03:00 | Última posición temporal; historial en MySQL | arquitectura, flujo-sistema |
 | Ficha pública en `/ficha/{token}` | Token NFC; vistas alumno vs maleta; datos por nivel de acceso | [pulseraNFC.md](./modulos/pulseraNFC.md) |

@@ -17,7 +17,7 @@ Tipos de destino (`pulseras_nfc.tipo`):
 
 | Valor | Destino | Asignación | Vista pública |
 | --- | --- | --- | --- |
-| `1` | Alumno | `hijo_id` | `FichaPublicaNfc/ShowAlumno` |
+| `1` | Alumno | `hijo_id` vinculado o `participante_id` pendiente | `FichaPublicaNfc/ShowAlumno` |
 | `2` | Maleta | `equipaje_id` | `FichaPublicaNfc/ShowEquipaje` |
 
 Estados:
@@ -51,9 +51,10 @@ Crear: POST /Fichas-nfc (nombre físico + cantidad 1–500)
   ↓
 N filas con token único y estado Disponible
   ↓
-Editar: PUT /Fichas-nfc/{id} (tipo, hijo o equipaje, estado)
+Editar: PUT /Fichas-nfc/{id} (tipo, hijo, preinscrito o equipaje, estado)
   ↓
 Si hay destino → estado Asignada; si se desasigna → Disponible
+Al vincular un preinscrito → conserva token y pasa de participante_id a hijo_id
 ```
 
 ### Escaneo público (alumno)
@@ -95,6 +96,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 
 | Archivo | Rol |
 | --- | --- |
+| `app/Actions/AssignPulseraAlumno.php` | Asignación, desasignación y transferencia transaccional de pulseras de alumno |
 | `app/Http/Controllers/PulseraNfcController.php` | Inventario admin |
 | `app/Http/Controllers/FichaPublicaNfcController.php` | Ficha pública y asistencia |
 | `app/Models/PulseraNfc.php` | Modelo, constantes, accessor `url_publica` |
@@ -127,7 +129,8 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | `nombre` | Tipo físico al crear: Correa, Sin correa, Con hueco |
 | `token` | Identificador único (32 hex, mayúsculas) |
 | `tipo` | `1` alumno / `2` maleta |
-| `hijo_id` | FK opcional a `hijos` (solo tipo alumno) |
+| `hijo_id` | FK opcional a `hijos` para un alumno vinculado |
+| `participante_id` | FK opcional y única a `participantes` para preparar un alumno pendiente |
 | `equipaje_id` | FK opcional a `equipajes` (solo tipo maleta) |
 | `estado` | Disponible, Asignada, Perdida, Bloqueada, Dañada |
 
@@ -147,7 +150,10 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 
 - Alta masiva: mismo `nombre` físico, tokens distintos, estado inicial Disponible.
 - Una pulsera no puede tener hijo y equipaje a la vez.
-- Tipo alumno limpia `equipaje_id`; tipo maleta limpia `hijo_id`.
+- Una pulsera de alumno puede apuntar a un hijo o a un participante pendiente, nunca a ambos.
+- Un participante pendiente solo puede tener una pulsera.
+- Tipo alumno limpia `equipaje_id`; tipo maleta limpia `hijo_id` y `participante_id`.
+- Al eliminar una preinscripción pendiente, su pulsera vuelve a Disponible.
 - Una maleta no puede tener dos pulseras NFC asignadas.
 - Al asignar destino el estado pasa a Asignada; al quitar destino, a Disponible (si antes estaba asignada).
 
@@ -156,6 +162,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 - Token inexistente → `404`.
 - Sin destino o estado distinto de Asignada → pantalla “no disponible” con motivo.
 - Visitante anónimo: sin salud ni nutrición.
+- Para un participante pendiente se muestra únicamente identificación y viaje. No se exponen contactos, salud ni nutrición porque aún no existe vínculo familiar.
 - Sesión autenticada: puede ver salud.
 - Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
 - Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
@@ -201,6 +208,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 - **Trazabilidad:** independiente; no usa el escaneo de ficha ([trazabilidad.md](./trazabilidad.md)).
 - **Notificaciones:** acumulan solicitudes NFC en estado pendiente.
 - **Perfil hijo:** origen de fichas de salud y nutrición mostradas en la ficha alumno.
+- **Check-in:** asigna subgrupo y una pulsera disponible en una sola operación.
 
 ---
 

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssignPulseraAlumno;
 use App\Models\Equipaje;
 use App\Models\Hijo;
+use App\Models\Participante;
 use App\Models\PulseraNfc;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,7 @@ class PulseraNfcController extends Controller
             ->select([
                 'id',
                 'hijo_id',
+                'participante_id',
                 'tipo',
                 'equipaje_id',
                 'nombre',
@@ -33,6 +36,9 @@ class PulseraNfcController extends Controller
             ->with([
                 'hijo:id,nombres,doc_numero,user_id',
                 'hijo.user:id,name',
+                'participante:id,nombres,doc_numero,grupo_id,subgrupo_id,estado',
+                'participante.grupo:id,nombre',
+                'participante.subgrupo:id,nombre',
                 'equipaje:id,hijo_id,tip_maleta,num_etiqueta,color,marca',
                 'equipaje.hijo:id,nombres,doc_numero,user_id',
                 'equipaje.hijo.user:id,name',
@@ -53,6 +59,7 @@ class PulseraNfcController extends Controller
             'pulseras' => $pulseras,
             'filters' => $request->only(['search', 'estado']),
             'hijos' => $this->getHijosForForm(),
+            'participantes' => $this->getParticipantesForForm(),
             'equipajes' => $this->getEquipajesForForm(),
         ]);
     }
@@ -90,11 +97,15 @@ class PulseraNfcController extends Controller
             ->with('success', $mensaje);
     }
 
-    public function update(Request $request, PulseraNfc $pulsera)
-    {
+    public function update(
+        Request $request,
+        PulseraNfc $pulsera,
+        AssignPulseraAlumno $assignPulseraAlumno
+    ) {
         $request->merge([
             'tipo' => $request->input('tipo') ?: PulseraNfc::TIPO_ALUMNO,
             'hijo_id' => $request->input('hijo_id') ?: null,
+            'participante_id' => $request->input('participante_id') ?: null,
             'equipaje_id' => $request->input('equipaje_id') ?: null,
         ]);
 
@@ -107,21 +118,45 @@ class PulseraNfcController extends Controller
         $validated['tipo'] = (int) $validated['tipo'];
         $validated['estado'] = (int) $validated['estado'];
         $validated['hijo_id'] = $validated['hijo_id'] ?? null;
+        $validated['participante_id'] = $validated['participante_id'] ?? null;
         $validated['equipaje_id'] = $validated['equipaje_id'] ?? null;
 
-        $this->validarAsignacion($validated, $pulsera);
-
         if ($validated['tipo'] === PulseraNfc::TIPO_ALUMNO) {
-            $validated['equipaje_id'] = null;
-        } else {
-            $validated['hijo_id'] = null;
+            if ($validated['equipaje_id']) {
+                throw ValidationException::withMessages([
+                    'equipaje_id' => 'Una pulsera de alumno no puede asignarse a una maleta.',
+                ]);
+            }
+
+            $assignPulseraAlumno->updateInventoryDestination(
+                $pulsera->id,
+                $validated['nombre'],
+                $validated['estado'],
+                $validated['hijo_id'] ? (int) $validated['hijo_id'] : null,
+                $validated['participante_id'] ? (int) $validated['participante_id'] : null
+            );
+
+            return Redirect::route('Fichas-nfc.index')
+                ->with('success', 'Ficha NFC actualizada exitosamente.');
         }
 
-        $teniaDestino = $pulsera->tieneDestinoAsignado();
+        DB::transaction(function () use ($validated, $pulsera) {
+            $pulsera = PulseraNfc::query()->lockForUpdate()->findOrFail($pulsera->id);
 
-        $pulsera->fill($validated);
-        $pulsera->sincronizarEstadoConDestino($teniaDestino);
-        $pulsera->save();
+            if ($validated['equipaje_id']) {
+                Equipaje::query()->lockForUpdate()->findOrFail($validated['equipaje_id']);
+            }
+
+            $this->validarAsignacionMaleta($validated, $pulsera);
+
+            $validated['hijo_id'] = null;
+            $validated['participante_id'] = null;
+            $teniaDestino = $pulsera->tieneDestinoAsignado();
+
+            $pulsera->fill($validated);
+            $pulsera->sincronizarEstadoConDestino($teniaDestino);
+            $pulsera->save();
+        });
 
         return Redirect::route('Fichas-nfc.index')
             ->with('success', 'Ficha NFC actualizada exitosamente.');
@@ -156,7 +191,7 @@ class PulseraNfcController extends Controller
                 ->all();
 
             foreach ($candidates as $token) {
-                if (!isset($tokens[$token]) && !in_array($token, $existentes, true)) {
+                if (! isset($tokens[$token]) && ! in_array($token, $existentes, true)) {
                     $tokens[$token] = $token;
                 }
             }
@@ -180,6 +215,11 @@ class PulseraNfcController extends Controller
             'estado' => ['required', 'integer', Rule::in(array_keys(PulseraNfc::ESTADOS))],
             'tipo' => ['required', 'integer', Rule::in(array_keys(PulseraNfc::TIPOS))],
             'hijo_id' => ['nullable', 'integer', 'exists:hijos,id'],
+            'participante_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('participantes', 'id')->where('estado', Participante::ESTADO_PENDIENTE),
+            ],
             'equipaje_id' => ['nullable', 'integer', 'exists:equipajes,id'],
         ];
     }
@@ -206,6 +246,7 @@ class PulseraNfcController extends Controller
             'tipo.required' => 'El destino es obligatorio.',
             'tipo.in' => 'El destino seleccionado no es válido.',
             'hijo_id.exists' => 'El hijo seleccionado no es válido.',
+            'participante_id.exists' => 'El participante pendiente seleccionado no es válido.',
             'equipaje_id.exists' => 'La maleta seleccionada no es válida.',
         ];
     }
@@ -225,6 +266,7 @@ class PulseraNfcController extends Controller
             'estado' => 'estado',
             'tipo' => 'destino',
             'hijo_id' => 'hijo',
+            'participante_id' => 'participante pendiente',
             'equipaje_id' => 'maleta',
         ];
     }
@@ -258,28 +300,26 @@ class PulseraNfcController extends Controller
             ->each(fn (Equipaje $equipaje) => $equipaje->setAppends([]));
     }
 
-    private function validarAsignacion(array $validated, PulseraNfc $pulsera): void
+    private function getParticipantesForForm()
     {
-        if ($validated['hijo_id'] && $validated['equipaje_id']) {
+        return Participante::query()
+            ->pendientes()
+            ->select(['id', 'nombres', 'doc_numero', 'doc_tipo', 'grupo_id', 'subgrupo_id'])
+            ->with(['grupo:id,nombre', 'subgrupo:id,nombre'])
+            ->orderBy('nombres')
+            ->get();
+    }
+
+    private function validarAsignacionMaleta(array $validated, PulseraNfc $pulsera): void
+    {
+        if ($validated['hijo_id'] || $validated['participante_id']) {
             throw ValidationException::withMessages([
-                'hijo_id' => 'Solo puedes asignar la pulsera a un destino a la vez.',
+                'hijo_id' => 'Una pulsera de maleta no puede asignarse a un alumno.',
                 'equipaje_id' => 'Solo puedes asignar la pulsera a un destino a la vez.',
             ]);
         }
 
-        if ($validated['tipo'] === PulseraNfc::TIPO_ALUMNO && $validated['equipaje_id']) {
-            throw ValidationException::withMessages([
-                'equipaje_id' => 'Una pulsera de alumno no puede asignarse a una maleta.',
-            ]);
-        }
-
-        if ($validated['tipo'] === PulseraNfc::TIPO_MALETA && $validated['hijo_id']) {
-            throw ValidationException::withMessages([
-                'hijo_id' => 'Una pulsera de maleta no puede asignarse a un hijo.',
-            ]);
-        }
-
-        if ($validated['tipo'] === PulseraNfc::TIPO_MALETA && $validated['equipaje_id']) {
+        if ($validated['equipaje_id']) {
             $existeOtraPulsera = PulseraNfc::query()
                 ->where('equipaje_id', $validated['equipaje_id'])
                 ->whereKeyNot($pulsera->id)

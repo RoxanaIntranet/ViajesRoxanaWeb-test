@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Participante extends Model
 {
@@ -22,6 +23,7 @@ class Participante extends Model
     protected $fillable = [
         'grupo_id',
         'paquete_id',
+        'subgrupo_id',
         'doc_tipo',
         'doc_numero',
         'nombres',
@@ -52,6 +54,19 @@ class Participante extends Model
         return $this->belongsTo(Paquete::class);
     }
 
+    public function subgrupo(): BelongsTo
+    {
+        return $this->belongsTo(Subgrupo::class);
+    }
+
+    public function getSubgrupoOperativoAttribute(): ?Subgrupo
+    {
+        // Vinculada la plaza, la inscripción es la fuente de verdad; antes lo es el padrón.
+        return $this->estado === self::ESTADO_VINCULADO
+            ? $this->inscripcion?->subgrupo
+            : $this->subgrupo;
+    }
+
     public function hijo(): BelongsTo
     {
         return $this->belongsTo(Hijo::class);
@@ -67,6 +82,11 @@ class Participante extends Model
         return $this->belongsTo(Inscripcion::class);
     }
 
+    public function pulseraNfc(): HasOne
+    {
+        return $this->hasOne(PulseraNfc::class);
+    }
+
     public function scopePendientes($query)
     {
         return $query->where('estado', self::ESTADO_PENDIENTE);
@@ -77,13 +97,49 @@ class Participante extends Model
         return $query->where('estado', self::ESTADO_VINCULADO);
     }
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Participante $participante) {
+            // Una plaza eliminada no debe dejar una pulsera asignada sin destino.
+            PulseraNfc::query()->where('participante_id', $participante->id)->update([
+                'participante_id' => null,
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+            ]);
+        });
+    }
+
     /**
      * Al borrar el hijo, la plaza del padrón vuelve a pendiente.
      * El registro del grupo se conserva para que se pueda volver a vincular.
      */
     public static function liberarPorHijo(int $hijoId): void
     {
-        static::query()->where('hijo_id', $hijoId)->update([
+        $participante = static::query()->where('hijo_id', $hijoId)->first();
+
+        if (! $participante) {
+            return;
+        }
+
+        // Si la ficha familiar se elimina, la operación preparada vuelve al padrón.
+        $pulseras = PulseraNfc::query()->where('hijo_id', $hijoId)->orderBy('id')->get();
+        $pulseraOperativa = $pulseras->shift();
+
+        if ($pulseraOperativa) {
+            $pulseraOperativa->update([
+                'hijo_id' => null,
+                'participante_id' => $participante->id,
+                'estado' => PulseraNfc::ESTADO_ASIGNADA,
+            ]);
+        }
+
+        if ($pulseras->isNotEmpty()) {
+            PulseraNfc::query()->whereKey($pulseras->modelKeys())->update([
+                'hijo_id' => null,
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+            ]);
+        }
+
+        $participante->update([
             'estado' => self::ESTADO_PENDIENTE,
             'hijo_id' => null,
             'usuario_id' => null,

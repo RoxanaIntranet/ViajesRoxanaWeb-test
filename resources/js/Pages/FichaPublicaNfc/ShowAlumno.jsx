@@ -782,6 +782,7 @@ export default function Show({
   autenticado = false,
   puede_ver_nutricion = false,
   puede_enviar_whatsapp = false,
+  vinculacion_pendiente = false,
   token = null,
   ficha = null,
   motivo = null,
@@ -992,11 +993,21 @@ export default function Show({
           <>
             <StudentCard ficha={ficha} autenticado={autenticado} />
 
+            {vinculacion_pendiente && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p className="font-semibold">Vinculación familiar pendiente</p>
+                <p className="mt-1">
+                  La pulsera identifica al estudiante y su viaje. Los contactos y las fichas
+                  médicas estarán disponibles cuando el apoderado complete la vinculación.
+                </p>
+              </div>
+            )}
+
             {/* Sin sesión no se muestra nada de salud (tampoco un aviso). */}
-            {autenticado && <MedicalCard salud={ficha.salud} />}
+            {autenticado && !vinculacion_pendiente && <MedicalCard salud={ficha.salud} />}
 
             {/* Solo admin y doctores ven la ficha nutricional. */}
-            {puede_ver_nutricion && <NutritionCard nutricion={ficha.nutricion} />}
+            {puede_ver_nutricion && !vinculacion_pendiente && <NutritionCard nutricion={ficha.nutricion} />}
 
             <div className="space-y-3 pt-1">
               <ActionButton
@@ -1037,20 +1048,21 @@ export default function Show({
                 onClick={handleEnviarUbicacion}
                 disabled={enviandoUbicacion}
               />
-              {/* boton para solicitar asistencia */}
-              <ActionButton
-                color="orange"
-                icon={ShieldPlus}
-                title="Solicitar asistencia"
-                subtitle={
-                  solicitandoAsistencia
-                    ? 'Registrando solicitud...'
-                    : 'Reporta una emergencia o incidente'
-                }
-                onClick={handleAbrirModalAsistencia}
-                disabled={solicitandoAsistencia}
-              />
-              {puede_enviar_whatsapp && (
+              {!vinculacion_pendiente && (
+                <ActionButton
+                  color="orange"
+                  icon={ShieldPlus}
+                  title="Solicitar asistencia"
+                  subtitle={
+                    solicitandoAsistencia
+                      ? 'Registrando solicitud...'
+                      : 'Reporta una emergencia o incidente'
+                  }
+                  onClick={handleAbrirModalAsistencia}
+                  disabled={solicitandoAsistencia}
+                />
+              )}
+              {puede_enviar_whatsapp && !vinculacion_pendiente && (
                 <ActionButton
                   color="green"
                   icon={MessageCircle}
@@ -1062,17 +1074,19 @@ export default function Show({
               )}
             </div>
 
-            <AsistenciaModal
-              show={modalAsistenciaAbierto}
-              descripcion={descripcionAsistencia}
-              error={errorAsistencia}
-              enviando={solicitandoAsistencia}
-              onClose={handleCerrarModalAsistencia}
-              onChangeDescripcion={setDescripcionAsistencia}
-              onSubmit={handleEnviarSolicitudAsistencia}
-            />
+            {!vinculacion_pendiente && (
+              <AsistenciaModal
+                show={modalAsistenciaAbierto}
+                descripcion={descripcionAsistencia}
+                error={errorAsistencia}
+                enviando={solicitandoAsistencia}
+                onClose={handleCerrarModalAsistencia}
+                onChangeDescripcion={setDescripcionAsistencia}
+                onSubmit={handleEnviarSolicitudAsistencia}
+              />
+            )}
 
-            {puede_enviar_whatsapp && (
+            {puede_enviar_whatsapp && !vinculacion_pendiente && (
               <WhatsAppPadreModal
                 show={modalWhatsappAbierto}
                 mensaje={mensajeWhatsapp}

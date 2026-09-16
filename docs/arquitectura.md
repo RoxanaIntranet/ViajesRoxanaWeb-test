@@ -60,6 +60,7 @@ flowchart TB
 | --- | --- |
 | `app/Http/Controllers` | Orquesta las solicitudes web, Inertia y endpoints JSON. |
 | `app/Http/Controllers/Api` | Expone los recursos consumidos por la app móvil. |
+| `app/Actions` | Centraliza operaciones de negocio transaccionales, como subgrupos, pulseras y vinculación. |
 | `app/Models` | Modelos Eloquent y relaciones del dominio. |
 | `app/Services` | Integraciones y lógica reutilizable, como WhatsApp y Redis. |
 | `app/Jobs` | Procesos asíncronos de correo y migración de ubicaciones. |
@@ -112,7 +113,9 @@ erDiagram
 
 Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
 
-Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. El `subgrupo_id` nullable representa una asignación operativa posterior y opcional: puede cambiarse o retirarse sin eliminar la inscripción al grupo. Al vincular una pre-inscripción, `Participante::datosParaHijo()` copia al hijo los datos escolares ya cargados (`genero`, `grado`, `seccion`, `pasaporte`) junto con identificación y fecha de nacimiento. Si el padrón no tiene fecha, se guarda la que indicó el padre.
+Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. `participantes` representa la plaza cargada por el colegio y puede recibir `subgrupo_id` y pulsera antes de tener apoderado. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. Al confirmar una pre-inscripción, `Participante::datosParaHijo()` copia los datos escolares al hijo, la inscripción hereda `subgrupo_id` y la pulsera cambia de `participante_id` a `hijo_id` sin modificar el token. La capacidad operativa cuenta inscripciones vinculadas más participantes pendientes, evitando contar dos veces una plaza recién vinculada.
+
+Las acciones `AssignSubgrupo`, `AssignPulseraAlumno` y `VincularPreinscripcion` concentran validaciones, transacciones y bloqueos de filas. Los controladores solo validan la solicitud, autorizan y delegan; así todas las pantallas aplican las mismas reglas y se reducen condiciones de carrera.
 
 El acceso a las fichas de salud y nutrición lo define `grupos.ver_fichas`. Si el grupo lo tiene desactivado, el perfil del hijo inscrito no muestra esas fichas. Un hijo las ve si al menos uno de sus grupos de inscripción las tiene activas.
 
@@ -146,6 +149,8 @@ El login web también admite un OTP de 6 dígitos por correo o WhatsApp. `login_
 La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.
 
 La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, envía un mensaje con coordenadas y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a los contactos de emergencia con avisos activados.
+
+El check-in administrativo (`/check-in`) busca en el padrón por DNI o nombre y permite confirmar subgrupo y pulsera en una transacción. Funciona tanto antes como después de la vinculación familiar.
 
 ## Servicios, jobs e integraciones
 

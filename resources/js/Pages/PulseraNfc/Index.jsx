@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Card from '@/Components/Card';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -64,8 +64,9 @@ function destinoAsignadoLabel(pulsera) {
       : pulsera.equipaje.tip_maleta || 'Maleta';
   }
 
-  if (!pulsera.hijo) return 'Sin asignar';
-  return pulsera.hijo.nombres;
+  if (pulsera.hijo) return pulsera.hijo.nombres;
+  if (pulsera.participante) return pulsera.participante.nombres;
+  return 'Sin asignar';
 }
 
 function destinoAsignadoDetalle(pulsera) {
@@ -75,6 +76,15 @@ function destinoAsignadoDetalle(pulsera) {
     const partes = [];
     if (pulsera.equipaje.hijo?.nombres) partes.push(`Alumno: ${pulsera.equipaje.hijo.nombres}`);
     return partes.join(' · ') || null;
+  }
+
+  if (pulsera.participante) {
+    const partes = [];
+    if (pulsera.participante.doc_numero) partes.push(pulsera.participante.doc_numero);
+    if (pulsera.participante.grupo?.nombre) partes.push(`Grupo: ${pulsera.participante.grupo.nombre}`);
+    if (pulsera.participante.subgrupo?.nombre) partes.push(`Subgrupo: ${pulsera.participante.subgrupo.nombre}`);
+    partes.push('Pendiente de vinculación');
+    return partes.join(' · ');
   }
 
   if (!pulsera.hijo) return null;
@@ -93,7 +103,7 @@ async function copyPublicUrl(url) {
   }
 }
 
-export default function Index({ pulseras, filters, hijos, equipajes }) {
+export default function Index({ pulseras, filters, hijos, participantes, equipajes }) {
   const [search, setSearch] = useState(filters.search || '');
   const [estado, setEstado] = useState(filters.estado ? String(filters.estado) : '');
   const [showPulseraModal, setShowPulseraModal] = useState(false);
@@ -165,17 +175,24 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
         <div className="mx-auto w-full max-w-screen-xl">
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-xl sm:text-2xl font-bold text-red-600">Gestión de Fichas NFC</h2>
-            <PrimaryButton
-              type="button"
-              size="lg"
-              onClick={openCreateModal}
-              className="w-full sm:w-auto gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Registrar Pulseras
-            </PrimaryButton>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Link href={route('check-in.index')}>
+                <SecondaryButton type="button" className="w-full justify-center sm:w-auto">
+                  Check-in rápido
+                </SecondaryButton>
+              </Link>
+              <PrimaryButton
+                type="button"
+                size="lg"
+                onClick={openCreateModal}
+                className="w-full sm:w-auto gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Registrar Pulseras
+              </PrimaryButton>
+            </div>
           </div>
 
           <Card padding="none" className="overflow-hidden">
@@ -443,6 +460,7 @@ export default function Index({ pulseras, filters, hijos, equipajes }) {
         show={showPulseraModal}
         pulsera={selectedPulsera}
         hijos={hijos}
+        participantes={participantes}
         equipajes={equipajes}
         onClose={closePulseraModal}
       />

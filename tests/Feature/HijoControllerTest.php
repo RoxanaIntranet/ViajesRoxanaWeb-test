@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Jobs\SendHijoRegistradoEmailJob;
 use App\Jobs\SendHijoVinculacionWhatsAppJob;
-use App\Models\Hijo;
 use App\Models\Grupo;
+use App\Models\Hijo;
 use App\Models\Paquete;
 use App\Models\Participante;
 use App\Models\PulseraNfc;
@@ -47,6 +47,19 @@ class HijoControllerTest extends TestCase
 
         foreach ($paths as $path) {
             Artisan::call('migrate', ['--path' => $path, '--force' => true]);
+        }
+
+        if (! Schema::hasColumn('pulseras_nfc', 'tipo')) {
+            Schema::table('pulseras_nfc', function (Blueprint $table) {
+                $table->unsignedTinyInteger('tipo')->default(PulseraNfc::TIPO_ALUMNO);
+                $table->unsignedBigInteger('equipaje_id')->nullable();
+            });
+        }
+
+        if (! Schema::hasColumn('pulseras_nfc', 'participante_id')) {
+            Schema::table('pulseras_nfc', function (Blueprint $table) {
+                $table->unsignedBigInteger('participante_id')->nullable();
+            });
         }
 
         $this->ensureHijoRelatedTables();
@@ -218,7 +231,7 @@ class HijoControllerTest extends TestCase
     public function test_hijo_link_whatsapp_job_passes_phone_and_app_url_to_service(): void
     {
         $parent = $this->parentUser();
-        $phone = '51' . (string) random_int(900000000, 999999999);
+        $phone = '51'.(string) random_int(900000000, 999999999);
         $parent->update(['phone' => $phone]);
         config([
             'app.url' => 'https://grupoviajesroxana.com/',

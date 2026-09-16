@@ -10,12 +10,13 @@ const intranetMenu = [
     },
     {
         label: 'Operación',
-        active: ['paquetes.*', 'grupos.*', 'subgrupos.*', 'inscripciones.*'],
+        active: ['paquetes.*', 'grupos.*', 'subgrupos.*', 'inscripciones.*', 'check-in.*'],
         items: [
             { label: 'Paquetes', routeName: 'paquetes.index', active: 'paquetes.*' },
             { label: 'Grupos', routeName: 'grupos.index', active: 'grupos.*' },
             { label: 'Subgrupos', routeName: 'subgrupos.index', active: 'subgrupos.*' },
             { label: 'Inscripciones', routeName: 'inscripciones.index', active: 'inscripciones.*' },
+            { label: 'Check-in', routeName: 'check-in.index', active: 'check-in.*' },
         ],
     },
     {

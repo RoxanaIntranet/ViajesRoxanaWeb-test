@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssignSubgrupo;
 use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
@@ -9,7 +10,6 @@ use App\Models\Paquete;
 use App\Models\Subgrupo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -22,7 +22,7 @@ class InscripcionController extends Controller
             'hijo',
             'paquete',
             'grupo.subgrupos' => fn ($query) => $query
-                ->withCount('inscripciones')
+                ->withCount(['inscripciones', 'participantesPendientes'])
                 ->orderBy('nombre'),
             'subgrupo',
             'user',
@@ -182,50 +182,27 @@ class InscripcionController extends Controller
     /**
      * Asigna, reasigna o retira el subgrupo sin modificar la inscripción al viaje.
      */
-    public function updateSubgrupo(Request $request, Inscripcion $inscripcion)
-    {
+    public function updateSubgrupo(
+        Request $request,
+        Inscripcion $inscripcion,
+        AssignSubgrupo $assignSubgrupo
+    ) {
         abort_unless(Auth::user()->is_admin, 403);
 
         $validated = $request->validate([
             'subgrupo_id' => 'nullable|exists:subgrupos,id',
         ]);
 
-        if (empty($validated['subgrupo_id'])) {
-            $inscripcion->update(['subgrupo_id' => null]);
+        $assignSubgrupo->toInscription(
+            $inscripcion->id,
+            isset($validated['subgrupo_id']) ? (int) $validated['subgrupo_id'] : null
+        );
 
-            return back()->with('success', 'Participante retirado del subgrupo.');
-        }
+        $message = empty($validated['subgrupo_id'])
+            ? 'Participante retirado del subgrupo.'
+            : 'Subgrupo actualizado exitosamente.';
 
-        DB::transaction(function () use ($validated, $inscripcion) {
-            $subgrupo = Subgrupo::lockForUpdate()->findOrFail($validated['subgrupo_id']);
-            $inscripcion = Inscripcion::lockForUpdate()->findOrFail($inscripcion->id);
-
-            if ((int) $subgrupo->grupo_id !== (int) $inscripcion->grupo_id) {
-                throw ValidationException::withMessages([
-                    'subgrupo_id' => 'El subgrupo no pertenece al grupo de la inscripción.',
-                ]);
-            }
-
-            if (! $subgrupo->activo) {
-                throw ValidationException::withMessages([
-                    'subgrupo_id' => 'El subgrupo seleccionado no está activo.',
-                ]);
-            }
-
-            $ocupacion = Inscripcion::where('subgrupo_id', $subgrupo->id)
-                ->where('id', '!=', $inscripcion->id)
-                ->count();
-
-            if ($ocupacion >= $subgrupo->capacidad_maxima) {
-                throw ValidationException::withMessages([
-                    'subgrupo_id' => 'El subgrupo ya no tiene cupos disponibles.',
-                ]);
-            }
-
-            $inscripcion->update(['subgrupo_id' => $subgrupo->id]);
-        });
-
-        return back()->with('success', 'Subgrupo actualizado exitosamente.');
+        return back()->with('success', $message);
     }
 
     public function destroy(Inscripcion $inscripcion)

@@ -115,7 +115,15 @@ const EncargadoBlock = ({ title, tipo, nombre, celular, email, variant = 'green'
     );
 };
 
-export default function Show({ subgrupo, inscripciones = {}, inscripcionesDisponibles = [], filters = {}, from = null }) {
+export default function Show({
+    subgrupo,
+    inscripciones = {},
+    inscripcionesDisponibles = [],
+    participantesPendientes = [],
+    participantesDisponibles = [],
+    filters = {},
+    from = null,
+}) {
     const [search, setSearch] = useState(filters.search || '');
     const [showAssignModal, setShowAssignModal] = useState(false);
     const queryFromGrupo = from === 'grupo' ? { from: 'grupo' } : {};
@@ -157,6 +165,23 @@ export default function Show({ subgrupo, inscripciones = {}, inscripcionesDispon
         }
     };
 
+    const confirmUnassignParticipante = async (participante) => {
+        const result = await showDelete(
+            `¿Retirar a "${participante.nombres}" del subgrupo?`,
+            'La plaza seguirá en el padrón y podrá asignarse nuevamente.'
+        );
+
+        if (result.isConfirmed) {
+            router.patch(route('participantes.update-subgrupo', participante.id), {
+                subgrupo_id: null,
+            }, {
+                preserveScroll: true,
+                onSuccess: () => showSuccess('Asignación retirada', 'El participante continúa preinscrito.'),
+                onError: (errors) => showError('Error', errors.subgrupo_id || 'No se pudo retirar la asignación.'),
+            });
+        }
+    };
+
     const calculateAge = (fechaNacimiento) => {
         if (!fechaNacimiento) return 'N/A';
         const today = new Date();
@@ -184,8 +209,10 @@ export default function Show({ subgrupo, inscripciones = {}, inscripcionesDispon
     const grupo = subgrupo.grupo;
     const paquete = grupo?.paquete;
     const totalInscritos = inscripciones.total || 0;
+    const totalPendientes = participantesPendientes.length;
+    const ocupacionOperativa = subgrupo.ocupacion_operativa ?? (totalInscritos + totalPendientes);
     const capacidad = subgrupo.capacidad_maxima || 0;
-    const ocupacion = capacidad > 0 ? Math.min((totalInscritos / capacidad) * 100, 100) : 0;
+    const ocupacion = capacidad > 0 ? Math.min((ocupacionOperativa / capacidad) * 100, 100) : 0;
     const cameFromGrupo = from === 'grupo' && grupo?.id;
     const backHref = cameFromGrupo ? route('grupos.show', grupo.id) : route('subgrupos.index');
     const backLabel = cameFromGrupo ? 'Volver al grupo' : 'Volver a Subgrupos';
@@ -280,8 +307,13 @@ export default function Show({ subgrupo, inscripciones = {}, inscripcionesDispon
                                         </InfoField>
                                         <InfoField label="Inscritos">
                                             <span className="font-medium">
-                                                {totalInscritos}/{capacidad || '∞'}
+                                                {ocupacionOperativa}/{capacidad || '∞'}
                                             </span>
+                                            {totalPendientes > 0 && (
+                                                <span className="ml-1 text-xs text-amber-700">
+                                                    ({totalPendientes} pendiente{totalPendientes === 1 ? '' : 's'})
+                                                </span>
+                                            )}
                                             {capacidad > 0 && (
                                                 <div className="mt-1 w-full max-w-[140px] bg-gray-200 rounded-full h-1.5">
                                                     <div
@@ -337,6 +369,42 @@ export default function Show({ subgrupo, inscripciones = {}, inscripcionesDispon
                             )}
                         </div>
                     </Card>
+
+                    {participantesPendientes.length > 0 && (
+                        <Card className="overflow-hidden">
+                            <div className="px-3 py-3 sm:px-4">
+                                <h3 className="text-sm font-semibold text-amber-800">
+                                    Preinscritos pendientes de vinculación ({participantesPendientes.length})
+                                </h3>
+                                <p className="mt-1 text-xs text-gray-500">
+                                    Ya ocupan cupo en este subgrupo. La asignación pasará a su inscripción cuando el padre los vincule.
+                                </p>
+                                <div className="mt-3 divide-y divide-gray-100 rounded-md border border-gray-200">
+                                    {participantesPendientes.map((participante) => (
+                                        <div key={participante.id} className="flex items-center justify-between gap-3 p-3">
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-medium text-gray-900">{participante.nombres}</p>
+                                                <p className="text-xs text-gray-500">
+                                                    {formatDocumentType(participante.doc_tipo)} {participante.doc_numero}
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => confirmUnassignParticipante(participante)}
+                                                className="shrink-0 rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                                                title="Quitar del subgrupo"
+                                                aria-label="Quitar del subgrupo"
+                                            >
+                                                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </Card>
+                    )}
 
                     {/* Alumnos inscritos */}
                     <Card className="overflow-hidden">
@@ -550,6 +618,7 @@ export default function Show({ subgrupo, inscripciones = {}, inscripcionesDispon
                 onClose={() => setShowAssignModal(false)}
                 subgrupo={subgrupo}
                 inscripciones={inscripcionesDisponibles}
+                participantes={participantesDisponibles}
             />
         </AuthenticatedLayout>
     );

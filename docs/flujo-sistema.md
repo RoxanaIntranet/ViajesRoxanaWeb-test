@@ -40,7 +40,9 @@ flowchart TB
     Paquete[Paquete]
     Grupo[Grupo]
     Subgrupo[Subgrupo]
-    Registro[Padre registra o actualiza hijo]
+    Padron[Padrón de preinscritos]
+    Preasignacion[Preasignación de subgrupo y NFC]
+    Registro[Padre vincula al hijo]
     Inscripcion[Inscripción]
     Asignacion[Asignación operativa]
     Operacion[Viaje en operación]
@@ -50,8 +52,11 @@ flowchart TB
     Admin --> Paquete
     Paquete --> Grupo
     Grupo --> Subgrupo
-    Grupo --> Inscripcion
+    Grupo --> Padron
+    Padron --> Preasignacion
+    Preasignacion --> Registro
     Registro --> Inscripcion
+    Preasignacion --> Asignacion
     Inscripcion --> Asignacion
     Subgrupo --> Asignacion
     Asignacion --> Operacion
@@ -62,10 +67,11 @@ flowchart TB
 1. El administrador crea paquetes turísticos, grupos y subgrupos, y asigna el doctor y el TC responsable.
 2. El administrador carga la lista de participantes pre-inscritos por grupo, con tipo y número de documento, fecha de nacimiento y datos escolares.
 3. El padre ingresa esos tres datos para buscar la pre-inscripción. Si el padrón no tiene fecha de nacimiento, igual coincide con el documento y se usa la fecha que indica el padre. Si existe una única coincidencia pendiente, revisa los datos enmascarados y confirma la vinculación.
-4. Al confirmar, el sistema crea el hijo copiando nombre, documento, fecha de nacimiento (la del padrón o, si estaba vacía, la que ingresó el padre), género, grado, sección y pasaporte del participante, y su inscripción con el paquete y grupo pre-asignados; además marca al participante como vinculado. Si no hay coincidencia o hay resultados duplicados, el padre debe contactar a soporte.
-5. El administrador asigna posteriormente cada inscripción a un subgrupo operativo. La inscripción permanece válida mientras esa asignación está pendiente.
-6. Durante la operación se administran equipaje, pulseras NFC, ubicación y trazabilidad.
-7. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
+4. Antes de la vinculación, el administrador puede preasignar subgrupo y pulsera NFC a la plaza pendiente. Esa plaza ya consume capacidad operativa.
+5. Al confirmar, el sistema crea el hijo y la inscripción, hereda el subgrupo y transfiere la misma pulsera del participante al hijo. Si no hubo preasignación, ambos pueden asignarse después.
+6. En check-in, el administrador busca exclusivamente en el padrón por DNI o nombre y confirma subgrupo y pulsera en una sola operación.
+7. Durante el viaje se administran equipaje, ubicación y trazabilidad.
+8. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
 
 ## Flujo del padre o apoderado
 
@@ -125,7 +131,7 @@ Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo lo
 1. El colegio o administrador carga al participante con su paquete y grupo.
 2. El padre autenticado encuentra la pre-inscripción por documento y fecha de nacimiento (si el padrón no tiene fecha, se usa la que él ingresa).
 3. Al confirmar la coincidencia, el sistema crea al hijo y su `inscripcion` en el grupo preasignado.
-4. El padre no selecciona subgrupo. Esa asignación es una tarea operativa posterior del administrador.
+4. El padre no selecciona subgrupo. Si el administrador ya lo preasignó, la inscripción lo hereda; en caso contrario puede asignarse después.
 
 La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscripcion`. El administrador también puede gestionar inscripciones desde el CRUD de `inscripciones`.
 
@@ -142,13 +148,14 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 1. Gestiona paquetes turísticos en `paquetes`.
 2. Crea grupos con fechas, capacidad, código, documentos PDF (archivo subido, no un enlace), doctor responsable y el acceso a fichas médicas y nutricionales (`ver_fichas`). Esa palanca aplica a todos los hijos inscritos en el grupo. Los PDF se guardan en storage privado y el padre los descarga desde Mis viajes.
 3. Crea subgrupos dentro de cada grupo, indica capacidad (la suma de los subgrupos no puede superar la del grupo), encargados y TC responsable. Desde el detalle del grupo, “ver inscripciones” abre el subgrupo y el botón de volver regresa a esa misma pantalla.
-4. Asigna a los subgrupos las inscripciones existentes del grupo, respetando la capacidad de cada subgrupo.
+4. Asigna a los subgrupos tanto plazas pendientes del padrón como inscripciones vinculadas, respetando la capacidad operativa conjunta.
 5. Define y ordena recorridos de paquete cuando corresponde.
 6. Gestiona usuarios, hijos e inscripciones.
 
 ### Operación y seguimiento
 
-- Administra el inventario de pulseras NFC, su estado y la asignación a hijos.
+- Administra el inventario de pulseras NFC y puede asignarlas a preinscritos pendientes o hijos vinculados.
+- Usa el check-in para confirmar subgrupo y pulsera desde el padrón; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes.
 - Consulta historial de geolocalización por grupo.
 - Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad.
 - Puede enviar mensajes masivos a padres filtrados por grupo.

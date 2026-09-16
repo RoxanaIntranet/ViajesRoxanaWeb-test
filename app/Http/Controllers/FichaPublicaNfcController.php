@@ -59,6 +59,10 @@ class FichaPublicaNfcController extends Controller
         $puedeVerNutricion = $this->puedeVerNutricion();
         $puedeEnviarWhatsApp = $this->puedeEnviarWhatsAppFamilia();
 
+        if (! $pulsera->hijo_id && $pulsera->participante_id) {
+            return $this->showParticipantePendiente($pulsera, $token, $autenticado);
+        }
+
         $relaciones = $this->relacionesViaje();
         $relaciones[] = 'contactosEmergencia';
 
@@ -123,6 +127,43 @@ class FichaPublicaNfcController extends Controller
                 'salud' => $autenticado ? $this->datosSalud($hijo->saludFicha) : null,
                 // Solo admin y doctores: el frontend no muestra NutritionCard
                 'nutricion' => $puedeVerNutricion ? $this->datosNutricion($hijo->nutricionFicha) : null,
+            ],
+        ]);
+    }
+
+    /**
+     * Antes de la vinculación solo se expone identificación y operación.
+     * No existen aún apoderado, contactos ni fichas clínicas asociadas.
+     */
+    private function showParticipantePendiente(PulseraNfc $pulsera, string $token, bool $autenticado)
+    {
+        $participante = $pulsera->participante()
+            ->with([
+                'grupo.paquete',
+                'paquete',
+                'subgrupo.tc:id,name,phone',
+            ])
+            ->firstOrFail();
+
+        return Inertia::render('FichaPublicaNfc/ShowAlumno', [
+            'disponible' => true,
+            'autenticado' => $autenticado,
+            'puede_ver_nutricion' => false,
+            'puede_enviar_whatsapp' => false,
+            'vinculacion_pendiente' => true,
+            'token' => strtoupper($token),
+            'ficha' => [
+                'nombre_completo' => $participante->nombres,
+                'fecha_nacimiento' => $participante->fecha_nacimiento?->format('Y-m-d'),
+                'telefonos_emergencia' => [],
+                'pasatiempos' => null,
+                'deportes' => null,
+                'plato_favorito' => null,
+                'color_favorito' => null,
+                'viaje' => $this->datosViaje($participante),
+                'whatsapp' => null,
+                'salud' => null,
+                'nutricion' => null,
             ],
         ]);
     }
@@ -199,10 +240,6 @@ class FichaPublicaNfcController extends Controller
         return $pdf->stream($filename);
     }
 
-    /**
-     * Registra una solicitud de asistencia/incidente desde la ficha pública NFC.
-     * Solo persiste en BD (módulo de notificaciones pendiente).
-     */
     public function solicitarAsistencia(Request $request, string $token)
     {
         $pulsera = PulseraNfc::query()
@@ -230,7 +267,9 @@ class FichaPublicaNfcController extends Controller
         $hijo = $pulsera->hijo()->with(['user', 'contactosEmergencia'])->first();
 
         if (! $hijo) {
-            return response()->json(['message' => 'Participante no encontrado.'], 404);
+            return response()->json([
+                'message' => 'El estudiante aún no fue vinculado. Contacta directamente al coordinador.',
+            ], 422);
         }
 
         $descripcion = trim($validated['descripcion'] ?? '');
@@ -265,10 +304,7 @@ class FichaPublicaNfcController extends Controller
         ], 201);
     }
 
-    /**
-     * Enviar un mensaje WhatsApp al padre y/o al contacto de emergencia principal desde la ficha pública NFC.
-     * Similar a trazabilidad, pero acotado a un solo participante.
-     */
+  
     public function enviarMensajeWhatsApp(Request $request, string $token)
     {
         $pulsera = PulseraNfc::query()
@@ -302,7 +338,9 @@ class FichaPublicaNfcController extends Controller
         $hijo = $pulsera->hijo()->with(['user:id,name,phone', 'contactosEmergencia'])->first();
 
         if (! $hijo) {
-            return response()->json(['message' => 'Participante no encontrado.'], 404);
+            return response()->json([
+                'message' => 'El estudiante aún no fue vinculado y no tiene apoderado disponible.',
+            ], 422);
         }
 
         $mensaje = trim((string) $validated['mensaje']);
@@ -384,7 +422,7 @@ class FichaPublicaNfcController extends Controller
     {
         $destinoAsignado = $this->esPulseraMaleta($pulsera)
             ? $pulsera->equipaje_id !== null
-            : $pulsera->hijo_id !== null;
+            : $pulsera->hijo_id !== null || $pulsera->participante_id !== null;
 
         return $destinoAsignado && (int) $pulsera->estado === PulseraNfc::ESTADO_ASIGNADA;
     }
@@ -395,7 +433,9 @@ class FichaPublicaNfcController extends Controller
             return 'Esta pulsera aún no está asignada a una maleta.';
         }
 
-        if (! $this->esPulseraMaleta($pulsera) && ! $pulsera->hijo_id) {
+        if (! $this->esPulseraMaleta($pulsera)
+            && ! $pulsera->hijo_id
+            && ! $pulsera->participante_id) {
             return 'Esta pulsera aún no está asignada a un participante.';
         }
 

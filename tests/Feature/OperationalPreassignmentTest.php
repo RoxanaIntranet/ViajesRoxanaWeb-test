@@ -1,0 +1,292 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Grupo;
+use App\Models\Hijo;
+use App\Models\Inscripcion;
+use App\Models\Paquete;
+use App\Models\Participante;
+use App\Models\PulseraNfc;
+use App\Models\Subgrupo;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Tests\TestCase;
+
+class OperationalPreassignmentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_preassign_pending_participant_and_it_consumes_capacity(): void
+    {
+        $admin = $this->admin();
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo, capacidad: 1);
+        $primero = $this->participante($paquete, $grupo, '70000001');
+        $segundo = $this->participante($paquete, $grupo, '70000002');
+
+        $this->actingAs($admin)
+            ->post(route('subgrupos.assign-inscripciones', $subgrupo), [
+                'participante_ids' => [$primero->id],
+            ])
+            ->assertSessionDoesntHaveErrors();
+
+        $this->assertSame($subgrupo->id, $primero->fresh()->subgrupo_id);
+        $this->assertSame(1, $subgrupo->fresh()->ocupacionOperativa());
+
+        $this->actingAs($admin)
+            ->post(route('subgrupos.assign-inscripciones', $subgrupo), [
+                'participante_ids' => [$segundo->id],
+            ])
+            ->assertSessionHasErrors('participante_ids');
+
+        $this->assertNull($segundo->fresh()->subgrupo_id);
+    }
+
+    public function test_linking_inherits_subgroup_and_transfers_nfc_to_child(): void
+    {
+        Bus::fake();
+
+        $parent = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo);
+        $participante = $this->participante($paquete, $grupo, '70000003', $subgrupo);
+        $pulsera = $this->pulsera(['participante_id' => $participante->id]);
+
+        $this->actingAs($parent)
+            ->postJson(route('hijos.vincular-preinscripcion'), [
+                'participante_id' => $participante->id,
+                'doc_tipo' => 'DNI',
+                'doc_numero' => $participante->doc_numero,
+                'fecha_nacimiento' => '2012-09-29',
+            ])
+            ->assertCreated();
+
+        $hijo = Hijo::query()->where('doc_numero', $participante->doc_numero)->firstOrFail();
+
+        $this->assertDatabaseHas('inscripciones', [
+            'id' => $participante->fresh()->inscripcion_id,
+            'hijo_id' => $hijo->id,
+            'subgrupo_id' => $subgrupo->id,
+        ]);
+        $this->assertDatabaseHas('pulseras_nfc', [
+            'id' => $pulsera->id,
+            'hijo_id' => $hijo->id,
+            'participante_id' => null,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+        $this->assertSame(1, $subgrupo->fresh()->ocupacionOperativa());
+    }
+
+    public function test_pending_preassignment_blocks_legacy_inscription_from_overfilling_subgroup(): void
+    {
+        $admin = $this->admin();
+        $parent = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo, capacidad: 1);
+        $this->participante($paquete, $grupo, '70000006', $subgrupo);
+        $hijo = Hijo::factory()->for($parent, 'user')->create();
+        $inscripcion = Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'usuario_id' => $parent->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('inscripciones.update-subgrupo', $inscripcion), [
+                'subgrupo_id' => $subgrupo->id,
+            ])
+            ->assertSessionHasErrors('subgrupo_id');
+
+        $this->assertNull($inscripcion->fresh()->subgrupo_id);
+    }
+
+    public function test_pending_participant_nfc_exposes_only_operational_profile(): void
+    {
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo);
+        $participante = $this->participante($paquete, $grupo, '70000004', $subgrupo);
+        $pulsera = $this->pulsera(['participante_id' => $participante->id]);
+
+        $this->get(route('ficha-publica.show', $pulsera->token))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('FichaPublicaNfc/ShowAlumno')
+                ->where('disponible', true)
+                ->where('vinculacion_pendiente', true)
+                ->where('ficha.nombre_completo', $participante->nombres)
+                ->where('ficha.telefonos_emergencia', [])
+                ->where('ficha.salud', null)
+                ->where('ficha.nutricion', null)
+                ->where('ficha.viaje.subgrupo_nombre', $subgrupo->nombre)
+            );
+    }
+
+    public function test_check_in_assigns_subgroup_and_available_bracelet_in_one_request(): void
+    {
+        $admin = $this->admin();
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo);
+        $participante = $this->participante($paquete, $grupo, '70000005');
+        $pulsera = $this->pulsera([
+            'participante_id' => null,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('check-in.update', $participante), [
+                'subgrupo_id' => $subgrupo->id,
+                'pulsera_id' => $pulsera->id,
+            ])
+            ->assertSessionDoesntHaveErrors();
+
+        $this->assertDatabaseHas('participantes', [
+            'id' => $participante->id,
+            'subgrupo_id' => $subgrupo->id,
+        ]);
+        $this->assertDatabaseHas('pulseras_nfc', [
+            'id' => $pulsera->id,
+            'participante_id' => $participante->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+    }
+
+    public function test_check_in_updates_linked_inscription_and_participant_mirror(): void
+    {
+        $admin = $this->admin();
+        $parent = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo);
+        $participante = $this->participante($paquete, $grupo, '70000008');
+        $hijo = Hijo::factory()->for($parent, 'user')->create();
+        $inscripcion = Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'usuario_id' => $parent->id,
+        ]);
+        $participante->update([
+            'estado' => Participante::ESTADO_VINCULADO,
+            'hijo_id' => $hijo->id,
+            'usuario_id' => $parent->id,
+            'inscripcion_id' => $inscripcion->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('check-in.update', $participante), [
+                'subgrupo_id' => $subgrupo->id,
+            ])
+            ->assertSessionDoesntHaveErrors();
+
+        $this->assertSame($subgrupo->id, $inscripcion->fresh()->subgrupo_id);
+        $this->assertSame($subgrupo->id, $participante->fresh()->subgrupo_id);
+    }
+
+    public function test_check_in_rejects_cancelled_participant_even_by_direct_request(): void
+    {
+        $admin = $this->admin();
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo);
+        $participante = $this->participante($paquete, $grupo, '70000009');
+        $participante->update(['estado' => Participante::ESTADO_CANCELADO]);
+
+        $this->actingAs($admin)
+            ->patch(route('check-in.update', $participante), [
+                'subgrupo_id' => $subgrupo->id,
+            ])
+            ->assertSessionHasErrors('subgrupo_id');
+
+        $this->assertNull($participante->fresh()->subgrupo_id);
+    }
+
+    public function test_deleting_pending_participant_releases_its_bracelet(): void
+    {
+        $admin = $this->admin();
+        [$paquete, $grupo] = $this->viaje();
+        $participante = $this->participante($paquete, $grupo, '70000007');
+        $pulsera = $this->pulsera(['participante_id' => $participante->id]);
+
+        $this->actingAs($admin)
+            ->delete(route('grupos.participantes.destroy', [$grupo, $participante]))
+            ->assertSessionDoesntHaveErrors();
+
+        $this->assertDatabaseHas('pulseras_nfc', [
+            'id' => $pulsera->id,
+            'participante_id' => null,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->create([
+            'is_admin' => true,
+            'rol' => User::ROL_ADMIN,
+            'estado' => true,
+        ]);
+    }
+
+    private function viaje(): array
+    {
+        $paquete = Paquete::create([
+            'nombre' => 'Viaje escolar',
+            'destino' => 'Cusco',
+            'activo' => true,
+        ]);
+
+        $grupo = Grupo::create([
+            'paquete_id' => $paquete->id,
+            'nombre' => 'Promoción 2026',
+            'fecha_inicio' => now()->addMonth()->toDateString(),
+            'fecha_fin' => now()->addMonth()->addDays(5)->toDateString(),
+            'capacidad' => 20,
+            'activo' => true,
+        ]);
+
+        return [$paquete, $grupo];
+    }
+
+    private function subgrupo(Grupo $grupo, int $capacidad = 10): Subgrupo
+    {
+        return Subgrupo::create([
+            'grupo_id' => $grupo->id,
+            'nombre' => 'Bus 1',
+            'tipo_encargado_principal' => 'otro',
+            'nombre_encargado_principal' => 'Coordinador',
+            'celular_encargado_principal' => '999999999',
+            'capacidad_maxima' => $capacidad,
+            'activo' => true,
+        ]);
+    }
+
+    private function participante(
+        Paquete $paquete,
+        Grupo $grupo,
+        string $documento,
+        ?Subgrupo $subgrupo = null
+    ): Participante {
+        return Participante::create([
+            'grupo_id' => $grupo->id,
+            'paquete_id' => $paquete->id,
+            'subgrupo_id' => $subgrupo?->id,
+            'doc_tipo' => 'DNI',
+            'doc_numero' => $documento,
+            'nombres' => 'Alumno '.$documento,
+            'fecha_nacimiento' => '2012-09-29',
+            'estado' => Participante::ESTADO_PENDIENTE,
+        ]);
+    }
+
+    private function pulsera(array $attributes): PulseraNfc
+    {
+        return PulseraNfc::create([
+            'nombre' => 'Correa',
+            'token' => strtoupper(str_replace('-', '', fake()->uuid())),
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+            ...$attributes,
+        ]);
+    }
+}

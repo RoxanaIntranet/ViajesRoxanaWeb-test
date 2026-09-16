@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssignSubgrupo;
 use App\Models\Grupo;
 use App\Models\Inscripcion;
+use App\Models\Participante;
 use App\Models\Subgrupo;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,7 +51,8 @@ class SubgrupoController extends Controller
 
     public function show(Subgrupo $subgrupo): Response|JsonResponse
     {
-        $subgrupo->load(['grupo.paquete', 'tc:id,name']);
+        $subgrupo->load(['grupo.paquete', 'tc:id,name'])
+            ->loadCount(['inscripciones', 'participantesPendientes']);
 
         if (request()->wantsJson()) {
             return response()->json([
@@ -110,6 +111,28 @@ class SubgrupoController extends Controller
             ->orderBy('created_at')
             ->get();
 
+        $participantesPendientes = $subgrupo->participantesPendientes()
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('nombres', 'like', '%'.$search.'%')
+                        ->orWhere('doc_numero', 'like', '%'.$search.'%');
+                });
+            })
+            ->orderBy('nombres')
+            ->get(['id', 'nombres', 'doc_tipo', 'doc_numero', 'fecha_nacimiento', 'subgrupo_id']);
+
+        $participantesDisponibles = Participante::query()
+            ->where('grupo_id', $grupo->id)
+            ->pendientes()
+            ->whereNull('subgrupo_id')
+            ->orderBy('nombres')
+            ->get(['id', 'nombres', 'doc_tipo', 'doc_numero']);
+
+        $subgrupo->setAttribute(
+            'ocupacion_operativa',
+            $subgrupo->inscripciones_count + $subgrupo->participantes_pendientes_count
+        );
+
         // Pass search filters
         $filters = request()->only(['search']);
         // Origen de navegación: si se abrió desde el grupo, el "volver" debe regresar ahí.
@@ -119,6 +142,8 @@ class SubgrupoController extends Controller
             'subgrupo',
             'inscripciones',
             'inscripcionesDisponibles',
+            'participantesPendientes',
+            'participantesDisponibles',
             'filters',
             'from'
         ));
@@ -229,16 +254,16 @@ class SubgrupoController extends Controller
 
     public function destroy(Subgrupo $subgrupo): RedirectResponse|JsonResponse
     {
-        if ($subgrupo->inscripciones()->count() > 0) {
+        if ($subgrupo->inscripciones()->exists() || $subgrupo->participantesPendientes()->exists()) {
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'No se puede eliminar el subgrupo porque tiene inscripciones asociadas',
+                    'message' => 'No se puede eliminar el subgrupo porque tiene participantes asignados',
                 ], 422);
             }
 
             return redirect()->route('subgrupos.index')
-                ->with('error', 'No se puede eliminar el subgrupo porque tiene inscripciones asociadas');
+                ->with('error', 'No se puede eliminar el subgrupo porque tiene participantes asignados');
         }
 
         $subgrupo->delete();
@@ -273,57 +298,25 @@ class SubgrupoController extends Controller
     }
 
     /**
-     * Asigna en bloque inscripciones existentes del grupo a este subgrupo.
+     * Asigna en bloque plazas vinculadas o pendientes del padrón.
      */
-    public function assignInscripciones(Request $request, Subgrupo $subgrupo): RedirectResponse
-    {
+    public function assignInscripciones(
+        Request $request,
+        Subgrupo $subgrupo,
+        AssignSubgrupo $assignSubgrupo
+    ): RedirectResponse {
         $validated = $request->validate([
-            'inscripcion_ids' => 'required|array|min:1',
+            'inscripcion_ids' => 'nullable|array|required_without:participante_ids',
             'inscripcion_ids.*' => 'integer|distinct|exists:inscripciones,id',
+            'participante_ids' => 'nullable|array|required_without:inscripcion_ids',
+            'participante_ids.*' => 'integer|distinct|exists:participantes,id',
         ]);
 
-        DB::transaction(function () use ($validated, $subgrupo) {
-            $subgrupo = Subgrupo::lockForUpdate()->findOrFail($subgrupo->id);
-
-            if (! $subgrupo->activo) {
-                throw ValidationException::withMessages([
-                    'inscripcion_ids' => 'El subgrupo no está activo.',
-                ]);
-            }
-
-            $inscripciones = Inscripcion::whereKey($validated['inscripcion_ids'])
-                ->lockForUpdate()
-                ->get();
-
-            if ($inscripciones->count() !== count($validated['inscripcion_ids'])
-                || $inscripciones->contains(fn ($inscripcion) => (int) $inscripcion->grupo_id !== (int) $subgrupo->grupo_id)
-            ) {
-                throw ValidationException::withMessages([
-                    'inscripcion_ids' => 'Todas las inscripciones deben pertenecer al grupo del subgrupo.',
-                ]);
-            }
-
-            if ($inscripciones->contains(
-                fn ($inscripcion) => $inscripcion->subgrupo_id !== null
-                    && (int) $inscripcion->subgrupo_id !== (int) $subgrupo->id
-            )) {
-                throw ValidationException::withMessages([
-                    'inscripcion_ids' => 'Una de las inscripciones ya pertenece a otro subgrupo. Actualiza la página e inténtalo nuevamente.',
-                ]);
-            }
-
-            // Repetir IDs ya asignados a este subgrupo es seguro; solo consumen cupo los pendientes.
-            $inscripcionesPendientes = $inscripciones->whereNull('subgrupo_id');
-            $ocupacion = Inscripcion::where('subgrupo_id', $subgrupo->id)->count();
-            if ($ocupacion + $inscripcionesPendientes->count() > $subgrupo->capacidad_maxima) {
-                throw ValidationException::withMessages([
-                    'inscripcion_ids' => 'El subgrupo no tiene cupos suficientes para esta asignación.',
-                ]);
-            }
-
-            Inscripcion::whereKey($inscripcionesPendientes->modelKeys())
-                ->update(['subgrupo_id' => $subgrupo->id]);
-        });
+        $assignSubgrupo->many(
+            $subgrupo->id,
+            $validated['inscripcion_ids'] ?? [],
+            $validated['participante_ids'] ?? []
+        );
 
         return back()->with('success', 'Participantes asignados exitosamente.');
     }
@@ -360,6 +353,12 @@ class SubgrupoController extends Controller
             'integer',
             'min:1',
             function (string $attribute, mixed $value, \Closure $fail) use ($request, $subgrupo) {
+                if ($subgrupo && (int) $value < $subgrupo->ocupacionOperativa()) {
+                    $fail("La capacidad no puede ser menor que la ocupación actual ({$subgrupo->ocupacionOperativa()} participantes).");
+
+                    return;
+                }
+
                 $grupo = Grupo::query()->find($request->input('grupo_id'));
                 if (! $grupo) {
                     return;
