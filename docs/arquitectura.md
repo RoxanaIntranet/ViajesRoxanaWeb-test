@@ -148,7 +148,7 @@ El login web también admite un OTP de 6 dígitos por correo o WhatsApp. `login_
 
 La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.
 
-La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, envía un mensaje con coordenadas y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a los contactos de emergencia con avisos activados.
+La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, elige un mensaje del itinerario del grupo (según la fecha) o redacta uno con coordenadas, y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a los contactos de emergencia con avisos activados.
 
 La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nombre y permite confirmar subgrupo y pulsera en una transacción. La pulsera se elige con un select buscador por nombre o token (`PulseraTypeahead`). Funciona tanto antes como después de la vinculación familiar.
 

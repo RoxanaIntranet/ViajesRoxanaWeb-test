@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Grupo;
+use App\Models\GrupoItinerario;
 use App\Models\Notificacion;
 use App\Models\Subgrupo;
 use App\Models\Trazabilidad;
@@ -51,9 +53,15 @@ class TrazabilidadController extends Controller
             'tc:id,name',
         ]);
 
+        $grupo = $subgrupo->grupo;
+
         return Inertia::render('Trazabilidad/Mensaje', [
             'subgrupo' => $subgrupo,
             'padres' => $this->padresDelSubgrupo($subgrupo),
+            // El select de atajos usa el itinerario del grupo, no textos fijos.
+            'diasItinerario' => $this->diasItinerarioDelGrupo($grupo),
+            'fechaHoy' => Carbon::today()->toDateString(),
+            'esUnSoloDia' => $grupo?->esViajeDeUnSoloDia() ?? true,
         ]);
     }
 
@@ -176,6 +184,40 @@ class TrazabilidadController extends Controller
                 'descripcion' => 'Error al enviar el mensaje: ' . $e->getMessage(),
             ])->withInput();
         }
+    }
+
+    /**
+     * Un bloque por día del viaje, con los mensajes de itinerario de ese grupo.
+     * Se consulta aparte para no serializar itinerarios dentro de subgrupo.grupo.
+     */
+    private function diasItinerarioDelGrupo(?Grupo $grupo): array
+    {
+        if (! $grupo) {
+            return [];
+        }
+
+        $itemsPorFecha = GrupoItinerario::query()
+            ->where('grupo_id', $grupo->id)
+            ->orderBy('fecha')
+            ->orderBy('hora')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(fn (GrupoItinerario $item) => $item->fecha->toDateString());
+
+        return $grupo->diasDelViaje()->values()->map(function ($dia, $indice) use ($itemsPorFecha) {
+            $fecha = $dia->toDateString();
+
+            return [
+                'fecha' => $fecha,
+                'numero' => $indice + 1,
+                'etiqueta' => ucfirst($dia->copy()->locale('es')->isoFormat('dddd D [de] MMMM')),
+                'items' => $itemsPorFecha
+                    ->get($fecha, collect())
+                    ->map(fn (GrupoItinerario $item) => $item->toListado())
+                    ->values()
+                    ->all(),
+            ];
+        })->all();
     }
 
     /**

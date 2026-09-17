@@ -1,43 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { Head, router } from '@inertiajs/react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import TextInput from '@/Components/TextInput';
+import { Select } from '@/Components/ui';
 import Swal from 'sweetalert2';
 
-// Cada atajo tiene color propio para distinguir el tipo de aviso de un vistazo.
-const ATAJOS_MENSAJE = [
-  {
-    texto: 'Ya subió al bus',
-    clases: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100',
-    clasesActivo: 'bg-blue-600 text-white border-blue-600',
-  },
-  {
-    texto: 'Está en el hotel',
-    clases: 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100',
-    clasesActivo: 'bg-purple-600 text-white border-purple-600',
-  },
-  {
-    texto: 'Llegó a su destino',
-    clases: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100',
-    clasesActivo: 'bg-emerald-600 text-white border-emerald-600',
-  },
-  {
-    texto: 'Está en almuerzo',
-    clases: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
-    clasesActivo: 'bg-amber-600 text-white border-amber-600',
-  },
-  {
-    texto: 'Está de regreso',
-    clases: 'bg-green-50 text-green-800 border-green-200 hover:bg-green-100',
-    clasesActivo: 'bg-green-600 text-white border-green-600',
-  },
-];
+/** Texto corto en el <option>; el textarea recibe el mensaje completo. */
+function etiquetaOpcionItinerario(item) {
+  const texto = String(item.mensaje || '').replace(/\s+/g, ' ').trim();
+  const corto = texto.length > 80 ? `${texto.slice(0, 80)}…` : texto;
 
-export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
+  return `${item.hora} — ${corto || 'Sin texto'}`;
+}
+
+export default function Mensaje({
+  subgrupo,
+  padres = [],
+  errors = {},
+  diasItinerario = [],
+  fechaHoy = '',
+  esUnSoloDia = true,
+}) {
   const [data, setData] = useState({
     descripcion: '',
     url_mapa: subgrupo?.url_mapa || '',
@@ -47,6 +34,21 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
   const [processing, setProcessing] = useState(false);
   const [geoloading, setGeoloading] = useState(false);
   const [geoError, setGeoError] = useState(null);
+  const [fechaItinerario, setFechaItinerario] = useState(() => {
+    if (diasItinerario.some((dia) => dia.fecha === fechaHoy)) {
+      return fechaHoy;
+    }
+
+    return diasItinerario[0]?.fecha || '';
+  });
+  const [itinerarioId, setItinerarioId] = useState('');
+
+  const diaSeleccionado = useMemo(
+    () => diasItinerario.find((dia) => dia.fecha === fechaItinerario) || null,
+    [diasItinerario, fechaItinerario]
+  );
+  const mensajesDelDia = diaSeleccionado?.items ?? [];
+  const hayItinerarioEnElGrupo = diasItinerario.some((dia) => dia.items?.length > 0);
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('es-ES', {
@@ -183,8 +185,19 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
     router.visit(route('trazabilidad.index'));
   };
 
-  const aplicarAtajo = (texto) => {
-    setData((prev) => ({ ...prev, descripcion: texto }));
+  const cambiarFechaItinerario = (fecha) => {
+    setFechaItinerario(fecha);
+    setItinerarioId('');
+  };
+
+  const aplicarMensajeItinerario = (id) => {
+    setItinerarioId(id);
+    if (!id) return;
+
+    const item = mensajesDelDia.find((mensaje) => String(mensaje.id) === String(id));
+    if (!item) return;
+
+    setData((prev) => ({ ...prev, descripcion: item.mensaje }));
   };
 
   return (
@@ -230,24 +243,77 @@ export default function Mensaje({ subgrupo, padres = [], errors = {} }) {
           </div>
 
           <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
-            <InputLabel htmlFor="descripcion" value="Mensaje para los padres" className="text-lg font-semibold mb-3" />
-            <div className="flex flex-wrap gap-2 mb-4">
-              {ATAJOS_MENSAJE.map((atajo) => {
-                const seleccionado = data.descripcion === atajo.texto;
-                return (
-                  <button
-                    key={atajo.texto}
-                    type="button"
-                    onClick={() => aplicarAtajo(atajo.texto)}
-                    className={`px-3 py-2 rounded-full text-sm font-medium border transition-colors duration-200 ${
-                      seleccionado ? atajo.clasesActivo : atajo.clases
-                    }`}
+            <InputLabel
+              htmlFor={esUnSoloDia ? 'itinerario_id' : 'fecha_itinerario'}
+              value="Mensaje del itinerario"
+              className="text-lg font-semibold mb-3"
+            />
+            <div className={`grid grid-cols-1 gap-3 mb-4 ${esUnSoloDia ? '' : 'sm:grid-cols-2'}`}>
+              {!esUnSoloDia && (
+                <div>
+                  <InputLabel htmlFor="fecha_itinerario" value="Día del viaje" className="text-sm font-semibold mb-2" />
+                  <Select
+                    id="fecha_itinerario"
+                    value={fechaItinerario}
+                    onChange={(e) => cambiarFechaItinerario(e.target.value)}
+                    disabled={diasItinerario.length === 0}
                   >
-                    {atajo.texto}
-                  </button>
-                );
-              })}
+                    {diasItinerario.length === 0 ? (
+                      <option value="">Sin fechas de viaje</option>
+                    ) : (
+                      diasItinerario.map((dia) => (
+                        <option key={dia.fecha} value={dia.fecha}>
+                          Día {dia.numero} — {dia.etiqueta}
+                        </option>
+                      ))
+                    )}
+                  </Select>
+                </div>
+              )}
+              <div>
+                {!esUnSoloDia && (
+                  <InputLabel htmlFor="itinerario_id" value="Mensaje" className="text-sm font-semibold mb-2" />
+                )}
+                <Select
+                  id="itinerario_id"
+                  value={itinerarioId}
+                  onChange={(e) => aplicarMensajeItinerario(e.target.value)}
+                  disabled={mensajesDelDia.length === 0}
+                >
+                  <option value="">
+                    {mensajesDelDia.length === 0
+                      ? 'No hay mensajes en este día'
+                      : 'Elegir un mensaje del itinerario'}
+                  </option>
+                  {mensajesDelDia.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {etiquetaOpcionItinerario(item)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
             </div>
+            {!hayItinerarioEnElGrupo && subgrupo?.grupo?.id ? (
+              <p className="text-sm text-gray-500 mb-4">
+                Este grupo aún no tiene itinerario.{' '}
+                <Link
+                  href={route('grupos.itinerario.index', subgrupo.grupo.id)}
+                  className="font-medium text-brand-dark hover:underline"
+                >
+                  Agregar mensajes
+                </Link>
+                {' '}o escribe el aviso a mano.
+              </p>
+            ) : mensajesDelDia.length === 0 ? (
+              <p className="text-sm text-gray-500 mb-4">
+                No hay mensajes de itinerario en esta fecha. Elige otro día o escribe el aviso a mano.
+              </p>
+            ) : (
+              <p className="text-sm text-gray-500 mb-4">
+                Al elegir un mensaje se copia al recuadro; puedes editarlo antes de enviar.
+              </p>
+            )}
+            <InputLabel htmlFor="descripcion" value="Mensaje para los padres" className="text-lg font-semibold mb-3" />
             <textarea
               id="descripcion"
               value={data.descripcion}

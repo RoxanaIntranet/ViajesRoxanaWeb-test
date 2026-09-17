@@ -157,7 +157,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 - Administra el inventario de pulseras NFC y puede asignarlas a preinscritos pendientes o hijos vinculados.
 - Usa **Asignar alumnos** para confirmar subgrupo y pulsera desde el padrón. Elige la pulsera filtrando por nombre o token; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes. Ver [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
 - Consulta historial de geolocalización por grupo.
-- Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad.
+- Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad (el texto se elige del itinerario del grupo por fecha).
 - Puede enviar mensajes masivos a padres filtrados por grupo.
 - Consulta las notificaciones compartidas en la interfaz administrativa.
 
@@ -167,7 +167,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 flowchart LR
     Admin[Administrador]
     Subgrupo[Subgrupo activo]
-    Formulario[Mensaje y coordenadas]
+    Formulario[Itinerario, mensaje y coordenadas]
     Padres[Padres de participantes asignados]
     WhatsApp[WhatsApp json.pe]
     Registros[Trazabilidad y notificaciones]
@@ -179,7 +179,7 @@ flowchart LR
     Formulario --> Registros
 ```
 
-El administrador elige un subgrupo activo, redacta un mensaje con ubicación y lo confirma. Por cada padre con hijos inscritos en el grupo y asignados a ese subgrupo se envía WhatsApp a su teléfono y, si el hijo tiene contactos de emergencia con notificaciones activas, también a esos números (sin repetir el mismo teléfono). El sistema crea un registro de trazabilidad por hijo y una notificación por cada intento de envío.
+El administrador elige un subgrupo activo, selecciona un mensaje del itinerario del grupo (según la fecha) o redacta uno con ubicación, y lo confirma. Por cada padre con hijos inscritos en el grupo y asignados a ese subgrupo se envía WhatsApp a su teléfono y, si el hijo tiene contactos de emergencia con notificaciones activas, también a esos números (sin repetir el mismo teléfono). El sistema crea un registro de trazabilidad por hijo y una notificación por cada intento de envío.
 
 La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md](modulos/trazabilidad.md).
 

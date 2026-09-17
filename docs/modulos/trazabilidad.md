@@ -11,7 +11,7 @@ Notificar por WhatsApp a los padres de participantes inscritos en el grupo y asi
 El coordinador o administrador:
 
 1. Entra a **Trazabilidad** y ve los subgrupos con viaje en curso hoy.
-2. Elige un subgrupo, redacta un mensaje (o usa un atajo), pega el **enlace del mapa** de ese subgrupo y confirma su ubicación GPS.
+2. Elige un subgrupo, selecciona un mensaje del **itinerario del grupo** (según la fecha del viaje) o redacta uno, pega el **enlace del mapa** de ese subgrupo y confirma su ubicación GPS.
 3. Al confirmar, el sistema envía WhatsApp al **padre de la cuenta** (`users.rol = 1`) y, aparte, a los **contactos de emergencia extra** del hijo que tengan notificaciones activas.
 4. Se registra un evento en la tabla `trazabilidad` por cada hijo y una notificación en `notificaciones`.
 
@@ -34,7 +34,7 @@ Lista subgrupos activos (grupo con fechas que incluyen hoy)
         ↓
 GET /trazabilidad/mensaje/{subgrupo}
         ↓
-Formulario: atajos de mensaje + texto libre + enlace del mapa + GPS + vista previa de padres
+Formulario: select del itinerario del grupo (por fecha) + texto libre + enlace del mapa + GPS + vista previa de padres
         ↓
 POST /trazabilidad/mensaje/{subgrupo}
         ↓
@@ -55,6 +55,7 @@ Por cada padre con hijos asignados al subgrupo:
 | Archivo                                           | Rol                                          |
 | ------------------------------------------------- | -------------------------------------------- |
 | `app/Http/Controllers/TrazabilidadController.php` | Lógica del módulo                            |
+| `app/Models/GrupoItinerario.php`                  | Mensajes del itinerario por grupo y fecha    |
 | `app/Models/Trazabilidad.php`                     | Modelo con `subgrupo_id`                     |
 | `app/Models/ContactoEmergencia.php`               | Familiares extra con opt-in de WhatsApp      |
 | `app/Services/WhatsAppService.php`                | Envío vía `WHATSAPP_TOKEN` / json.pe         |
@@ -70,6 +71,7 @@ Por cada padre con hijos asignados al subgrupo:
 ## Tablas relacionadas
 
 - `trazabilidad` — historial de eventos (mensaje + GPS por hijo)
+- `grupo_itinerarios` — mensajes del viaje por grupo, fecha y hora; alimentan el select del formulario
 - `contactos_emergencia` — familiares extra del hijo (opt-in de avisos)
 - `subgrupos` — unidad operativa del mensaje; `url_mapa` es el enlace de seguimiento GPS de ese subgrupo
 - `grupos` — fechas del viaje
@@ -90,7 +92,7 @@ Por cada padre con hijos asignados al subgrupo:
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
 6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp.
 7. El mensaje de WhatsApp incluye el **enlace del mapa** del subgrupo (`subgrupos.url_mapa`). No va hardcodeado: el coordinador lo pega o edita en el formulario. Cada subgrupo puede tener un mapa distinto (por ejemplo otro sharing de GPS). Al enviar, el enlace se guarda en el subgrupo para el próximo aviso.
-8. El formulario ofrece atajos de mensaje (bus, hotel, destino, almuerzo). Al tocar uno se rellena el texto; el coordinador puede editarlo antes de enviar. El backend sigue recibiendo el mismo campo `descripcion`.
+8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Al elegir uno se rellena el texto; el coordinador puede editarlo antes de enviar. El backend sigue recibiendo el mismo campo `descripcion`. Si ese día no tiene itinerario, se escribe a mano.
 
 ---
 
@@ -174,7 +176,6 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 - Permitir que el **Tour Coordinador** (`rol = 3`) envíe mensajes solo a sus subgrupos asignados.
 - Historial de envíos por subgrupo en el panel.
 - Reintentar envíos fallidos desde notificaciones.
-- Permitir configurar los atajos de mensaje desde el panel, sin tocar código.
 
 ## Decisiones técnicas
 
@@ -185,4 +186,12 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 **Por qué:** Los familiares extra solo necesitan el WhatsApp del viaje. Registrarlos como `users` implicaría login, roles y permisos que no usan.
 
 **Alternativa descartada:** Vincular el hijo a varios padres. Rompe la regla de un `user_id` por hijo y complica inscripciones.
+
+### Atajos de mensaje desde el itinerario del grupo
+
+**Fecha:** Septiembre 2026
+
+**Por qué:** Los textos fijos (bus, hotel, almuerzo) no coincidían con el programa real del viaje. El itinerario ya se carga por grupo y fecha; reutilizarlo evita duplicar mensajes y mantiene un solo lugar de edición (`Grupos/Itinerario`).
+
+**Alternativa descartada:** Seguir con chips hardcodeados o un CRUD aparte de atajos. Duplicaría lo que el coordinador ya escribe en el itinerario.
 

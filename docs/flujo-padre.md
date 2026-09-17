@@ -365,7 +365,7 @@ Desde el inicio, **Ver mapa** muestra la última posición conocida del hijo.
 
 ### WhatsApp de trazabilidad
 
-Cuando el equipo envía un parte del viaje (bus, hotel, destino, almuerzo u otro), el padre recibe un WhatsApp con el mensaje y un enlace a Google Maps.
+Cuando el equipo envía un parte del viaje (tomado del itinerario del grupo o escrito a mano), el padre recibe un WhatsApp con el mensaje y un enlace a Google Maps.
 
 Si agregó un familiar extra **con notificaciones activas**, esa persona también lo recibe. El mismo número no se avisa dos veces.
 
