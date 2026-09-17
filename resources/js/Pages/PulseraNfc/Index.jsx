@@ -178,7 +178,7 @@ export default function Index({ pulseras, filters, hijos, participantes, equipaj
             <div className="flex flex-col gap-2 sm:flex-row">
               <Link href={route('check-in.index')}>
                 <SecondaryButton type="button" className="w-full justify-center sm:w-auto">
-                  Check-in rápido
+                  Asignar alumnos
                 </SecondaryButton>
               </Link>
               <PrimaryButton

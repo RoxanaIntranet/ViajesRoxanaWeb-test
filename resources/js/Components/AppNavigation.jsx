@@ -16,7 +16,7 @@ const intranetMenu = [
             { label: 'Grupos', routeName: 'grupos.index', active: 'grupos.*' },
             { label: 'Subgrupos', routeName: 'subgrupos.index', active: 'subgrupos.*' },
             { label: 'Inscripciones', routeName: 'inscripciones.index', active: 'inscripciones.*' },
-            { label: 'Check-in', routeName: 'check-in.index', active: 'check-in.*' },
+            { label: 'Asignar alumnos', routeName: 'check-in.index', active: 'check-in.*' },
         ],
     },
     {

@@ -59,7 +59,7 @@ class AssignSubgrupo
 
             if (! $inscripcion) {
                 throw ValidationException::withMessages([
-                    'subgrupo_id' => 'La vinculación está incompleta. Revisa la inscripción antes del check-in.',
+                    'subgrupo_id' => 'La vinculación está incompleta. Revisa la inscripción antes de asignar.',
                 ]);
             }
 

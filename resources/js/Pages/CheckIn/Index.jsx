@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Card from '@/Components/Card';
 import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
+import PulseraTypeahead from '@/Components/PulseraTypeahead';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import { showError, showSuccess } from '@/utils/swal';
@@ -28,7 +29,7 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles }) {
     event.preventDefault();
     patch(route('check-in.update', participante.id), {
       preserveScroll: true,
-      onSuccess: () => showSuccess('Check-in actualizado', 'La asignación operativa quedó lista.'),
+      onSuccess: () => showSuccess('Asignación guardada', 'El subgrupo y la pulsera quedaron registrados.'),
       onError: (validationErrors) => {
         showError(
           'No se pudo completar',
@@ -49,13 +50,13 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles }) {
             </p>
           </div>
           <span
-            className={`w-fit rounded-full px-2.5 py-1 text-xs font-medium ${
+            className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
               estaVinculado
                 ? 'bg-green-100 text-green-800'
                 : 'bg-amber-100 text-amber-800'
             }`}
           >
-            {estaVinculado ? 'Vinculado' : 'Pendiente de vinculación'}
+            {estaVinculado ? 'Vinculado' : 'Pendiente'}
           </span>
         </div>
 
@@ -91,29 +92,24 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles }) {
                 <p className="font-mono text-xs text-green-700">{pulseraActual.token}</p>
               </div>
             ) : (
-              <>
-                <select
-                  id={`pulsera-${participante.id}`}
-                  value={data.pulsera_id}
-                  onChange={(event) => setData('pulsera_id', event.target.value)}
-                  className="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500"
-                >
-                  <option value="">Asignar después</option>
-                  {pulserasDisponibles.map((pulsera) => (
-                    <option key={pulsera.id} value={pulsera.id}>
-                      {pulsera.nombre} · {pulsera.token.slice(-8)}
-                    </option>
-                  ))}
-                </select>
-                <InputError message={errors.pulsera_id} className="mt-1" />
-              </>
+              <PulseraTypeahead
+                id={`pulsera-${participante.id}`}
+                pulseras={pulserasDisponibles}
+                value={data.pulsera_id}
+                onChange={(pulsera) => setData('pulsera_id', pulsera ? String(pulsera.id) : '')}
+                error={errors.pulsera_id}
+              />
             )}
           </div>
         </div>
 
-        <div className="flex justify-end">
-          <PrimaryButton type="submit" disabled={processing || !data.subgrupo_id}>
-            {processing ? 'Guardando...' : 'Confirmar check-in'}
+        <div className="flex justify-stretch sm:justify-end">
+          <PrimaryButton
+            type="submit"
+            disabled={processing || !data.subgrupo_id}
+            className="w-full justify-center sm:w-auto"
+          >
+            {processing ? 'Guardando...' : 'Guardar'}
           </PrimaryButton>
         </div>
       </form>
@@ -138,35 +134,33 @@ export default function Index({
   };
 
   return (
-    <AuthenticatedLayout
-      header={<h2 className="text-lg font-semibold text-gray-800">Check-in operativo</h2>}
-    >
-      <Head title="Check-in operativo" />
+    <AuthenticatedLayout>
+      <Head title="Asignar alumnos" />
 
-      <div className="px-3 py-5 sm:px-5">
-        <div className="mx-auto max-w-4xl space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-red-600">Check-in rápido</h1>
-              <p className="mt-1 text-sm text-gray-600">
-                Busca en el padrón de preinscritos por DNI o nombre y confirma subgrupo y pulsera.
-              </p>
-            </div>
-            <Link href={route('Fichas-nfc.index')}>
-              <SecondaryButton type="button">Pulseras NFC</SecondaryButton>
+      <div className="px-3 py-5 sm:px-5 sm:py-6">
+        <div className="mx-auto w-full max-w-4xl space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 className="text-xl font-bold text-red-600 sm:text-2xl">Asignar alumnos a subgrupos y pulseras NFC</h1>
+            <Link href={route('Fichas-nfc.index')} className="w-full sm:w-auto">
+              <SecondaryButton
+                type="button"
+                className="w-full justify-center normal-case tracking-normal text-sm sm:w-auto"
+              >
+                Pulseras NFC
+              </SecondaryButton>
             </Link>
           </div>
 
           <Card>
-            <form onSubmit={submitSearch} className="flex flex-col gap-3 p-4 sm:flex-row">
+            <form onSubmit={submitSearch} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
               <TextInput
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="DNI o nombre del estudiante"
+                placeholder="DNI o nombre"
                 className="w-full"
                 autoFocus
               />
-              <PrimaryButton type="submit" className="justify-center sm:w-auto">
+              <PrimaryButton type="submit" className="w-full justify-center sm:w-auto">
                 Buscar
               </PrimaryButton>
             </form>
@@ -174,8 +168,8 @@ export default function Index({
 
           {filters.search && participantes.length === 0 && (
             <Card>
-              <p className="p-8 text-center text-sm text-gray-500">
-                No se encontraron plazas activas en el padrón de preinscritos con ese dato.
+              <p className="p-6 text-center text-sm text-gray-500 sm:p-8">
+                No hay coincidencias en el padrón.
               </p>
             </Card>
           )}

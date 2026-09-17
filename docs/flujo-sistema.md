@@ -69,7 +69,7 @@ flowchart TB
 3. El padre ingresa esos tres datos para buscar la pre-inscripción. Si el padrón no tiene fecha de nacimiento, igual coincide con el documento y se usa la fecha que indica el padre. Si existe una única coincidencia pendiente, revisa los datos enmascarados y confirma la vinculación.
 4. Antes de la vinculación, el administrador puede preasignar subgrupo y pulsera NFC a la plaza pendiente. Esa plaza ya consume capacidad operativa.
 5. Al confirmar, el sistema crea el hijo y la inscripción, hereda el subgrupo y transfiere la misma pulsera del participante al hijo. Si no hubo preasignación, ambos pueden asignarse después.
-6. En check-in, el administrador busca exclusivamente en el padrón por DNI o nombre y confirma subgrupo y pulsera en una sola operación.
+6. En **Asignar alumnos**, el administrador busca en el padrón por DNI o nombre y confirma subgrupo y pulsera en una sola operación. La pulsera se elige con un select buscador (nombre o token). Detalle en [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
 7. Durante el viaje se administran equipaje, ubicación y trazabilidad.
 8. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
 
@@ -155,7 +155,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 ### Operación y seguimiento
 
 - Administra el inventario de pulseras NFC y puede asignarlas a preinscritos pendientes o hijos vinculados.
-- Usa el check-in para confirmar subgrupo y pulsera desde el padrón; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes.
+- Usa **Asignar alumnos** para confirmar subgrupo y pulsera desde el padrón. Elige la pulsera filtrando por nombre o token; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes. Ver [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
 - Consulta historial de geolocalización por grupo.
 - Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad.
 - Puede enviar mensajes masivos a padres filtrados por grupo.

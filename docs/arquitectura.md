@@ -150,7 +150,7 @@ La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService
 
 La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, envía un mensaje con coordenadas y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a los contactos de emergencia con avisos activados.
 
-El check-in administrativo (`/check-in`) busca en el padrón por DNI o nombre y permite confirmar subgrupo y pulsera en una transacción. Funciona tanto antes como después de la vinculación familiar.
+La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nombre y permite confirmar subgrupo y pulsera en una transacción. La pulsera se elige con un select buscador por nombre o token (`PulseraTypeahead`). Funciona tanto antes como después de la vinculación familiar.
 
 ## Servicios, jobs e integraciones
 

@@ -93,7 +93,7 @@ Componente de chrome global, no una primitiva de `ui/`:
 **Sí:** botones, inputs, labels, mensajes de error y otros controles sin lógica de negocio.
 
 **No:** layouts, componentes exclusivos de una funcionalidad o componentes con lógica de
-negocio (`HijoTypeahead`, `MapboxMap`, `FichaSalud`).
+negocio (`HijoTypeahead`, `GrupoTypeahead`, `PulseraTypeahead`, `MapboxMap`, `FichaSalud`). Los typeaheads de dominio reutilizan `TextInput` y filtran en el cliente; no se añade una primitiva genérica de combobox hasta que varios módulos necesiten la misma API.
 
 ## Migración gradual
 

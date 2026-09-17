@@ -208,7 +208,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 - **Trazabilidad:** independiente; no usa el escaneo de ficha ([trazabilidad.md](./trazabilidad.md)).
 - **Notificaciones:** acumulan solicitudes NFC en estado pendiente.
 - **Perfil hijo:** origen de fichas de salud y nutrición mostradas en la ficha alumno.
-- **Check-in:** asigna subgrupo y una pulsera disponible en una sola operación.
+- **Asignar alumnos:** asigna subgrupo y una pulsera disponible en una sola operación, con select buscador por nombre o token.
 
 ---
 

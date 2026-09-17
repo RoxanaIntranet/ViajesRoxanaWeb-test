@@ -91,6 +91,6 @@ class CheckInController extends Controller
             }
         });
 
-        return back()->with('success', 'Check-in actualizado correctamente.');
+        return back()->with('success', 'Asignación guardada correctamente.');
     }
 }
