@@ -99,6 +99,32 @@ class WhatsAppService
         return self::enviarTexto($phone, $mensaje, 'ficha-publica-nfc');
     }
 
+    /**
+     * Plantilla compartida de partes del viaje (trazabilidad y ficha NFC).
+     * El texto corto del itinerario va en $descripcion; el enlace del mapa es obligatorio.
+     */
+    public static function plantillaSeguimientoViaje(
+        string $nombreDestinatario,
+        string $nombresHijos,
+        string $descripcion,
+        string $grupoNombre,
+        string $urlMapa
+    ): string {
+        $hora = now('America/Lima')->format('h:i a');
+
+        $mensaje = "Hola, *{$nombreDestinatario}* 👋\n\n";
+        $mensaje .= "*{$nombresHijos}* {$descripcion}\n\n";
+        $mensaje .= "📍 Puedes seguir el recorrido del grupo en tiempo real desde aquí:\n\n";
+        $mensaje .= "👉 *SEGUIR EL RECORRIDO*\n";
+        $mensaje .= "{$urlMapa}\n\n";
+        $mensaje .= "👥 Grupo: {$grupoNombre}\n";
+        $mensaje .= "🕐 Última actualización: {$hora}\n\n";
+        $mensaje .= "🛡️ *Sistema de Seguridad y Seguimiento*\n";
+        $mensaje .= 'Viajes Roxana';
+
+        return $mensaje;
+    }
+
     public static function enviarNotificacionEquipaje($phone, $equipajeData)
     {
         $mensaje = "🧳 Viajes Roxana – Equipaje Registrado\n\n";

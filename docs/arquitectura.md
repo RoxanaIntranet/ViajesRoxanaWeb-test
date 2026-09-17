@@ -136,7 +136,7 @@ Las rutas administrativas y los paneles especializados combinan `auth` con middl
 
 Los controladores aplican validaciones de pertenencia para recursos sensibles. Por ejemplo, un padre solo puede consultar su hijo y el dashboard de TC o doctor comprueba que el recurso esté asignado al usuario autenticado.
 
-La ficha pública NFC (`/ficha/{token}`) limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador, rol 2 o doctor. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
+La ficha pública NFC (`/ficha/{token}`) limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador, rol 2 o doctor. Un TC o admin puede enviar WhatsApp a la familia con el itinerario del grupo, el enlace del mapa y la misma plantilla que trazabilidad. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 
 El alta de un apoderado requiere antes un código existente de `grupos.codigo`. Tras validarlo, Laravel guarda `registration_group_id` exclusivamente en la sesión del visitante. `RegisteredUserController` comprueba esa sesión antes de mostrar el wizard y antes de crear el usuario; al finalizar elimina la clave, sin persistir el grupo en `users`.
 
@@ -156,7 +156,7 @@ La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nomb
 
 | Componente | Función |
 | --- | --- |
-| `WhatsAppService` | Centraliza mensajes de bienvenida, vinculación de hijo, fichas completas, restablecer contraseña, OTP de login, inscripción, equipaje, trazabilidad y envíos masivos a través de json.pe. |
+| `WhatsAppService` | Centraliza mensajes de bienvenida, vinculación de hijo, fichas completas, restablecer contraseña, OTP de login, inscripción, equipaje, trazabilidad, ficha NFC (misma plantilla de seguimiento) y envíos masivos a través de json.pe. |
 | `LoginOtpService` | Genera, cifra, entrega y verifica códigos temporales de acceso por correo o WhatsApp. |
 | `PostLoginRedirector` | Mantiene una sola regla de redirección por rol para login con contraseña y OTP. |
 | `GeolocalizacionRedisService` | Mantiene la última ubicación temporal y su vigencia. |

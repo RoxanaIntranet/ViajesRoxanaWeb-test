@@ -375,7 +375,7 @@ En el viaje, el estudiante lleva una pulsera. Al escanearla:
 
 - Un visitante ve datos básicos, contactos de emergencia y datos del viaje.
 - El personal autorizado puede ver salud (y nutrición, según su rol).
-- Se puede registrar una **solicitud de asistencia**.
+- Un TC o administrador autenticado puede enviarte un parte del viaje (itinerario + mapa), igual que en trazabilidad.
 
 Mensaje para familias: *“La pulsera no reemplaza al coordinador: es una ficha de apoyo si hay una emergencia.”*
 

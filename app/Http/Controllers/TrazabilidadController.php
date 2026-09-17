@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Grupo;
-use App\Models\GrupoItinerario;
 use App\Models\Notificacion;
 use App\Models\Subgrupo;
 use App\Models\Trazabilidad;
@@ -59,7 +57,7 @@ class TrazabilidadController extends Controller
             'subgrupo' => $subgrupo,
             'padres' => $this->padresDelSubgrupo($subgrupo),
             // El select de atajos usa el itinerario del grupo, no textos fijos.
-            'diasItinerario' => $this->diasItinerarioDelGrupo($grupo),
+            'diasItinerario' => $grupo ? $grupo->itinerarioAgrupadoPorDia() : [],
             'fechaHoy' => Carbon::today()->toDateString(),
             'esUnSoloDia' => $grupo?->esViajeDeUnSoloDia() ?? true,
         ]);
@@ -187,40 +185,6 @@ class TrazabilidadController extends Controller
     }
 
     /**
-     * Un bloque por día del viaje, con los mensajes de itinerario de ese grupo.
-     * Se consulta aparte para no serializar itinerarios dentro de subgrupo.grupo.
-     */
-    private function diasItinerarioDelGrupo(?Grupo $grupo): array
-    {
-        if (! $grupo) {
-            return [];
-        }
-
-        $itemsPorFecha = GrupoItinerario::query()
-            ->where('grupo_id', $grupo->id)
-            ->orderBy('fecha')
-            ->orderBy('hora')
-            ->orderBy('id')
-            ->get()
-            ->groupBy(fn (GrupoItinerario $item) => $item->fecha->toDateString());
-
-        return $grupo->diasDelViaje()->values()->map(function ($dia, $indice) use ($itemsPorFecha) {
-            $fecha = $dia->toDateString();
-
-            return [
-                'fecha' => $fecha,
-                'numero' => $indice + 1,
-                'etiqueta' => ucfirst($dia->copy()->locale('es')->isoFormat('dddd D [de] MMMM')),
-                'items' => $itemsPorFecha
-                    ->get($fecha, collect())
-                    ->map(fn (GrupoItinerario $item) => $item->toListado())
-                    ->values()
-                    ->all(),
-            ];
-        })->all();
-    }
-
-    /**
      * Padres (rol=1) con hijos inscritos en el subgrupo.
      */
     private function padresDelSubgrupo(Subgrupo $subgrupo): array
@@ -300,22 +264,12 @@ class TrazabilidadController extends Controller
         Subgrupo $subgrupo,
         string $urlMapa
     ): string {
-        $hora = now('America/Lima')->format('h:i a');
-
-        $mensaje = "Hola, *{$nombrePadre}* 👋\n\n";
-
-        $mensaje .= "*{$nombresHijos}* {$descripcion}\n\n";
-
-        $mensaje .= "📍 Puedes seguir el recorrido del grupo en tiempo real desde aquí:\n\n";
-        $mensaje .= "👉 *SEGUIR EL RECORRIDO*\n";
-        $mensaje .= "{$urlMapa}\n\n";
-
-        $mensaje .= "👥 Grupo: {$subgrupo->grupo->nombre}\n";
-        $mensaje .= "🕐 Última actualización: {$hora}\n\n";
-
-        $mensaje .= "🛡️ *Sistema de Seguridad y Seguimiento*\n";
-        $mensaje .= "Viajes Roxana";
-
-        return $mensaje;
+        return WhatsAppService::plantillaSeguimientoViaje(
+            $nombrePadre,
+            $nombresHijos,
+            $descripcion,
+            $subgrupo->grupo->nombre,
+            $urlMapa
+        );
     }
 }

@@ -127,6 +127,35 @@ class Grupo extends Model
     }
 
     /**
+     * Itinerario listo para selects (trazabilidad y ficha NFC): un bloque por día.
+     */
+    public function itinerarioAgrupadoPorDia(): array
+    {
+        $itemsPorFecha = GrupoItinerario::query()
+            ->where('grupo_id', $this->id)
+            ->orderBy('fecha')
+            ->orderBy('hora')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(fn (GrupoItinerario $item) => $item->fecha->toDateString());
+
+        return $this->diasDelViaje()->values()->map(function ($dia, $indice) use ($itemsPorFecha) {
+            $fecha = $dia->toDateString();
+
+            return [
+                'fecha' => $fecha,
+                'numero' => $indice + 1,
+                'etiqueta' => ucfirst($dia->copy()->locale('es')->isoFormat('dddd D [de] MMMM')),
+                'items' => $itemsPorFecha
+                    ->get($fecha, collect())
+                    ->map(fn (GrupoItinerario $item) => $item->toListado())
+                    ->values()
+                    ->all(),
+            ];
+        })->all();
+    }
+
+    /**
      * Un solo día si inicio y fin coinciden (Full Day u otro viaje de jornada única).
      * La UI del itinerario usa las fechas, no tipo_viaje.
      */

@@ -74,7 +74,7 @@ Admin / rol 2 / doctor: + nutrición
   ↓
 Opcional: POST /ficha/{token}/asistencia → notificación pendiente
   ↓
-TC / admin: POST /ficha/{token}/whatsapp → WhatsApp al padre y emergencia
+TC / admin: POST /ficha/{token}/whatsapp → itinerario + mapa + plantilla al padre y emergencia
 ```
 
 ### Escaneo público (maleta)
@@ -140,7 +140,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 - `contactos_emergencia` — teléfonos de emergencia en la ficha pública (con respaldo de `hijos.nums_emergencia`)
 - `salud_fichas`, `nutricion_fichas` — datos sensibles en ficha alumno
 - `notificaciones` — solicitudes NFC pendientes y registro de WhatsApp a familia. `mensaje` es `TEXT` (hasta 500 caracteres de contenido, con emojis y enlaces).
-- `inscripciones` / `grupos` / `subgrupos` — contexto de viaje en la ficha
+- `inscripciones` / `grupos` / `subgrupos` / `grupo_itinerarios` — contexto de viaje y mensajes del itinerario en la ficha
 
 ---
 
@@ -166,7 +166,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 - Sesión autenticada: puede ver salud.
 - Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
 - Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
-- WhatsApp a familia: solo TC o administrador autenticado; envía el texto (máx. 500) al padre y al teléfono de emergencia principal, y guarda una `notificacion` por destinatario. El modal de envío hace scroll si el contenido no cabe en pantalla.
+- WhatsApp a familia: solo TC o administrador autenticado. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 500), pega el enlace del mapa del subgrupo y el sistema envía la **misma plantilla** que trazabilidad (saludo, texto, mapa, grupo y hora). Guarda una `notificacion` por destinatario. El modal de envío hace scroll si el contenido no cabe en pantalla.
 
 ---
 
@@ -186,6 +186,14 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 
 **Por qué:** Alumno y maleta exponen campos distintos; evita un único componente con ramas confusas.
 
+### WhatsApp de la ficha NFC con itinerario y plantilla de trazabilidad
+
+**Fecha:** Septiembre 2026
+
+**Por qué:** El TC ya escribe los partes en el itinerario del grupo. Reutilizarlos (y la plantilla con mapa) evita un segundo set de atajos y hace que el padre reciba el mismo formato desde trazabilidad o desde la pulsera.
+
+**Alternativa descartada:** Dejar chips fijos en la ficha y un texto suelto. El padre no veía el mapa ni el contexto del viaje.
+
 ---
 
 ## Posibles errores
@@ -198,6 +206,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | Asistencia en pulsera de maleta | `422` |
 | WhatsApp sin ser TC/admin | `403` |
 | Mensaje WhatsApp vacío o mayor a 500 caracteres | `422` |
+| Enlace del mapa vacío o no válido | `422` |
 | Usuario sin permiso de nutrición | Prop `nutricion` en `null` |
 
 ---
@@ -205,7 +214,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 ## Relación con otros módulos
 
 - **Equipaje:** destino de pulseras tipo maleta; también existe consulta pública por DNI (`/tag/{dni_hijo}`).
-- **Trazabilidad:** independiente; no usa el escaneo de ficha ([trazabilidad.md](./trazabilidad.md)).
+- **Trazabilidad:** independiente del escaneo; comparte itinerario del grupo, enlace de mapa y plantilla de WhatsApp con el envío desde la ficha NFC ([trazabilidad.md](./trazabilidad.md)).
 - **Notificaciones:** acumulan solicitudes NFC en estado pendiente.
 - **Perfil hijo:** origen de fichas de salud y nutrición mostradas en la ficha alumno.
 - **Asignar alumnos:** asigna subgrupo y una pulsera disponible en una sola operación, con select buscador por nombre o token.

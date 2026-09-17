@@ -92,7 +92,7 @@ Por cada padre con hijos asignados al subgrupo:
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
 6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp.
 7. El mensaje de WhatsApp incluye el **enlace del mapa** del subgrupo (`subgrupos.url_mapa`). No va hardcodeado: el coordinador lo pega o edita en el formulario. Cada subgrupo puede tener un mapa distinto (por ejemplo otro sharing de GPS). Al enviar, el enlace se guarda en el subgrupo para el próximo aviso.
-8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Al elegir uno se rellena el texto; el coordinador puede editarlo antes de enviar. El backend sigue recibiendo el mismo campo `descripcion`. Si ese día no tiene itinerario, se escribe a mano.
+8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Al elegir uno se rellena el texto; el coordinador puede editarlo antes de enviar. El backend sigue recibiendo el mismo campo `descripcion`. Si ese día no tiene itinerario, se escribe a mano. La plantilla de WhatsApp (saludo, texto, mapa, grupo y hora) vive en `WhatsAppService::plantillaSeguimientoViaje` y también la usa el envío desde la ficha NFC.
 
 ---
 

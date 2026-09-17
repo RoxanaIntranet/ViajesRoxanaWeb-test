@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\ImageStorageService;
 use App\Services\WhatsAppService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -123,6 +124,8 @@ class FichaPublicaNfcController extends Controller
                         'telefono_display' => $telefonoEmergenciaPrincipal,
                     ],
                 ] : null,
+                // Itinerario + mapa solo en el modal de TC/admin; el visitante no los ve.
+                'itinerario' => $puedeEnviarWhatsApp ? $this->datosItinerarioWhatsApp($inscripcion) : null,
                 // null para anónimos: el frontend no muestra MedicalCard
                 'salud' => $autenticado ? $this->datosSalud($hijo->saludFicha) : null,
                 // Solo admin y doctores: el frontend no muestra NutritionCard
@@ -333,9 +336,21 @@ class FichaPublicaNfcController extends Controller
 
         $validated = $request->validate([
             'mensaje' => ['required', 'string', 'max:500'],
+            'url_mapa' => ['required', 'url', 'max:500'],
+        ], [
+            'mensaje.required' => 'Escribe un mensaje para enviar.',
+            'url_mapa.required' => 'Pega el enlace de seguimiento GPS de este subgrupo.',
+            'url_mapa.url' => 'El enlace del mapa debe ser una URL válida.',
         ]);
 
-        $hijo = $pulsera->hijo()->with(['user:id,name,phone', 'contactosEmergencia'])->first();
+        $hijo = $pulsera->hijo()->with([
+            'user:id,name,phone',
+            'contactosEmergencia',
+            'inscripciones' => fn ($query) => $query
+                ->latest()
+                ->limit(1)
+                ->with(['grupo:id,nombre', 'subgrupo:id,grupo_id,url_mapa']),
+        ])->first();
 
         if (! $hijo) {
             return response()->json([
@@ -344,8 +359,18 @@ class FichaPublicaNfcController extends Controller
         }
 
         $mensaje = trim((string) $validated['mensaje']);
+        $urlMapa = trim((string) $validated['url_mapa']);
         if ($mensaje === '') {
             return response()->json(['message' => 'El mensaje es obligatorio.'], 422);
+        }
+
+        $inscripcion = $hijo->inscripciones->first();
+        $subgrupo = $inscripcion?->subgrupo;
+        $grupoNombre = $inscripcion?->grupo?->nombre ?? 'Viaje';
+
+        // Se guarda para el próximo aviso desde esta ficha o desde trazabilidad.
+        if ($subgrupo) {
+            $subgrupo->update(['url_mapa' => $urlMapa]);
         }
 
         $telefonosEmergencia = $hijo->telefonosEmergencia();
@@ -359,6 +384,7 @@ class FichaPublicaNfcController extends Controller
             if ($telefono !== '') {
                 $destinatarios[$telefono] = [
                     'telefono' => $telefono,
+                    'nombre' => $hijo->user->name ?: 'apoderado',
                     'tipo' => 'padre',
                 ];
             }
@@ -367,8 +393,15 @@ class FichaPublicaNfcController extends Controller
         if (filled($telefonoEmergenciaPrincipal)) {
             $telefono = WhatsAppService::formatPhoneE164((string) $telefonoEmergenciaPrincipal);
             if ($telefono !== '') {
+                $nombreEmergencia = $hijo->contactosEmergencia
+                    ->first(function ($contacto) use ($telefono) {
+                        return WhatsAppService::formatPhoneE164((string) $contacto->telefono) === $telefono;
+                    })
+                    ?->nombre;
+
                 $destinatarios[$telefono] = [
                     'telefono' => $telefono,
+                    'nombre' => filled($nombreEmergencia) ? $nombreEmergencia : 'familiar',
                     'tipo' => 'emergencia',
                 ];
             }
@@ -382,10 +415,22 @@ class FichaPublicaNfcController extends Controller
 
         $enviados = 0;
         $fallidos = 0;
+        $nombreHijo = trim((string) $hijo->nombres);
 
         try {
             foreach (array_values($destinatarios) as $destinatario) {
-                $ok = WhatsAppService::enviarMensajeFichaPublicaNfc($destinatario['telefono'], $mensaje);
+                $mensajeWhatsApp = WhatsAppService::plantillaSeguimientoViaje(
+                    $destinatario['nombre'],
+                    $nombreHijo,
+                    $mensaje,
+                    $grupoNombre,
+                    $urlMapa
+                );
+
+                $ok = WhatsAppService::enviarMensajeFichaPublicaNfc(
+                    $destinatario['telefono'],
+                    $mensajeWhatsApp
+                );
 
                 Notificacion::create([
                     'hijo_id' => $hijo->id,
@@ -516,6 +561,21 @@ class FichaPublicaNfcController extends Controller
             'tc_telefono_whatsapp' => $telefonoTc['valido'] ? '51'.$telefonoTc['display'] : null,
             'tc_puede_llamar' => $telefonoTc['valido'],
             'tc_telefono_error' => $this->motivoTelefonoTc($tc, $telefonoTc),
+        ];
+    }
+
+    /**
+     * Mensajes del itinerario del grupo + enlace de mapa del subgrupo, para el modal de WhatsApp.
+     */
+    private function datosItinerarioWhatsApp($inscripcion): array
+    {
+        $grupo = $inscripcion?->grupo;
+
+        return [
+            'dias' => $grupo ? $grupo->itinerarioAgrupadoPorDia() : [],
+            'fecha_hoy' => Carbon::today()->toDateString(),
+            'es_un_solo_dia' => $grupo?->esViajeDeUnSoloDia() ?? true,
+            'url_mapa' => $inscripcion?->subgrupo?->url_mapa ?? '',
         ];
     }
 
