@@ -14,40 +14,37 @@ import {
 export default function Index({ users, filters, isAdmin, pulserasDisponibles = [] }) {
   const [search, setSearch] = useState(filters.search || '');
   const [expandedUsers, setExpandedUsers] = useState(new Set());
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10); // Número de padres por página
-
-  // Filtrar usuarios basado en la búsqueda (solo padres)
-  const filteredUsers = users.data.filter((user) => {
-    if (!search) return true;
-
-    const searchLower = search.toLowerCase();
-    return (
-      user.name.toLowerCase().includes(searchLower) ||
-      user.email.toLowerCase().includes(searchLower) ||
-      user.dni?.toLowerCase().includes(searchLower) ||
-      user.phone?.toLowerCase().includes(searchLower)
-    );
-  });
-
-  // Calcular paginación
-  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const currentUsers = filteredUsers.slice(startIndex, endIndex);
+  const currentUsers = users.data || [];
+  const currentPage = users.current_page || 1;
+  const totalPages = users.last_page || 1;
+  const startIndex = (users.from ?? (currentUsers.length ? 1 : 0)) - 1;
+  const endIndex = users.to ?? currentUsers.length;
+  const totalUsers = users.total ?? currentUsers.length;
 
   const handleSearch = (e) => {
     e.preventDefault();
-    setCurrentPage(1); // Resetear a primera página al buscar
+    router.get(route('hijos.index'), search.trim() ? { search: search.trim() } : {}, {
+      preserveState: true,
+      replace: true,
+    });
   };
 
   const clearSearch = () => {
     setSearch('');
-    setCurrentPage(1); // Resetear a primera página al limpiar
+    router.get(route('hijos.index'), {}, {
+      preserveState: true,
+      replace: true,
+    });
   };
 
   const handlePageChange = (page) => {
-    setCurrentPage(page);
+    const query = {};
+    if (search.trim()) query.search = search.trim();
+    if (page > 1) query.page = page;
+    router.get(route('hijos.index'), query, {
+      preserveState: true,
+      replace: true,
+    });
   };
 
   const toggleUserExpansion = (userId) => {
@@ -370,9 +367,9 @@ export default function Index({ users, filters, isAdmin, pulserasDisponibles = [
                     <span>Mostrando</span>
                     <span className="font-medium">{startIndex + 1}</span>
                     <span>a</span>
-                    <span className="font-medium">{Math.min(endIndex, filteredUsers.length)}</span>
+                    <span className="font-medium">{endIndex}</span>
                     <span>de</span>
-                    <span className="font-medium">{filteredUsers.length}</span>
+                    <span className="font-medium">{totalUsers}</span>
                     <span>padres</span>
                   </div>
 

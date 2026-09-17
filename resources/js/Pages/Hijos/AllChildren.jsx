@@ -10,40 +10,37 @@ import { getPulserasSelect } from './hijoUtils';
 
 export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibles = [] }) {
   const [search, setSearch] = useState(filters.search || '');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(15); // Número de hijos por página
-
-  // Filtrar hijos basado en la búsqueda
-  const filteredHijos = hijos.filter((hijo) => {
-    if (!search) return true;
-
-    const searchLower = search.toLowerCase();
-    return (
-      hijo.nombres.toLowerCase().includes(searchLower) ||
-      hijo.doc_numero.toLowerCase().includes(searchLower) ||
-      hijo.user?.name.toLowerCase().includes(searchLower) ||
-      hijo.user?.email.toLowerCase().includes(searchLower)
-    );
-  });
-
-  // Calcular paginación
-  const totalPages = Math.ceil(filteredHijos.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const currentHijos = filteredHijos.slice(startIndex, endIndex);
+  const currentHijos = hijos.data || hijos;
+  const currentPage = hijos.current_page || 1;
+  const totalPages = hijos.last_page || 1;
+  const startIndex = (hijos.from ?? (currentHijos.length ? 1 : 0)) - 1;
+  const endIndex = hijos.to ?? currentHijos.length;
+  const totalHijos = hijos.total ?? currentHijos.length;
 
   const handleSearch = (e) => {
     e.preventDefault();
-    setCurrentPage(1); // Resetear a primera página al buscar
+    router.get(route('hijos.all'), search.trim() ? { search: search.trim() } : {}, {
+      preserveState: true,
+      replace: true,
+    });
   };
 
   const clearSearch = () => {
     setSearch('');
-    setCurrentPage(1); // Resetear a primera página al limpiar
+    router.get(route('hijos.all'), {}, {
+      preserveState: true,
+      replace: true,
+    });
   };
 
   const handlePageChange = (page) => {
-    setCurrentPage(page);
+    const query = {};
+    if (search.trim()) query.search = search.trim();
+    if (page > 1) query.page = page;
+    router.get(route('hijos.all'), query, {
+      preserveState: true,
+      replace: true,
+    });
   };
 
   const confirmDelete = async (hijo) => {
@@ -161,7 +158,7 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                     </div>
                     <div className="ml-4">
                       <p className="text-sm font-medium text-blue-600">Total Hijos</p>
-                      <p className="text-2xl font-semibold text-blue-900">{hijos.length}</p>
+                      <p className="text-2xl font-semibold text-blue-900">{totalHijos}</p>
                     </div>
                   </div>
                 </div>
@@ -281,9 +278,9 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                     <span>Mostrando</span>
                     <span className="font-medium">{startIndex + 1}</span>
                     <span>a</span>
-                    <span className="font-medium">{Math.min(endIndex, filteredHijos.length)}</span>
+                    <span className="font-medium">{endIndex}</span>
                     <span>de</span>
-                    <span className="font-medium">{filteredHijos.length}</span>
+                    <span className="font-medium">{totalHijos}</span>
                     <span>hijos</span>
                   </div>
 

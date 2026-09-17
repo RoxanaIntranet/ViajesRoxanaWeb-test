@@ -7,9 +7,11 @@ use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\Paquete;
+use App\Models\Participante;
 use App\Models\Subgrupo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -208,7 +210,20 @@ class InscripcionController extends Controller
     public function destroy(Inscripcion $inscripcion)
     {
         $this->authorizeInscripcion($inscripcion);
-        $inscripcion->delete();
+
+        DB::transaction(function () use ($inscripcion) {
+            Participante::query()
+                ->where('inscripcion_id', $inscripcion->id)
+                ->update([
+                    'estado' => Participante::ESTADO_PENDIENTE,
+                    'hijo_id' => null,
+                    'usuario_id' => null,
+                    'inscripcion_id' => null,
+                    'vinculado_at' => null,
+                ]);
+
+            $inscripcion->delete();
+        });
 
         return Redirect::route('inscripciones.index')
             ->with('success', 'Inscripción eliminada exitosamente.');

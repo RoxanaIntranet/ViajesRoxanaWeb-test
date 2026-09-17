@@ -53,14 +53,16 @@ class CheckInController extends Controller
             ->orderBy('nombre')
             ->get(['id', 'grupo_id', 'nombre', 'capacidad_maxima']);
 
-        $pulserasDisponibles = PulseraNfc::query()
-            ->where('tipo', PulseraNfc::TIPO_ALUMNO)
-            ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
-            ->whereNull('hijo_id')
-            ->whereNull('participante_id')
-            ->orderBy('nombre')
-            ->orderBy('id')
-            ->get(['id', 'nombre', 'token']);
+        $pulserasDisponibles = $search === ''
+            ? collect()
+            : PulseraNfc::query()
+                ->where('tipo', PulseraNfc::TIPO_ALUMNO)
+                ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
+                ->whereNull('hijo_id')
+                ->whereNull('participante_id')
+                ->orderBy('nombre')
+                ->orderBy('id')
+                ->get(['id', 'nombre', 'token']);
 
         return Inertia::render('CheckIn/Index', [
             'filters' => ['search' => $search],

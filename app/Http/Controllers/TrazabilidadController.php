@@ -103,10 +103,11 @@ class TrazabilidadController extends Controller
         }
 
         try {
-            DB::beginTransaction();
-
             $enviados = 0;
             $fallidos = 0;
+            $envios = [];
+
+            DB::beginTransaction();
 
             foreach ($inscripciones->groupBy('usuario_id') as $inscripcionesPadre) {
                 $padre = $inscripcionesPadre->first()->user;
@@ -122,28 +123,13 @@ class TrazabilidadController extends Controller
                     ->implode(', ');
 
                 foreach ($destinatarios as $destinatario) {
-                    $mensajeWhatsApp = $this->construirMensajeWhatsApp(
-                        $destinatario['nombre'],
-                        $nombresHijos,
-                        $validated['descripcion'],
-                        $subgrupo,
-                        $validated['url_mapa']
-                    );
-
-                    $whatsappEnviado = WhatsAppService::enviarMensajeTrazabilidad(
-                        $destinatario['telefono'],
-                        $mensajeWhatsApp
-                    );
-
-                    Notificacion::create([
+                    $envios[] = [
                         'hijo_id' => $inscripcionesPadre->first()->hijo_id,
                         'user_id' => $padre->id,
-                        'mensaje' => $validated['descripcion'],
-                        'celular' => $destinatario['telefono'],
-                        'estado' => $whatsappEnviado ? 'enviado' : 'fallo',
-                    ]);
-
-                    $whatsappEnviado ? $enviados++ : $fallidos++;
+                        'nombre' => $destinatario['nombre'],
+                        'telefono' => $destinatario['telefono'],
+                        'nombresHijos' => $nombresHijos,
+                    ];
                 }
 
                 foreach ($inscripcionesPadre as $inscripcion) {
@@ -161,6 +147,31 @@ class TrazabilidadController extends Controller
 
             DB::commit();
 
+            foreach ($envios as $envio) {
+                $mensajeWhatsApp = $this->construirMensajeWhatsApp(
+                    $envio['nombre'],
+                    $envio['nombresHijos'],
+                    $validated['descripcion'],
+                    $subgrupo,
+                    $validated['url_mapa']
+                );
+
+                $whatsappEnviado = WhatsAppService::enviarMensajeTrazabilidad(
+                    $envio['telefono'],
+                    $mensajeWhatsApp
+                );
+
+                Notificacion::create([
+                    'hijo_id' => $envio['hijo_id'],
+                    'user_id' => $envio['user_id'],
+                    'mensaje' => $validated['descripcion'],
+                    'celular' => $envio['telefono'],
+                    'estado' => $whatsappEnviado ? 'enviado' : 'fallo',
+                ]);
+
+                $whatsappEnviado ? $enviados++ : $fallidos++;
+            }
+
             $mensajeResultado = "Mensaje enviado a {$enviados} destinatario(s).";
             if ($fallidos > 0) {
                 $mensajeResultado .= " {$fallidos} destinatario(s) no recibieron el mensaje (sin teléfono o error de envío).";
@@ -170,7 +181,9 @@ class TrazabilidadController extends Controller
                 ->route('trazabilidad.index')
                 ->with('success', $mensajeResultado);
         } catch (\Exception $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
 
             Log::error('Error al enviar trazabilidad por subgrupo', [
                 'subgrupo_id' => $subgrupo->id,

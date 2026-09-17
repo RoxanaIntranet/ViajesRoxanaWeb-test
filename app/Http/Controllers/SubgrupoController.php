@@ -21,7 +21,7 @@ class SubgrupoController extends Controller
     {
         $search = request('search');
 
-        $subgrupos = Subgrupo::with(['grupo.paquete', 'inscripciones.hijo'])
+        $subgrupos = Subgrupo::with(['grupo.paquete'])
             ->withCount('inscripciones')
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {

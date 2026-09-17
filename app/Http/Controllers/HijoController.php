@@ -49,6 +49,7 @@ class HijoController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('dni', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%")
                     ->orWhereHas('hijos', function ($hijoQuery) use ($search) {
                         $hijoQuery->where('nombres', 'like', "%{$search}%")
                             ->orWhere('doc_numero', 'like', "%{$search}%");
@@ -57,7 +58,7 @@ class HijoController extends Controller
         }
 
         return Inertia::render('Hijos/Index', [
-            'users' => ['data' => $query->orderBy('name')->get()],
+            'users' => $query->orderBy('name')->paginate(10)->withQueryString(),
             'filters' => $request->only(['search']),
             'isAdmin' => true,
             'pulserasDisponibles' => $this->getPulserasDisponibles(),
@@ -87,7 +88,7 @@ class HijoController extends Controller
             });
         }
 
-        $hijos = $query->orderBy('nombres')->get();
+        $hijos = $query->orderBy('nombres')->paginate(15)->withQueryString();
 
         return Inertia::render('Hijos/AllChildren', [
             'hijos' => $hijos,
