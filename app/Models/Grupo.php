@@ -113,6 +113,14 @@ class Grupo extends Model
         return $this->hasMany(Participante::class);
     }
 
+    /**
+     * Plazas del padrón que siguen operativas (excluye canceladas).
+     */
+    public function participantesActivos()
+    {
+        return $this->participantes()->where('estado', '!=', Participante::ESTADO_CANCELADO);
+    }
+
     public function itinerarios()
     {
         return $this->hasMany(GrupoItinerario::class)->orderBy('fecha')->orderBy('hora')->orderBy('id');

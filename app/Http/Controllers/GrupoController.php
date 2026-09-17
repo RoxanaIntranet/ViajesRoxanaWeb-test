@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Grupo;
+use App\Models\Participante;
 use App\Models\Subgrupo;
 use App\Models\Paquete;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ class GrupoController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('nombre', 'like', "%{$search}%")
+                    ->orWhere('codigo', 'like', "%{$search}%")
                     ->orWhereHas('paquete', function ($pq) use ($search) {
                         $pq->where('nombre', 'like', "%{$search}%")
                             ->orWhere('destino', 'like', "%{$search}%");
@@ -42,7 +44,18 @@ class GrupoController extends Controller
             });
         }
 
-        $grupos = $query->withCount('subgrupos')->orderBy('created_at', 'desc')->paginate(10);
+        $grupos = $query
+            ->withCount([
+                'subgrupos',
+                'participantes as participantes_activos_count' => function ($q) {
+                    $q->where('estado', '!=', Participante::ESTADO_CANCELADO);
+                },
+                'participantes as participantes_vinculados_count' => function ($q) {
+                    $q->where('estado', Participante::ESTADO_VINCULADO);
+                },
+            ])
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
 
         return Inertia::render('Grupos/Index', [
             'grupos' => $grupos,
@@ -272,6 +285,21 @@ class GrupoController extends Controller
         return Redirect::back()->with(
             'success',
             "{$estado} el acceso a fichas para el grupo {$grupo->nombre}."
+        );
+    }
+
+    /**
+     * Activa o desactiva el grupo en operación.
+     */
+    public function toggleStatus(Grupo $grupo)
+    {
+        $grupo->update(['activo' => ! $grupo->activo]);
+
+        $estado = $grupo->activo ? 'activado' : 'desactivado';
+
+        return Redirect::back()->with(
+            'success',
+            "Grupo {$grupo->nombre} {$estado} correctamente."
         );
     }
 

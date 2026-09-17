@@ -211,6 +211,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::put('/grupos/{grupo}/itinerario/{grupoItinerario}', [GrupoItinerarioController::class, 'update'])->name('grupos.itinerario.update');
         Route::delete('/grupos/{grupo}/itinerario/{grupoItinerario}', [GrupoItinerarioController::class, 'destroy'])->name('grupos.itinerario.destroy');
         Route::patch('/grupos/{grupo}/toggle-ver-fichas', [GrupoController::class, 'toggleVerFichas'])->name('grupos.toggle-ver-fichas');
+        Route::patch('/grupos/{grupo}/toggle-status', [GrupoController::class, 'toggleStatus'])->name('grupos.toggle-status');
         Route::resource('grupos', GrupoController::class);
         // Rutas específicas de subgrupos
         Route::get('/subgrupos/grupo/{grupo}', [SubgrupoController::class, 'getByGrupo'])->name('subgrupos.by-grupo');
