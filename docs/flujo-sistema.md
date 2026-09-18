@@ -179,7 +179,7 @@ flowchart LR
     Formulario --> Registros
 ```
 
-El administrador elige un subgrupo activo, selecciona un mensaje del itinerario del grupo (según la fecha) o redacta uno con ubicación, y lo confirma. Por cada padre con hijos inscritos en el grupo y asignados a ese subgrupo se envía WhatsApp a su teléfono y, si el hijo tiene contactos de emergencia con notificaciones activas, también a esos números (sin repetir el mismo teléfono). El sistema crea un registro de trazabilidad por hijo y una notificación por cada intento de envío.
+El administrador elige un subgrupo activo, selecciona un mensaje del itinerario del grupo (según la fecha) o redacta uno con ubicación, y lo confirma. El POST registra un evento de trazabilidad por hijo y **encola** un WhatsApp por destinatario (padre y contactos de emergencia con opt-in, sin repetir teléfono). json.pe no se llama dentro de la petición HTTP: así nginx no corta con 504 cuando el subgrupo es grande. Cada job crea una `notificacion` en estado enviado o fallo.
 
 La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md](modulos/trazabilidad.md).
 

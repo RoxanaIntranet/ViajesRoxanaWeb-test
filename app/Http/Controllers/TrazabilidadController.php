@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Notificacion;
+use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\Subgrupo;
 use App\Models\Trazabilidad;
 use App\Services\WhatsAppService;
@@ -64,7 +64,7 @@ class TrazabilidadController extends Controller
     }
 
     /**
-     * Registra trazabilidad por hijo y envía WhatsApp a cada padre inscrito.
+     * Registra trazabilidad por hijo y encola WhatsApp a cada padre inscrito.
      */
     public function enviarMensaje(Request $request, Subgrupo $subgrupo)
     {
@@ -103,9 +103,8 @@ class TrazabilidadController extends Controller
         }
 
         try {
-            $enviados = 0;
-            $fallidos = 0;
             $envios = [];
+            $padresSinTelefono = 0;
 
             DB::beginTransaction();
 
@@ -114,7 +113,8 @@ class TrazabilidadController extends Controller
                 $destinatarios = $this->destinatariosWhatsApp($inscripcionesPadre, $padre);
 
                 if ($destinatarios === []) {
-                    $fallidos++;
+                    $padresSinTelefono++;
+
                     continue;
                 }
 
@@ -148,33 +148,25 @@ class TrazabilidadController extends Controller
             DB::commit();
 
             foreach ($envios as $envio) {
-                $mensajeWhatsApp = $this->construirMensajeWhatsApp(
-                    $envio['nombre'],
-                    $envio['nombresHijos'],
-                    $validated['descripcion'],
-                    $subgrupo,
-                    $validated['url_mapa']
-                );
-
-                $whatsappEnviado = WhatsAppService::enviarMensajeTrazabilidad(
+                SendTrazabilidadWhatsAppJob::enqueue(
+                    $envio['hijo_id'],
+                    $envio['user_id'],
                     $envio['telefono'],
-                    $mensajeWhatsApp
+                    $validated['descripcion'],
+                    $this->construirMensajeWhatsApp(
+                        $envio['nombre'],
+                        $envio['nombresHijos'],
+                        $validated['descripcion'],
+                        $subgrupo,
+                        $validated['url_mapa']
+                    ),
                 );
-
-                Notificacion::create([
-                    'hijo_id' => $envio['hijo_id'],
-                    'user_id' => $envio['user_id'],
-                    'mensaje' => $validated['descripcion'],
-                    'celular' => $envio['telefono'],
-                    'estado' => $whatsappEnviado ? 'enviado' : 'fallo',
-                ]);
-
-                $whatsappEnviado ? $enviados++ : $fallidos++;
             }
 
-            $mensajeResultado = "Mensaje enviado a {$enviados} destinatario(s).";
-            if ($fallidos > 0) {
-                $mensajeResultado .= " {$fallidos} destinatario(s) no recibieron el mensaje (sin teléfono o error de envío).";
+            $destinatarios = count($envios);
+            $mensajeResultado = "Se registró el aviso y se está enviando WhatsApp a {$destinatarios} destinatario(s).";
+            if ($padresSinTelefono > 0) {
+                $mensajeResultado .= " {$padresSinTelefono} padre(s) no tienen teléfono.";
             }
 
             return redirect()
@@ -192,7 +184,7 @@ class TrazabilidadController extends Controller
             ]);
 
             return back()->withErrors([
-                'descripcion' => 'Error al enviar el mensaje: ' . $e->getMessage(),
+                'descripcion' => 'Error al enviar el mensaje: '.$e->getMessage(),
             ])->withInput();
         }
     }
@@ -245,7 +237,7 @@ class TrazabilidadController extends Controller
 
         foreach ($inscripcionesPadre as $inscripcion) {
             foreach ($inscripcion->hijo?->contactosEmergencia ?? [] as $contacto) {
-                if (!$contacto->recibe_notificaciones || blank($contacto->telefono)) {
+                if (! $contacto->recibe_notificaciones || blank($contacto->telefono)) {
                     continue;
                 }
 

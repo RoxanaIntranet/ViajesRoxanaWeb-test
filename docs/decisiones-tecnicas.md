@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Monolito Laravel + Inertia + React | Una sola app desplegable; CRUD sin API REST duplicada para la web | [arquitectura.md](./arquitectura.md) |
 | Roles por flags/campos en `users` | Padres (`rol=1`), admin (`is_admin`), TC (`rol=3`), doctor (`rol=4`) sin tablas de rol separadas | Arquitectura, flujo-sistema |
-| WhatsApp vía jobs / try-catch | Fallos de json.pe no deben impedir altas ni flujos críticos | Registro, reset, vinculación |
+| WhatsApp vía jobs / try-catch | Fallos de json.pe no deben impedir altas ni flujos críticos. Trazabilidad también encola el envío para no provocar 504 | Registro, reset, vinculación, [trazabilidad.md](./modulos/trazabilidad.md) |
 | Design System gradual (`Components/ui` + `auth/`) | Consistencia en auth sin migrar toda la app de golpe | [design-system.md](./design-system.md) |
 | Toasts SweetAlert2 unificados (`swal.js`) | Mismo feedback en registro, login OTP y vinculación | Design system |
 | Botón WhatsApp en `app.jsx` | Visible en toda la intranet sin repetirlo en cada layout | Design system, flujo-sistema |
@@ -43,7 +43,7 @@
 | Asignar alumnos por DNI o nombre | Admin resuelve subgrupo y NFC de último minuto en una sola transacción | [asignar-alumnos.md](./modulos/asignar-alumnos.md) |
 | Pulsera NFC como select buscador | El inventario es largo; filtrar por nombre o token evita recorrer un `<select>` nativo | [asignar-alumnos.md](./modulos/asignar-alumnos.md) |
 | Subgrupo como asignación operativa nullable | Puede decidirse antes sobre el padrón o después sobre la inscripción; retirarlo no elimina la plaza del viaje | [subgrupos.md](./modulos/subgrupos.md) |
-| Trazabilidad por subgrupo activo | WhatsApp al padre y a contactos de emergencia con opt-in; un registro `trazabilidad` por hijo. El texto corto sale del itinerario del grupo (por fecha), no de atajos fijos | [trazabilidad.md](./modulos/trazabilidad.md) |
+| Trazabilidad por subgrupo activo | WhatsApp al padre y a contactos de emergencia con opt-in; un registro `trazabilidad` por hijo. El texto corto sale del itinerario del grupo (por fecha). El POST encola jobs para no esperar a json.pe | [trazabilidad.md](./modulos/trazabilidad.md) |
 | Ubicación en Redis + job 03:00 | Última posición temporal; historial en MySQL | arquitectura, flujo-sistema |
 | Ficha pública en `/ficha/{token}` | Token NFC; vistas alumno vs maleta; datos por nivel de acceso. El WhatsApp del TC usa itinerario, mapa y la misma plantilla que trazabilidad. Throttle `ficha-whatsapp`: 90/min con sesión para recorrer el bus, 5/min anónimo | [pulseraNFC.md](./modulos/pulseraNFC.md) |
 | Pagos + subtabla `pago_cuotas` | Obligación vs abonos; estado sincronizado por suma | [pago.md](./modulos/pago.md) |

@@ -107,7 +107,7 @@ export default function Index({ subgruposActivos = [] }) {
     if (flash?.success) {
       Swal.fire({
         icon: 'success',
-        title: 'Mensaje enviado',
+        title: 'Aviso registrado',
         text: flash.success,
         confirmButtonColor: '#059669',
       });

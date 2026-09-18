@@ -16,7 +16,7 @@ class WhatsAppService
         $mensaje = "✅ *¡Hola, {$primerNombre}! Tu cuenta fue creada correctamente.*\n\n";
         $mensaje .= "Tu registro en *Viajes Roxana* ya está confirmado.\n\n";
         $mensaje .= "👉 *Continúa en la pantalla donde estás* para vincular a tu hijo(a) y completar el registro.\n\n";
-        $mensaje .= "🔐 *Tu información está protegida.*";
+        $mensaje .= '🔐 *Tu información está protegida.*';
 
         return self::enviarTexto($phone, $mensaje, 'bienvenida', [
             'name' => $name,
@@ -36,7 +36,7 @@ class WhatsAppService
         $mensaje .= "Desde tu cuenta podrás consultar la información de su viaje, comunicados, itinerario y seguimiento cuando se encuentre habilitado.\n\n";
         $mensaje .= "🔗 *Ingresa a tu cuenta:*\n";
         $mensaje .= "{$url}\n\n";
-        $mensaje .= "🛡️ *Tecnología y acompañamiento para viajar con mayor tranquilidad.*";
+        $mensaje .= '🛡️ *Tecnología y acompañamiento para viajar con mayor tranquilidad.*';
 
         return self::enviarTexto($phone, $mensaje, 'vinculacion-hijo');
     }
@@ -64,7 +64,7 @@ class WhatsAppService
         $mensaje .= "👉 Crea una nueva contraseña aquí:\n";
         $mensaje .= "{$url}\n\n";
         $mensaje .= "⏱️ Por seguridad, este enlace estará disponible por tiempo limitado.\n";
-        $mensaje .= "Si no solicitaste este cambio, puedes ignorar este mensaje.";
+        $mensaje .= 'Si no solicitaste este cambio, puedes ignorar este mensaje.';
 
         return self::enviarTexto($phone, $mensaje, 'restablecer-contrasena');
     }
@@ -133,25 +133,25 @@ class WhatsAppService
         $mensaje .= "👤 Hijo: {$equipajeData['hijo_nombre']}\n";
         $mensaje .= "🎒 Tipo: {$equipajeData['tip_maleta']}\n";
 
-        if (!empty($equipajeData['color'])) {
+        if (! empty($equipajeData['color'])) {
             $mensaje .= "🎨 Color: {$equipajeData['color']}\n";
         }
 
-        if (!empty($equipajeData['marca'])) {
+        if (! empty($equipajeData['marca'])) {
             $mensaje .= "🏷️ Marca: {$equipajeData['marca']}\n";
         }
 
-        if (!empty($equipajeData['lugar_regis'])) {
+        if (! empty($equipajeData['lugar_regis'])) {
             $mensaje .= "📍 Lugar: {$equipajeData['lugar_regis']}\n";
         }
 
-        if (!empty($equipajeData['caracteristicas'])) {
+        if (! empty($equipajeData['caracteristicas'])) {
             $mensaje .= "📝 Características: {$equipajeData['caracteristicas']}\n";
         }
 
-        $mensaje .= "\n📅 Fecha: " . now()->format('d/m/Y H:i') . "\n\n";
+        $mensaje .= "\n📅 Fecha: ".now()->format('d/m/Y H:i')."\n\n";
         $mensaje .= "🌐 Revisa más detalles en: https://grupoviajesroxana.com\n\n";
-        $mensaje .= "¡Que tengas un excelente viaje! 🌟";
+        $mensaje .= '¡Que tengas un excelente viaje! 🌟';
 
         return self::enviarTexto($phone, $mensaje, 'equipaje', [
             'equipaje_id' => $equipajeData['id'] ?? 'N/A',
@@ -167,7 +167,7 @@ class WhatsAppService
         $mensaje .= "🔐 Sus credenciales de acceso son:\n";
         $mensaje .= "📧 Usuario: {$email}\n";
         $mensaje .= "Para más detalles, ingrese a: https://grupoviajesroxana.com\n\n";
-        $mensaje .= "¡Gracias por confiar en nosotros! 🌟";
+        $mensaje .= '¡Gracias por confiar en nosotros! 🌟';
 
         return self::enviarTexto($phone, $mensaje, 'confirmacion-inscripcion', [
             'hijo' => $hijoName,
@@ -186,7 +186,7 @@ class WhatsAppService
         $mensaje .= "👥 Subgrupo: {$subgrupoName}\n\n";
         $mensaje .= "Puede ingresar a su cuenta con sus credenciales habituales en:\n";
         $mensaje .= "🌐 https://grupoviajesroxana.com\n\n";
-        $mensaje .= "¡Gracias por confiar nuevamente en nosotros! 🌟";
+        $mensaje .= '¡Gracias por confiar nuevamente en nosotros! 🌟';
 
         return self::enviarTexto($phone, $mensaje, 'confirmacion-inscripcion-existente', [
             'hijo' => $hijoName,
@@ -227,8 +227,9 @@ class WhatsAppService
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_ENCODING => '',
                 CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 60,
-                CURLOPT_CONNECTTIMEOUT => 30,
+                // 60s por destinatario saturaba nginx (504) en envíos de subgrupo.
+                CURLOPT_TIMEOUT => 20,
+                CURLOPT_CONNECTTIMEOUT => 10,
                 CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
                 CURLOPT_CUSTOMREQUEST => 'POST',
                 CURLOPT_POSTFIELDS => json_encode([
@@ -236,7 +237,7 @@ class WhatsAppService
                     'text' => $mensaje,
                 ]),
                 CURLOPT_HTTPHEADER => [
-                    'Authorization: Bearer ' . $token,
+                    'Authorization: Bearer '.$token,
                     'Content-Type: application/json',
                 ],
                 CURLOPT_SSL_VERIFYPEER => true,
@@ -324,7 +325,7 @@ class WhatsAppService
 
         // Compatibilidad con registros antiguos: 9 dígitos locales de Perú sin código de país.
         if (strlen($digits) === 9) {
-            return '51' . $digits;
+            return '51'.$digits;
         }
 
         return $digits;

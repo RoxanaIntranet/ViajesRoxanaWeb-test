@@ -150,7 +150,7 @@ export default function Mensaje({
     Swal.fire({
       icon: 'question',
       title: '¿Enviar mensaje?',
-      html: `Se enviará WhatsApp a los padres y a los familiares extra con notificaciones activas.`,
+      html: `Se registrará el aviso y WhatsApp se enviará a los padres y familiares extra con notificaciones activas.`,
       showCancelButton: true,
       confirmButtonText: 'Sí, enviar',
       cancelButtonText: 'Cancelar',

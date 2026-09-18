@@ -164,6 +164,7 @@ La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nomb
 | `SendHijoRegistradoEmailJob` | Envía el correo de vinculación de hijo (`emails.hijo-vinculacion`). |
 | `SendHijoVinculacionWhatsAppJob` | Envía WhatsApp de vinculación al teléfono del padre. |
 | `SendFichasCompletasEmailJob` | Envía el correo al completar las 3 fichas del hijo (`emails.fichas-completas`). |
+| `SendTrazabilidadWhatsAppJob` | Envía el WhatsApp de trazabilidad por destinatario fuera del POST HTTP. |
 | `SendFichasCompletasWhatsAppJob` | Envía WhatsApp corto al padre al completar las 3 fichas. |
 | `MigrateGeolocalizacionToDatabase` | Migra periódicamente ubicaciones desde Redis hacia MySQL. |
 | `app:send-whatsapp-notifications` | Procesa notificaciones pendientes mediante la configuración Twilio. |

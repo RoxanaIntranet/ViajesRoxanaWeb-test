@@ -38,11 +38,11 @@ Formulario: select del itinerario del grupo (por fecha) + texto libre + enlace d
         ↓
 POST /trazabilidad/mensaje/{subgrupo}
         ↓
-Por cada padre con hijos asignados al subgrupo:
-  - WhatsApp al teléfono del padre
-  - WhatsApp a contactos de emergencia con recibe_notificaciones
-  - Notificacion (estado enviado / fallo) por cada envío
-  - Trazabilidad por cada hijo del padre en el subgrupo
+Registra trazabilidad por hijo (MySQL)
+        ↓
+Encola SendTrazabilidadWhatsAppJob por destinatario
+        ↓
+queue:work → WhatsApp json.pe + Notificacion (enviado / fallo)
 ```
 
 ---
@@ -54,7 +54,8 @@ Por cada padre con hijos asignados al subgrupo:
 
 | Archivo                                           | Rol                                          |
 | ------------------------------------------------- | -------------------------------------------- |
-| `app/Http/Controllers/TrazabilidadController.php` | Lógica del módulo                            |
+| `app/Http/Controllers/TrazabilidadController.php` | Orquesta el formulario y registra trazabilidad |
+| `app/Jobs/SendTrazabilidadWhatsAppJob`            | Envía WhatsApp json.pe fuera del request HTTP |
 | `app/Models/GrupoItinerario.php`                  | Mensajes del itinerario por grupo y fecha    |
 | `app/Models/Trazabilidad.php`                     | Modelo con `subgrupo_id`                     |
 | `app/Models/ContactoEmergencia.php`               | Familiares extra con opt-in de WhatsApp      |
@@ -90,9 +91,10 @@ Por cada padre con hijos asignados al subgrupo:
 3. Los contactos de emergencia son **familiares extra** (máximo 2), distintos del padre que llena la ficha. Reciben WhatsApp solo con `recibe_notificaciones = true`. El teléfono se guarda con código de país (E.164, ej. `51987654321`) para que json.pe entregue el mensaje.
 4. Si un padre tiene varios hijos en el mismo subgrupo, recibe **un solo mensaje** con todos los nombres.
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
-6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp.
+6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp. El POST HTTP no espera a json.pe: encola un job por destinatario para no saturar nginx (504).
 7. El mensaje de WhatsApp incluye el **enlace del mapa** del subgrupo (`subgrupos.url_mapa`). No va hardcodeado: el coordinador lo pega o edita en el formulario. Cada subgrupo puede tener un mapa distinto (por ejemplo otro sharing de GPS). Al enviar, el enlace se guarda en el subgrupo para el próximo aviso.
 8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Al elegir uno se rellena el texto; el coordinador puede editarlo antes de enviar. El backend sigue recibiendo el mismo campo `descripcion`. Si ese día no tiene itinerario, se escribe a mano. La plantilla de WhatsApp (saludo, texto, mapa, grupo y hora) vive en `WhatsAppService::plantillaSeguimientoViaje` y también la usa el envío desde la ficha NFC.
+9. Requiere `QUEUE_CONNECTION=database` (o redis) y un worker `php artisan queue:work`. Con `sync`, el job corre después de responder al navegador (`afterResponse`) para evitar el 504, pero un subgrupo muy grande aún puede chocar con el tiempo máximo de PHP.
 
 ---
 
@@ -103,9 +105,10 @@ Por cada padre con hijos asignados al subgrupo:
 ```env
 WHATSAPP_API_URL=https://api.whatsapp.json.pe/send/text
 WHATSAPP_TOKEN=tu_token_aqui
+QUEUE_CONNECTION=database
 ```
 
-Sin `WHATSAPP_TOKEN`, el envío falla y la notificación queda en estado `fallo`.
+Sin `WHATSAPP_TOKEN`, el envío falla y la notificación queda en estado `fallo`. Sin worker de cola, los jobs quedan en la tabla `jobs` hasta procesarlos.
 
 ---
 
@@ -163,6 +166,8 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 | ------------------------- | ------------------------------------------------- |
 | “No hay padres inscritos” | No hay participantes asignados al subgrupo o sus inscripciones no tienen un padre válido |
 | “Nadie … tiene teléfono”  | `users.phone` vacío y contactos sin teléfono      |
+| 504 Gateway Time-out      | El POST esperaba a json.pe por cada padre. Debe encolarse; verificar `QUEUE_CONNECTION` y `queue:work`. |
+| Aviso registrado pero no llega WhatsApp | Cola sin worker, token vacío o json.pe lento; la notificación queda en `fallo` |
 | “El campo url mapa debe ser una URL válida” | El enlace no empieza con `http://` o `https://` |
 | “Data too long for column mensaje” | Columna antigua `VARCHAR(255)`; debe ser `TEXT`. Correr migraciones. |
 
@@ -194,4 +199,12 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 **Por qué:** Los textos fijos (bus, hotel, almuerzo) no coincidían con el programa real del viaje. El itinerario ya se carga por grupo y fecha; reutilizarlo evita duplicar mensajes y mantiene un solo lugar de edición (`Grupos/Itinerario`).
 
 **Alternativa descartada:** Seguir con chips hardcodeados o un CRUD aparte de atajos. Duplicaría lo que el coordinador ya escribe en el itinerario.
+
+### WhatsApp de trazabilidad en cola, no en el POST
+
+**Fecha:** Septiembre 2026
+
+**Por qué:** json.pe se llamaba en el mismo request, con cURL de hasta 60s por destinatario. Con un bus lleno nginx devolvía 504 Gateway Time-out. El POST ahora solo persiste `trazabilidad` y encola `SendTrazabilidadWhatsAppJob`. La notificación se crea en el job (enviado/fallo) para no mezclarla con el comando Twilio de pendientes NFC.
+
+**Alternativa descartada:** Subir `fastcgi_read_timeout` en nginx. Enmascara el problema y sigue bloqueando al coordinador.
 
