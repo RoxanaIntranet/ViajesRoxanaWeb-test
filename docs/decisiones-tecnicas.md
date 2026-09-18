@@ -45,7 +45,7 @@
 | Subgrupo como asignación operativa nullable | Puede decidirse antes sobre el padrón o después sobre la inscripción; retirarlo no elimina la plaza del viaje | [subgrupos.md](./modulos/subgrupos.md) |
 | Trazabilidad por subgrupo activo | WhatsApp al padre y a contactos de emergencia con opt-in; un registro `trazabilidad` por hijo. El texto corto sale del itinerario del grupo (por fecha), no de atajos fijos | [trazabilidad.md](./modulos/trazabilidad.md) |
 | Ubicación en Redis + job 03:00 | Última posición temporal; historial en MySQL | arquitectura, flujo-sistema |
-| Ficha pública en `/ficha/{token}` | Token NFC; vistas alumno vs maleta; datos por nivel de acceso. El WhatsApp del TC usa itinerario, mapa y la misma plantilla que trazabilidad | [pulseraNFC.md](./modulos/pulseraNFC.md) |
+| Ficha pública en `/ficha/{token}` | Token NFC; vistas alumno vs maleta; datos por nivel de acceso. El WhatsApp del TC usa itinerario, mapa y la misma plantilla que trazabilidad. Throttle `ficha-whatsapp`: 90/min con sesión para recorrer el bus, 5/min anónimo | [pulseraNFC.md](./modulos/pulseraNFC.md) |
 | Pagos + subtabla `pago_cuotas` | Obligación vs abonos; estado sincronizado por suma | [pago.md](./modulos/pago.md) |
 | Fichas del hijo completas → Welcome `/` | Solo al terminar las 3 (o solo datos si el grupo no pide médicas). El padre no sabe qué hacer si se queda en el último formulario; el inicio muestra el siguiente paso | flujo-sistema, flujo-padre |
 | 3 fichas al 100% → correo y WhatsApp en jobs | El aviso sale al cruzar a completo por primera vez, no en cada re-guardado. Fallo de SMTP o json.pe no deshace el guardado | flujo-sistema, flujo-padre |

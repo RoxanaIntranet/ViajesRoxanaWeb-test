@@ -8,6 +8,7 @@ use App\Models\SaludFicha;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -21,7 +22,7 @@ class FichaPublicaTest extends TestCase
 
     private function ensureSchema(): void
     {
-        if (!Schema::hasTable('pulseras_nfc')) {
+        if (! Schema::hasTable('pulseras_nfc')) {
             $paths = [
                 'database/migrations/0001_01_01_000000_create_users_table.php',
                 'database/migrations/2025_08_20_222336_create_hijos_table.php',
@@ -37,7 +38,7 @@ class FichaPublicaTest extends TestCase
         }
 
         // Tablas mínimas usadas por el eager load de la ficha pública.
-        if (!Schema::hasTable('inscripciones')) {
+        if (! Schema::hasTable('inscripciones')) {
             Schema::create('inscripciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('hijo_id');
@@ -48,7 +49,7 @@ class FichaPublicaTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('salud_fichas')) {
+        if (! Schema::hasTable('salud_fichas')) {
             Schema::create('salud_fichas', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('hijo_id');
@@ -226,5 +227,41 @@ class FichaPublicaTest extends TestCase
             route('ficha-publica.show', ['token' => $pulsera->token]),
             $pulsera->url_publica
         );
+    }
+
+    public function test_guest_whatsapp_route_is_throttled_after_five_attempts(): void
+    {
+        $token = str_repeat('A', 32);
+        $payload = [
+            'mensaje' => 'Ya estamos a bordo',
+            'url_mapa' => 'https://maps.app.goo.gl/test',
+        ];
+
+        for ($i = 0; $i < 5; $i++) {
+            $response = $this->postJson(route('ficha-publica.whatsapp', $token), $payload);
+            $this->assertNotSame(429, $response->status());
+        }
+
+        $blocked = $this->postJson(route('ficha-publica.whatsapp', $token), $payload);
+        $blocked->assertStatus(429);
+        $this->assertStringContainsString('Demasiados mensajes seguidos', (string) $blocked->json('message'));
+
+        Cache::flush();
+    }
+
+    public function test_authenticated_staff_is_not_throttled_after_five_whatsapp_attempts(): void
+    {
+        $user = User::factory()->create(['is_admin' => true]);
+        $token = str_repeat('B', 32);
+        $payload = [
+            'mensaje' => 'Ya estamos a bordo',
+            'url_mapa' => 'https://maps.app.goo.gl/test',
+        ];
+
+        for ($i = 0; $i < 6; $i++) {
+            $response = $this->actingAs($user)
+                ->postJson(route('ficha-publica.whatsapp', $token), $payload);
+            $this->assertNotSame(429, $response->status());
+        }
     }
 }

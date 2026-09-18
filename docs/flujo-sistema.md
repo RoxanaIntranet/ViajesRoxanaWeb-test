@@ -207,7 +207,7 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 3. **Alumno:** un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje. Una sesión autenticada puede ver salud; administrador, rol 2 o doctor pueden ver también nutrición.
 4. **Maleta:** muestra datos del equipaje, del participante y del viaje (sin solicitud de asistencia).
 5. En ficha de alumno, el visitante puede enviar `POST /ficha/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
-6. En ficha de alumno, un TC o administrador autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha), pega el enlace del mapa y el sistema envía la **misma plantilla** que trazabilidad. Cada envío se registra en `notificaciones`.
+6. En ficha de alumno, un TC o administrador autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha), pega el enlace del mapa y el sistema envía la **misma plantilla** que trazabilidad. Cada envío se registra en `notificaciones`. El limiter `ficha-whatsapp` permite 90 envíos/min por usuario autenticado (recorrer un bus) y 5/min por IP anónima.
 
 La asistencia se registra en la base de datos. Su entrega posterior depende del procesamiento de notificaciones pendientes configurado con Twilio. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 

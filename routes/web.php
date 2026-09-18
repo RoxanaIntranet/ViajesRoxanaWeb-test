@@ -78,7 +78,7 @@ Route::post('/ficha/{token}/asistencia', [FichaPublicaNfcController::class, 'sol
     ->where('token', '[A-Fa-f0-9]{32}');
 
 Route::post('/ficha/{token}/whatsapp', [FichaPublicaNfcController::class, 'enviarMensajeWhatsApp'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:ficha-whatsapp')
     ->name('ficha-publica.whatsapp')
     ->where('token', '[A-Fa-f0-9]{32}');
 

@@ -49,6 +49,27 @@ function mensajeErrorApi(data, fallback) {
   return raw;
 }
 
+/** 429 de Laravel (`throttle`) llega en inglés si no hay limiter con mensaje propio. */
+function mensajeErrorWhatsapp(response, data) {
+  if (response.status === 429 || /too many attempts/i.test(String(data?.message || ''))) {
+    const raw = typeof data?.message === 'string' ? data.message.trim() : '';
+    if (raw && !/too many attempts/i.test(raw)) {
+      return raw;
+    }
+
+    const retryAfter = Number(response.headers.get('Retry-After'));
+    if (Number.isFinite(retryAfter) && retryAfter > 0) {
+      return `Demasiados mensajes seguidos. Espera ${retryAfter} segundos e inténtalo de nuevo.`;
+    }
+
+    return 'Demasiados mensajes seguidos. Espera un momento e inténtalo de nuevo.';
+  }
+
+  const primerError = Object.values(data?.errors || {}).flat()[0];
+
+  return primerError || mensajeErrorApi(data, 'No se pudo enviar el mensaje.');
+}
+
 function formatShortDate(dateString) {
   if (!dateString) return null;
 
@@ -1058,8 +1079,7 @@ export default function Show({
       const data = await parseJsonResponse(response);
 
       if (!response.ok) {
-        const primerError = Object.values(data?.errors || {}).flat()[0];
-        throw new Error(primerError || mensajeErrorApi(data, 'No se pudo enviar el mensaje.'));
+        throw new Error(mensajeErrorWhatsapp(response, data));
       }
 
       setModalWhatsappAbierto(false);
