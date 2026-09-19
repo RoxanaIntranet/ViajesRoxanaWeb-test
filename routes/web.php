@@ -192,6 +192,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
         Route::resource('users', UserController::class)->except(['show', 'create', 'edit']);
         // {pulsera} debe coincidir con PulseraNfc $pulsera; si no, update/delete no resuelven el modelo.
+        Route::post('Fichas-nfc/liberar-asignadas', [PulseraNfcController::class, 'liberarAsignadas'])
+            ->name('Fichas-nfc.liberar-asignadas');
         Route::resource('Fichas-nfc', PulseraNfcController::class)
             ->except(['show', 'create', 'edit'])
             ->parameters(['Fichas-nfc' => 'pulsera']);

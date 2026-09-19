@@ -334,6 +334,24 @@ class FichaPublicaEquipajeNfcTest extends TestCase
         );
     }
 
+    public function test_admin_can_create_tarjeta_physical_type(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)
+            ->post(route('Fichas-nfc.store'), [
+                'nombre' => 'Tarjeta',
+                'cantidad' => 1,
+            ])
+            ->assertRedirect(route('Fichas-nfc.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('pulseras_nfc', [
+            'nombre' => 'Tarjeta',
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+    }
+
     public function test_index_can_filter_by_estado(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
@@ -388,5 +406,61 @@ class FichaPublicaEquipajeNfcTest extends TestCase
 
         $this->assertNotEmpty($ids);
         $this->assertSame($ids->count(), $ids->unique()->count());
+    }
+
+    public function test_admin_can_release_all_assigned_bracelets_without_touching_other_states(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $hijo = Hijo::factory()->create();
+        $equipaje = Equipaje::factory()->create();
+
+        $asignadaAlumno = PulseraNfc::factory()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+        $asignadaMaleta = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'equipaje_id' => $equipaje->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+        $disponible = PulseraNfc::factory()->create([
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+        $perdida = PulseraNfc::factory()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+            'estado' => PulseraNfc::ESTADO_PERDIDA,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('Fichas-nfc.liberar-asignadas'))
+            ->assertRedirect(route('Fichas-nfc.index'))
+            ->assertSessionHas('success');
+
+        $asignadaAlumno->refresh();
+        $asignadaMaleta->refresh();
+        $disponible->refresh();
+        $perdida->refresh();
+
+        $this->assertNull($asignadaAlumno->hijo_id);
+        $this->assertSame(PulseraNfc::ESTADO_DISPONIBLE, $asignadaAlumno->estado);
+        $this->assertNull($asignadaMaleta->equipaje_id);
+        $this->assertSame(PulseraNfc::ESTADO_DISPONIBLE, $asignadaMaleta->estado);
+        $this->assertSame(PulseraNfc::ESTADO_DISPONIBLE, $disponible->estado);
+        $this->assertSame($hijo->id, $perdida->hijo_id);
+        $this->assertSame(PulseraNfc::ESTADO_PERDIDA, $perdida->estado);
+    }
+
+    public function test_parent_cannot_release_assigned_bracelets(): void
+    {
+        $parent = User::factory()->create(['is_admin' => false, 'rol' => 1]);
+        PulseraNfc::factory()->create([
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->actingAs($parent)
+            ->post(route('Fichas-nfc.liberar-asignadas'))
+            ->assertForbidden();
     }
 }

@@ -17,7 +17,7 @@ use Inertia\Inertia;
 
 class PulseraNfcController extends Controller
 {
-    private const TIPOS_FISICOS = ['Correa', 'Sin correa', 'Con hueco'];
+    private const TIPOS_FISICOS = ['Correa', 'Sin correa', 'Con hueco', 'Tarjeta'];
 
     public function index(Request $request)
     {
@@ -58,6 +58,9 @@ class PulseraNfcController extends Controller
         return Inertia::render('PulseraNfc/Index', [
             'pulseras' => $pulseras,
             'filters' => $request->only(['search', 'estado']),
+            'asignadasCount' => PulseraNfc::query()
+                ->where('estado', PulseraNfc::ESTADO_ASIGNADA)
+                ->count(),
             'hijos' => $this->getHijosForForm(),
             'participantes' => $this->getParticipantesForForm(),
             'equipajes' => $this->getEquipajesForForm(),
@@ -160,6 +163,20 @@ class PulseraNfcController extends Controller
 
         return Redirect::route('Fichas-nfc.index')
             ->with('success', 'Ficha NFC actualizada exitosamente.');
+    }
+
+    public function liberarAsignadas()
+    {
+        $liberadas = PulseraNfc::liberarTodasAsignadas();
+
+        $mensaje = $liberadas === 0
+            ? 'No hay pulseras en estado asignada para liberar.'
+            : ($liberadas === 1
+                ? 'Se liberó 1 pulsera NFC. Quedó disponible y sin destino.'
+                : "Se liberaron {$liberadas} pulseras NFC. Quedaron disponibles y sin destino.");
+
+        return Redirect::route('Fichas-nfc.index')
+            ->with('success', $mensaje);
     }
 
     public function destroy(PulseraNfc $pulsera)

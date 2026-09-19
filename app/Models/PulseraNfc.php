@@ -171,4 +171,21 @@ class PulseraNfc extends Model
 
         return $query->where('estado', $valor);
     }
+
+    /**
+     * Quita hijo, preinscrito y maleta de todas las pulseras en estado Asignada.
+     * Perdida / bloqueada / dañada se dejan igual, aunque tengan destino.
+     */
+    public static function liberarTodasAsignadas(): int
+    {
+        return static::query()
+            ->where('estado', self::ESTADO_ASIGNADA)
+            ->update([
+                'hijo_id' => null,
+                'participante_id' => null,
+                'equipaje_id' => null,
+                'estado' => self::ESTADO_DISPONIBLE,
+                'updated_at' => now(),
+            ]);
+    }
 }

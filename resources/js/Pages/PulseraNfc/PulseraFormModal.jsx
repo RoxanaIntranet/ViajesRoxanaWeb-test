@@ -10,7 +10,7 @@ import HijoTypeahead from '@/Components/HijoTypeahead';
 import EquipajeTypeahead from '@/Components/EquipajeTypeahead';
 import { showError, showSuccess } from '../../utils/swal';
 
-export const tipoOptions = ['Correa', 'Sin correa', 'Con hueco'];
+export const tipoOptions = ['Correa', 'Sin correa', 'Con hueco', 'Tarjeta'];
 export const destinoLabels = {
   1: 'Alumno',
   2: 'Maleta',

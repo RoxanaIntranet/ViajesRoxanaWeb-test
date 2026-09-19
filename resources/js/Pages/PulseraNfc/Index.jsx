@@ -5,7 +5,7 @@ import Card from '@/Components/Card';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
-import { showDelete, showError, showSuccess } from '../../utils/swal';
+import { showConfirm, showDelete, showError, showSuccess } from '../../utils/swal';
 import PulseraFormModal, { destinoLabels, estadoLabels } from './PulseraFormModal';
 
 function pageLabel(label) {
@@ -103,7 +103,7 @@ async function copyPublicUrl(url) {
   }
 }
 
-export default function Index({ pulseras, filters, hijos, participantes, equipajes }) {
+export default function Index({ pulseras, filters, asignadasCount = 0, hijos, participantes, equipajes }) {
   const [search, setSearch] = useState(filters.search || '');
   const [estado, setEstado] = useState(filters.estado ? String(filters.estado) : '');
   const [showPulseraModal, setShowPulseraModal] = useState(false);
@@ -135,6 +135,35 @@ export default function Index({ pulseras, filters, hijos, participantes, equipaj
     setSearch('');
     setEstado('');
     applyFilters({ search: '', estado: '' });
+  };
+
+  const confirmLiberarAsignadas = async () => {
+    if (!asignadasCount) {
+      showError('Sin pulseras asignadas', 'No hay fichas NFC en estado Asignada para liberar.');
+      return;
+    }
+
+    const result = await showConfirm(
+      '¿Liberar todas las pulseras asignadas?',
+      `Se quitará el destino de ${asignadasCount} ficha${asignadasCount === 1 ? '' : 's'} en estado Asignada. Quedarán disponibles y sin alumno ni maleta. Perdidas, bloqueadas o dañadas no se modifican.`,
+      'Sí, liberar',
+      'Cancelar'
+    );
+
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    router.post(route('Fichas-nfc.liberar-asignadas'), {}, {
+      preserveScroll: true,
+      onSuccess: (page) => {
+        showSuccess(
+          'Pulseras liberadas',
+          page.props.flash?.success || 'Las fichas asignadas quedaron disponibles y sin destino.'
+        );
+      },
+      onError: () => showError('Error', 'No se pudo liberar las pulseras NFC.'),
+    });
   };
 
   const confirmDelete = async (pulsera) => {
@@ -181,6 +210,14 @@ export default function Index({ pulseras, filters, hijos, participantes, equipaj
                   Asignar alumnos
                 </SecondaryButton>
               </Link>
+              <SecondaryButton
+                type="button"
+                onClick={confirmLiberarAsignadas}
+                disabled={!asignadasCount}
+                className="w-full justify-center sm:w-auto"
+              >
+                Liberar asignadas{asignadasCount ? ` (${asignadasCount})` : ''}
+              </SecondaryButton>
               <PrimaryButton
                 type="button"
                 size="lg"

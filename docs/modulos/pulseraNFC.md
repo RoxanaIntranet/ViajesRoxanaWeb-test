@@ -55,6 +55,7 @@ Editar: PUT /Fichas-nfc/{id} (tipo, hijo, preinscrito o equipaje, estado)
   ↓
 Si hay destino → estado Asignada; si se desasigna → Disponible
 Al vincular un preinscrito → conserva token y pasa de participante_id a hijo_id
+Liberar asignadas: POST /Fichas-nfc/liberar-asignadas → quita destino y deja Disponible
 ```
 
 ### Escaneo público (alumno)
@@ -111,6 +112,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | Método | URI | Nombre | Middleware |
 | --- | --- | --- | --- |
 | GET/POST/PUT/DELETE | `/Fichas-nfc`… | `Fichas-nfc.*` | `auth` + `admin` |
+| POST | `/Fichas-nfc/liberar-asignadas` | `Fichas-nfc.liberar-asignadas` | `auth` + `admin`. Quita destino de todas las pulseras en estado Asignada |
 | GET | `/ficha/{token}` | `ficha-publica.show` | Público (`token` hex 32) |
 | GET | `/ficha/{token}/pdf` | `ficha-publica.pdf` | Público (solo pulseras tipo maleta) |
 | POST | `/ficha/{token}/asistencia` | `ficha-publica.asistencia` | Público |
@@ -126,7 +128,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 
 | Columna | Descripción |
 | --- | --- |
-| `nombre` | Tipo físico al crear: Correa, Sin correa, Con hueco |
+| `nombre` | Tipo físico al crear: Correa, Sin correa, Con hueco, Tarjeta |
 | `token` | Identificador único (32 hex, mayúsculas) |
 | `tipo` | `1` alumno / `2` maleta |
 | `hijo_id` | FK opcional a `hijos` para un alumno vinculado |
@@ -156,6 +158,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 - Al eliminar una preinscripción pendiente, su pulsera vuelve a Disponible.
 - Una maleta no puede tener dos pulseras NFC asignadas.
 - Al asignar destino el estado pasa a Asignada; al quitar destino, a Disponible (si antes estaba asignada).
+- **Liberar asignadas:** el admin puede, con confirmación, dejar sin destino y en Disponible **todas** las pulseras en estado Asignada (alumno, preinscrito o maleta). No modifica Perdida, Bloqueada ni Dañada.
 
 ### Ficha pública
 
@@ -202,6 +205,14 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 
 **Alternativa descartada:** Quitar el throttle. Dejaría el endpoint abierto a ráfagas anónimas contra json.pe.
 
+### Liberar todas las pulseras asignadas desde el inventario
+
+**Fecha:** Septiembre 2026
+
+**Por qué:** Al terminar un viaje hay que devolver el inventario a Disponible. Editar ficha por ficha no escala. Un POST masivo solo toca `estado = Asignada` y limpia `hijo_id`, `participante_id` y `equipaje_id`, para no reactivar pulseras perdidas, bloqueadas o dañadas.
+
+**Alternativa descartada:** Liberar también las perdidas/bloqueadas. El hardware no está operativo; el estado debe conservarse.
+
 ---
 
 ## Posibles errores
@@ -216,7 +227,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | Demasiados envíos WhatsApp seguidos | `429` con espera en segundos; 90/min con sesión, 5/min anónimo |
 | Mensaje WhatsApp vacío o mayor a 500 caracteres | `422` |
 | Enlace del mapa vacío o no válido | `422` |
-| Usuario sin permiso de nutrición | Prop `nutricion` en `null` |
+| Liberar asignadas sin pulseras en ese estado | Mensaje de éxito indicando que no había nada que liberar |
 
 ---
 
@@ -232,6 +243,6 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 
 ## Futuras mejoras
 
-- CRUD de tipos físicos de pulsera (hoy hardcodeados: Correa / Sin correa / Con hueco).
+- CRUD de tipos físicos de pulsera (hoy hardcodeados: Correa / Sin correa / Con hueco / Tarjeta).
 - Historial de reasignaciones de token.
 - Entrega automática de la notificación de asistencia (hoy solo persiste en BD).
