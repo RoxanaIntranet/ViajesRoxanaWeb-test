@@ -57,11 +57,19 @@ function formatDate(dateString) {
 
 function destinoAsignadoLabel(pulsera) {
   if (Number(pulsera.tipo) === 2) {
-    if (!pulsera.equipaje) return 'Sin asignar';
+    const alumno = pulsera.hijo?.nombres
+      || pulsera.participante?.nombres
+      || pulsera.equipaje?.hijo?.nombres;
 
-    return pulsera.equipaje.num_etiqueta
-      ? `Etiqueta ${pulsera.equipaje.num_etiqueta}`
-      : pulsera.equipaje.tip_maleta || 'Maleta';
+    if (pulsera.equipaje?.num_etiqueta) {
+      return alumno ? `${alumno} · ${pulsera.equipaje.num_etiqueta}` : `Etiqueta ${pulsera.equipaje.num_etiqueta}`;
+    }
+
+    if (pulsera.equipaje?.tip_maleta) {
+      return alumno ? `${alumno} · ${pulsera.equipaje.tip_maleta}` : pulsera.equipaje.tip_maleta;
+    }
+
+    return alumno || 'Sin asignar';
   }
 
   if (pulsera.hijo) return pulsera.hijo.nombres;
@@ -71,10 +79,19 @@ function destinoAsignadoLabel(pulsera) {
 
 function destinoAsignadoDetalle(pulsera) {
   if (Number(pulsera.tipo) === 2) {
-    if (!pulsera.equipaje) return null;
-
     const partes = [];
-    if (pulsera.equipaje.hijo?.nombres) partes.push(`Alumno: ${pulsera.equipaje.hijo.nombres}`);
+
+    if (pulsera.participante) {
+      if (pulsera.participante.doc_numero) partes.push(pulsera.participante.doc_numero);
+      partes.push('Pendiente de vinculación');
+    } else {
+      const hijo = pulsera.hijo || pulsera.equipaje?.hijo;
+      if (hijo?.doc_numero) partes.push(hijo.doc_numero);
+      if (hijo?.user?.name) partes.push(`Apoderado: ${hijo.user.name}`);
+    }
+
+    if (!pulsera.equipaje) partes.push('Ficha de maleta pendiente');
+
     return partes.join(' · ') || null;
   }
 
@@ -92,6 +109,12 @@ function destinoAsignadoDetalle(pulsera) {
   if (pulsera.hijo.doc_numero) partes.push(pulsera.hijo.doc_numero);
   if (pulsera.hijo.user?.name) partes.push(`Apoderado: ${pulsera.hijo.user.name}`);
   return partes.join(' · ') || null;
+}
+
+function publicUrl(pulsera) {
+  return Number(pulsera.tipo) === 2
+    ? route('ficha-publica.maleta', pulsera.token)
+    : route('ficha-publica.show', pulsera.token);
 }
 
 async function copyPublicUrl(url) {
@@ -321,7 +344,7 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
                           <div className="mt-4 flex items-center justify-end gap-2">
                             <button
                               type="button"
-                              onClick={() => copyPublicUrl(route('ficha-publica.show', pulsera.token))}
+                              onClick={() => copyPublicUrl(publicUrl(pulsera))}
                               className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors"
                               title="Copiar URL pública"
                             >
@@ -418,7 +441,7 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
                             <div className="flex items-center justify-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => copyPublicUrl(route('ficha-publica.show', pulsera.token))}
+                                onClick={() => copyPublicUrl(publicUrl(pulsera))}
                                 className="inline-flex items-center justify-center w-9 h-9 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors duration-200"
                                 title="Copiar URL pública"
                               >

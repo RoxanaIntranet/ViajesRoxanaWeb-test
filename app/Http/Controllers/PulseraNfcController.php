@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AssignPulseraAlumno;
+use App\Actions\AssignPulseraMaleta;
 use App\Models\Equipaje;
 use App\Models\Hijo;
 use App\Models\Participante;
@@ -103,7 +104,8 @@ class PulseraNfcController extends Controller
     public function update(
         Request $request,
         PulseraNfc $pulsera,
-        AssignPulseraAlumno $assignPulseraAlumno
+        AssignPulseraAlumno $assignPulseraAlumno,
+        AssignPulseraMaleta $assignPulseraMaleta
     ) {
         $request->merge([
             'tipo' => $request->input('tipo') ?: PulseraNfc::TIPO_ALUMNO,
@@ -143,23 +145,14 @@ class PulseraNfcController extends Controller
                 ->with('success', 'Ficha NFC actualizada exitosamente.');
         }
 
-        DB::transaction(function () use ($validated, $pulsera) {
-            $pulsera = PulseraNfc::query()->lockForUpdate()->findOrFail($pulsera->id);
-
-            if ($validated['equipaje_id']) {
-                Equipaje::query()->lockForUpdate()->findOrFail($validated['equipaje_id']);
-            }
-
-            $this->validarAsignacionMaleta($validated, $pulsera);
-
-            $validated['hijo_id'] = null;
-            $validated['participante_id'] = null;
-            $teniaDestino = $pulsera->tieneDestinoAsignado();
-
-            $pulsera->fill($validated);
-            $pulsera->sincronizarEstadoConDestino($teniaDestino);
-            $pulsera->save();
-        });
+        $assignPulseraMaleta->updateInventoryDestination(
+            $pulsera->id,
+            $validated['nombre'],
+            $validated['estado'],
+            $validated['hijo_id'] ? (int) $validated['hijo_id'] : null,
+            $validated['participante_id'] ? (int) $validated['participante_id'] : null,
+            $validated['equipaje_id'] ? (int) $validated['equipaje_id'] : null
+        );
 
         return Redirect::route('Fichas-nfc.index')
             ->with('success', 'Ficha NFC actualizada exitosamente.');
@@ -325,28 +318,5 @@ class PulseraNfcController extends Controller
             ->with(['grupo:id,nombre', 'subgrupo:id,nombre'])
             ->orderBy('nombres')
             ->get();
-    }
-
-    private function validarAsignacionMaleta(array $validated, PulseraNfc $pulsera): void
-    {
-        if ($validated['hijo_id'] || $validated['participante_id']) {
-            throw ValidationException::withMessages([
-                'hijo_id' => 'Una pulsera de maleta no puede asignarse a un alumno.',
-                'equipaje_id' => 'Solo puedes asignar la pulsera a un destino a la vez.',
-            ]);
-        }
-
-        if ($validated['equipaje_id']) {
-            $existeOtraPulsera = PulseraNfc::query()
-                ->where('equipaje_id', $validated['equipaje_id'])
-                ->whereKeyNot($pulsera->id)
-                ->exists();
-
-            if ($existeOtraPulsera) {
-                throw ValidationException::withMessages([
-                    'equipaje_id' => 'La maleta seleccionada ya tiene una ficha NFC asignada.',
-                ]);
-            }
-        }
     }
 }

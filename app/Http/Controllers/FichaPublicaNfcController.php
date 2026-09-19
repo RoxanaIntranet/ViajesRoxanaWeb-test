@@ -37,10 +37,27 @@ class FichaPublicaNfcController extends Controller
         }
 
         if ($this->esPulseraMaleta($pulsera)) {
-            return $this->showEquipaje($pulsera, $token);
+            return redirect()->route('ficha-publica.maleta', ['token' => strtoupper($token)]);
         }
 
         return $this->showAlumno($pulsera, $token);
+    }
+
+    public function showMaleta(string $token)
+    {
+        $pulsera = PulseraNfc::query()
+            ->where('token', strtoupper($token))
+            ->first();
+
+        if (! $pulsera) {
+            abort(404);
+        }
+
+        if (! $this->esPulseraMaleta($pulsera)) {
+            return redirect()->route('ficha-publica.show', ['token' => strtoupper($token)]);
+        }
+
+        return $this->showEquipaje($pulsera, $token);
     }
 
     private function showAlumno(PulseraNfc $pulsera, string $token)
@@ -223,9 +240,11 @@ class FichaPublicaNfcController extends Controller
             abort(404, $this->motivoFichaEquipajeNoDisponible($pulsera));
         }
 
-        $etiqueta = $ficha['equipaje']['num_etiqueta'] ?? $ficha['equipaje']['id'];
+        $etiqueta = data_get($ficha, 'equipaje.num_etiqueta')
+            ?: data_get($ficha, 'participante.nombre_completo')
+            ?: $token;
         $filename = 'maleta_'.preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $etiqueta).'_'.now()->format('Y-m-d').'.pdf';
-        $imagenesRegistradas = $ficha['equipaje']['imagenes'] ?? [];
+        $imagenesRegistradas = data_get($ficha, 'equipaje.imagenes', []);
         $soportaImagenes = extension_loaded('gd');
 
         $pdf = Pdf::loadView('equipaje.ficha-publica-pdf', [
@@ -465,17 +484,17 @@ class FichaPublicaNfcController extends Controller
 
     private function puedeMostrarFicha(PulseraNfc $pulsera): bool
     {
-        $destinoAsignado = $this->esPulseraMaleta($pulsera)
-            ? $pulsera->equipaje_id !== null
-            : $pulsera->hijo_id !== null || $pulsera->participante_id !== null;
-
-        return $destinoAsignado && (int) $pulsera->estado === PulseraNfc::ESTADO_ASIGNADA;
+        return $pulsera->tieneDestinoAsignado()
+            && (int) $pulsera->estado === PulseraNfc::ESTADO_ASIGNADA;
     }
 
     private function motivoNoDisponible(PulseraNfc $pulsera): string
     {
-        if ($this->esPulseraMaleta($pulsera) && ! $pulsera->equipaje_id) {
-            return 'Esta pulsera aún no está asignada a una maleta.';
+        if ($this->esPulseraMaleta($pulsera)
+            && ! $pulsera->equipaje_id
+            && ! $pulsera->hijo_id
+            && ! $pulsera->participante_id) {
+            return 'Esta pulsera aún no está asignada a un alumno ni a una maleta.';
         }
 
         if (! $this->esPulseraMaleta($pulsera)
@@ -772,69 +791,125 @@ class FichaPublicaNfcController extends Controller
 
     private function datosFichaEquipaje(PulseraNfc $pulsera): ?array
     {
-        $equipaje = $pulsera->equipaje()->first([
-            'id',
-            'hijo_id',
-            'tip_maleta',
-            'num_etiqueta',
-            'color',
-            'marca',
-            'caracteristicas',
-            'images',
-            'images1',
-            'images2',
-            'lugar_regis',
-            'created_at',
-            'updated_at',
-        ]);
+        $equipaje = $pulsera->equipaje_id
+            ? $pulsera->equipaje()->first([
+                'id',
+                'hijo_id',
+                'tip_maleta',
+                'num_etiqueta',
+                'color',
+                'marca',
+                'caracteristicas',
+                'images',
+                'images1',
+                'images2',
+                'lugar_regis',
+                'created_at',
+                'updated_at',
+            ])
+            : null;
+
+        $hijo = $this->hijoDePulseraMaleta($pulsera, $equipaje);
+
+        if ($hijo) {
+            $inscripcion = $hijo->inscripciones->first();
+
+            return [
+                'equipaje' => $this->payloadEquipaje($equipaje),
+                'ficha_pendiente' => $equipaje === null,
+                'vinculacion_pendiente' => false,
+                'participante' => [
+                    'nombre_completo' => $hijo->nombres,
+                    'telefonos_emergencia' => $hijo->telefonosEmergencia(),
+                ],
+                'viaje' => $this->datosViaje($inscripcion),
+            ];
+        }
+
+        if (! $pulsera->participante_id) {
+            return null;
+        }
+
+        $participante = $pulsera->participante()
+            ->with([
+                'grupo.paquete',
+                'paquete',
+                'subgrupo.tc:id,name,phone',
+            ])
+            ->first();
+
+        if (! $participante) {
+            return null;
+        }
+
+        return [
+            'equipaje' => $this->payloadEquipaje(null),
+            'ficha_pendiente' => true,
+            'vinculacion_pendiente' => true,
+            'participante' => [
+                'nombre_completo' => $participante->nombres,
+                'telefonos_emergencia' => [],
+            ],
+            'viaje' => $this->datosViaje($participante),
+        ];
+    }
+
+    private function hijoDePulseraMaleta(PulseraNfc $pulsera, mixed $equipaje)
+    {
+        $relaciones = array_merge($this->relacionesViaje(), ['contactosEmergencia']);
+        $columnas = ['id', 'nombres', 'nums_emergencia'];
+
+        if ($pulsera->hijo_id) {
+            return $pulsera->hijo()->with($relaciones)->first($columnas);
+        }
 
         if (! $equipaje) {
             return null;
         }
 
-        $hijo = $equipaje->hijo()
-            ->with(array_merge($this->relacionesViaje(), ['contactosEmergencia']))
-            ->first([
-                'id',
-                'nombres',
-                'nums_emergencia',
-            ]);
+        return $equipaje->hijo()->with($relaciones)->first($columnas);
+    }
 
-        if (! $hijo) {
-            return null;
+    private function payloadEquipaje(mixed $equipaje): array
+    {
+        if (! $equipaje) {
+            return [
+                'id' => null,
+                'tipo_maleta' => null,
+                'num_etiqueta' => null,
+                'color' => null,
+                'marca' => null,
+                'caracteristicas' => null,
+                'lugar_registro' => null,
+                'imagenes' => [],
+                'imagenes_urls' => [],
+                'creado_en' => null,
+                'actualizado_en' => null,
+            ];
         }
 
-        $inscripcion = $hijo->inscripciones->first();
-
         return [
-            'equipaje' => [
-                'id' => $equipaje->id,
-                'tipo_maleta' => $equipaje->tip_maleta,
-                'num_etiqueta' => $equipaje->num_etiqueta,
-                'color' => $equipaje->color,
-                'marca' => $equipaje->marca,
-                'caracteristicas' => $equipaje->caracteristicas,
-                'lugar_registro' => $equipaje->lugar_regis,
-                'imagenes' => array_values($equipaje->imagenes),
-                'imagenes_urls' => array_values($equipaje->imagenes_urls),
-                'creado_en' => $equipaje->created_at?->format('Y-m-d H:i:s'),
-                'actualizado_en' => $equipaje->updated_at?->format('Y-m-d H:i:s'),
-            ],
-            'participante' => [
-                'nombre_completo' => $hijo->nombres,
-                'telefonos_emergencia' => $hijo->telefonosEmergencia(),
-            ],
-            'viaje' => $this->datosViaje($inscripcion),
+            'id' => $equipaje->id,
+            'tipo_maleta' => $equipaje->tip_maleta,
+            'num_etiqueta' => $equipaje->num_etiqueta,
+            'color' => $equipaje->color,
+            'marca' => $equipaje->marca,
+            'caracteristicas' => $equipaje->caracteristicas,
+            'lugar_registro' => $equipaje->lugar_regis,
+            'imagenes' => array_values($equipaje->imagenes),
+            'imagenes_urls' => array_values($equipaje->imagenes_urls),
+            'creado_en' => $equipaje->created_at?->format('Y-m-d H:i:s'),
+            'actualizado_en' => $equipaje->updated_at?->format('Y-m-d H:i:s'),
         ];
     }
 
     private function motivoFichaEquipajeNoDisponible(PulseraNfc $pulsera): string
     {
-        if (! $pulsera->equipaje()->exists()) {
-            return 'La maleta asociada ya no está disponible.';
+        if ($pulsera->hijo_id || $pulsera->participante_id || $pulsera->equipaje_id) {
+            return 'No se encontró el participante asociado a esta maleta.';
         }
 
-        return 'No se encontró el participante asociado a esta maleta.';
+        return 'Esta pulsera aún no está asignada a un alumno ni a una maleta.';
     }
 
     /**

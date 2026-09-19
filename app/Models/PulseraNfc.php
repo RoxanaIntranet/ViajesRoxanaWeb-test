@@ -59,7 +59,14 @@ class PulseraNfc extends Model
 
     public function getUrlPublicaAttribute(): string
     {
-        return route('ficha-publica.show', ['token' => $this->token]);
+        return $this->esMaleta()
+            ? route('ficha-publica.maleta', ['token' => $this->token])
+            : route('ficha-publica.show', ['token' => $this->token]);
+    }
+
+    public function esMaleta(): bool
+    {
+        return (int) $this->tipo === self::TIPO_MALETA;
     }
 
     public function hijo()
@@ -79,9 +86,11 @@ class PulseraNfc extends Model
 
     public function tieneDestinoAsignado(): bool
     {
-        return (int) $this->tipo === self::TIPO_MALETA
-            ? $this->equipaje_id !== null
-            : $this->hijo_id !== null || $this->participante_id !== null;
+        if ($this->hijo_id !== null || $this->participante_id !== null) {
+            return true;
+        }
+
+        return $this->esMaleta() && $this->equipaje_id !== null;
     }
 
     /**

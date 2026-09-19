@@ -179,7 +179,10 @@ function SuitcaseCard({ ficha, token }) {
             </div>
             <div className="min-w-0">
               <h2 className="break-words text-2xl font-bold text-gray-900">
-                {equipaje?.tipo_maleta || 'Maleta registrada'}
+                {equipaje?.tipo_maleta
+                  || (ficha.participante?.nombre_completo
+                    ? `Maleta de ${ficha.participante.nombre_completo}`
+                    : 'Maleta identificada')}
               </h2>
               {hasValue(equipaje?.num_etiqueta) && (
                 <p className="mt-1 text-sm text-gray-500">Etiqueta: {equipaje.num_etiqueta}</p>
@@ -189,7 +192,7 @@ function SuitcaseCard({ ficha, token }) {
 
           {token && (
             <a
-              href={`/ficha/${token}/pdf`}
+              href={route('ficha-publica.maleta.pdf', token)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#108948] px-3 py-1.5 text-sm font-medium text-[#108948] transition hover:bg-green-50"
@@ -395,7 +398,10 @@ export default function Show({ disponible, token = null, ficha = null, motivo = 
       <Head
         title={
           disponible
-            ? ficha?.equipaje?.num_etiqueta || ficha?.equipaje?.tipo_maleta || 'Ficha de equipaje'
+            ? ficha?.equipaje?.num_etiqueta
+              || ficha?.equipaje?.tipo_maleta
+              || ficha?.participante?.nombre_completo
+              || 'Ficha de maleta'
             : 'Ficha no disponible'
         }
       />
@@ -407,6 +413,18 @@ export default function Show({ disponible, token = null, ficha = null, motivo = 
         {disponible ? (
           <>
             <SuitcaseCard ficha={ficha} token={token} />
+
+            {ficha?.ficha_pendiente && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p className="font-semibold">Ficha de maleta pendiente</p>
+                <p className="mt-1">
+                  {ficha.vinculacion_pendiente
+                    ? 'La etiqueta identifica al estudiante y su viaje. Los datos y fotos de la maleta estarán cuando el apoderado complete el registro.'
+                    : 'La etiqueta ya está asignada al alumno. Los datos y fotos de la maleta aparecerán cuando el apoderado las registre.'}
+                </p>
+              </div>
+            )}
+
             <JourneyCard viaje={viaje} />
 
             <div className="space-y-3 pt-1">

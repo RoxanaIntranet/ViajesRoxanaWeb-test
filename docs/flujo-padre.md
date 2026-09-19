@@ -351,7 +351,7 @@ Puede registrar varias piezas por hijo y descargar el listado en PDF. Al registr
 
 Las fotos ayudan a reconocer la maleta si se pierde o se confunde en el aeropuerto.
 
-Si la maleta lleva **pulsera NFC**, cualquier persona puede escanearla y ver los datos de esa pieza, del alumno y del viaje (sin pedir asistencia).
+Si la maleta lleva **pulsera NFC**, cualquier persona puede escanearla en `/ficha/maleta/{token}` y ver al alumno y el viaje. Si el padre aún no cargó fotos, la ficha indica que está pendiente.
 
 ---
 

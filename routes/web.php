@@ -69,6 +69,14 @@ Route::get('/ficha/{token}', [FichaPublicaNfcController::class, 'show'])
     ->name('ficha-publica.show')
     ->where('token', '[A-Fa-f0-9]{32}');
 
+Route::get('/ficha/maleta/{token}', [FichaPublicaNfcController::class, 'showMaleta'])
+    ->name('ficha-publica.maleta')
+    ->where('token', '[A-Fa-f0-9]{32}');
+
+Route::get('/ficha/maleta/{token}/pdf', [FichaPublicaNfcController::class, 'exportEquipajePdf'])
+    ->name('ficha-publica.maleta.pdf')
+    ->where('token', '[A-Fa-f0-9]{32}');
+
 Route::get('/ficha/{token}/pdf', [FichaPublicaNfcController::class, 'exportEquipajePdf'])
     ->name('ficha-publica.pdf')
     ->where('token', '[A-Fa-f0-9]{32}');

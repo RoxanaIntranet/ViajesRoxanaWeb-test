@@ -14,8 +14,10 @@ class AssignPulseraAlumno
     {
         DB::transaction(function () use ($hijoId, $pulseraId) {
             $hijo = Hijo::query()->lockForUpdate()->findOrFail($hijoId);
+            // Solo se reemplaza la pulsera de muñeca; las etiquetas de maleta siguen en el alumno.
             $pulserasActuales = PulseraNfc::query()
                 ->where('hijo_id', $hijo->id)
+                ->where('tipo', PulseraNfc::TIPO_ALUMNO)
                 ->lockForUpdate()
                 ->get();
             $pulsera = $pulseraId
@@ -54,9 +56,6 @@ class AssignPulseraAlumno
                 ]);
             }
 
-            $pulsera = PulseraNfc::query()->lockForUpdate()->findOrFail($pulseraId);
-            $this->assertAvailableForStudent($pulsera);
-
             if ($participante->estado === Participante::ESTADO_VINCULADO) {
                 if (! $participante->hijo_id) {
                     throw ValidationException::withMessages([
@@ -64,12 +63,26 @@ class AssignPulseraAlumno
                     ]);
                 }
 
-                $this->assertHijoHasNoOtherBracelet($participante->hijo_id, $pulsera->id);
-                $this->persistStudentDestination($pulsera, $participante->hijo_id, null);
+                // Guardar reenvía la pulsera actual al agregar una maleta; toHijo acepta la misma o un recambio.
+                $this->toHijo((int) $participante->hijo_id, $pulseraId);
 
                 return;
             }
 
+            $pulsera = PulseraNfc::query()->lockForUpdate()->findOrFail($pulseraId);
+            $actuales = PulseraNfc::query()
+                ->where('participante_id', $participante->id)
+                ->where('tipo', PulseraNfc::TIPO_ALUMNO)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($actuales as $actual) {
+                if (! $actual->is($pulsera)) {
+                    $this->release($actual);
+                }
+            }
+
+            $this->assertAvailableForStudent($pulsera, null, $participante->id);
             $this->assertParticipanteHasNoOtherBracelet($participante->id, $pulsera->id);
             $this->persistStudentDestination($pulsera, null, $participante->id);
         });
@@ -139,29 +152,44 @@ class AssignPulseraAlumno
     public function transferToHijo(int $participanteId, int $hijoId): void
     {
         DB::transaction(function () use ($participanteId, $hijoId) {
-            $pulsera = PulseraNfc::query()
+            $pulseras = PulseraNfc::query()
                 ->where('participante_id', $participanteId)
                 ->lockForUpdate()
-                ->first();
+                ->get();
 
-            if (! $pulsera) {
-                return;
+            foreach ($pulseras as $pulsera) {
+                if ((int) $pulsera->tipo === PulseraNfc::TIPO_MALETA) {
+                    $pulsera->update([
+                        'hijo_id' => $hijoId,
+                        'participante_id' => null,
+                        'estado' => PulseraNfc::ESTADO_ASIGNADA,
+                    ]);
+
+                    continue;
+                }
+
+                $this->assertHijoHasNoOtherBracelet($hijoId, $pulsera->id);
+                $this->persistStudentDestination($pulsera, $hijoId, null);
             }
-
-            $this->assertHijoHasNoOtherBracelet($hijoId, $pulsera->id);
-            $this->persistStudentDestination($pulsera, $hijoId, null);
         });
     }
 
-    private function assertAvailableForStudent(PulseraNfc $pulsera, ?int $sameHijoId = null): void
-    {
-        $alreadyForSameHijo = $sameHijoId
-            && (int) $pulsera->hijo_id === $sameHijoId
-            && ! $pulsera->participante_id
-            && ! $pulsera->equipaje_id;
+    private function assertAvailableForStudent(
+        PulseraNfc $pulsera,
+        ?int $sameHijoId = null,
+        ?int $sameParticipanteId = null
+    ): void {
+        $alreadyForSameStudent = ($sameHijoId
+                && (int) $pulsera->hijo_id === $sameHijoId
+                && ! $pulsera->participante_id
+                && ! $pulsera->equipaje_id)
+            || ($sameParticipanteId
+                && (int) $pulsera->participante_id === $sameParticipanteId
+                && ! $pulsera->hijo_id
+                && ! $pulsera->equipaje_id);
 
         if ((int) $pulsera->tipo !== PulseraNfc::TIPO_ALUMNO
-            || (! $alreadyForSameHijo
+            || (! $alreadyForSameStudent
                 && ((int) $pulsera->estado !== PulseraNfc::ESTADO_DISPONIBLE
                     || $pulsera->hijo_id
                     || $pulsera->participante_id
@@ -176,6 +204,7 @@ class AssignPulseraAlumno
     {
         if (PulseraNfc::query()
             ->where('hijo_id', $hijoId)
+            ->where('tipo', PulseraNfc::TIPO_ALUMNO)
             ->whereKeyNot($exceptPulseraId)
             ->exists()) {
             throw ValidationException::withMessages([
@@ -190,6 +219,7 @@ class AssignPulseraAlumno
     ): void {
         if (PulseraNfc::query()
             ->where('participante_id', $participanteId)
+            ->where('tipo', PulseraNfc::TIPO_ALUMNO)
             ->whereKeyNot($exceptPulseraId)
             ->exists()) {
             throw ValidationException::withMessages([

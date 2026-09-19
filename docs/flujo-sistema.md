@@ -155,7 +155,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 ### Operación y seguimiento
 
 - Administra el inventario de pulseras NFC y puede asignarlas a preinscritos pendientes o hijos vinculados.
-- Usa **Asignar alumnos** para confirmar subgrupo y pulsera desde el padrón. Elige la pulsera filtrando por nombre o token; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes. Ver [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
+- Usa **Asignar alumnos** para confirmar subgrupo, pulsera de alumno y etiquetas de maleta desde el padrón. Elige las pulseras filtrando por nombre o token; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes. Ver [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
 - Consulta historial de geolocalización por grupo.
 - Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad (el texto se elige del itinerario del grupo por fecha).
 - Puede enviar mensajes masivos a padres filtrados por grupo.
@@ -203,9 +203,9 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 ### Fichas NFC
 
 1. Una persona escanea una pulsera y abre `GET /ficha/{token}` (token hex de 32 caracteres).
-2. El sistema valida que la pulsera esté asignada (`estado = Asignada`) a un hijo o a un equipaje según el tipo.
-3. **Alumno:** un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje. Una sesión autenticada puede ver salud; administrador, rol 2 o doctor pueden ver también nutrición.
-4. **Maleta:** muestra datos del equipaje, del participante y del viaje (sin solicitud de asistencia).
+2. El sistema valida que la pulsera esté asignada (`estado = Asignada`) a un hijo, un preinscrito o un equipaje según el tipo.
+3. **Alumno** (`/ficha/{token}`): un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje. Una sesión autenticada puede ver salud; administrador, rol 2 o doctor pueden ver también nutrición.
+4. **Maleta** (`/ficha/maleta/{token}`): muestra al dueño, el viaje y, si el padre ya registró la pieza, los datos del equipaje. Funciona aunque aún no haya fotos.
 5. En ficha de alumno, el visitante puede enviar `POST /ficha/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
 6. En ficha de alumno, un TC o administrador autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha), pega el enlace del mapa y el sistema envía la **misma plantilla** que trazabilidad. Cada envío se registra en `notificaciones`. El limiter `ficha-whatsapp` permite 90 envíos/min por usuario autenticado (recorrer un bus) y 5/min por IP anónima.
 

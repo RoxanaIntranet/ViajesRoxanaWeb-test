@@ -113,8 +113,6 @@ export default function PulseraFormModal({
     setData((currentData) => ({
       ...currentData,
       tipo,
-      hijo_id: tipo === '1' ? currentData.hijo_id : '',
-      participante_id: tipo === '1' ? currentData.participante_id : '',
       equipaje_id: tipo === '2' ? currentData.equipaje_id : '',
     }));
   };
@@ -203,7 +201,7 @@ export default function PulseraFormModal({
                           <p className="text-xs text-gray-500">
                             {value === '1'
                               ? 'La ficha publica mostrara los datos del participante.'
-                              : 'La ficha publica mostrara solo la informacion de la maleta.'}
+                              : 'La ficha publica mostrara la maleta y al alumno dueño, aunque aún no haya fotos.'}
                           </p>
                         </div>
                       </label>
@@ -213,12 +211,63 @@ export default function PulseraFormModal({
                 </div>
 
                 <div className="md:col-span-2">
-                  <InputLabel
-                    htmlFor={data.tipo === '2' ? 'pulsera-equipaje' : 'pulsera-hijo'}
-                    value={data.tipo === '2' ? 'Maleta asignada' : 'Alumno asignado'}
-                  />
+                  <InputLabel htmlFor="pulsera-hijo" value="Alumno asignado" />
+                  <div>
+                    <div className="mb-2 flex flex-wrap gap-4 text-sm">
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="asignacion_alumno"
+                          value="hijo"
+                          checked={data.asignacion_alumno === 'hijo'}
+                          onChange={() => handleAsignacionAlumnoChange('hijo')}
+                          className="text-red-600 focus:ring-red-500"
+                        />
+                        Alumno vinculado
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="asignacion_alumno"
+                          value="participante"
+                          checked={data.asignacion_alumno === 'participante'}
+                          onChange={() => handleAsignacionAlumnoChange('participante')}
+                          className="text-red-600 focus:ring-red-500"
+                        />
+                        Preinscrito pendiente
+                      </label>
+                    </div>
 
-                  {data.tipo === '2' ? (
+                    {data.asignacion_alumno === 'participante' ? (
+                      <HijoTypeahead
+                        hijos={participantes}
+                        value={data.participante_id}
+                        onChange={handleParticipanteChange}
+                        error={errors.participante_id}
+                        showInscripcionEstado={false}
+                        placeholder="Buscar preinscrito por nombre o documento..."
+                      />
+                    ) : (
+                      <HijoTypeahead
+                        hijos={hijos}
+                        value={data.hijo_id}
+                        onChange={handleHijoChange}
+                        error={errors.hijo_id}
+                        showInscripcionEstado={false}
+                        placeholder="Buscar hijo por nombre o documento..."
+                      />
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {data.tipo === '2'
+                      ? 'La etiqueta queda del alumno aunque todavía no haya registrado el equipaje.'
+                      : 'La asignación pendiente se transferirá automáticamente cuando el padre vincule al estudiante.'}
+                  </p>
+                </div>
+
+                {data.tipo === '2' && (
+                  <div className="md:col-span-2">
+                    <InputLabel htmlFor="pulsera-equipaje" value="Ficha de maleta (opcional)" />
                     <EquipajeTypeahead
                       equipajes={equipajes}
                       value={data.equipaje_id}
@@ -226,61 +275,11 @@ export default function PulseraFormModal({
                       error={errors.equipaje_id}
                       placeholder="Buscar maleta por etiqueta, tipo o participante..."
                     />
-                  ) : (
-                    <div>
-                      <div className="mb-2 flex flex-wrap gap-4 text-sm">
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="asignacion_alumno"
-                            value="hijo"
-                            checked={data.asignacion_alumno === 'hijo'}
-                            onChange={() => handleAsignacionAlumnoChange('hijo')}
-                            className="text-red-600 focus:ring-red-500"
-                          />
-                          Alumno vinculado
-                        </label>
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="asignacion_alumno"
-                            value="participante"
-                            checked={data.asignacion_alumno === 'participante'}
-                            onChange={() => handleAsignacionAlumnoChange('participante')}
-                            className="text-red-600 focus:ring-red-500"
-                          />
-                          Preinscrito pendiente
-                        </label>
-                      </div>
-
-                      {data.asignacion_alumno === 'participante' ? (
-                        <HijoTypeahead
-                          hijos={participantes}
-                          value={data.participante_id}
-                          onChange={handleParticipanteChange}
-                          error={errors.participante_id}
-                          showInscripcionEstado={false}
-                          placeholder="Buscar preinscrito por nombre o documento..."
-                        />
-                      ) : (
-                        <HijoTypeahead
-                          hijos={hijos}
-                          value={data.hijo_id}
-                          onChange={handleHijoChange}
-                          error={errors.hijo_id}
-                          showInscripcionEstado={false}
-                          placeholder="Buscar hijo por nombre o documento..."
-                        />
-                      )}
-                    </div>
-                  )}
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    {data.tipo === '2'
-                      ? 'Deja el campo vacío para quitar la asignación de la maleta.'
-                      : 'La asignación pendiente se transferirá automáticamente cuando el padre vincule al estudiante.'}
-                  </p>
-                </div>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Si el padre ya registró la maleta, vincúlala aquí. Si no, déjalo vacío.
+                    </p>
+                  </div>
+                )}
               </>
             ) : (
               <>

@@ -16,6 +16,7 @@ class PulseraNfcFactory extends Factory
             'hijo_id' => null,
             'nombre' => 'Correa',
             'token' => strtoupper(str_replace('-', '', (string) Str::uuid())),
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
             'estado' => PulseraNfc::ESTADO_DISPONIBLE,
         ];
     }

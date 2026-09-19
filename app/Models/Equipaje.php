@@ -117,10 +117,20 @@ class Equipaje extends Model
     protected static function booted()
     {
         static::deleting(function ($equipaje) {
-            PulseraNfc::where('equipaje_id', $equipaje->id)->update([
-                'equipaje_id' => null,
-                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
-            ]);
+            PulseraNfc::query()
+                ->where('equipaje_id', $equipaje->id)
+                ->get()
+                ->each(function (PulseraNfc $pulsera) {
+                    $pulsera->equipaje_id = null;
+
+                    // Si sigue colgada del alumno, la etiqueta física no se libera.
+                    if (! $pulsera->hijo_id && ! $pulsera->participante_id
+                        && (int) $pulsera->estado === PulseraNfc::ESTADO_ASIGNADA) {
+                        $pulsera->estado = PulseraNfc::ESTADO_DISPONIBLE;
+                    }
+
+                    $pulsera->save();
+                });
         });
     }
 

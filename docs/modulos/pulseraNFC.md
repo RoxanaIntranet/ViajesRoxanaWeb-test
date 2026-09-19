@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Administrar el inventario de pulseras NFC (alta masiva, estados y asignación) y exponer una **ficha pública** al escanear el token: identificación del alumno o de la maleta, contactos de emergencia y, según el rol de sesión, datos de salud o nutrición.
+Administrar el inventario de pulseras NFC (alta masiva, estados y asignación) y exponer una **ficha pública** al escanear el token: identificación del alumno (`/ficha/{token}`) o de la maleta (`/ficha/maleta/{token}`), contactos de emergencia y, según el rol de sesión, datos de salud o nutrición.
 
 ---
 
@@ -17,8 +17,8 @@ Tipos de destino (`pulseras_nfc.tipo`):
 
 | Valor | Destino | Asignación | Vista pública |
 | --- | --- | --- | --- |
-| `1` | Alumno | `hijo_id` vinculado o `participante_id` pendiente | `FichaPublicaNfc/ShowAlumno` |
-| `2` | Maleta | `equipaje_id` | `FichaPublicaNfc/ShowEquipaje` |
+| `1` | Alumno | `hijo_id` vinculado o `participante_id` pendiente. **Una** por alumno. | `GET /ficha/{token}` → `FichaPublicaNfc/ShowAlumno` |
+| `2` | Maleta | `hijo_id` o `participante_id` (el alumno dueño). `equipaje_id` es opcional cuando el padre ya registró la ficha. **Varias** por alumno. | `GET /ficha/maleta/{token}` → `FichaPublicaNfc/ShowEquipaje` |
 
 Estados:
 
@@ -81,15 +81,18 @@ TC / admin: POST /ficha/{token}/whatsapp → itinerario + mapa + plantilla al pa
 ### Escaneo público (maleta)
 
 ```
-GET /ficha/{token}
+GET /ficha/maleta/{token}
   ↓
 tipo = Maleta → ShowEquipaje
   ↓
-Datos de equipaje, participante y viaje
-(sin solicitud de asistencia)
+Dueño (alumno o pendiente) y datos del viaje
+Si hay equipaje: fotos, color, marca
+Si no: ficha pendiente (la etiqueta ya identifica al alumno)
   ↓
-Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para incrustar fotos)
+Opcional: GET /ficha/maleta/{token}/pdf
 ```
+
+`/ficha/{token}` con una pulsera de maleta redirige a `/ficha/maleta/{token}` para no romper chips ya grabados.
 
 ---
 
@@ -98,6 +101,7 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | Archivo | Rol |
 | --- | --- |
 | `app/Actions/AssignPulseraAlumno.php` | Asignación, desasignación y transferencia transaccional de pulseras de alumno |
+| `app/Actions/AssignPulseraMaleta.php` | Asignación de etiquetas de maleta al alumno, con o sin `equipaje` |
 | `app/Http/Controllers/PulseraNfcController.php` | Inventario admin |
 | `app/Http/Controllers/FichaPublicaNfcController.php` | Ficha pública y asistencia |
 | `app/Models/PulseraNfc.php` | Modelo, constantes, accessor `url_publica` |
@@ -113,8 +117,10 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 | --- | --- | --- | --- |
 | GET/POST/PUT/DELETE | `/Fichas-nfc`… | `Fichas-nfc.*` | `auth` + `admin` |
 | POST | `/Fichas-nfc/liberar-asignadas` | `Fichas-nfc.liberar-asignadas` | `auth` + `admin`. Quita destino de todas las pulseras en estado Asignada |
-| GET | `/ficha/{token}` | `ficha-publica.show` | Público (`token` hex 32) |
-| GET | `/ficha/{token}/pdf` | `ficha-publica.pdf` | Público (solo pulseras tipo maleta) |
+| GET | `/ficha/{token}` | `ficha-publica.show` | Público (`token` hex 32). Solo tipo alumno; si es maleta, redirige |
+| GET | `/ficha/maleta/{token}` | `ficha-publica.maleta` | Público. Solo tipo maleta; si es alumno, redirige |
+| GET | `/ficha/maleta/{token}/pdf` | `ficha-publica.maleta.pdf` | Público (solo pulseras tipo maleta) |
+| GET | `/ficha/{token}/pdf` | `ficha-publica.pdf` | Público (alias de compatibilidad para maletas) |
 | POST | `/ficha/{token}/asistencia` | `ficha-publica.asistencia` | Público |
 | POST | `/ficha/{token}/whatsapp` | `ficha-publica.whatsapp` | Público (solo TC o admin autenticado). Throttle `ficha-whatsapp`: 90/min con sesión, 5/min anónimo |
 
@@ -151,12 +157,14 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 ### Inventario
 
 - Alta masiva: mismo `nombre` físico, tokens distintos, estado inicial Disponible.
-- Una pulsera no puede tener hijo y equipaje a la vez.
+- Una pulsera no puede ser de alumno y de maleta a la vez (`tipo`).
 - Una pulsera de alumno puede apuntar a un hijo o a un participante pendiente, nunca a ambos.
-- Un participante pendiente solo puede tener una pulsera.
-- Tipo alumno limpia `equipaje_id`; tipo maleta limpia `hijo_id` y `participante_id`.
-- Al eliminar una preinscripción pendiente, su pulsera vuelve a Disponible.
-- Una maleta no puede tener dos pulseras NFC asignadas.
+- Un participante o hijo solo puede tener **una** pulsera de alumno.
+- Un alumno puede tener **varias** pulseras de maleta, asignadas aunque aún no exista `equipaje`.
+- Tipo alumno limpia `equipaje_id`. Tipo maleta se cuelga del alumno (`hijo_id` / `participante_id`); `equipaje_id` es opcional.
+- Al eliminar una preinscripción pendiente, sus pulseras (alumno y maletas) vuelven a Disponible.
+- Una maleta registrada no puede tener dos pulseras NFC.
+- Al borrar un `equipaje`, la etiqueta NFC sigue del alumno si ya estaba asignada; solo se vacía `equipaje_id`.
 - Al asignar destino el estado pasa a Asignada; al quitar destino, a Disponible (si antes estaba asignada).
 - **Liberar asignadas:** el admin puede, con confirmación, dejar sin destino y en Disponible **todas** las pulseras en estado Asignada (alumno, preinscrito o maleta). No modifica Perdida, Bloqueada ni Dañada.
 
@@ -205,6 +213,14 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 
 **Alternativa descartada:** Quitar el throttle. Dejaría el endpoint abierto a ráfagas anónimas contra json.pe.
 
+### NFC de maleta asignada al alumno, no al formulario de equipaje
+
+**Fecha:** Septiembre 2026
+
+**Por qué:** Operación necesita pegar etiquetas el día del viaje sin esperar a que el padre registre fotos. El dueño de la maleta es el alumno; `equipaje` solo completa la ficha.
+
+**Alternativa descartada:** Crear un `equipaje` vacío al asignar el NFC. El padre vería maletas fantasma sin fotos.
+
 ### Liberar todas las pulseras asignadas desde el inventario
 
 **Fecha:** Septiembre 2026
@@ -233,11 +249,11 @@ Opcional: GET /ficha/{token}/pdf → PDF de la ficha (requiere `php-gd` para inc
 
 ## Relación con otros módulos
 
-- **Equipaje:** destino de pulseras tipo maleta; también existe consulta pública por DNI (`/tag/{dni_hijo}`).
+- **Equipaje:** ficha opcional de pulseras tipo maleta; el NFC se asigna primero al alumno. También existe consulta pública por DNI (`/tag/{dni_hijo}`).
 - **Trazabilidad:** independiente del escaneo; comparte itinerario del grupo, enlace de mapa y plantilla de WhatsApp con el envío desde la ficha NFC ([trazabilidad.md](./trazabilidad.md)).
 - **Notificaciones:** acumulan solicitudes NFC en estado pendiente.
 - **Perfil hijo:** origen de fichas de salud y nutrición mostradas en la ficha alumno.
-- **Asignar alumnos:** asigna subgrupo y una pulsera disponible en una sola operación, con select buscador por nombre o token.
+- **Asignar alumnos:** asigna subgrupo, una pulsera de alumno y varias etiquetas de maleta, con select buscador por nombre o token. La pulsera de alumno se puede reemplazar; Guardar reenvía la actual sin error al agregar una maleta.
 
 ---
 

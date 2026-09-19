@@ -93,7 +93,14 @@ class Hijo extends Model
 
     public function pulseraNfc()
     {
-        return $this->hasOne(PulseraNfc::class);
+        return $this->hasOne(PulseraNfc::class)
+            ->where('tipo', PulseraNfc::TIPO_ALUMNO);
+    }
+
+    public function pulserasMaleta()
+    {
+        return $this->hasMany(PulseraNfc::class)
+            ->where('tipo', PulseraNfc::TIPO_MALETA);
     }
 
     public function contactosEmergencia()

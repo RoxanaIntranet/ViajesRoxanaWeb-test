@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Participante extends Model
@@ -84,7 +85,14 @@ class Participante extends Model
 
     public function pulseraNfc(): HasOne
     {
-        return $this->hasOne(PulseraNfc::class);
+        return $this->hasOne(PulseraNfc::class)
+            ->where('tipo', PulseraNfc::TIPO_ALUMNO);
+    }
+
+    public function pulserasMaleta(): HasMany
+    {
+        return $this->hasMany(PulseraNfc::class)
+            ->where('tipo', PulseraNfc::TIPO_MALETA);
     }
 
     public function scopePendientes($query)

@@ -28,6 +28,7 @@ export default function PulseraTypeahead({
   placeholder = 'Buscar pulsera por nombre o token...',
   emptyOptionLabel = 'Asignar después',
   allowEmpty = true,
+  inputClassName = 'mt-1 block w-full',
 }) {
   const containerRef = useRef(null);
   const [query, setQuery] = useState('');
@@ -110,7 +111,7 @@ export default function PulseraTypeahead({
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="mt-1 block w-full"
+        className={inputClassName}
         autoComplete="off"
         role="combobox"
         aria-expanded={open}

@@ -105,6 +105,33 @@ class FichaPublicaEquipajeNfcTest extends TestCase
             );
     }
 
+    public function test_bag_bracelet_redirects_from_student_url_to_maleta_url(): void
+    {
+        $hijo = Hijo::factory()->create();
+        $equipaje = Equipaje::factory()->create(['hijo_id' => $hijo->id]);
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'equipaje_id' => $equipaje->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->get(route('ficha-publica.show', ['token' => $pulsera->token]))
+            ->assertRedirect(route('ficha-publica.maleta', ['token' => $pulsera->token]));
+    }
+
+    public function test_student_bracelet_redirects_from_maleta_url(): void
+    {
+        $hijo = Hijo::factory()->create();
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+        ]);
+
+        $this->get(route('ficha-publica.maleta', ['token' => $pulsera->token]))
+            ->assertRedirect(route('ficha-publica.show', ['token' => $pulsera->token]));
+    }
+
     public function test_bag_bracelet_renders_independent_public_card(): void
     {
         $hijo = Hijo::factory()->create([
@@ -122,12 +149,12 @@ class FichaPublicaEquipajeNfcTest extends TestCase
 
         $pulsera = PulseraNfc::factory()->create([
             'tipo' => PulseraNfc::TIPO_MALETA,
-            'hijo_id' => null,
+            'hijo_id' => $hijo->id,
             'equipaje_id' => $equipaje->id,
             'estado' => PulseraNfc::ESTADO_ASIGNADA,
         ]);
 
-        $this->get(route('ficha-publica.show', ['token' => $pulsera->token]))
+        $this->get(route('ficha-publica.maleta', ['token' => $pulsera->token]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('FichaPublicaNfc/ShowEquipaje')
@@ -135,6 +162,31 @@ class FichaPublicaEquipajeNfcTest extends TestCase
                 ->where('ficha.equipaje.tipo_maleta', 'Maleta de 23 kg')
                 ->where('ficha.equipaje.num_etiqueta', 'VR-101')
                 ->where('ficha.participante.nombre_completo', 'Mateo Ruiz')
+                ->where('ficha.ficha_pendiente', false)
+            );
+    }
+
+    public function test_bag_bracelet_assigned_to_child_without_luggage_is_public(): void
+    {
+        $hijo = Hijo::factory()->create([
+            'nombres' => 'Lucia Vega',
+            'nums_emergencia' => ['911222333'],
+        ]);
+
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'equipaje_id' => null,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->get(route('ficha-publica.maleta', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('FichaPublicaNfc/ShowEquipaje')
+                ->where('disponible', true)
+                ->where('ficha.ficha_pendiente', true)
+                ->where('ficha.participante.nombre_completo', 'Lucia Vega')
             );
     }
 
@@ -159,6 +211,10 @@ class FichaPublicaEquipajeNfcTest extends TestCase
             'equipaje_id' => $equipaje->id,
             'estado' => PulseraNfc::ESTADO_ASIGNADA,
         ]);
+
+        $this->get(route('ficha-publica.maleta.pdf', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
 
         $this->get(route('ficha-publica.pdf', ['token' => $pulsera->token]))
             ->assertOk()
@@ -213,7 +269,7 @@ class FichaPublicaEquipajeNfcTest extends TestCase
             ->assertSessionHasErrors('equipaje_id');
     }
 
-    public function test_rejects_submitting_child_and_bag_at_the_same_time(): void
+    public function test_can_assign_bag_bracelet_to_child_and_existing_bag(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
         $hijo = Hijo::factory()->create();
@@ -230,7 +286,96 @@ class FichaPublicaEquipajeNfcTest extends TestCase
                 'equipaje_id' => $equipaje->id,
             ])
             ->assertRedirect(route('Fichas-nfc.index'))
-            ->assertSessionHasErrors(['hijo_id', 'equipaje_id']);
+            ->assertSessionHasNoErrors();
+
+        $pulsera->refresh();
+        $this->assertSame(PulseraNfc::TIPO_MALETA, $pulsera->tipo);
+        $this->assertSame($hijo->id, $pulsera->hijo_id);
+        $this->assertSame($equipaje->id, $pulsera->equipaje_id);
+        $this->assertSame(PulseraNfc::ESTADO_ASIGNADA, $pulsera->estado);
+    }
+
+    public function test_can_assign_bag_bracelet_to_child_without_luggage(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $hijo = Hijo::factory()->create();
+        $pulsera = PulseraNfc::factory()->create();
+
+        $this->actingAs($admin)
+            ->put(route('Fichas-nfc.update', $pulsera->id), [
+                'nombre' => $pulsera->nombre,
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+                'tipo' => PulseraNfc::TIPO_MALETA,
+                'hijo_id' => $hijo->id,
+                'equipaje_id' => '',
+            ])
+            ->assertRedirect(route('Fichas-nfc.index'))
+            ->assertSessionHasNoErrors();
+
+        $pulsera->refresh();
+        $this->assertSame(PulseraNfc::TIPO_MALETA, $pulsera->tipo);
+        $this->assertSame($hijo->id, $pulsera->hijo_id);
+        $this->assertNull($pulsera->equipaje_id);
+        $this->assertSame(PulseraNfc::ESTADO_ASIGNADA, $pulsera->estado);
+        $this->assertSame(
+            route('ficha-publica.maleta', ['token' => $pulsera->token]),
+            $pulsera->url_publica
+        );
+    }
+
+    public function test_child_can_have_one_student_bracelet_and_several_bag_bracelets(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $hijo = Hijo::factory()->create();
+        $pulseraAlumno = PulseraNfc::factory()->create();
+        $primeraMaleta = PulseraNfc::factory()->create();
+        $segundaMaleta = PulseraNfc::factory()->create();
+
+        $this->actingAs($admin)
+            ->put(route('Fichas-nfc.update', $pulseraAlumno), [
+                'nombre' => $pulseraAlumno->nombre,
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+                'tipo' => PulseraNfc::TIPO_ALUMNO,
+                'hijo_id' => $hijo->id,
+                'equipaje_id' => '',
+            ])
+            ->assertSessionHasNoErrors();
+
+        foreach ([$primeraMaleta, $segundaMaleta] as $pulseraMaleta) {
+            $this->actingAs($admin)
+                ->put(route('Fichas-nfc.update', $pulseraMaleta), [
+                    'nombre' => $pulseraMaleta->nombre,
+                    'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+                    'tipo' => PulseraNfc::TIPO_MALETA,
+                    'hijo_id' => $hijo->id,
+                    'equipaje_id' => '',
+                ])
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame(1, PulseraNfc::query()->where('hijo_id', $hijo->id)->where('tipo', PulseraNfc::TIPO_ALUMNO)->count());
+        $this->assertSame(2, PulseraNfc::query()->where('hijo_id', $hijo->id)->where('tipo', PulseraNfc::TIPO_MALETA)->count());
+    }
+
+    public function test_rejects_bag_from_another_child(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $hijo = Hijo::factory()->create();
+        $otroHijo = Hijo::factory()->create();
+        $equipaje = Equipaje::factory()->create(['hijo_id' => $otroHijo->id]);
+        $pulsera = PulseraNfc::factory()->create();
+
+        $this->actingAs($admin)
+            ->from(route('Fichas-nfc.index'))
+            ->put(route('Fichas-nfc.update', $pulsera->id), [
+                'nombre' => $pulsera->nombre,
+                'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+                'tipo' => PulseraNfc::TIPO_MALETA,
+                'hijo_id' => $hijo->id,
+                'equipaje_id' => $equipaje->id,
+            ])
+            ->assertRedirect(route('Fichas-nfc.index'))
+            ->assertSessionHasErrors('equipaje_id');
     }
 
     public function test_admin_can_update_and_delete_bracelet(): void

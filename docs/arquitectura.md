@@ -102,7 +102,7 @@ erDiagram
     HIJO ||--o{ EQUIPAJE : registra
     HIJO ||--|| SALUD_FICHA : tiene
     HIJO ||--|| NUTRICION_FICHA : tiene
-    HIJO ||--o| PULSERA_NFC : usa
+    HIJO ||--o{ PULSERA_NFC : usa
     HIJO ||--o{ TRAZABILIDAD : recibe_eventos
     HIJO ||--o{ GEOLOCALIZACION : genera_historial
     HIJO ||--o{ NOTIFICACION : origina
@@ -115,7 +115,7 @@ Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmerg
 
 Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. `participantes` representa la plaza cargada por el colegio y puede recibir `subgrupo_id` y pulsera antes de tener apoderado. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. Al confirmar una pre-inscripción, `Participante::datosParaHijo()` copia los datos escolares al hijo, la inscripción hereda `subgrupo_id` y la pulsera cambia de `participante_id` a `hijo_id` sin modificar el token. La capacidad operativa cuenta inscripciones vinculadas más participantes pendientes, evitando contar dos veces una plaza recién vinculada.
 
-Las acciones `AssignSubgrupo`, `AssignPulseraAlumno` y `VincularPreinscripcion` concentran validaciones, transacciones y bloqueos de filas. Los controladores solo validan la solicitud, autorizan y delegan; así todas las pantallas aplican las mismas reglas y se reducen condiciones de carrera.
+Las acciones `AssignSubgrupo`, `AssignPulseraAlumno`, `AssignPulseraMaleta` y `VincularPreinscripcion` concentran validaciones, transacciones y bloqueos de filas. Los controladores solo validan la solicitud, autorizan y delegan; así todas las pantallas aplican las mismas reglas y se reducen condiciones de carrera.
 
 El acceso a las fichas de salud y nutrición lo define `grupos.ver_fichas`. Si el grupo lo tiene desactivado, el perfil del hijo inscrito no muestra esas fichas. Un hijo las ve si al menos uno de sus grupos de inscripción las tiene activas.
 

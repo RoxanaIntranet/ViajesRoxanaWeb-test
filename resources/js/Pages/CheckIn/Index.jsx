@@ -4,17 +4,36 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Card from '@/Components/Card';
 import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
-import PulseraTypeahead from '@/Components/PulseraTypeahead';
+import PulseraTypeahead, { pulseraDisplayLabel } from '@/Components/PulseraTypeahead';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import { showError, showSuccess } from '@/utils/swal';
 
-function CheckInRow({ participante, subgrupos, pulserasDisponibles }) {
+// TextInput trae py-3 px-4; el ! fuerza el tamaño compacto de esta pantalla.
+const compactInputClass = 'mt-1 block w-full !rounded-lg !px-3 !py-2 text-sm';
+const compactSelectClass =
+  'mt-1 block w-full rounded-lg border-gray-300 py-2 text-sm shadow-sm focus:border-red-500 focus:ring-red-500';
+
+function PulseraChip({ pulsera }) {
+  return (
+    <span
+      className="inline-flex max-w-full items-center rounded-md border border-green-200 bg-green-50 px-2 py-0.5 text-xs text-green-800"
+      title={pulsera.token}
+    >
+      <span className="truncate">{pulseraDisplayLabel(pulsera)}</span>
+    </span>
+  );
+}
+
+function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulserasMaletaDisponibles }) {
   const estaVinculado = participante.estado === 'vinculado';
   const subgrupoActual = participante.subgrupo_operativo;
   const pulseraActual = estaVinculado
     ? participante.hijo?.pulsera_nfc
     : participante.pulsera_nfc;
+  const pulserasMaletaActuales = estaVinculado
+    ? participante.hijo?.pulseras_maleta ?? []
+    : participante.pulseras_maleta ?? [];
 
   const opcionesSubgrupo = subgrupos.filter(
     (subgrupo) => Number(subgrupo.grupo_id) === Number(participante.grupo_id)
@@ -22,60 +41,75 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles }) {
 
   const { data, setData, patch, processing, errors } = useForm({
     subgrupo_id: subgrupoActual?.id ? String(subgrupoActual.id) : '',
-    pulsera_id: '',
+    pulsera_id: pulseraActual?.id ? String(pulseraActual.id) : '',
+    pulsera_maleta_id: '',
   });
+
+  const pulserasAlumnoOpciones = pulseraActual
+    ? [
+        pulseraActual,
+        ...pulserasDisponibles.filter((pulsera) => String(pulsera.id) !== String(pulseraActual.id)),
+      ]
+    : pulserasDisponibles;
+
+  const maletasOpciones = pulserasMaletaDisponibles.filter(
+    (pulsera) => String(pulsera.id) !== String(data.pulsera_id)
+  );
 
   const submit = (event) => {
     event.preventDefault();
     patch(route('check-in.update', participante.id), {
       preserveScroll: true,
-      onSuccess: () => showSuccess('Asignación guardada', 'El subgrupo y la pulsera quedaron registrados.'),
+      onSuccess: () => showSuccess('Asignación guardada', 'El subgrupo y las pulseras NFC quedaron registrados.'),
       onError: (validationErrors) => {
         showError(
           'No se pudo completar',
-          validationErrors.subgrupo_id || validationErrors.pulsera_id || 'Revisa los datos.'
+          validationErrors.subgrupo_id
+            || validationErrors.pulsera_id
+            || validationErrors.pulsera_maleta_id
+            || 'Revisa los datos.'
         );
       },
     });
   };
 
   return (
-    <Card>
-      <form onSubmit={submit} className="space-y-4 p-4 sm:p-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h3 className="font-semibold text-gray-900">{participante.nombres}</h3>
-            <p className="text-sm text-gray-600">
-              {participante.doc_tipo} {participante.doc_numero} · {participante.grupo?.nombre}
-            </p>
+    <Card padding="none">
+      <form onSubmit={submit} className="space-y-2.5 p-3 sm:px-4 sm:py-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="truncate text-sm font-semibold text-gray-900">{participante.nombres}</h3>
+            <span
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                estaVinculado
+                  ? 'bg-green-100 text-green-800'
+                  : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              {estaVinculado ? 'Vinculado' : 'Pendiente'}
+            </span>
           </div>
-          <span
-            className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-              estaVinculado
-                ? 'bg-green-100 text-green-800'
-                : 'bg-amber-100 text-amber-800'
-            }`}
-          >
-            {estaVinculado ? 'Vinculado' : 'Pendiente'}
-          </span>
+          <p className="text-xs text-gray-500">
+            {participante.doc_tipo} {participante.doc_numero} · {participante.grupo?.nombre}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div>
-            <label htmlFor={`subgrupo-${participante.id}`} className="text-sm font-medium text-gray-700">
+            <label htmlFor={`subgrupo-${participante.id}`} className="text-xs font-medium text-gray-500">
               Subgrupo
             </label>
             <select
               id={`subgrupo-${participante.id}`}
               value={data.subgrupo_id}
               onChange={(event) => setData('subgrupo_id', event.target.value)}
-              className="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500"
+              className={compactSelectClass}
               required
             >
-              <option value="">Seleccionar subgrupo</option>
+              <option value="">Seleccionar</option>
               {opcionesSubgrupo.map((subgrupo) => (
                 <option key={subgrupo.id} value={subgrupo.id}>
-                  {subgrupo.nombre} · capacidad {subgrupo.capacidad_maxima}
+                  {subgrupo.nombre} · cap. {subgrupo.capacidad_maxima}
                 </option>
               ))}
             </select>
@@ -83,34 +117,59 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles }) {
           </div>
 
           <div>
-            <label htmlFor={`pulsera-${participante.id}`} className="text-sm font-medium text-gray-700">
-              Pulsera NFC
+            <label htmlFor={`pulsera-${participante.id}`} className="text-xs font-medium text-gray-500">
+              Pulsera alumno
             </label>
-            {pulseraActual ? (
-              <div className="mt-1 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm">
-                <p className="font-medium text-green-900">{pulseraActual.nombre}</p>
-                <p className="font-mono text-xs text-green-700">{pulseraActual.token}</p>
-              </div>
-            ) : (
-              <PulseraTypeahead
-                id={`pulsera-${participante.id}`}
-                pulseras={pulserasDisponibles}
-                value={data.pulsera_id}
-                onChange={(pulsera) => setData('pulsera_id', pulsera ? String(pulsera.id) : '')}
-                error={errors.pulsera_id}
-              />
-            )}
+            <PulseraTypeahead
+              id={`pulsera-${participante.id}`}
+              pulseras={pulserasAlumnoOpciones}
+              value={data.pulsera_id}
+              onChange={(pulsera) => setData((current) => ({
+                ...current,
+                pulsera_id: pulsera ? String(pulsera.id) : '',
+              }))}
+              error={errors.pulsera_id}
+              inputClassName={compactInputClass}
+              allowEmpty={!pulseraActual}
+            />
           </div>
         </div>
 
-        <div className="flex justify-stretch sm:justify-end">
-          <PrimaryButton
-            type="submit"
-            disabled={processing || !data.subgrupo_id}
-            className="w-full justify-center sm:w-auto"
-          >
-            {processing ? 'Guardando...' : 'Guardar'}
-          </PrimaryButton>
+        <div>
+          <label htmlFor={`pulsera-maleta-${participante.id}`} className="text-xs font-medium text-gray-500">
+            Maletas
+          </label>
+          {pulserasMaletaActuales.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {pulserasMaletaActuales.map((pulsera) => (
+                <PulseraChip key={pulsera.id} pulsera={pulsera} />
+              ))}
+            </div>
+          )}
+          <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1">
+              <PulseraTypeahead
+                id={`pulsera-maleta-${participante.id}`}
+                pulseras={maletasOpciones}
+                value={data.pulsera_maleta_id}
+                onChange={(pulsera) => setData((current) => ({
+                  ...current,
+                  pulsera_maleta_id: pulsera ? String(pulsera.id) : '',
+                }))}
+                error={errors.pulsera_maleta_id}
+                placeholder="Agregar etiqueta..."
+                inputClassName="block w-full !rounded-lg !px-3 !py-2 text-sm"
+              />
+            </div>
+            <PrimaryButton
+              type="submit"
+              size="sm"
+              disabled={processing || !data.subgrupo_id}
+              className="w-full justify-center sm:mt-0 sm:w-auto"
+            >
+              {processing ? 'Guardando...' : 'Guardar'}
+            </PrimaryButton>
+          </div>
         </div>
       </form>
     </Card>
@@ -122,6 +181,7 @@ export default function Index({
   participantes = [],
   subgrupos = [],
   pulserasDisponibles = [],
+  pulserasMaletaDisponibles = [],
 }) {
   const [search, setSearch] = useState(filters.search || '');
 
@@ -138,7 +198,7 @@ export default function Index({
       <Head title="Asignar alumnos" />
 
       <div className="px-3 py-5 sm:px-5 sm:py-6">
-        <div className="mx-auto w-full max-w-4xl space-y-4">
+        <div className="mx-auto w-full max-w-4xl space-y-2.5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="text-xl font-bold text-red-600 sm:text-2xl">Asignar alumnos a subgrupos y pulseras NFC</h1>
             <Link href={route('Fichas-nfc.index')} className="w-full sm:w-auto">
@@ -151,16 +211,16 @@ export default function Index({
             </Link>
           </div>
 
-          <Card>
-            <form onSubmit={submitSearch} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+          <Card padding="none">
+            <form onSubmit={submitSearch} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:px-4">
               <TextInput
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="DNI o nombre"
-                className="w-full"
+                className="w-full !rounded-lg !px-3 !py-2 text-sm"
                 autoFocus
               />
-              <PrimaryButton type="submit" className="w-full justify-center sm:w-auto">
+              <PrimaryButton type="submit" size="sm" className="w-full justify-center sm:w-auto">
                 Buscar
               </PrimaryButton>
             </form>
@@ -180,6 +240,7 @@ export default function Index({
               participante={participante}
               subgrupos={subgrupos}
               pulserasDisponibles={pulserasDisponibles}
+              pulserasMaletaDisponibles={pulserasMaletaDisponibles}
             />
           ))}
         </div>
