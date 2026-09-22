@@ -87,7 +87,8 @@ tipo = Maleta → ShowEquipaje
   ↓
 Dueño (alumno o pendiente) y datos del viaje
 Si hay equipaje: fotos, color, marca
-Si no: ficha pendiente (la etiqueta ya identifica al alumno)
+Si no: ficha pendiente (la etiqueta ya identifica al alumno).
+Registrar el formulario no llena `equipaje_id`, salvo una etiqueta sin ficha y una sola maleta sin chip.
   ↓
 Opcional: GET /ficha/maleta/{token}/pdf
 ```
@@ -164,6 +165,8 @@ Opcional: GET /ficha/maleta/{token}/pdf
 - Tipo alumno limpia `equipaje_id`. Tipo maleta se cuelga del alumno (`hijo_id` / `participante_id`); `equipaje_id` es opcional.
 - Al eliminar una preinscripción pendiente, sus pulseras (alumno y maletas) vuelven a Disponible.
 - Una maleta registrada no puede tener dos pulseras NFC.
+- Al guardar un equipaje, si ese hijo tiene exactamente una etiqueta de maleta sin ficha y esa es la única maleta sin chip, se escriben juntas. Con dos maletas o dos etiquetas no se elige sola.
+- En Asignar alumnos, el admin puede escribir `equipaje_id` al colgar la etiqueta de un alumno ya vinculado.
 - Al borrar un `equipaje`, la etiqueta NFC sigue del alumno si ya estaba asignada; solo se vacía `equipaje_id`.
 - Al asignar destino el estado pasa a Asignada; al quitar destino, a Disponible (si antes estaba asignada).
 - **Liberar asignadas:** el admin puede, con confirmación, dejar sin destino y en Disponible **todas** las pulseras en estado Asignada (alumno, preinscrito o maleta). No modifica Perdida, Bloqueada ni Dañada.

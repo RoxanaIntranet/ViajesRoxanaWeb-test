@@ -53,7 +53,7 @@ export default function ContactosEmergencia({
                         {[padre?.name || 'Tu cuenta', padre?.parentesco, telefonoPadre].filter(Boolean).join(' · ')}
                     </p>
                     <p className="mt-1 text-sm text-emerald-800/80">
-                        Los avisos llegan solo cuando el viaje ya ha empezado.
+                        Los avisos llegan solo cuando el viaje ya ha Iniciado.
                     </p>
                 </div>
             </div>

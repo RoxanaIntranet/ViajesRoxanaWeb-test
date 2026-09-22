@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Equipaje;
 use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
@@ -429,6 +430,131 @@ class OperationalPreassignmentTest extends TestCase
         $this->assertNull($participante->fresh()->subgrupo_id);
     }
 
+    public function test_check_in_search_shows_unlinked_luggage_and_tag_status(): void
+    {
+        $admin = $this->admin();
+        [$participante, $hijo] = $this->alumnoVinculado('70000021');
+        $conFicha = Equipaje::factory()->for($hijo)->create([
+            'tip_maleta' => 'Maleta de 23 kg',
+            'num_etiqueta' => 'AZUL',
+        ]);
+        Equipaje::factory()->for($hijo)->create([
+            'tip_maleta' => 'Maleta de 8 kg',
+            'num_etiqueta' => 'MF-01',
+        ]);
+        $this->pulsera([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'equipaje_id' => $conFicha->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('check-in.index', ['search' => $participante->doc_numero]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('CheckIn/Index')
+                ->has('participantes', 1)
+                ->has('participantes.0.hijo.equipajes', 2)
+                ->has('participantes.0.hijo.pulseras_maleta', 1)
+                ->where('participantes.0.hijo.pulseras_maleta.0.equipaje.num_etiqueta', 'AZUL')
+                ->where('participantes.0.hijo.equipajes', function ($equipajes) {
+                    $sinFicha = collect($equipajes)->filter(fn ($equipaje) => $equipaje['pulsera_nfc'] === null);
+
+                    return $sinFicha->count() === 1
+                        && $sinFicha->first()['num_etiqueta'] === 'MF-01';
+                })
+            );
+    }
+
+    public function test_check_in_links_registered_luggage_when_admin_chooses_it(): void
+    {
+        $admin = $this->admin();
+        [$participante, $hijo, $subgrupo] = $this->alumnoVinculado('70000018');
+        $equipaje = Equipaje::factory()->for($hijo)->create([
+            'tip_maleta' => 'Maleta de 23 kg',
+            'num_etiqueta' => 'AZUL',
+        ]);
+        $pulseraMaleta = $this->pulsera([
+            'participante_id' => null,
+            'hijo_id' => null,
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('check-in.update', $participante), [
+                'subgrupo_id' => $subgrupo->id,
+                'pulsera_maleta_id' => $pulseraMaleta->id,
+                'equipaje_id' => $equipaje->id,
+            ])
+            ->assertSessionDoesntHaveErrors();
+
+        $this->assertDatabaseHas('pulseras_nfc', [
+            'id' => $pulseraMaleta->id,
+            'hijo_id' => $hijo->id,
+            'equipaje_id' => $equipaje->id,
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+    }
+
+    public function test_check_in_rejects_luggage_that_belongs_to_another_student(): void
+    {
+        $admin = $this->admin();
+        [$participante, , $subgrupo] = $this->alumnoVinculado('70000019');
+        $ajena = Equipaje::factory()->create();
+        $pulseraMaleta = $this->pulsera([
+            'participante_id' => null,
+            'hijo_id' => null,
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('check-in.update', $participante), [
+                'subgrupo_id' => $subgrupo->id,
+                'pulsera_maleta_id' => $pulseraMaleta->id,
+                'equipaje_id' => $ajena->id,
+            ])
+            ->assertSessionHasErrors('equipaje_id');
+
+        $this->assertDatabaseHas('pulseras_nfc', [
+            'id' => $pulseraMaleta->id,
+            'hijo_id' => null,
+            'equipaje_id' => null,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+    }
+
+    public function test_check_in_rejects_luggage_link_while_participant_is_pending(): void
+    {
+        $admin = $this->admin();
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo);
+        $participante = $this->participante($paquete, $grupo, '70000020');
+        $equipaje = Equipaje::factory()->create();
+        $pulseraMaleta = $this->pulsera([
+            'participante_id' => null,
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('check-in.update', $participante), [
+                'subgrupo_id' => $subgrupo->id,
+                'pulsera_maleta_id' => $pulseraMaleta->id,
+                'equipaje_id' => $equipaje->id,
+            ])
+            ->assertSessionHasErrors('equipaje_id');
+
+        $this->assertNull($participante->fresh()->subgrupo_id);
+        $this->assertDatabaseHas('pulseras_nfc', [
+            'id' => $pulseraMaleta->id,
+            'equipaje_id' => null,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+    }
+
     public function test_deleting_pending_participant_releases_its_bracelet(): void
     {
         $admin = $this->admin();
@@ -505,6 +631,33 @@ class OperationalPreassignmentTest extends TestCase
             'fecha_nacimiento' => '2012-09-29',
             'estado' => Participante::ESTADO_PENDIENTE,
         ]);
+    }
+
+    /**
+     * @return array{0: Participante, 1: Hijo, 2: Subgrupo}
+     */
+    private function alumnoVinculado(string $documento): array
+    {
+        $parent = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        [$paquete, $grupo] = $this->viaje();
+        $subgrupo = $this->subgrupo($grupo);
+        $participante = $this->participante($paquete, $grupo, $documento, $subgrupo);
+        $hijo = Hijo::factory()->for($parent, 'user')->create();
+        $inscripcion = Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'usuario_id' => $parent->id,
+            'subgrupo_id' => $subgrupo->id,
+        ]);
+        $participante->update([
+            'estado' => Participante::ESTADO_VINCULADO,
+            'hijo_id' => $hijo->id,
+            'usuario_id' => $parent->id,
+            'inscripcion_id' => $inscripcion->id,
+        ]);
+
+        return [$participante, $hijo, $subgrupo];
     }
 
     private function pulsera(array $attributes): PulseraNfc

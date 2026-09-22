@@ -7,6 +7,7 @@ use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\Paquete;
+use App\Models\PulseraNfc;
 use App\Models\Subgrupo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -132,6 +133,71 @@ class EquipajeTcAccessTest extends TestCase
             'hijo_id' => $hijo->id,
             'color' => 'Negro',
         ]);
+    }
+
+    public function test_parent_registration_links_the_only_pending_luggage_tag(): void
+    {
+        $padre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($padre)->create();
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'equipaje_id' => null,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->actingAs($padre)->post(route('equipaje.store'), $this->maletaPayload($hijo->id));
+
+        $this->assertSame(
+            Equipaje::query()->where('hijo_id', $hijo->id)->value('id'),
+            $pulsera->fresh()->equipaje_id
+        );
+    }
+
+    public function test_parent_registration_does_not_guess_when_another_bag_is_already_unlinked(): void
+    {
+        $padre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($padre)->create();
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 8 kg']);
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'equipaje_id' => null,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->actingAs($padre)->post(route('equipaje.store'), $this->maletaPayload($hijo->id, 'Maleta de 23 kg'));
+
+        $this->assertNull($pulsera->fresh()->equipaje_id);
+        $this->assertSame(2, Equipaje::query()->where('hijo_id', $hijo->id)->count());
+    }
+
+    public function test_parent_registration_does_not_guess_when_two_tags_are_pending(): void
+    {
+        $padre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($padre)->create();
+        $etiquetas = PulseraNfc::factory()->count(2)->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'equipaje_id' => null,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->actingAs($padre)->post(route('equipaje.store'), $this->maletaPayload($hijo->id));
+
+        $etiquetas->each(fn (PulseraNfc $pulsera) => $this->assertNull($pulsera->fresh()->equipaje_id));
+    }
+
+    private function maletaPayload(int $hijoId, string $tipo = 'Maleta de 8 kg'): array
+    {
+        return [
+            'hijo_id' => $hijoId,
+            'tip_maleta' => $tipo,
+            'color' => 'Negro',
+            'images' => UploadedFile::fake()->image('frontal.jpg'),
+            'images1' => UploadedFile::fake()->image('lateral.jpg'),
+            'images2' => UploadedFile::fake()->image('cierre.jpg'),
+        ];
     }
 
     /**

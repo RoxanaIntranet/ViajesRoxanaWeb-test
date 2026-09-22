@@ -14,13 +14,29 @@ const compactInputClass = 'mt-1 block w-full !rounded-lg !px-3 !py-2 text-sm';
 const compactSelectClass =
   'mt-1 block w-full rounded-lg border-gray-300 py-2 text-sm shadow-sm focus:border-red-500 focus:ring-red-500';
 
+function etiquetaEquipaje(equipaje) {
+  const detalle = [equipaje.num_etiqueta, equipaje.color].filter(Boolean).join(', ');
+
+  return detalle ? `${equipaje.tip_maleta} (${detalle})` : equipaje.tip_maleta;
+}
+
 function PulseraChip({ pulsera }) {
+  const ficha = pulsera.equipaje ? etiquetaEquipaje(pulsera.equipaje) : null;
+  const sinFicha = !ficha;
+
   return (
     <span
-      className="inline-flex max-w-full items-center rounded-md border border-green-200 bg-green-50 px-2 py-0.5 text-xs text-green-800"
+      className={`inline-flex max-w-full items-center rounded-md border px-2 py-0.5 text-xs ${
+        sinFicha
+          ? 'border-amber-200 bg-amber-50 text-amber-900'
+          : 'border-green-200 bg-green-50 text-green-800'
+      }`}
       title={pulsera.token}
     >
-      <span className="truncate">{pulseraDisplayLabel(pulsera)}</span>
+      <span className="truncate">
+        {pulseraDisplayLabel(pulsera)}
+        {sinFicha ? ' · Sin ficha' : ` · ${ficha}`}
+      </span>
     </span>
   );
 }
@@ -39,10 +55,14 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulserasMale
     (subgrupo) => Number(subgrupo.grupo_id) === Number(participante.grupo_id)
   );
 
+  const maletasRegistradas = estaVinculado ? participante.hijo?.equipajes ?? [] : [];
+  const maletasSinFicha = maletasRegistradas.filter((equipaje) => !equipaje.pulsera_nfc);
+
   const { data, setData, patch, processing, errors } = useForm({
     subgrupo_id: subgrupoActual?.id ? String(subgrupoActual.id) : '',
     pulsera_id: pulseraActual?.id ? String(pulseraActual.id) : '',
     pulsera_maleta_id: '',
+    equipaje_id: '',
   });
 
   const pulserasAlumnoOpciones = pulseraActual
@@ -67,6 +87,7 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulserasMale
           validationErrors.subgrupo_id
             || validationErrors.pulsera_id
             || validationErrors.pulsera_maleta_id
+            || validationErrors.equipaje_id
             || 'Revisa los datos.'
         );
       },
@@ -146,6 +167,11 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulserasMale
               ))}
             </div>
           )}
+          {maletasSinFicha.length > 0 && (
+            <p className="mt-1 text-xs text-amber-800">
+              Sin etiqueta: {maletasSinFicha.map(etiquetaEquipaje).join(' · ')}
+            </p>
+          )}
           <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-start">
             <div className="min-w-0 flex-1">
               <PulseraTypeahead
@@ -155,6 +181,7 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulserasMale
                 onChange={(pulsera) => setData((current) => ({
                   ...current,
                   pulsera_maleta_id: pulsera ? String(pulsera.id) : '',
+                  equipaje_id: pulsera ? current.equipaje_id : '',
                 }))}
                 error={errors.pulsera_maleta_id}
                 placeholder="Agregar etiqueta..."
@@ -170,6 +197,37 @@ function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulserasMale
               {processing ? 'Guardando...' : 'Guardar'}
             </PrimaryButton>
           </div>
+          {estaVinculado && data.pulsera_maleta_id && maletasSinFicha.length > 0 && (
+            <div className="mt-1.5">
+              <label htmlFor={`equipaje-${participante.id}`} className="text-xs font-medium text-gray-500">
+                Esta etiqueta corresponde a
+              </label>
+              <select
+                id={`equipaje-${participante.id}`}
+                value={data.equipaje_id}
+                onChange={(event) => setData('equipaje_id', event.target.value)}
+                className={compactSelectClass}
+              >
+                <option value="">Aún no registrada</option>
+                {maletasSinFicha.map((equipaje) => (
+                  <option key={equipaje.id} value={equipaje.id}>
+                    {etiquetaEquipaje(equipaje)}
+                  </option>
+                ))}
+              </select>
+              <InputError message={errors.equipaje_id} className="mt-1" />
+              {!data.equipaje_id && (
+                <p className="mt-1 text-xs text-amber-800">
+                  Si no eliges una maleta, el escaneo seguirá pendiente aunque el padre ya las haya registrado.
+                </p>
+              )}
+            </div>
+          )}
+          {estaVinculado && data.pulsera_maleta_id && maletasRegistradas.length > 0 && maletasSinFicha.length === 0 && (
+            <p className="mt-1 text-xs text-amber-800">
+              Este alumno ya tiene ficha en todas las maletas registradas. Si agregas otra etiqueta, el escaneo dirá pendiente hasta que exista otra maleta.
+            </p>
+          )}
         </div>
       </form>
     </Card>

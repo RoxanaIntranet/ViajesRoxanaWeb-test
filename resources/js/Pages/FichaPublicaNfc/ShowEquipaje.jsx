@@ -376,6 +376,18 @@ function GalleryCard({ imagenes, onSelectImage }) {
   );
 }
 
+function mensajeFichaPendiente(ficha) {
+  if (ficha.vinculacion_pendiente) {
+    return 'La etiqueta identifica al estudiante y su viaje. Las fotos se verán cuando el apoderado registre la maleta y esta etiqueta quede vinculada a esa pieza.';
+  }
+
+  if (ficha.hay_maletas_registradas) {
+    return 'Hay maletas registradas de este alumno. Esta etiqueta todavía no está vinculada a una de ellas.';
+  }
+
+  return 'La etiqueta ya está asignada al alumno. Las fotos se verán cuando esta etiqueta quede vinculada a una maleta registrada.';
+}
+
 function UnavailableCard({ motivo }) {
   return (
     <div className="rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
@@ -417,11 +429,7 @@ export default function Show({ disponible, token = null, ficha = null, motivo = 
             {ficha?.ficha_pendiente && (
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 <p className="font-semibold">Ficha de maleta pendiente</p>
-                <p className="mt-1">
-                  {ficha.vinculacion_pendiente
-                    ? 'La etiqueta identifica al estudiante y su viaje. Los datos y fotos de la maleta estarán cuando el apoderado complete el registro.'
-                    : 'La etiqueta ya está asignada al alumno. Los datos y fotos de la maleta aparecerán cuando el apoderado las registre.'}
-                </p>
+                <p className="mt-1">{mensajeFichaPendiente(ficha)}</p>
               </div>
             )}
 

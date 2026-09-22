@@ -41,14 +41,25 @@ class CheckInController extends Controller
                     'inscripcion.subgrupo:id,nombre',
                     'hijo:id,nombres',
                     'hijo.pulseraNfc:id,hijo_id,nombre,token,estado,tipo',
-                    'hijo.pulserasMaleta:id,hijo_id,nombre,token,estado,tipo',
+                    'hijo.pulserasMaleta:id,hijo_id,nombre,token,estado,tipo,equipaje_id',
+                    'hijo.pulserasMaleta.equipaje:id,tip_maleta,num_etiqueta,color,marca',
+                    'hijo.equipajes' => fn ($query) => $query
+                        ->select(['id', 'hijo_id', 'tip_maleta', 'num_etiqueta', 'color', 'marca'])
+                        ->orderByDesc('id'),
+                    'hijo.equipajes.pulseraNfc:id,equipaje_id',
                     'pulseraNfc:id,participante_id,nombre,token,estado,tipo',
-                    'pulserasMaleta:id,participante_id,nombre,token,estado,tipo',
+                    'pulserasMaleta:id,participante_id,nombre,token,estado,tipo,equipaje_id',
                 ])
                 ->orderBy('nombres')
                 ->limit(20)
                 ->get()
-                ->each->append('subgrupo_operativo');
+                ->each(function (Participante $participante) {
+                    $participante->append('subgrupo_operativo');
+                    $participante->hijo?->equipajes?->each->setAppends([]);
+                    $participante->hijo?->pulserasMaleta?->each(
+                        fn (PulseraNfc $pulsera) => $pulsera->equipaje?->setAppends([])
+                    );
+                });
         }
 
         $grupoIds = $participantes->pluck('grupo_id')->unique()->values();
@@ -96,6 +107,7 @@ class CheckInController extends Controller
             'subgrupo_id' => ['required', 'integer', 'exists:subgrupos,id'],
             'pulsera_id' => ['nullable', 'integer', 'exists:pulseras_nfc,id'],
             'pulsera_maleta_id' => ['nullable', 'integer', 'exists:pulseras_nfc,id'],
+            'equipaje_id' => ['nullable', 'integer', 'exists:equipajes,id'],
         ]);
 
         if (! empty($validated['pulsera_id'])
@@ -122,7 +134,8 @@ class CheckInController extends Controller
             if (! empty($validated['pulsera_maleta_id'])) {
                 $this->assignPulseraMaleta->toOperationalParticipant(
                     $participante,
-                    (int) $validated['pulsera_maleta_id']
+                    (int) $validated['pulsera_maleta_id'],
+                    isset($validated['equipaje_id']) ? (int) $validated['equipaje_id'] : null
                 );
             }
         });

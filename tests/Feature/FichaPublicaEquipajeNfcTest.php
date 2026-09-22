@@ -186,7 +186,28 @@ class FichaPublicaEquipajeNfcTest extends TestCase
                 ->component('FichaPublicaNfc/ShowEquipaje')
                 ->where('disponible', true)
                 ->where('ficha.ficha_pendiente', true)
+                ->where('ficha.hay_maletas_registradas', false)
                 ->where('ficha.participante.nombre_completo', 'Lucia Vega')
+            );
+    }
+
+    public function test_pending_bag_card_flags_luggage_the_parent_already_registered(): void
+    {
+        $hijo = Hijo::factory()->create(['nombres' => 'Lucia Vega']);
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 23 kg']);
+
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'equipaje_id' => null,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->get(route('ficha-publica.maleta', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('ficha.ficha_pendiente', true)
+                ->where('ficha.hay_maletas_registradas', true)
             );
     }
 

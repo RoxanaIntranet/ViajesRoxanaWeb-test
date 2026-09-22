@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssignPulseraMaleta;
 use App\Services\ImageStorageService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Models\Hijo;
 use App\Models\Equipaje;
@@ -52,7 +54,7 @@ class EquipajeController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, AssignPulseraMaleta $assignPulseraMaleta)
     {
         $user = auth()->user();
 
@@ -95,7 +97,12 @@ class EquipajeController extends Controller
         ];
 
         try {
-            $equipaje = Equipaje::create($equipajeData);
+            $equipaje = DB::transaction(function () use ($equipajeData, $assignPulseraMaleta) {
+                $equipaje = Equipaje::create($equipajeData);
+                $assignPulseraMaleta->linkUniquePendingTag($equipaje);
+
+                return $equipaje;
+            });
         } catch (Throwable $e) {
             foreach ($imagePaths as $path) {
                 $this->imageStorage->delete($path);

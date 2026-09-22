@@ -817,6 +817,7 @@ class FichaPublicaNfcController extends Controller
             return [
                 'equipaje' => $this->payloadEquipaje($equipaje),
                 'ficha_pendiente' => $equipaje === null,
+                'hay_maletas_registradas' => $equipaje === null && $hijo->equipajes()->exists(),
                 'vinculacion_pendiente' => false,
                 'participante' => [
                     'nombre_completo' => $hijo->nombres,
@@ -845,6 +846,7 @@ class FichaPublicaNfcController extends Controller
         return [
             'equipaje' => $this->payloadEquipaje(null),
             'ficha_pendiente' => true,
+            'hay_maletas_registradas' => false,
             'vinculacion_pendiente' => true,
             'participante' => [
                 'nombre_completo' => $participante->nombres,

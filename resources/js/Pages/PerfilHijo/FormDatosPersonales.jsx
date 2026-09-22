@@ -230,7 +230,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                     label="Celular del estudiante"
                     htmlFor="celular"
                     optional
-                    hint="Solo si el alumno tiene un número propio."
+                    hint="El alumno recibirá notificaciones sobre el recorrido y las actividades del viaje."
                     error={clientErrors.celular || errors.celular}
                 >
                     <FormInput
@@ -260,7 +260,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
 
             <SectionCard title="Indicación para una emergencia">
                 <Field
-                    label="¿A quién llamamos primero?"
+                    label="Información adicional"
                     htmlFor="informacion_adicional"
                     optional
                     hint="No escribas alergias ni medicinas. Eso va en la ficha médica."

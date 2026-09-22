@@ -142,6 +142,8 @@ Esta pantalla **no reemplaza** Subgrupos ni Fichas NFC: es el atajo de búsqueda
 
 El campo **Pulsera NFC del alumno** es un select buscador (`PulseraTypeahead`): el administrador escribe nombre o token y elige entre las disponibles. Si el alumno ya tiene pulsera de muñeca, el campo sigue editable: reenviar la misma no falla y elegir otra la reemplaza. **Etiquetas NFC de maleta** permite agregar otra etiqueta en cada guardado, aunque el padre no haya registrado el equipaje. Dejar la maleta vacía equivale a no agregar una más.
 
+Si el alumno ya está vinculado, cada etiqueta muestra si tiene ficha o sigue en “Sin ficha”, y se listan las maletas registradas que aún no tienen chip. Al agregar una etiqueta, **Esta etiqueta corresponde a** deja elegir una de esas maletas o “Aún no registrada”. Si todas las maletas ya tienen chip, la pantalla avisa que otra etiqueta quedará pendiente.
+
 ---
 
 ## Reglas de negocio
@@ -154,6 +156,8 @@ El campo **Pulsera NFC del alumno** es un select buscador (`PulseraTypeahead`): 
 - La pulsera de alumno debe ser tipo alumno, estado Disponible y sin destino, **salvo que ya sea la del mismo alumno**.
 - Un alumno (pendiente o hijo) no puede tener dos pulseras de **alumno**.
 - Un alumno puede tener varias etiquetas de **maleta**, aunque el padre aún no haya registrado el equipaje.
+- En un alumno vinculado, el admin puede unir la etiqueta nueva a una maleta ya registrada de ese hijo. Si no elige ninguna, `equipaje_id` queda vacío y la ficha pública sigue pendiente.
+- No se puede unir una maleta mientras la plaza sigue pendiente, ni una maleta de otro alumno, ni una maleta que ya tiene etiqueta.
 - Si ya tiene pulsera de alumno, el campo permanece editable. Guardar con la misma pulsera (por ejemplo al agregar una maleta) no la rechaza. Elegir otra libera la anterior y asigna la nueva. Las maletas se pueden ir agregando de a una.
 - La pulsera de alumno y las de maleta son opcionales; el subgrupo es obligatorio en esta pantalla.
 - Al vincular: `inscripciones.subgrupo_id` copia `participantes.subgrupo_id` y **todas** las pulseras pasan a `hijo_id` sin cambiar `token` ni `estado`.

@@ -11,9 +11,9 @@ use Illuminate\Validation\ValidationException;
 
 class AssignPulseraMaleta
 {
-    public function toOperationalParticipant(Participante $participante, int $pulseraId): void
+    public function toOperationalParticipant(Participante $participante, int $pulseraId, ?int $equipajeId = null): void
     {
-        DB::transaction(function () use ($participante, $pulseraId) {
+        DB::transaction(function () use ($participante, $pulseraId, $equipajeId) {
             $participante = Participante::query()
                 ->lockForUpdate()
                 ->findOrFail($participante->id);
@@ -30,6 +30,12 @@ class AssignPulseraMaleta
             $pulsera = PulseraNfc::query()->lockForUpdate()->findOrFail($pulseraId);
             $this->assertAvailableForLuggage($pulsera);
 
+            if ($equipajeId && $participante->estado !== Participante::ESTADO_VINCULADO) {
+                throw ValidationException::withMessages([
+                    'equipaje_id' => 'La ficha de maleta solo se vincula cuando el alumno ya está vinculado.',
+                ]);
+            }
+
             if ($participante->estado === Participante::ESTADO_VINCULADO) {
                 if (! $participante->hijo_id) {
                     throw ValidationException::withMessages([
@@ -37,12 +43,55 @@ class AssignPulseraMaleta
                     ]);
                 }
 
-                $this->persistLuggageDestination($pulsera, $participante->hijo_id, null, $pulsera->equipaje_id);
+                $equipajeDestino = $pulsera->equipaje_id;
+
+                if ($equipajeId) {
+                    $equipaje = Equipaje::query()->lockForUpdate()->findOrFail($equipajeId);
+                    $this->assertEquipajeAvailable($equipaje, $pulsera->id, $participante->hijo_id);
+                    $equipajeDestino = $equipaje->id;
+                }
+
+                $this->persistLuggageDestination($pulsera, $participante->hijo_id, null, $equipajeDestino);
 
                 return;
             }
 
-            $this->persistLuggageDestination($pulsera, null, $participante->id, $pulsera->equipaje_id);
+            $this->persistLuggageDestination($pulsera, null, $participante->id, null);
+        });
+    }
+
+    /**
+     * Une la maleta recién registrada con su etiqueta solo si no hay ambigüedad:
+     * una etiqueta del alumno sin ficha y una sola maleta sin chip.
+     * Con dos maletas o dos etiquetas no se adivina cuál sticker es cuál pieza.
+     */
+    public function linkUniquePendingTag(Equipaje $equipaje): void
+    {
+        DB::transaction(function () use ($equipaje) {
+            $pendientes = PulseraNfc::query()
+                ->where('tipo', PulseraNfc::TIPO_MALETA)
+                ->where('hijo_id', $equipaje->hijo_id)
+                ->whereNull('equipaje_id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($pendientes->count() !== 1) {
+                return;
+            }
+
+            $sinChip = Equipaje::query()
+                ->where('hijo_id', $equipaje->hijo_id)
+                ->whereDoesntHave('pulseraNfc')
+                ->lockForUpdate()
+                ->count();
+
+            if ($sinChip !== 1) {
+                return;
+            }
+
+            $pendientes->first()->update([
+                'equipaje_id' => $equipaje->id,
+            ]);
         });
     }
 
