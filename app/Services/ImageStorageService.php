@@ -24,7 +24,8 @@ class ImageStorageService
             return '/'.$this->legacyPublicPath($path);
         }
 
-        return Storage::disk('public')->url($path);
+        
+        return '/storage/'.$path;
     }
 
     public function path(?string $path): ?string

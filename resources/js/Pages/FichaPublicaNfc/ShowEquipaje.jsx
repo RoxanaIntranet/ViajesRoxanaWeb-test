@@ -65,6 +65,16 @@ function displayValue(value) {
 
 function imageUrl(path) {
   if (!path) return null;
+
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      const { pathname, search } = new URL(path);
+      return `${pathname}${search}`;
+    } catch {
+      return path;
+    }
+  }
+
   return path.startsWith('/') ? path : `/${path}`;
 }
 
