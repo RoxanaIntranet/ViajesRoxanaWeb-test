@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\Notificacion;
 use App\Models\NutricionFicha;
 use App\Models\PulseraNfc;
@@ -432,8 +433,7 @@ class FichaPublicaNfcController extends Controller
             ], 422);
         }
 
-        $enviados = 0;
-        $fallidos = 0;
+        $encolados = 0;
         $nombreHijo = trim((string) $hijo->nombres);
 
         try {
@@ -446,39 +446,31 @@ class FichaPublicaNfcController extends Controller
                     $urlMapa
                 );
 
-                $ok = WhatsAppService::enviarMensajeFichaPublicaNfc(
+                // No espera a json.pe: el TC sigue escaneando y queue:work entrega el aviso.
+                SendTrazabilidadWhatsAppJob::enqueue(
+                    $hijo->id,
+                    (int) $hijo->user_id,
                     $destinatario['telefono'],
-                    $mensajeWhatsApp
+                    $mensaje,
+                    $mensajeWhatsApp,
+                    'ficha-publica-nfc',
                 );
 
-                Notificacion::create([
-                    'hijo_id' => $hijo->id,
-                    'user_id' => $hijo->user_id,
-                    'mensaje' => $mensaje,
-                    'celular' => $destinatario['telefono'],
-                    'estado' => $ok ? 'enviado' : 'fallo',
-                ]);
-
-                $ok ? $enviados++ : $fallidos++;
+                $encolados++;
             }
         } catch (Throwable $e) {
-            Log::error('Error al enviar WhatsApp desde ficha pública NFC', [
+            Log::error('Error al encolar WhatsApp desde ficha pública NFC', [
                 'hijo_id' => $hijo->id,
                 'error' => $e->getMessage(),
             ]);
 
             return response()->json([
-                'message' => 'No se pudo enviar el mensaje. Intenta de nuevo.',
+                'message' => 'No se pudo dejar el mensaje en cola. Intenta de nuevo.',
             ], 500);
         }
 
-        $mensajeRespuesta = "Mensaje enviado a {$enviados} destinatario(s).";
-        if ($fallidos > 0) {
-            $mensajeRespuesta .= " {$fallidos} envío(s) fallaron.";
-        }
-
         return response()->json([
-            'message' => $mensajeRespuesta,
+            'message' => "Se ha enviado WhatsApp a {$encolados} destinatario(s).",
         ]);
     }
 

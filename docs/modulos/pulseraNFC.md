@@ -75,7 +75,8 @@ Admin / rol 2 / doctor: + nutrición
   ↓
 Opcional: POST /ficha/{token}/asistencia → notificación pendiente
   ↓
-TC / admin: POST /ficha/{token}/whatsapp → itinerario + mapa + plantilla al padre y emergencia
+TC / admin: POST /ficha/{token}/whatsapp → encola plantilla (itinerario + mapa) al padre y emergencia
+queue:work → WhatsApp json.pe + notificacion (enviado / fallo)
 ```
 
 ### Escaneo público (maleta)
@@ -180,7 +181,7 @@ Opcional: GET /ficha/maleta/{token}/pdf
 - Sesión autenticada: puede ver salud.
 - Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
 - Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
-- WhatsApp a familia: solo TC o administrador autenticado. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 500), pega el enlace del mapa del subgrupo y el sistema envía la **misma plantilla** que trazabilidad (saludo, texto, mapa, grupo y hora). Guarda una `notificacion` por destinatario. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus alumno por alumno; un visitante anónimo queda en 5/min.
+- WhatsApp a familia: solo TC o administrador autenticado. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 500), pega el enlace del mapa del subgrupo y el POST encola la **misma plantilla** que trazabilidad (saludo, texto, mapa, grupo y hora) con `SendTrazabilidadWhatsAppJob` (`contexto` `ficha-publica-nfc`). No espera a json.pe: el TC puede seguir con el siguiente alumno. `queue:work` envía y guarda una `notificacion` por destinatario. Requiere `QUEUE_CONNECTION=database` (o redis) y el worker, igual que trazabilidad. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus alumno por alumno; un visitante anónimo queda en 5/min.
 
 ---
 
@@ -207,6 +208,14 @@ Opcional: GET /ficha/maleta/{token}/pdf
 **Por qué:** El TC ya escribe los partes en el itinerario del grupo. Reutilizarlos (y la plantilla con mapa) evita un segundo set de atajos y hace que el padre reciba el mismo formato desde trazabilidad o desde la pulsera.
 
 **Alternativa descartada:** Dejar chips fijos en la ficha y un texto suelto. El padre no veía el mapa ni el contexto del viaje.
+
+### WhatsApp de la ficha NFC en cola, no en el POST
+
+**Fecha:** Septiembre 2026
+
+**Por qué:** En campo el TC escanea alumno por alumno. Esperar a json.pe en el mismo request deja el botón bloqueado cuando la señal es mala. El POST solo valida, guarda el mapa del subgrupo y encola un job por destinatario. El aviso sale con `queue:work`.
+
+**Alternativa descartada:** Seguir llamando a json.pe dentro del POST. Con dos destinatarios y red lenta el modal se queda en "Enviando..." y el siguiente escaneo espera.
 
 ### Throttle de WhatsApp NFC por usuario autenticado
 

@@ -136,7 +136,7 @@ Las rutas administrativas y los paneles especializados combinan `auth` con middl
 
 Los controladores aplican validaciones de pertenencia para recursos sensibles. Por ejemplo, un padre solo puede consultar su hijo y el dashboard de TC o doctor comprueba que el recurso esté asignado al usuario autenticado.
 
-La ficha pública NFC (`/ficha/{token}`) limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador, rol 2 o doctor. Un TC o admin puede enviar WhatsApp a la familia con el itinerario del grupo, el enlace del mapa y la misma plantilla que trazabilidad. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
+La ficha pública NFC (`/ficha/{token}`) limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador, rol 2 o doctor. Un TC o admin puede encolar WhatsApp a la familia con el itinerario del grupo, el enlace del mapa y la misma plantilla que trazabilidad. El POST no espera a json.pe. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 
 El alta de un apoderado requiere antes un código existente de `grupos.codigo`. Tras validarlo, Laravel guarda `registration_group_id` exclusivamente en la sesión del visitante. `RegisteredUserController` comprueba esa sesión antes de mostrar el wizard y antes de crear el usuario; al finalizar elimina la clave, sin persistir el grupo en `users`.
 
@@ -164,7 +164,7 @@ La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nomb
 | `SendHijoRegistradoEmailJob` | Envía el correo de vinculación de hijo (`emails.hijo-vinculacion`). |
 | `SendHijoVinculacionWhatsAppJob` | Envía WhatsApp de vinculación al teléfono del padre. |
 | `SendFichasCompletasEmailJob` | Envía el correo al completar las 3 fichas del hijo (`emails.fichas-completas`). |
-| `SendTrazabilidadWhatsAppJob` | Envía el WhatsApp de trazabilidad por destinatario fuera del POST HTTP. |
+| `SendTrazabilidadWhatsAppJob` | Envía el WhatsApp de seguimiento por destinatario fuera del POST HTTP. Lo usan trazabilidad y la ficha NFC (`contexto` `ficha-publica-nfc`). |
 | `SendFichasCompletasWhatsAppJob` | Envía WhatsApp corto al padre al completar las 3 fichas. |
 | `MigrateGeolocalizacionToDatabase` | Migra periódicamente ubicaciones desde Redis hacia MySQL. |
 | `app:send-whatsapp-notifications` | Procesa notificaciones pendientes mediante la configuración Twilio. |

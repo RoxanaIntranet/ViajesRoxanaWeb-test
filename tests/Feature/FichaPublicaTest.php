@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\Hijo;
 use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -227,6 +229,45 @@ class FichaPublicaTest extends TestCase
             route('ficha-publica.show', ['token' => $pulsera->token]),
             $pulsera->url_publica
         );
+    }
+
+    public function test_staff_whatsapp_is_queued_instead_of_calling_json_pe(): void
+    {
+        Bus::fake();
+
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'name' => 'Rosa Quispe',
+            'phone' => '51987654321',
+            'estado' => true,
+        ]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create([
+            'nombres' => 'Ana López',
+            'nums_emergencia' => [],
+        ]);
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), [
+                'mensaje' => 'Ya estamos a bordo',
+                'url_mapa' => 'https://maps.app.goo.gl/test',
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Aviso en cola. Se enviará WhatsApp a 1 destinatario(s).');
+
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, function (SendTrazabilidadWhatsAppJob $job) use ($hijo, $padre) {
+            return $job->hijoId === $hijo->id
+                && $job->userId === $padre->id
+                && $job->telefono === '51987654321'
+                && $job->mensajeCorto === 'Ya estamos a bordo'
+                && $job->contexto === 'ficha-publica-nfc'
+                && str_contains($job->mensajeWhatsApp, 'Ana López')
+                && str_contains($job->mensajeWhatsApp, 'https://maps.app.goo.gl/test');
+        });
     }
 
     public function test_guest_whatsapp_route_is_throttled_after_five_attempts(): void

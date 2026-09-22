@@ -25,12 +25,16 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
         public string $telefono,
         public string $mensajeCorto,
         public string $mensajeWhatsApp,
+        public string $contexto = 'trazabilidad',
     ) {}
 
     /**
      * Con QUEUE_CONNECTION=sync, afterResponse evita el 504 de nginx:
      * el POST responde y json.pe corre después. Con database/redis el job
      * entra a la cola en este mismo request (hace falta queue:work).
+     *
+     * $contexto distingue el log: trazabilidad o ficha-publica-nfc.
+     * La plantilla y la notificación son las mismas.
      */
     public static function enqueue(
         int $hijoId,
@@ -38,6 +42,7 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
         string $telefono,
         string $mensajeCorto,
         string $mensajeWhatsApp,
+        string $contexto = 'trazabilidad',
     ): void {
         $pending = self::dispatch(
             $hijoId,
@@ -45,6 +50,7 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
             $telefono,
             $mensajeCorto,
             $mensajeWhatsApp,
+            $contexto,
         );
 
         if (config('queue.default') === 'sync') {
@@ -57,12 +63,18 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
         $ok = false;
 
         try {
-            $ok = WhatsAppService::enviarMensajeTrazabilidad(
-                $this->telefono,
-                $this->mensajeWhatsApp
-            );
+            $ok = $this->contexto === 'ficha-publica-nfc'
+                ? WhatsAppService::enviarMensajeFichaPublicaNfc(
+                    $this->telefono,
+                    $this->mensajeWhatsApp
+                )
+                : WhatsAppService::enviarMensajeTrazabilidad(
+                    $this->telefono,
+                    $this->mensajeWhatsApp
+                );
         } catch (\Throwable $exception) {
-            Log::error('No se pudo enviar WhatsApp de trazabilidad.', [
+            Log::error('No se pudo enviar WhatsApp de seguimiento.', [
+                'contexto' => $this->contexto,
                 'hijo_id' => $this->hijoId,
                 'user_id' => $this->userId,
                 'phone' => $this->telefono,
