@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Head } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
-import { Select } from '@/Components/ui';
 import { showToast } from '@/utils/swal';
+import { useWhatsAppPadreNfc, WhatsAppPadreModal } from '@/Pages/FichaPublicaNfc/WhatsAppPadreModal';
 import {
   AlertTriangle,
   Apple,
@@ -47,27 +47,6 @@ function mensajeErrorApi(data, fallback) {
   }
 
   return raw;
-}
-
-/** 429 de Laravel (`throttle`) llega en inglés si no hay limiter con mensaje propio. */
-function mensajeErrorWhatsapp(response, data) {
-  if (response.status === 429 || /too many attempts/i.test(String(data?.message || ''))) {
-    const raw = typeof data?.message === 'string' ? data.message.trim() : '';
-    if (raw && !/too many attempts/i.test(raw)) {
-      return raw;
-    }
-
-    const retryAfter = Number(response.headers.get('Retry-After'));
-    if (Number.isFinite(retryAfter) && retryAfter > 0) {
-      return `Demasiados mensajes seguidos. Espera ${retryAfter} segundos e inténtalo de nuevo.`;
-    }
-
-    return 'Demasiados mensajes seguidos. Espera un momento e inténtalo de nuevo.';
-  }
-
-  const primerError = Object.values(data?.errors || {}).flat()[0];
-
-  return primerError || mensajeErrorApi(data, 'No se pudo enviar el mensaje.');
 }
 
 function formatShortDate(dateString) {
@@ -670,222 +649,6 @@ function AsistenciaModal({
   );
 }
 
-/** Texto corto en el <option>; el textarea recibe el mensaje completo. */
-function etiquetaOpcionItinerario(item) {
-  const texto = String(item.mensaje || '').replace(/\s+/g, ' ').trim();
-  const corto = texto.length > 80 ? `${texto.slice(0, 80)}…` : texto;
-
-  return `${item.hora} — ${corto || 'Sin texto'}`;
-}
-
-function WhatsAppPadreModal({
-  show,
-  mensaje,
-  urlMapa,
-  itinerario,
-  disponibles,
-  error,
-  enviando,
-  onClose,
-  onChangeMensaje,
-  onChangeUrlMapa,
-  onSubmit,
-}) {
-  const dias = itinerario?.dias ?? [];
-  const esUnSoloDia = itinerario?.es_un_solo_dia ?? true;
-  const [fechaItinerario, setFechaItinerario] = useState('');
-  const [itinerarioId, setItinerarioId] = useState('');
-
-  useEffect(() => {
-    if (!show) return;
-
-    const diasItinerario = itinerario?.dias ?? [];
-    const hoy = itinerario?.fecha_hoy || '';
-    const inicial = diasItinerario.some((dia) => dia.fecha === hoy)
-      ? hoy
-      : diasItinerario[0]?.fecha || '';
-    setFechaItinerario(inicial);
-    setItinerarioId('');
-  }, [show, itinerario]);
-
-  const diaSeleccionado = useMemo(
-    () => dias.find((dia) => dia.fecha === fechaItinerario) || null,
-    [dias, fechaItinerario]
-  );
-  const mensajesDelDia = diaSeleccionado?.items ?? [];
-  const hayItinerarioEnElGrupo = dias.some((dia) => dia.items?.length > 0);
-
-  const cambiarFechaItinerario = (fecha) => {
-    setFechaItinerario(fecha);
-    setItinerarioId('');
-  };
-
-  const aplicarMensajeItinerario = (id) => {
-    setItinerarioId(id);
-    if (!id) return;
-
-    const item = mensajesDelDia.find((mensajeItem) => String(mensajeItem.id) === String(id));
-    if (!item) return;
-
-    onChangeMensaje(item.mensaje);
-  };
-
-  return (
-    <Modal show={show} onClose={onClose} maxWidth="md" closeable={!enviando}>
-      <div className="flex max-h-[calc(100dvh-3rem)] flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-green-50 text-[#108948]">
-              <MessageCircle className="h-5 w-5" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">Enviar mensaje por WhatsApp</h3>
-              <p className="text-sm text-gray-500">Se enviará con la plantilla de seguimiento y el enlace del mapa</p>
-            </div>
-          </div>
-
-          <div className="space-y-1 text-sm text-gray-700">
-            <p>
-              <span className="font-medium text-gray-900">
-                {disponibles?.padre?.nombre || 'Apoderado'}
-              </span>
-              {' · '}
-              {disponibles?.padre?.telefono || 'Sin teléfono'}
-            </p>
-            <p>
-              <span className="font-medium text-gray-900">Emergencia</span>
-              {' · '}
-              {disponibles?.emergencia?.telefono || 'Sin teléfono'}
-            </p>
-          </div>
-
-          <div className="mt-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-              Mensaje del itinerario
-            </p>
-            <div className={`mt-3 grid grid-cols-1 gap-3 ${esUnSoloDia ? '' : 'sm:grid-cols-2'}`}>
-              {!esUnSoloDia && (
-                <div>
-                  <label htmlFor="fecha_itinerario_nfc" className="mb-1 block text-xs font-semibold text-gray-600">
-                    Día del viaje
-                  </label>
-                  <Select
-                    id="fecha_itinerario_nfc"
-                    value={fechaItinerario}
-                    onChange={(event) => cambiarFechaItinerario(event.target.value)}
-                    disabled={enviando || dias.length === 0}
-                  >
-                    {dias.length === 0 ? (
-                      <option value="">Sin fechas de viaje</option>
-                    ) : (
-                      dias.map((dia) => (
-                        <option key={dia.fecha} value={dia.fecha}>
-                          Día {dia.numero} — {dia.etiqueta}
-                        </option>
-                      ))
-                    )}
-                  </Select>
-                </div>
-              )}
-              <div>
-                {!esUnSoloDia && (
-                  <label htmlFor="itinerario_id_nfc" className="mb-1 block text-xs font-semibold text-gray-600">
-                    Mensaje
-                  </label>
-                )}
-                <Select
-                  id="itinerario_id_nfc"
-                  value={itinerarioId}
-                  onChange={(event) => aplicarMensajeItinerario(event.target.value)}
-                  disabled={enviando || mensajesDelDia.length === 0}
-                >
-                  <option value="">
-                    {mensajesDelDia.length === 0
-                      ? 'No hay mensajes en este día'
-                      : 'Elegir un mensaje del itinerario'}
-                  </option>
-                  {mensajesDelDia.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {etiquetaOpcionItinerario(item)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-            <p className="mt-2 text-xs text-gray-500">
-              {!hayItinerarioEnElGrupo
-                ? 'Este grupo aún no tiene itinerario. Escribe el aviso a mano.'
-                : mensajesDelDia.length === 0
-                  ? 'No hay mensajes de itinerario en esta fecha. Elige otro día o escribe el aviso a mano.'
-                  : 'Al elegir un mensaje se copia al recuadro; puedes editarlo antes de enviar.'}
-            </p>
-          </div>
-
-          <div className="mt-4">
-            <label htmlFor="url-mapa-whatsapp" className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-              Enlace del mapa
-            </label>
-            <input
-              id="url-mapa-whatsapp"
-              type="url"
-              value={urlMapa}
-              onChange={(event) => onChangeUrlMapa(event.target.value)}
-              disabled={enviando}
-              placeholder="https://gps..."
-              className="mt-2 block w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-green-600 focus:ring-green-600"
-            />
-          </div>
-
-          <div className="mt-4">
-            <label htmlFor="mensaje-whatsapp" className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-              Mensaje para los padres
-            </label>
-            <textarea
-              id="mensaje-whatsapp"
-              rows={5}
-              maxLength={500}
-              value={mensaje}
-              onChange={(event) => onChangeMensaje(event.target.value)}
-              disabled={enviando}
-              className="mt-2 block w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-green-600 focus:ring-green-600"
-              placeholder="Escribe el mensaje o elige uno del itinerario..."
-            />
-            <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
-              <span>Se enviará con plantilla de seguimiento</span>
-              <span>{mensaje?.length || 0}/500</span>
-            </div>
-          </div>
-
-          {error && (
-            <p className="mt-3 max-h-24 overflow-y-auto break-words text-sm text-red-600">
-              {error}
-            </p>
-          )}
-        </div>
-
-        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-gray-100 bg-white px-6 py-4 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={enviando}
-            className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={onSubmit}
-            disabled={enviando}
-            className="rounded-xl bg-[#108948] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d7340] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {enviando ? 'Enviando...' : 'Enviar WhatsApp'}
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 export default function Show({
   disponible,
   autenticado = false,
@@ -901,12 +664,7 @@ export default function Show({
   const [modalAsistenciaAbierto, setModalAsistenciaAbierto] = useState(false);
   const [descripcionAsistencia, setDescripcionAsistencia] = useState('');
   const [errorAsistencia, setErrorAsistencia] = useState(null);
-
-  const [modalWhatsappAbierto, setModalWhatsappAbierto] = useState(false);
-  const [enviandoWhatsapp, setEnviandoWhatsapp] = useState(false);
-  const [mensajeWhatsapp, setMensajeWhatsapp] = useState('');
-  const [urlMapaWhatsapp, setUrlMapaWhatsapp] = useState('');
-  const [errorWhatsapp, setErrorWhatsapp] = useState(null);
+  const whatsapp = useWhatsAppPadreNfc(token, ficha);
 
   const handleEnviarUbicacion = async () => {
     const viaje = ficha?.viaje;
@@ -996,106 +754,6 @@ export default function Show({
     }
   };
 
-  const getDisponiblesWhatsapp = () => {
-    const padre = ficha?.whatsapp?.padre;
-    const emergencia = ficha?.whatsapp?.emergencia;
-
-    return {
-      padre: padre?.disponible
-        ? { nombre: padre.nombre || 'Apoderado', telefono: padre.telefono_display }
-        : null,
-      emergencia: emergencia?.disponible
-        ? { nombre: 'Emergencia', telefono: emergencia.telefono_display }
-        : null,
-    };
-  };
-
-  const handleAbrirModalWhatsapp = () => {
-    if (!token) {
-      window.alert('No se pudo identificar la pulsera.');
-      return;
-    }
-
-    const disponibles = getDisponiblesWhatsapp();
-    const padreDisponible = Boolean(disponibles.padre);
-    const emergenciaDisponible = Boolean(disponibles.emergencia);
-
-    if (!padreDisponible && !emergenciaDisponible) {
-      window.alert('No hay teléfonos registrados para enviar WhatsApp.');
-      return;
-    }
-
-    setMensajeWhatsapp('');
-    setUrlMapaWhatsapp(ficha?.itinerario?.url_mapa || '');
-    setErrorWhatsapp(null);
-    setModalWhatsappAbierto(true);
-  };
-
-  const handleCerrarModalWhatsapp = () => {
-    if (enviandoWhatsapp) {
-      return;
-    }
-
-    setModalWhatsappAbierto(false);
-    setMensajeWhatsapp('');
-    setUrlMapaWhatsapp('');
-    setErrorWhatsapp(null);
-  };
-
-  const handleEnviarWhatsapp = async () => {
-    if (!token) {
-      window.alert('No se pudo identificar la pulsera.');
-      return;
-    }
-
-    const mensaje = (mensajeWhatsapp || '').trim();
-    const urlMapa = (urlMapaWhatsapp || '').trim();
-
-    if (!mensaje) {
-      setErrorWhatsapp('Escribe un mensaje para enviar.');
-      return;
-    }
-
-    if (!urlMapa) {
-      setErrorWhatsapp('Pega el enlace de seguimiento GPS de este subgrupo.');
-      return;
-    }
-
-    setEnviandoWhatsapp(true);
-    setErrorWhatsapp(null);
-
-    try {
-      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
-      const response = await fetch(route('ficha-publica.whatsapp', token), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-TOKEN': csrfToken,
-        },
-        body: JSON.stringify({ mensaje, url_mapa: urlMapa }),
-      });
-
-      const data = await parseJsonResponse(response);
-
-      if (!response.ok) {
-        throw new Error(mensajeErrorWhatsapp(response, data));
-      }
-
-      setModalWhatsappAbierto(false);
-      setMensajeWhatsapp('');
-      setUrlMapaWhatsapp('');
-      showToast(data.message || 'Mensaje enviado por WhatsApp.');
-    } catch (error) {
-      setErrorWhatsapp(error.message || 'No se pudo enviar el mensaje por WhatsApp.');
-    } finally {
-      setEnviandoWhatsapp(false);
-    }
-  };
-
-  const whatsappDisponibles = getDisponiblesWhatsapp();
-  const whatsappTieneDestinos = Boolean(whatsappDisponibles.padre || whatsappDisponibles.emergencia);
-
   return (
     <div className="min-h-screen bg-[#f3f6f8]">
       <Head title={disponible ? ficha?.nombre_completo : 'Ficha no disponible'} />
@@ -1182,9 +840,9 @@ export default function Show({
                   color="green"
                   icon={MessageCircle}
                   title="Enviar WhatsApp a Apoderado"
-                  subtitle={whatsappTieneDestinos ? 'Padre y contacto de emergencia' : 'No hay teléfonos registrados'}
-                  onClick={handleAbrirModalWhatsapp}
-                  disabled={enviandoWhatsapp || !whatsappTieneDestinos}
+                  subtitle={whatsapp.tieneDestinos ? 'Padre y contacto de emergencia' : 'No hay teléfonos registrados'}
+                  onClick={whatsapp.abrir}
+                  disabled={whatsapp.enviando || !whatsapp.tieneDestinos}
                 />
               )}
             </div>
@@ -1203,17 +861,17 @@ export default function Show({
 
             {puede_enviar_whatsapp && !vinculacion_pendiente && (
               <WhatsAppPadreModal
-                show={modalWhatsappAbierto}
-                mensaje={mensajeWhatsapp}
-                urlMapa={urlMapaWhatsapp}
+                show={whatsapp.modalAbierto}
+                mensaje={whatsapp.mensaje}
+                urlMapa={whatsapp.urlMapa}
                 itinerario={ficha?.itinerario}
-                disponibles={whatsappDisponibles}
-                error={errorWhatsapp}
-                enviando={enviandoWhatsapp}
-                onClose={handleCerrarModalWhatsapp}
-                onChangeMensaje={setMensajeWhatsapp}
-                onChangeUrlMapa={setUrlMapaWhatsapp}
-                onSubmit={handleEnviarWhatsapp}
+                disponibles={whatsapp.disponibles}
+                error={whatsapp.error}
+                enviando={whatsapp.enviando}
+                onClose={whatsapp.cerrar}
+                onChangeMensaje={whatsapp.setMensaje}
+                onChangeUrlMapa={whatsapp.setUrlMapa}
+                onSubmit={whatsapp.enviar}
               />
             )}
 

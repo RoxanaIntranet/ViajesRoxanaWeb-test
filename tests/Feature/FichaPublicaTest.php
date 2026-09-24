@@ -236,10 +236,11 @@ class FichaPublicaTest extends TestCase
         Bus::fake();
 
         $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        $telefonoPadre = '51'.random_int(900000000, 999999999);
         $padre = User::factory()->create([
             'rol' => User::ROL_PADRE,
             'name' => 'Rosa Quispe',
-            'phone' => '51987654321',
+            'phone' => $telefonoPadre,
             'estado' => true,
         ]);
         $hijo = Hijo::factory()->for($padre, 'user')->create([
@@ -257,17 +258,56 @@ class FichaPublicaTest extends TestCase
                 'url_mapa' => 'https://maps.app.goo.gl/test',
             ])
             ->assertOk()
-            ->assertJsonPath('message', 'Aviso en cola. Se enviará WhatsApp a 1 destinatario(s).');
+            ->assertJsonPath('message', 'Se ha enviado WhatsApp a 1 destinatario(s).');
 
-        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, function (SendTrazabilidadWhatsAppJob $job) use ($hijo, $padre) {
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, function (SendTrazabilidadWhatsAppJob $job) use ($hijo, $padre, $telefonoPadre) {
             return $job->hijoId === $hijo->id
                 && $job->userId === $padre->id
-                && $job->telefono === '51987654321'
+                && $job->telefono === $telefonoPadre
                 && $job->mensajeCorto === 'Ya estamos a bordo'
                 && $job->contexto === 'ficha-publica-nfc'
                 && str_contains($job->mensajeWhatsApp, 'Ana López')
                 && str_contains($job->mensajeWhatsApp, 'https://maps.app.goo.gl/test');
         });
+    }
+
+    public function test_doctor_can_queue_whatsapp_and_parent_cannot(): void
+    {
+        Bus::fake();
+
+        $doctor = User::factory()->create(['rol' => User::ROL_DOCTOR, 'is_admin' => false, 'estado' => true]);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'phone' => '51'.random_int(900000000, 999999999),
+            'estado' => true,
+        ]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create(['nums_emergencia' => []]);
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+        ]);
+        $payload = [
+            'mensaje' => 'Ya estamos a bordo',
+            'url_mapa' => 'https://maps.app.goo.gl/test',
+        ];
+
+        $this->actingAs($doctor)
+            ->get(route('ficha-publica.show', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('puede_enviar_whatsapp', true));
+
+        $this->actingAs($doctor)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), $payload)
+            ->assertOk();
+
+        $this->actingAs($padre)
+            ->get(route('ficha-publica.show', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('puede_enviar_whatsapp', false));
+
+        $this->actingAs($padre)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), $payload)
+            ->assertForbidden();
     }
 
     public function test_guest_whatsapp_route_is_throttled_after_five_attempts(): void

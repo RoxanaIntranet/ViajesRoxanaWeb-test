@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Head } from '@inertiajs/react';
+import { useWhatsAppPadreNfc, WhatsAppPadreModal } from '@/Pages/FichaPublicaNfc/WhatsAppPadreModal';
 import {
   Briefcase,
   Calendar,
@@ -9,6 +10,7 @@ import {
   Image as ImageIcon,
   Info,
   MapPin,
+  MessageCircle,
   ListChecks,
   Palette,
   Phone,
@@ -406,8 +408,15 @@ function UnavailableCard({ motivo }) {
   );
 }
 
-export default function Show({ disponible, token = null, ficha = null, motivo = null }) {
+export default function Show({
+  disponible,
+  puede_enviar_whatsapp = false,
+  token = null,
+  ficha = null,
+  motivo = null,
+}) {
   const [selectedImage, setSelectedImage] = useState(null);
+  const whatsapp = useWhatsAppPadreNfc(token, ficha);
 
   const imagenes = useMemo(
     () => ficha?.equipaje?.imagenes_urls ?? ficha?.equipaje?.imagenes ?? [],
@@ -465,8 +474,33 @@ export default function Show({ disponible, token = null, ficha = null, motivo = 
                       )
                 }
               />
-
+              {puede_enviar_whatsapp && !ficha?.vinculacion_pendiente && (
+                <ActionButton
+                  color="green"
+                  icon={MessageCircle}
+                  title="Enviar WhatsApp a Apoderado"
+                  subtitle={whatsapp.tieneDestinos ? 'Padre y contacto de emergencia' : 'No hay teléfonos registrados'}
+                  onClick={whatsapp.abrir}
+                  disabled={whatsapp.enviando || !whatsapp.tieneDestinos}
+                />
+              )}
             </div>
+
+            {puede_enviar_whatsapp && !ficha?.vinculacion_pendiente && (
+              <WhatsAppPadreModal
+                show={whatsapp.modalAbierto}
+                mensaje={whatsapp.mensaje}
+                urlMapa={whatsapp.urlMapa}
+                itinerario={ficha?.itinerario}
+                disponibles={whatsapp.disponibles}
+                error={whatsapp.error}
+                enviando={whatsapp.enviando}
+                onClose={whatsapp.cerrar}
+                onChangeMensaje={whatsapp.setMensaje}
+                onChangeUrlMapa={whatsapp.setUrlMapa}
+                onSubmit={whatsapp.enviar}
+              />
+            )}
 
             <GalleryCard imagenes={imagenes} onSelectImage={setSelectedImage} />
 

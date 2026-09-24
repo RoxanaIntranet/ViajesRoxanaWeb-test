@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\Equipaje;
 use App\Models\Hijo;
 use App\Models\PulseraNfc;
 use App\Models\User;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
@@ -628,5 +630,97 @@ class FichaPublicaEquipajeNfcTest extends TestCase
         $this->actingAs($parent)
             ->post(route('Fichas-nfc.liberar-asignadas'))
             ->assertForbidden();
+    }
+
+    public function test_guest_bag_card_does_not_expose_guardian_whatsapp(): void
+    {
+        $padre = User::factory()->create([
+            'name' => 'Rosa Quispe',
+            'phone' => '51'.random_int(900000000, 999999999),
+        ]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create(['nombres' => 'Mateo Ruiz']);
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->get(route('ficha-publica.maleta', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('puede_enviar_whatsapp', false)
+                ->where('ficha.whatsapp', null)
+                ->where('ficha.itinerario', null)
+            );
+    }
+
+    public function test_staff_bag_card_includes_itinerary_and_guardian_destinations(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        $telefonoPadre = '51'.random_int(900000000, 999999999);
+        $padre = User::factory()->create([
+            'name' => 'Rosa Quispe',
+            'phone' => $telefonoPadre,
+        ]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create([
+            'nombres' => 'Mateo Ruiz',
+            'nums_emergencia' => ['988777666'],
+        ]);
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('ficha-publica.maleta', ['token' => $pulsera->token]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('puede_enviar_whatsapp', true)
+                ->where('ficha.whatsapp.padre.nombre', 'Rosa Quispe')
+                ->where('ficha.whatsapp.padre.telefono_display', $telefonoPadre)
+                ->where('ficha.whatsapp.emergencia.telefono_display', '988777666')
+                ->where('ficha.itinerario.es_un_solo_dia', true)
+            );
+    }
+
+    public function test_staff_can_queue_whatsapp_from_bag_bracelet(): void
+    {
+        Bus::fake();
+
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        $telefonoPadre = '51'.random_int(900000000, 999999999);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'name' => 'Rosa Quispe',
+            'phone' => $telefonoPadre,
+            'estado' => true,
+        ]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create([
+            'nombres' => 'Mateo Ruiz',
+            'nums_emergencia' => [],
+        ]);
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), [
+                'mensaje' => 'La maleta ya está en el bus',
+                'url_mapa' => 'https://maps.app.goo.gl/test',
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Se ha enviado WhatsApp a 1 destinatario(s).');
+
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, function (SendTrazabilidadWhatsAppJob $job) use ($hijo, $padre, $telefonoPadre) {
+            return $job->hijoId === $hijo->id
+                && $job->userId === $padre->id
+                && $job->telefono === $telefonoPadre
+                && $job->mensajeCorto === 'La maleta ya está en el bus'
+                && $job->contexto === 'ficha-publica-nfc'
+                && str_contains($job->mensajeWhatsApp, 'Mateo Ruiz');
+        });
     }
 }

@@ -200,7 +200,7 @@ Y cinco accesos:
 
 El perfil muestra un **porcentaje de avance**. El objetivo de comunicación: *“Completa las fichas antes del viaje para que el equipo médico y el coordinador tengan todo listo.”*
 
-Al guardar una ficha, si todavía falta otra, vuelve a las tres tarjetas del perfil para seguir. Cuando las **tres** están listas, pasa al **inicio** (panel familiar) con un mensaje de confirmación: el siguiente paso suele ser el equipaje. En ese momento recibe **correo y WhatsApp** de confirmación. Si el grupo no pide fichas médicas, basta con completar los datos personales (ese caso no envía este aviso de las 3 fichas).
+Al guardar una ficha, si todavía falta otra, vuelve a las tres tarjetas del perfil para seguir. Cuando las **tres** están listas, pasa al **inicio** (panel familiar) con un mensaje de confirmación: el siguiente paso suele ser el equipaje. En ese momento recibe **correo y WhatsApp** de confirmación. El WhatsApp incluye un PDF con los datos personales, la ficha médica y la ficha nutricional. Si el grupo no pide fichas médicas, basta con completar los datos personales (ese caso no envía este aviso de las 3 fichas).
 
 ---
 
@@ -351,7 +351,7 @@ Puede registrar varias piezas por hijo y descargar el listado en PDF. Al registr
 
 Las fotos ayudan a reconocer la maleta si se pierde o se confunde en el aeropuerto.
 
-Si la maleta lleva **pulsera NFC**, cualquier persona puede escanearla en `/ficha/maleta/{token}` y ver al alumno y el viaje. Las fotos aparecen cuando esa etiqueta está vinculada a la maleta. Registrar el formulario no cierra la ficha por sí solo, salvo cuando hay una sola etiqueta sin ficha y una sola maleta sin chip. Si no están unidas, el escaneo dice que la ficha sigue pendiente.
+Si la maleta lleva **pulsera NFC**, cualquier persona puede escanearla en `/ficha/maleta/{token}` y ver al alumno y el viaje. Un administrador, un TC o un doctor autenticado también puede enviarte el mismo parte de WhatsApp (itinerario + mapa) que desde la pulsera del alumno. Las fotos aparecen cuando esa etiqueta está vinculada a la maleta. Registrar el formulario no cierra la ficha por sí solo, salvo cuando hay una sola etiqueta sin ficha y una sola maleta sin chip. Si no están unidas, el escaneo dice que la ficha sigue pendiente.
 
 ---
 
@@ -375,7 +375,7 @@ En el viaje, el estudiante lleva una pulsera. Al escanearla:
 
 - Un visitante ve datos básicos, contactos de emergencia y datos del viaje.
 - El personal autorizado puede ver salud (y nutrición, según su rol).
-- Un TC o administrador autenticado puede enviarte un parte del viaje (itinerario + mapa), igual que en trazabilidad.
+- Un administrador, un TC o un doctor autenticado puede enviarte un parte del viaje (itinerario + mapa), igual que en trazabilidad.
 
 Mensaje para familias: *“La pulsera no reemplaza al coordinador: es una ficha de apoyo si hay una emergencia.”*
 
@@ -391,7 +391,7 @@ También existe una consulta de equipaje con el DNI del alumno, distinta del esc
 | --- | --- | --- |
 | Crea la cuenta | Bienvenida | Bienvenida |
 | Vincula al hijo | Confirmación | Confirmación |
-| Completa las 3 fichas del hijo | Confirmación (datos, médica y nutricional) | Confirmación breve |
+| Completa las 3 fichas del hijo | Confirmación (datos, médica y nutricional) | Confirmación breve y PDF con las 3 fichas |
 | Olvida la contraseña | Enlace para restablecer | El mismo enlace (si tiene teléfono) |
 | Entra con código | Código de 6 dígitos | Código de 6 dígitos (si elige WhatsApp) |
 | Registra una maleta | — | Aviso de registro (cuando está activo) |

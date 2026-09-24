@@ -120,7 +120,7 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
 5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`, con el primer nombre del padre y el nombre del hijo); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
 6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
-7. Al guardar una ficha, si **aún falta** otra (datos, salud o nutrición, según `ver_fichas` del grupo), vuelve al dashboard del perfil para continuar. Cuando las tres están al 100% (o solo datos si el grupo no pide fichas médicas), redirige a `/` (Welcome) con un flash `ficha_toast`. Si el grupo pide las 3 fichas y acaban de pasar a 100% por primera vez, se encolan `SendFichasCompletasEmailJob` y `SendFichasCompletasWhatsAppJob` al padre (`users.email` / `users.phone`); un re-guardado posterior no vuelve a avisar. Ni el correo ni WhatsApp bloquean el guardado si fallan. Si el perfil se guarda sin familiar de aviso, permanece en el formulario.
+7. Al guardar una ficha, si **aún falta** otra (datos, salud o nutrición, según `ver_fichas` del grupo), vuelve al dashboard del perfil para continuar. Cuando las tres están al 100% (o solo datos si el grupo no pide fichas médicas), redirige a `/` (Welcome) con un flash `ficha_toast`. Si el grupo pide las 3 fichas y acaban de pasar a 100% por primera vez, se encolan `SendFichasCompletasEmailJob` y `SendFichasCompletasWhatsAppJob` al padre (`users.email` / `users.phone`). El WhatsApp adjunta un PDF con las tres fichas (datos personales, médica y nutricional), generado en memoria y enviado en Base64; si el PDF o el envío de archivo fallan, igual se manda el texto. Un re-guardado posterior no vuelve a avisar. Ni el correo ni WhatsApp bloquean el guardado si fallan. Si el perfil se guarda sin familiar de aviso, permanece en el formulario.
 8. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre y el extra con opt-in reciben los partes de trazabilidad **cuando el viaje esté en curso**, no al guardar la ficha. El extra no necesita cuenta. Su teléfono se guarda con código de país, igual que en el registro, para que WhatsApp de trazabilidad llegue al número correcto.
 9. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
 
@@ -197,6 +197,7 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 2. Ve los grupos donde fue asignado como doctor.
 3. Puede abrir un grupo y luego la ficha de un participante.
 4. La información de salud y nutrición está disponible dentro del alcance de sus grupos asignados.
+5. En el viaje escanea la pulsera del alumno con la sesión abierta. Guía para enviarle: [flujo-doctor.md](flujo-doctor.md).
 
 ## Flujos públicos
 
@@ -207,7 +208,7 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 3. **Alumno** (`/ficha/{token}`): un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje. Una sesión autenticada puede ver salud; administrador, rol 2 o doctor pueden ver también nutrición.
 4. **Maleta** (`/ficha/maleta/{token}`): muestra al dueño, el viaje y, si el padre ya registró la pieza, los datos del equipaje. Funciona aunque aún no haya fotos.
 5. En ficha de alumno, el visitante puede enviar `POST /ficha/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
-6. En ficha de alumno, un TC o administrador autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha), pega el enlace del mapa y el POST encola la **misma plantilla** que trazabilidad (`SendTrazabilidadWhatsAppJob`). json.pe no corre en esa petición: `queue:work` envía y registra cada aviso en `notificaciones`. El limiter `ficha-whatsapp` permite 90 envíos/min por usuario autenticado (recorrer un bus) y 5/min por IP anónima.
+6. En la ficha del alumno y en la de la maleta, un administrador, un TC o un doctor autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha), pega el enlace del mapa y el POST encola la **misma plantilla** que trazabilidad (`SendTrazabilidadWhatsAppJob`). json.pe no corre en esa petición: `queue:work` envía y registra cada aviso en `notificaciones`. El limiter `ficha-whatsapp` permite 90 envíos/min por usuario autenticado (recorrer un bus) y 5/min por IP anónima.
 
 La asistencia se registra en la base de datos. Su entrega posterior depende del procesamiento de notificaciones pendientes configurado con Twilio. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 
@@ -277,12 +278,12 @@ Las rutas posteriores al login están declaradas con `auth:sanctum`.
 
 | Integración | Uso actual |
 | --- | --- |
-| WhatsApp json.pe | Registro, inscripción, fichas del hijo completas, equipaje, trazabilidad, ficha pública NFC (misma plantilla de seguimiento) y mensajes masivos. Requiere `WHATSAPP_API_URL` y `WHATSAPP_TOKEN`. |
+| WhatsApp json.pe | Registro, inscripción, fichas del hijo completas (texto y PDF por `POST /send/media`), equipaje, trazabilidad, ficha pública NFC (misma plantilla de seguimiento) y mensajes masivos. Requiere `WHATSAPP_API_URL`, `WHATSAPP_MEDIA_API_URL` y `WHATSAPP_TOKEN`. |
 | WhatsApp de soporte (wa.me) | Botón flotante en toda la intranet. Requiere `WHATSAPP_CONTACT_PHONE`. |
 | Twilio WhatsApp | Comando de procesamiento de notificaciones pendientes, incluidas solicitudes NFC. |
 | Mapbox | Mapas, geocodificación, rutas y distancias. Requiere `MAPBOX_ACCESS_TOKEN`. |
 | Laravel Mail | Correos de bienvenida, vinculación, fichas completas y recuperación de contraseña; depende de SMTP operativo. Ver [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md). |
-| DomPDF | Exportación de equipaje. |
+| DomPDF | Exportación de equipaje y PDF de las 3 fichas que se adjunta al WhatsApp. |
 
 ## Limitaciones conocidas
 

@@ -2,7 +2,8 @@
 
 namespace App\Jobs;
 
-use App\Models\User;
+use App\Models\Hijo;
+use App\Services\FichasCompletasPdf;
 use App\Services\WhatsAppService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,28 +16,45 @@ class SendFichasCompletasWhatsAppJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function __construct(
-        public User $user,
-        public string $nombreHijo,
-    ) {
+    public int $timeout = 90;
+
+    public function __construct(public Hijo $hijo)
+    {
     }
 
     public function handle(): void
     {
-        if (empty($this->user->phone)) {
+        $hijo = $this->hijo->fresh(['user', 'contactosEmergencia', 'saludFicha', 'nutricionFicha']);
+
+        if (! $hijo || empty($hijo->user?->phone)) {
             return;
+        }
+
+        $pdf = null;
+        $filename = null;
+
+        try {
+            $pdf = FichasCompletasPdf::bytes($hijo);
+            $filename = FichasCompletasPdf::filename($hijo);
+        } catch (\Throwable $exception) {
+            Log::error('No se pudo generar el PDF de fichas completas.', [
+                'hijo_id' => $hijo->id,
+                'error' => $exception->getMessage(),
+            ]);
         }
 
         try {
             WhatsAppService::enviarFichasCompletas(
-                $this->user->phone,
-                $this->user->name,
-                $this->nombreHijo
+                $hijo->user->phone,
+                $hijo->user->name,
+                $hijo->nombres,
+                $pdf,
+                $filename
             );
         } catch (\Throwable $exception) {
             Log::error('No se pudo enviar WhatsApp de fichas completas.', [
-                'user_id' => $this->user->id,
-                'phone' => $this->user->phone,
+                'user_id' => $hijo->user->id,
+                'phone' => $hijo->user->phone,
                 'error' => $exception->getMessage(),
             ]);
         }

@@ -75,7 +75,7 @@ Los mensajes feedback usan **SweetAlert2 toast** vía `resources/js/utils/swal.j
 
 En registro (paso 1: vacíos, formato y unicidad de correo/DNI/teléfono al Continuar; errores de envío) y en vinculación de hijo se reutilizan estos toasts.
 El login OTP también los usa para código enviado, verificado, incorrecto, expirado, intentos agotados y errores del proveedor.
-La ficha pública NFC usa `showConfirm` + `showToast` para el aviso a padres del TC.
+La ficha pública NFC (alumno y maleta) usa `showToast` para el aviso a padres que envían admin, TC o doctor. El botón verde «Enviar WhatsApp a Apoderado» abre el mismo modal con el select de itinerario.
 Tras completar las fichas obligatorias del hijo, Welcome muestra el mismo toast de éxito (`flash.ficha_toast`), igual que el toast post-registro. Si aún falta una ficha, el toast aparece en el perfil.
 No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast` / `showConfirm`.
 `showWarning` sigue siendo un modal; la advertencia en esquina usa `showToast(..., 'warning')`.
@@ -87,6 +87,10 @@ Componente de chrome global, no una primitiva de `ui/`:
 - `Components/WhatsAppFloatButton`: círculo verde oficial (`#25D366`), esquina inferior derecha, `z-40` para quedar debajo de modales (`z-50`).
 - Se monta en `app.jsx` (no en cada layout) para cubrir login, fichas públicas y sesión autenticada.
 - El número llega como prop compartida `whatsapp_contact_phone` desde `WHATSAPP_CONTACT_PHONE`. Si está vacío, el botón no se renderiza.
+
+## PDF de fichas
+
+El PDF que se adjunta al WhatsApp al completar las fichas (`resources/views/fichas/completas-pdf.blade.php`) usa el rojo de marca (`#E53935` / `#D32F2F`) en los títulos. El cuerpo es una tabla de etiqueta y valor: primero tiene que leerse completo. No es un componente React y no vive en `ui/`.
 
 ## Qué va y qué no va en `ui/`
 

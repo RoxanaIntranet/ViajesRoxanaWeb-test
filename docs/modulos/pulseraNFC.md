@@ -75,7 +75,7 @@ Admin / rol 2 / doctor: + nutrición
   ↓
 Opcional: POST /ficha/{token}/asistencia → notificación pendiente
   ↓
-TC / admin: POST /ficha/{token}/whatsapp → encola plantilla (itinerario + mapa) al padre y emergencia
+Admin / TC / doctor: POST /ficha/{token}/whatsapp → encola plantilla (itinerario + mapa) al padre y emergencia
 queue:work → WhatsApp json.pe + notificacion (enviado / fallo)
 ```
 
@@ -92,6 +92,8 @@ Si no: ficha pendiente (la etiqueta ya identifica al alumno).
 Registrar el formulario no llena `equipaje_id`, salvo una etiqueta sin ficha y una sola maleta sin chip.
   ↓
 Opcional: GET /ficha/maleta/{token}/pdf
+  ↓
+Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al padre y emergencia
 ```
 
 `/ficha/{token}` con una pulsera de maleta redirige a `/ficha/maleta/{token}` para no romper chips ya grabados.
@@ -124,7 +126,7 @@ Opcional: GET /ficha/maleta/{token}/pdf
 | GET | `/ficha/maleta/{token}/pdf` | `ficha-publica.maleta.pdf` | Público (solo pulseras tipo maleta) |
 | GET | `/ficha/{token}/pdf` | `ficha-publica.pdf` | Público (alias de compatibilidad para maletas) |
 | POST | `/ficha/{token}/asistencia` | `ficha-publica.asistencia` | Público |
-| POST | `/ficha/{token}/whatsapp` | `ficha-publica.whatsapp` | Público (solo TC o admin autenticado). Throttle `ficha-whatsapp`: 90/min con sesión, 5/min anónimo |
+| POST | `/ficha/{token}/whatsapp` | `ficha-publica.whatsapp` | Público (admin, TC o doctor autenticado). Throttle `ficha-whatsapp`: 90/min con sesión, 5/min anónimo |
 
 > Relacionado pero distinto: `GET /tag/{dni_hijo}` consulta equipaje por DNI (no usa token de pulsera).
 
@@ -181,7 +183,7 @@ Opcional: GET /ficha/maleta/{token}/pdf
 - Sesión autenticada: puede ver salud.
 - Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
 - Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
-- WhatsApp a familia: solo TC o administrador autenticado. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 500), pega el enlace del mapa del subgrupo y el POST encola la **misma plantilla** que trazabilidad (saludo, texto, mapa, grupo y hora) con `SendTrazabilidadWhatsAppJob` (`contexto` `ficha-publica-nfc`). No espera a json.pe: el TC puede seguir con el siguiente alumno. `queue:work` envía y guarda una `notificacion` por destinatario. Requiere `QUEUE_CONNECTION=database` (o redis) y el worker, igual que trazabilidad. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus alumno por alumno; un visitante anónimo queda en 5/min.
+- WhatsApp a familia: administrador, TC o doctor autenticado, en la ficha del alumno y en la de la maleta. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 500), pega el enlace del mapa del subgrupo y el POST encola la **misma plantilla** que trazabilidad (saludo, texto, mapa, grupo y hora) con `SendTrazabilidadWhatsAppJob` (`contexto` `ficha-publica-nfc`). El token puede ser de alumno o de maleta: el aviso sale al apoderado del dueño. No espera a json.pe: el TC puede seguir con el siguiente escaneo. `queue:work` envía y guarda una `notificacion` por destinatario. Requiere `QUEUE_CONNECTION=database` (o redis) y el worker, igual que trazabilidad. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus; un visitante anónimo queda en 5/min. Si el alumno aún no está vinculado, el botón no aparece.
 
 ---
 
@@ -251,7 +253,7 @@ Opcional: GET /ficha/maleta/{token}/pdf
 | Pulsera disponible / perdida / bloqueada / dañada | Ficha no disponible con mensaje |
 | Maleta ya con otra pulsera | Error de validación al asignar |
 | Asistencia en pulsera de maleta | `422` |
-| WhatsApp sin ser TC/admin | `403` |
+| WhatsApp sin ser admin, TC o doctor | `403` |
 | Demasiados envíos WhatsApp seguidos | `429` con espera en segundos; 90/min con sesión, 5/min anónimo |
 | Mensaje WhatsApp vacío o mayor a 500 caracteres | `422` |
 | Enlace del mapa vacío o no válido | `422` |

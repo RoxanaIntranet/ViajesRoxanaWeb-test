@@ -300,8 +300,8 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         Bus::assertDispatched(SendFichasCompletasEmailJob::class, function (SendFichasCompletasEmailJob $job) use ($hijo) {
             return $job->hijo->is($hijo);
         });
-        Bus::assertDispatched(SendFichasCompletasWhatsAppJob::class, function (SendFichasCompletasWhatsAppJob $job) use ($padre, $hijo) {
-            return $job->user->is($padre) && $job->nombreHijo === $hijo->nombres;
+        Bus::assertDispatched(SendFichasCompletasWhatsAppJob::class, function (SendFichasCompletasWhatsAppJob $job) use ($hijo) {
+            return $job->hijo->is($hijo);
         });
     }
 
@@ -376,10 +376,11 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             'phone' => '51987654321',
             'rol' => 1,
         ]);
+        $hijo = Hijo::factory()->for($parent)->create(['nombres' => 'Pedro López']);
         config(['services.whatsapp.token' => null]);
         Log::spy();
 
-        (new SendFichasCompletasWhatsAppJob($parent, 'Pedro López'))->handle();
+        (new SendFichasCompletasWhatsAppJob($hijo))->handle();
 
         Log::shouldHaveReceived('warning')
             ->once()

@@ -194,6 +194,7 @@ class FichaPublicaNfcController extends Controller
         if (! $this->puedeMostrarFicha($pulsera)) {
             return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
                 'disponible' => false,
+                'puede_enviar_whatsapp' => false,
                 'token' => strtoupper($token),
                 'motivo' => $this->motivoNoDisponible($pulsera),
                 'ficha' => null,
@@ -205,6 +206,7 @@ class FichaPublicaNfcController extends Controller
         if (! $ficha) {
             return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
                 'disponible' => false,
+                'puede_enviar_whatsapp' => false,
                 'token' => strtoupper($token),
                 'motivo' => $this->motivoFichaEquipajeNoDisponible($pulsera),
                 'ficha' => null,
@@ -213,6 +215,7 @@ class FichaPublicaNfcController extends Controller
 
         return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
             'disponible' => true,
+            'puede_enviar_whatsapp' => $this->puedeEnviarWhatsAppFamilia() && ! ($ficha['vinculacion_pendiente'] ?? false),
             'token' => strtoupper($token),
             'ficha' => $ficha,
         ]);
@@ -344,14 +347,8 @@ class FichaPublicaNfcController extends Controller
 
         if (! $this->puedeEnviarWhatsAppFamilia()) {
             return response()->json([
-                'message' => 'Solo un TC o administrador puede enviar este mensaje.',
+                'message' => 'Solo un TC, un doctor o un administrador puede enviar este mensaje.',
             ], 403);
-        }
-
-        if ($this->esPulseraMaleta($pulsera)) {
-            return response()->json([
-                'message' => 'El envío de WhatsApp solo está disponible para pulseras de alumno.',
-            ], 422);
         }
 
         $validated = $request->validate([
@@ -363,14 +360,7 @@ class FichaPublicaNfcController extends Controller
             'url_mapa.url' => 'El enlace del mapa debe ser una URL válida.',
         ]);
 
-        $hijo = $pulsera->hijo()->with([
-            'user:id,name,phone',
-            'contactosEmergencia',
-            'inscripciones' => fn ($query) => $query
-                ->latest()
-                ->limit(1)
-                ->with(['grupo:id,nombre', 'subgrupo:id,grupo_id,url_mapa']),
-        ])->first();
+        $hijo = $this->hijoParaAvisoWhatsApp($pulsera);
 
         if (! $hijo) {
             return response()->json([
@@ -635,7 +625,8 @@ class FichaPublicaNfcController extends Controller
     }
 
     /**
-     * WhatsApp a familia desde la ficha: solo TC o administrador autenticado.
+     * WhatsApp a familia desde la ficha: admin, TC o doctor autenticados.
+     * El padre y el visitante no ven el botón ni pueden encolar el aviso.
      */
     private function puedeEnviarWhatsAppFamilia(): bool
     {
@@ -645,7 +636,7 @@ class FichaPublicaNfcController extends Controller
             return false;
         }
 
-        return $user->isAdmin() || $user->isTc();
+        return $user->isAdmin() || $user->isTc() || (int) $user->rol === User::ROL_DOCTOR;
     }
 
     /**
@@ -801,10 +792,13 @@ class FichaPublicaNfcController extends Controller
             ])
             : null;
 
-        $hijo = $this->hijoDePulseraMaleta($pulsera, $equipaje);
+        $puedeEnviarWhatsApp = $this->puedeEnviarWhatsAppFamilia();
+        $hijo = $this->hijoDePulseraMaleta($pulsera, $equipaje, $puedeEnviarWhatsApp);
 
         if ($hijo) {
             $inscripcion = $hijo->inscripciones->first();
+            $telefonosEmergencia = $hijo->telefonosEmergencia();
+            $telefonoEmergenciaPrincipal = $telefonosEmergencia[0] ?? null;
 
             return [
                 'equipaje' => $this->payloadEquipaje($equipaje),
@@ -813,9 +807,22 @@ class FichaPublicaNfcController extends Controller
                 'vinculacion_pendiente' => false,
                 'participante' => [
                     'nombre_completo' => $hijo->nombres,
-                    'telefonos_emergencia' => $hijo->telefonosEmergencia(),
+                    'telefonos_emergencia' => $telefonosEmergencia,
                 ],
                 'viaje' => $this->datosViaje($inscripcion),
+                // Destinos e itinerario solo para TC/admin, igual que la ficha del alumno.
+                'whatsapp' => $puedeEnviarWhatsApp ? [
+                    'padre' => [
+                        'disponible' => filled($hijo->user?->phone),
+                        'nombre' => $hijo->user?->name,
+                        'telefono_display' => $hijo->user?->phone,
+                    ],
+                    'emergencia' => [
+                        'disponible' => filled($telefonoEmergenciaPrincipal),
+                        'telefono_display' => $telefonoEmergenciaPrincipal,
+                    ],
+                ] : null,
+                'itinerario' => $puedeEnviarWhatsApp ? $this->datosItinerarioWhatsApp($inscripcion) : null,
             ];
         }
 
@@ -845,13 +852,54 @@ class FichaPublicaNfcController extends Controller
                 'telefonos_emergencia' => [],
             ],
             'viaje' => $this->datosViaje($participante),
+            'whatsapp' => null,
+            'itinerario' => null,
         ];
     }
 
-    private function hijoDePulseraMaleta(PulseraNfc $pulsera, mixed $equipaje)
+    /**
+     * Alumno dueño de la pulsera (de alumno o de maleta) con apoderado y viaje, para el aviso WhatsApp.
+     */
+    private function hijoParaAvisoWhatsApp(PulseraNfc $pulsera)
+    {
+        $relaciones = [
+            'user:id,name,phone',
+            'contactosEmergencia',
+            'inscripciones' => fn ($query) => $query
+                ->latest()
+                ->limit(1)
+                ->with(['grupo:id,nombre', 'subgrupo:id,grupo_id,url_mapa']),
+        ];
+        $columnas = ['id', 'user_id', 'nombres', 'nums_emergencia'];
+
+        if ($this->esPulseraMaleta($pulsera)) {
+            if ($pulsera->hijo_id) {
+                return $pulsera->hijo()->with($relaciones)->first($columnas);
+            }
+
+            $equipaje = $pulsera->equipaje_id
+                ? $pulsera->equipaje()->first(['id', 'hijo_id'])
+                : null;
+
+            if (! $equipaje?->hijo_id) {
+                return null;
+            }
+
+            return $equipaje->hijo()->with($relaciones)->first($columnas);
+        }
+
+        return $pulsera->hijo()->with($relaciones)->first($columnas);
+    }
+
+    private function hijoDePulseraMaleta(PulseraNfc $pulsera, mixed $equipaje, bool $conApoderado = false)
     {
         $relaciones = array_merge($this->relacionesViaje(), ['contactosEmergencia']);
         $columnas = ['id', 'nombres', 'nums_emergencia'];
+
+        if ($conApoderado) {
+            $relaciones[] = 'user:id,name,phone';
+            $columnas[] = 'user_id';
+        }
 
         if ($pulsera->hijo_id) {
             return $pulsera->hijo()->with($relaciones)->first($columnas);

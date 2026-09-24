@@ -441,7 +441,7 @@ class PerfilHijoController extends Controller
 
         if (! empty($user->phone)) {
             try {
-                SendFichasCompletasWhatsAppJob::dispatch($user, $hijo->nombres);
+                SendFichasCompletasWhatsAppJob::dispatch($hijo);
             } catch (\Throwable $exception) {
                 logger()->warning('No se pudo encolar WhatsApp de fichas completas.', [
                     'hijo_id' => $hijo->id,

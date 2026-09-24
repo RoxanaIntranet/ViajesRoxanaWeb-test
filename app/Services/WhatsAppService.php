@@ -42,14 +42,41 @@ class WhatsAppService
     }
 
     /**
-     * Aviso corto al padre cuando las 3 fichas del hijo quedan al 100%.
+     * Aviso al padre cuando las 3 fichas del hijo quedan al 100%.
+     * Si hay PDF, el texto va como pie del documento. Si el archivo falla, se envía solo el texto.
      */
-    public static function enviarFichasCompletas(string $phone, string $nombrePadre, string $nombreHijo): bool
-    {
+    public static function enviarFichasCompletas(
+        string $phone,
+        string $nombrePadre,
+        string $nombreHijo,
+        ?string $pdf = null,
+        ?string $filename = null,
+    ): bool {
         $primerNombre = self::primerNombre($nombrePadre);
 
         $mensaje = "✅ Hola, {$primerNombre}. Completaste las fichas de *{$nombreHijo}*.\n\n";
         $mensaje .= 'El equipo ya tiene su información.';
+
+        if (is_string($pdf) && $pdf !== '' && ! empty(config('services.whatsapp.token'))) {
+            $conPdf = $mensaje."\n\nAdjuntamos el PDF con los datos personales, la ficha médica y la ficha nutricional.";
+            $enviado = self::enviarDocumento(
+                $phone,
+                $conPdf,
+                $pdf,
+                $filename ?: 'fichas.pdf',
+                'fichas-completas'
+            );
+
+            if ($enviado) {
+                return true;
+            }
+
+            Log::warning('PDF de fichas no enviado; se intenta solo el texto.', [
+                'contexto' => 'fichas-completas',
+                'phone' => $phone,
+                'filename' => $filename,
+            ]);
+        }
 
         return self::enviarTexto($phone, $mensaje, 'fichas-completas');
     }
@@ -194,10 +221,62 @@ class WhatsAppService
     }
 
     /**
+     * Envía un PDF por json.pe (https://docs.json.pe/api-whatsapp/endpoint/enviar-media).
+     * El archivo va en Base64: una URL pública dejaría la ficha médica accesible.
+     */
+    private static function enviarDocumento(
+        string $phone,
+        string $caption,
+        string $pdf,
+        string $filename,
+        string $contexto,
+        array $extraLog = []
+    ): bool {
+        $extraLog['filename'] = $filename;
+        $extraLog['pdf_bytes'] = strlen($pdf);
+
+        return self::postJson(
+            self::mediaApiUrl(),
+            [
+                'number' => self::formatPhoneE164($phone),
+                'file' => base64_encode($pdf),
+                'filetype' => 'document',
+                'filename' => $filename,
+                'caption' => $caption,
+            ],
+            $phone,
+            $contexto,
+            $extraLog,
+            40
+        );
+    }
+
+    /**
      * Envía un mensaje de texto vía API json.pe (https://docs.json.pe/api-whatsapp/endpoint/enviar-texto).
      */
     private static function enviarTexto(string $phone, string $mensaje, string $contexto, array $extraLog = []): bool
     {
+        return self::postJson(
+            config('services.whatsapp.api_url', 'https://api.whatsapp.json.pe/send/text'),
+            ['text' => $mensaje],
+            $phone,
+            $contexto,
+            array_merge($extraLog, ['message_length' => strlen($mensaje)]),
+            20
+        );
+    }
+
+    /**
+     * POST JSON a json.pe. No registra el cuerpo: el PDF va en Base64.
+     */
+    private static function postJson(
+        string $url,
+        array $payload,
+        string $phone,
+        string $contexto,
+        array $extraLog,
+        int $timeout
+    ): bool {
         try {
             $token = config('services.whatsapp.token');
 
@@ -211,31 +290,27 @@ class WhatsAppService
             }
 
             $phoneWithCode = self::formatPhoneE164($phone);
-            $apiUrl = config('services.whatsapp.api_url', 'https://api.whatsapp.json.pe/send/text');
+            $payload['number'] = $phoneWithCode;
 
             Log::info("Iniciando envío de WhatsApp ({$contexto})", array_merge([
                 'phone' => $phoneWithCode,
-                'message_length' => strlen($mensaje),
-                'api_url' => $apiUrl,
+                'api_url' => $url,
                 'timestamp' => now(),
             ], $extraLog));
 
             $curl = curl_init();
 
             curl_setopt_array($curl, [
-                CURLOPT_URL => $apiUrl,
+                CURLOPT_URL => $url,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_ENCODING => '',
                 CURLOPT_MAXREDIRS => 10,
                 // 60s por destinatario saturaba nginx (504) en envíos de subgrupo.
-                CURLOPT_TIMEOUT => 20,
+                CURLOPT_TIMEOUT => $timeout,
                 CURLOPT_CONNECTTIMEOUT => 10,
                 CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
                 CURLOPT_CUSTOMREQUEST => 'POST',
-                CURLOPT_POSTFIELDS => json_encode([
-                    'number' => $phoneWithCode,
-                    'text' => $mensaje,
-                ]),
+                CURLOPT_POSTFIELDS => json_encode($payload),
                 CURLOPT_HTTPHEADER => [
                     'Authorization: Bearer '.$token,
                     'Content-Type: application/json',
@@ -254,9 +329,11 @@ class WhatsAppService
 
             curl_close($curl);
 
+            $respuestaLog = is_string($response) ? mb_substr($response, 0, 1500) : $response;
+
             Log::info("Respuesta de API WhatsApp ({$contexto})", [
                 'http_code' => $httpCode,
-                'response' => $response,
+                'response' => $respuestaLog,
                 'phone' => $phoneWithCode,
             ]);
 
@@ -269,7 +346,7 @@ class WhatsAppService
                 return false;
             }
 
-            $responseData = json_decode($response, true);
+            $responseData = json_decode(is_string($response) ? $response : '', true);
 
             if ($httpCode >= 200 && $httpCode < 300) {
                 Log::info("WhatsApp enviado exitosamente ({$contexto})", array_merge([
@@ -283,7 +360,7 @@ class WhatsAppService
 
             Log::error("Error en respuesta de API WhatsApp ({$contexto})", array_merge([
                 'http_code' => $httpCode,
-                'response' => $response,
+                'response' => $respuestaLog,
                 'phone' => $phoneWithCode,
             ], $extraLog));
 
@@ -299,6 +376,11 @@ class WhatsAppService
 
             return false;
         }
+    }
+
+    private static function mediaApiUrl(): string
+    {
+        return config('services.whatsapp.media_api_url', 'https://api.whatsapp.json.pe/send/media');
     }
 
     /**
