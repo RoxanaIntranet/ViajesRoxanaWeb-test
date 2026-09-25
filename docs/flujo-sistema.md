@@ -197,7 +197,7 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 2. Ve los grupos donde fue asignado como doctor.
 3. Puede abrir un grupo y luego la ficha de un participante.
 4. La información de salud y nutrición está disponible dentro del alcance de sus grupos asignados.
-5. En el viaje escanea la pulsera del alumno con la sesión abierta. Guía para enviarle: [flujo-doctor.md](flujo-doctor.md).
+5. Desde el grupo abre cada alumno (datos, salud y nutrición) y, en el viaje, escanea la pulsera con la sesión abierta. Guía para enviarle: [flujo-doctor.md](flujo-doctor.md).
 
 ## Flujos públicos
 
