@@ -181,6 +181,96 @@ class PulseraNfc extends Model
         return $query->where('estado', $valor);
     }
 
+    public function scopePorTipo(Builder $query, mixed $tipo): Builder
+    {
+        if ($tipo === null || $tipo === '') {
+            return $query;
+        }
+
+        $valor = (int) $tipo;
+
+        if (! array_key_exists($valor, self::TIPOS)) {
+            return $query;
+        }
+
+        return $query->where('tipo', $valor);
+    }
+
+    /**
+     * El grupo vive en sitios distintos según el destino:
+     * padrón del pendiente, inscripción del hijo, o la maleta colgada solo del equipaje.
+     */
+    /**
+     * Misma regla que la columna Grupo / Subgrupo.
+     * Con filtro, prioriza la inscripción de ese viaje; si no, la más reciente.
+     *
+     * @return array{grupo: ?string, subgrupo: ?string}
+     */
+    public function grupoYSubgrupo(?int $grupoId = null, ?int $subgrupoId = null): array
+    {
+        if ($this->participante) {
+            return [
+                'grupo' => $this->participante->grupo?->nombre,
+                'subgrupo' => $this->participante->subgrupo?->nombre,
+            ];
+        }
+
+        $hijo = $this->hijo ?? $this->equipaje?->hijo;
+        $inscripciones = $hijo?->inscripciones ?? collect();
+        $inscripcion = null;
+
+        if ($subgrupoId) {
+            $inscripcion = $inscripciones->first(
+                fn ($item) => (int) $item->subgrupo_id === $subgrupoId
+            );
+        }
+
+        if ($inscripcion === null && $grupoId) {
+            $inscripcion = $inscripciones->first(
+                fn ($item) => (int) $item->grupo_id === $grupoId
+            );
+        }
+
+        $inscripcion ??= $inscripciones->first();
+
+        return [
+            'grupo' => $inscripcion?->grupo?->nombre,
+            'subgrupo' => $inscripcion?->subgrupo?->nombre,
+        ];
+    }
+
+    public function scopePorGrupo(Builder $query, mixed $grupoId): Builder
+    {
+        return $this->scopePorViaje($query, 'grupo_id', $grupoId);
+    }
+
+    public function scopePorSubgrupo(Builder $query, mixed $subgrupoId): Builder
+    {
+        return $this->scopePorViaje($query, 'subgrupo_id', $subgrupoId);
+    }
+
+    private function scopePorViaje(Builder $query, string $column, mixed $id): Builder
+    {
+        $valor = (int) $id;
+
+        if ($valor <= 0 || ! in_array($column, ['grupo_id', 'subgrupo_id'], true)) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $destino) use ($column, $valor) {
+            $destino->whereHas(
+                'participante',
+                fn (Builder $participante) => $participante->where($column, $valor)
+            )->orWhereHas(
+                'hijo.inscripciones',
+                fn (Builder $inscripcion) => $inscripcion->where($column, $valor)
+            )->orWhereHas(
+                'equipaje.hijo.inscripciones',
+                fn (Builder $inscripcion) => $inscripcion->where($column, $valor)
+            );
+        });
+    }
+
     /**
      * Quita hijo, preinscrito y maleta de todas las pulseras en estado Asignada.
      * Perdida / bloqueada / dañada se dejan igual, aunque tengan destino.

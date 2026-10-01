@@ -2,7 +2,7 @@
 
 Índice de decisiones de diseño vigentes en Viajes Roxana. El detalle por módulo vive en cada documento de `docs/modulos/`.
 
-**Última revisión:** Agosto 2026
+**Última revisión:** Octubre 2026
 
 ---
 
@@ -46,6 +46,7 @@
 | Trazabilidad por subgrupo activo | WhatsApp al padre y a contactos de emergencia con opt-in; un registro `trazabilidad` por hijo. El texto corto sale del itinerario del grupo (por fecha). El POST encola jobs para no esperar a json.pe | [trazabilidad.md](./modulos/trazabilidad.md) |
 | Ubicación en Redis + job 03:00 | Última posición temporal; historial en MySQL | arquitectura, flujo-sistema |
 | Ficha pública en `/ficha/{token}` y `/ficha/maleta/{token}` | Token NFC; vistas alumno vs maleta separadas. La maleta se asigna al alumno aunque aún no haya `equipaje`. El WhatsApp de admin, TC y doctor (ficha de alumno y de maleta) usa itinerario, mapa y la misma plantilla que trazabilidad, y se encola para no esperar a json.pe. Throttle `ficha-whatsapp`: 90/min con sesión para recorrer el bus, 5/min anónimo. El inventario puede liberar en lote las pulseras Asignadas | [pulseraNFC.md](./modulos/pulseraNFC.md) |
+| Excel de fichas NFC | Lista del filtro, sin paginar: Nro, nombre físico, destinatario, documento, grupo, subgrupo, estado, token y link público. El Nro es el orden del archivo | [pulseraNFC.md](./modulos/pulseraNFC.md), [asignar-alumnos.md](./modulos/asignar-alumnos.md) |
 | Pagos + subtabla `pago_cuotas` | Obligación vs abonos; estado sincronizado por suma | [pago.md](./modulos/pago.md) |
 | Fichas del hijo completas → Welcome `/` | Solo al terminar las 3 (o solo datos si el grupo no pide médicas). El padre no sabe qué hacer si se queda en el último formulario; el inicio muestra el siguiente paso | flujo-sistema, flujo-padre |
 | 3 fichas al 100% → correo y WhatsApp en jobs | El aviso sale al cruzar a completo por primera vez, no en cada re-guardado. El WhatsApp adjunta el PDF de las 3 fichas en Base64 (`POST /send/media`); no se publica una URL. Si el archivo falla, se envía solo el texto. Fallo de SMTP o json.pe no deshace el guardado | flujo-sistema, flujo-padre |

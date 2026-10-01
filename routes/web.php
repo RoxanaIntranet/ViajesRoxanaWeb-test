@@ -202,6 +202,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         // {pulsera} debe coincidir con PulseraNfc $pulsera; si no, update/delete no resuelven el modelo.
         Route::post('Fichas-nfc/liberar-asignadas', [PulseraNfcController::class, 'liberarAsignadas'])
             ->name('Fichas-nfc.liberar-asignadas');
+        Route::get('Fichas-nfc/exportar', [PulseraNfcController::class, 'export'])
+            ->name('Fichas-nfc.export');
         Route::resource('Fichas-nfc', PulseraNfcController::class)
             ->except(['show', 'create', 'edit'])
             ->parameters(['Fichas-nfc' => 'pulsera']);

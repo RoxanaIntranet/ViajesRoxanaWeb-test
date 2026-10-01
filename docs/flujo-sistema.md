@@ -154,7 +154,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 
 ### Operación y seguimiento
 
-- Administra el inventario de pulseras NFC y puede asignarlas a preinscritos pendientes o hijos vinculados.
+- Administra el inventario de pulseras NFC y puede asignarlas a preinscritos pendientes o hijos vinculados. Desde el mismo inventario exporta a Excel las fichas del filtro activo: número de orden, nombre físico, destinatario, documento, grupo, subgrupo, estado, token y link público.
 - Usa **Asignar alumnos** para confirmar subgrupo, pulsera de alumno y etiquetas de maleta desde el padrón. Elige las pulseras filtrando por nombre o token; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes. Ver [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
 - Consulta historial de geolocalización por grupo.
 - Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad (el texto se elige del itinerario del grupo por fecha).

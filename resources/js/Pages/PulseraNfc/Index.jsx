@@ -19,11 +19,75 @@ function pageLabel(label) {
     .trim();
 }
 
-function buildIndexQuery({ search = '', estado = '' } = {}) {
+function buildIndexQuery({
+  search = '',
+  estado = '',
+  tipo = '',
+  grupo_id = '',
+  subgrupo_id = '',
+} = {}) {
   const query = {};
   if (search) query.search = search;
   if (estado) query.estado = estado;
+  if (tipo) query.tipo = tipo;
+  if (grupo_id) query.grupo_id = grupo_id;
+  if (subgrupo_id) query.subgrupo_id = subgrupo_id;
   return query;
+}
+
+const filterSelectClass =
+  'w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 disabled:bg-gray-50 disabled:text-gray-400';
+
+function inscripcionVisible(inscripciones, filters) {
+  if (!inscripciones?.length) return null;
+
+  if (filters.subgrupo_id) {
+    const porSubgrupo = inscripciones.find(
+      (item) => String(item.subgrupo_id) === String(filters.subgrupo_id)
+    );
+    if (porSubgrupo) return porSubgrupo;
+  }
+
+  if (filters.grupo_id) {
+    const porGrupo = inscripciones.find(
+      (item) => String(item.grupo_id) === String(filters.grupo_id)
+    );
+    if (porGrupo) return porGrupo;
+  }
+
+  return inscripciones[0];
+}
+
+function grupoSubgrupoDe(pulsera, filters) {
+  if (pulsera.participante) {
+    return {
+      grupo: pulsera.participante.grupo?.nombre || null,
+      subgrupo: pulsera.participante.subgrupo?.nombre || null,
+    };
+  }
+
+  const hijo = pulsera.hijo || pulsera.equipaje?.hijo;
+  const inscripcion = inscripcionVisible(hijo?.inscripciones, filters);
+
+  return {
+    grupo: inscripcion?.grupo?.nombre || null,
+    subgrupo: inscripcion?.subgrupo?.nombre || null,
+  };
+}
+
+function GrupoSubgrupo({ pulsera, filters }) {
+  const { grupo, subgrupo } = grupoSubgrupoDe(pulsera, filters);
+
+  if (!grupo && !subgrupo) {
+    return <span className="text-sm text-gray-400">—</span>;
+  }
+
+  return (
+    <div>
+      <div className="text-sm font-medium text-gray-900">{grupo || '—'}</div>
+      <div className="text-sm text-gray-500">{subgrupo || 'Sin subgrupo'}</div>
+    </div>
+  );
 }
 
 function estadoBadgeClass(estado) {
@@ -126,17 +190,44 @@ async function copyPublicUrl(url) {
   }
 }
 
-export default function Index({ pulseras, filters, asignadasCount = 0, hijos, participantes, equipajes }) {
+export default function Index({
+  pulseras,
+  filters,
+  grupos = [],
+  subgrupos = [],
+  asignadasCount = 0,
+  hijos,
+  participantes,
+  equipajes,
+}) {
   const [search, setSearch] = useState(filters.search || '');
   const [estado, setEstado] = useState(filters.estado ? String(filters.estado) : '');
+  const [tipo, setTipo] = useState(filters.tipo ? String(filters.tipo) : '');
+  const [grupoId, setGrupoId] = useState(filters.grupo_id ? String(filters.grupo_id) : '');
+  const [subgrupoId, setSubgrupoId] = useState(filters.subgrupo_id ? String(filters.subgrupo_id) : '');
   const [showPulseraModal, setShowPulseraModal] = useState(false);
   const [selectedPulsera, setSelectedPulsera] = useState(null);
-  const hasFilters = Boolean(filters.search || filters.estado);
+  const hasFilters = Boolean(
+    filters.search || filters.estado || filters.tipo || filters.grupo_id || filters.subgrupo_id
+  );
+  const subgruposDelGrupo = subgrupos.filter(
+    (subgrupo) => String(subgrupo.grupo_id) === String(grupoId)
+  );
+  const exportHref = route('Fichas-nfc.export', buildIndexQuery({
+    search: filters.search || '',
+    estado: filters.estado || '',
+    tipo: filters.tipo || '',
+    grupo_id: filters.grupo_id || '',
+    subgrupo_id: filters.subgrupo_id || '',
+  }));
 
   const applyFilters = (next = {}) => {
     router.get(route('Fichas-nfc.index'), buildIndexQuery({
       search,
       estado,
+      tipo,
+      grupo_id: grupoId,
+      subgrupo_id: subgrupoId,
       ...next,
     }), {
       preserveState: true,
@@ -146,18 +237,43 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
 
   const handleSearch = (e) => {
     e.preventDefault();
-    applyFilters({ search, estado });
+    applyFilters();
   };
 
   const handleEstadoChange = (value) => {
     setEstado(value);
-    applyFilters({ search, estado: value });
+    applyFilters({ estado: value });
+  };
+
+  const handleTipoChange = (value) => {
+    setTipo(value);
+    applyFilters({ tipo: value });
+  };
+
+  const handleGrupoChange = (value) => {
+    setGrupoId(value);
+    setSubgrupoId('');
+    applyFilters({ grupo_id: value, subgrupo_id: '' });
+  };
+
+  const handleSubgrupoChange = (value) => {
+    setSubgrupoId(value);
+    applyFilters({ subgrupo_id: value });
   };
 
   const clearFilters = () => {
     setSearch('');
     setEstado('');
-    applyFilters({ search: '', estado: '' });
+    setTipo('');
+    setGrupoId('');
+    setSubgrupoId('');
+    applyFilters({
+      search: '',
+      estado: '',
+      tipo: '',
+      grupo_id: '',
+      subgrupo_id: '',
+    });
   };
 
   const confirmLiberarAsignadas = async () => {
@@ -233,19 +349,26 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
                   Asignar alumnos
                 </SecondaryButton>
               </Link>
+              
               <SecondaryButton
                 type="button"
                 onClick={confirmLiberarAsignadas}
                 disabled={!asignadasCount}
-                className="w-full justify-center sm:w-auto"
+                className="w-full justify-center"
               >
                 Liberar asignadas{asignadasCount ? ` (${asignadasCount})` : ''}
               </SecondaryButton>
+              <a
+                href={exportHref}
+                className="inline-flex w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm transition duration-150 ease-in-out hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto"
+              >
+                Exportar Excel
+              </a>
               <PrimaryButton
                 type="button"
                 size="lg"
                 onClick={openCreateModal}
-                className="w-full sm:w-auto gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500"
+                className="w-full gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -258,50 +381,105 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
           <Card padding="none" className="overflow-hidden">
             <div className="px-4 sm:px-5 md:px-8 py-5 sm:py-6 md:py-8">
               <div className="mb-5 sm:mb-8">
-                <form onSubmit={handleSearch} className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-3 sm:gap-4 items-end">
-                  <TextInput
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Buscar por token, alumno, maleta o etiqueta..."
-                    className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 placeholder-gray-400"
-                  />
-                  <select
-                    value={estado}
-                    onChange={(e) => handleEstadoChange(e.target.value)}
-                    aria-label="Filtrar por estado"
-                    className="w-full sm:w-44 px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                  >
-                    <option value="">Todos los estados</option>
-                    {Object.entries(estadoLabels).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="flex w-full sm:w-auto gap-2 sm:gap-3">
-                    <PrimaryButton
-                      type="submit"
-                      className="flex-1 sm:flex-none gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500 px-4 sm:px-5 py-3"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                      </svg>
-                      Buscar
-                    </PrimaryButton>
-                    {hasFilters && (
-                      <SecondaryButton
-                        type="button"
-                        onClick={clearFilters}
-                        className="flex-1 sm:flex-none gap-2 px-4 sm:px-5 py-3"
+                <form onSubmit={handleSearch} className="space-y-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                    <TextInput
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Buscar por token, alumno, maleta o etiqueta..."
+                      className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 placeholder-gray-400"
+                    />
+                    <div className="flex w-full sm:w-auto gap-2 sm:gap-3">
+                      <PrimaryButton
+                        type="submit"
+                        className="flex-1 sm:flex-none gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500 px-4 sm:px-5 py-3"
                       >
-                        Limpiar
-                      </SecondaryButton>
-                    )}
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        Buscar
+                      </PrimaryButton>
+                      {hasFilters && (
+                        <SecondaryButton
+                          type="button"
+                          onClick={clearFilters}
+                          className="flex-1 sm:flex-none gap-2 px-4 sm:px-5 py-3"
+                        >
+                          Limpiar
+                        </SecondaryButton>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="block">
+                      <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500">Destino</span>
+                      <select
+                        value={tipo}
+                        onChange={(e) => handleTipoChange(e.target.value)}
+                        aria-label="Filtrar por destino"
+                        className={filterSelectClass}
+                      >
+                        <option value="">Alumno y maleta</option>
+                        {Object.entries(destinoLabels).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500">Estado</span>
+                      <select
+                        value={estado}
+                        onChange={(e) => handleEstadoChange(e.target.value)}
+                        aria-label="Filtrar por estado"
+                        className={filterSelectClass}
+                      >
+                        <option value="">Todos los estados</option>
+                        {Object.entries(estadoLabels).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500">Grupo</span>
+                      <select
+                        value={grupoId}
+                        onChange={(e) => handleGrupoChange(e.target.value)}
+                        aria-label="Filtrar por grupo"
+                        className={filterSelectClass}
+                      >
+                        <option value="">Todos los grupos</option>
+                        {grupos.map((grupo) => (
+                          <option key={grupo.id} value={grupo.id}>
+                            {grupo.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500">Subgrupo</span>
+                      <select
+                        value={subgrupoId}
+                        onChange={(e) => handleSubgrupoChange(e.target.value)}
+                        aria-label="Filtrar por subgrupo"
+                        disabled={!grupoId}
+                        className={filterSelectClass}
+                      >
+                        <option value="">{grupoId ? 'Todos los subgrupos' : 'Elige un grupo'}</option>
+                        {subgruposDelGrupo.map((subgrupo) => (
+                          <option key={subgrupo.id} value={subgrupo.id}>
+                            {subgrupo.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
                 </form>
               </div>
-
               <div className="md:hidden">
                 {pulseras.data.length > 0 ? (
                   <ul className="space-y-3">
@@ -334,6 +512,10 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
                               {destinoAsignadoDetalle(pulsera) && (
                                 <span className="block text-gray-500">{destinoAsignadoDetalle(pulsera)}</span>
                               )}
+                            </div>
+                            <div>
+                              <span className="block text-[11px] uppercase tracking-wide text-gray-500">Grupo / Subgrupo</span>
+                              <GrupoSubgrupo pulsera={pulsera} filters={filters} />
                             </div>
                             <div>
                               <span className="block text-[11px] uppercase tracking-wide text-gray-500">Registrada</span>
@@ -395,9 +577,10 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
+                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
                       <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Token</th>
                       <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Destino asignado</th>
+                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grupo / Subgrupo</th>
                       <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
                       <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registrada</th>
                       <th className="px-5 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
@@ -430,6 +613,9 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
                             {destinoAsignadoDetalle(pulsera) && (
                               <div className="text-sm text-gray-500">{destinoAsignadoDetalle(pulsera)}</div>
                             )}
+                          </td>
+                          <td className="px-5 py-4">
+                            <GrupoSubgrupo pulsera={pulsera} filters={filters} />
                           </td>
                           <td className="px-5 py-4 whitespace-nowrap">
                             <EstadoBadge estado={pulsera.estado} />
@@ -477,7 +663,7 @@ export default function Index({ pulseras, filters, asignadasCount = 0, hijos, pa
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="6" className="px-5 py-10 text-center text-gray-500">
+                        <td colSpan="7" className="px-5 py-10 text-center text-gray-500">
                           No se encontraron pulseras NFC.
                         </td>
                       </tr>

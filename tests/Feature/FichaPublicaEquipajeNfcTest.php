@@ -7,9 +7,9 @@ use App\Models\Equipaje;
 use App\Models\Hijo;
 use App\Models\PulseraNfc;
 use App\Models\User;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -80,6 +80,23 @@ class FichaPublicaEquipajeNfcTest extends TestCase
                 $table->unsignedBigInteger('grupo_id')->nullable();
                 $table->unsignedBigInteger('subgrupo_id')->nullable();
                 $table->unsignedBigInteger('paquete_id')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('grupos')) {
+            Schema::create('grupos', function (Blueprint $table) {
+                $table->id();
+                $table->string('nombre');
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('subgrupos')) {
+            Schema::create('subgrupos', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('grupo_id');
+                $table->string('nombre');
                 $table->timestamps();
             });
         }

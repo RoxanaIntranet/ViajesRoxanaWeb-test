@@ -10,7 +10,7 @@ Administrar el inventario de pulseras NFC (alta masiva, estados y asignación) y
 
 El módulo tiene dos superficies:
 
-1. **Admin (`/Fichas-nfc`)** — CRUD de inventario: crear N pulseras a la vez, buscar, editar nombre/estado/tipo y asignar a hijo o a equipaje.
+1. **Admin (`/Fichas-nfc`)** — CRUD de inventario: crear N pulseras a la vez, buscar, filtrar por destino (alumno o maleta), estado, grupo y subgrupo, editar nombre/estado/tipo y asignar a hijo o a equipaje. La tabla muestra el grupo y el subgrupo del alumno asignado.
 2. **Ficha pública (`/ficha/{token}`)** — Página Inertia sin autenticación obligatoria. El token es un UUID hex de 32 caracteres (sin guiones).
 
 Tipos de destino (`pulseras_nfc.tipo`):
@@ -56,6 +56,7 @@ Editar: PUT /Fichas-nfc/{id} (tipo, hijo, preinscrito o equipaje, estado)
 Si hay destino → estado Asignada; si se desasigna → Disponible
 Al vincular un preinscrito → conserva token y pasa de participante_id a hijo_id
 Liberar asignadas: POST /Fichas-nfc/liberar-asignadas → quita destino y deja Disponible
+Exportar: GET /Fichas-nfc/exportar → Excel (.xlsx) con las filas del filtro activo, sin paginar
 ```
 
 ### Escaneo público (alumno)
@@ -107,6 +108,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 | `app/Actions/AssignPulseraAlumno.php` | Asignación, desasignación y transferencia transaccional de pulseras de alumno |
 | `app/Actions/AssignPulseraMaleta.php` | Asignación de etiquetas de maleta al alumno, con o sin `equipaje` |
 | `app/Http/Controllers/PulseraNfcController.php` | Inventario admin |
+| `app/Exports/PulseraNfcExcel.php` | Excel del inventario filtrado |
 | `app/Http/Controllers/FichaPublicaNfcController.php` | Ficha pública y asistencia |
 | `app/Models/PulseraNfc.php` | Modelo, constantes, accessor `url_publica` |
 | `resources/js/Pages/PulseraNfc/Index.jsx` | Lista admin |
@@ -121,6 +123,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 | --- | --- | --- | --- |
 | GET/POST/PUT/DELETE | `/Fichas-nfc`… | `Fichas-nfc.*` | `auth` + `admin` |
 | POST | `/Fichas-nfc/liberar-asignadas` | `Fichas-nfc.liberar-asignadas` | `auth` + `admin`. Quita destino de todas las pulseras en estado Asignada |
+| GET | `/Fichas-nfc/exportar` | `Fichas-nfc.export` | `auth` + `admin`. Excel de las fichas que cumplen el filtro (search, estado, tipo, grupo, subgrupo). Va antes del resource para que `exportar` no se interprete como id |
 | GET | `/ficha/{token}` | `ficha-publica.show` | Público (`token` hex 32). Solo tipo alumno; si es maleta, redirige |
 | GET | `/ficha/maleta/{token}` | `ficha-publica.maleta` | Público. Solo tipo maleta; si es alumno, redirige |
 | GET | `/ficha/maleta/{token}/pdf` | `ficha-publica.maleta.pdf` | Público (solo pulseras tipo maleta) |
@@ -173,6 +176,8 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 - Al borrar un `equipaje`, la etiqueta NFC sigue del alumno si ya estaba asignada; solo se vacía `equipaje_id`.
 - Al asignar destino el estado pasa a Asignada; al quitar destino, a Disponible (si antes estaba asignada).
 - **Liberar asignadas:** el admin puede, con confirmación, dejar sin destino y en Disponible **todas** las pulseras en estado Asignada (alumno, preinscrito o maleta). No modifica Perdida, Bloqueada ni Dañada.
+- **Filtros de inventario:** destino (`tipo` alumno o maleta), estado, grupo y subgrupo. El grupo de un alumno vinculado sale de su inscripción; el de un pendiente, de `participantes`. Una maleta colgada solo del equipaje usa la inscripción del dueño. La columna Grupo / Subgrupo muestra ese par; si hay varios viajes, enseña el del filtro o, si no hay filtro, el más reciente.
+- **Exportar Excel:** el botón junto a Asignar alumnos descarga un `.xlsx` con **todas** las filas del filtro aplicado (no solo la página de 10). Sin filtro, exporta el inventario completo. Columnas, en este orden: Nro (1, 2, 3… según el orden del archivo), Nombre (tipo físico: Correa, Sin correa, Con hueco, Tarjeta), Destinatario (alumno asignado), Documento de identidad, Grupo, Subgrupo, Estado, Token y Link de pulsera (URL pública de la ficha).
 
 ### Ficha pública
 
@@ -242,6 +247,22 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 **Por qué:** Al terminar un viaje hay que devolver el inventario a Disponible. Editar ficha por ficha no escala. Un POST masivo solo toca `estado = Asignada` y limpia `hijo_id`, `participante_id` y `equipaje_id`, para no reactivar pulseras perdidas, bloqueadas o dañadas.
 
 **Alternativa descartada:** Liberar también las perdidas/bloqueadas. El hardware no está operativo; el estado debe conservarse.
+
+### Filtro por grupo y subgrupo en el inventario NFC
+
+**Fecha:** Octubre 2026
+
+**Por qué:** El día del viaje el inventario se reparte por bus. Buscar por nombre no alcanza cuando hay que ver solo las fichas de un grupo o de un subgrupo, y distinguir pulseras de alumno de etiquetas de maleta.
+
+**Alternativa descartada:** Guardar `grupo_id` en `pulseras_nfc`. El grupo ya está en la inscripción o en el padrón; copiarlo se desactualiza cuando el alumno cambia de subgrupo.
+
+### Excel del inventario filtrado
+
+**Fecha:** Octubre 2026
+
+**Por qué:** En el bus hace falta la lista completa del grupo o del subgrupo, con el alumno, su documento y el enlace para abrir la ficha. La tabla pagina de 10 en 10 y no trae esa lista. El Excel usa los mismos filtros, sin cortar por página. El Nro es el orden del archivo, no el id de la base.
+
+**Alternativa descartada:** Copiar todas las columnas de la tabla admin (id, detalle del apoderado, fecha). En campo se usa el destinatario, el documento y el link, no el id interno.
 
 ---
 

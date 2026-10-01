@@ -136,7 +136,7 @@ flowchart TB
 | GET | `/check-in` | `check-in.index` | `auth`, `admin`, `nocache` |
 | PATCH | `/check-in/{participante}` | `check-in.update` | `auth`, `admin`, `nocache` |
 
-El atajo **Asignar alumnos** en Fichas NFC abre la misma pantalla.
+El atajo **Asignar alumnos** en Fichas NFC abre la misma pantalla. El Excel de ese inventario lista, por cada ficha del filtro, el destinatario, su documento, el grupo, el subgrupo y el link público de la pulsera que aquí se asignó.
 
 Esta pantalla **no reemplaza** Subgrupos ni Fichas NFC: es el atajo de búsqueda + las dos asignaciones juntas.
 

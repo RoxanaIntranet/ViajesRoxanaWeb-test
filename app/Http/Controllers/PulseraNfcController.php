@@ -4,10 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Actions\AssignPulseraAlumno;
 use App\Actions\AssignPulseraMaleta;
+use App\Exports\PulseraNfcExcel;
 use App\Models\Equipaje;
+use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Participante;
 use App\Models\PulseraNfc;
+use App\Models\Subgrupo;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
@@ -15,6 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PulseraNfcController extends Controller
 {
@@ -22,43 +28,24 @@ class PulseraNfcController extends Controller
 
     public function index(Request $request)
     {
-        $pulseras = PulseraNfc::query()
-            ->select([
-                'id',
-                'hijo_id',
-                'participante_id',
-                'tipo',
-                'equipaje_id',
-                'nombre',
-                'token',
-                'estado',
-                'created_at',
-            ])
-            ->with([
-                'hijo:id,nombres,doc_numero,user_id',
-                'hijo.user:id,name',
-                'participante:id,nombres,doc_numero,grupo_id,subgrupo_id,estado',
-                'participante.grupo:id,nombre',
-                'participante.subgrupo:id,nombre',
-                'equipaje:id,hijo_id,tip_maleta,num_etiqueta,color,marca',
-                'equipaje.hijo:id,nombres,doc_numero,user_id',
-                'equipaje.hijo.user:id,name',
-            ])
-            ->buscar($request->input('search'))
-            ->porEstado($request->input('estado'))
-            // id como desempate: el alta masiva comparte created_at y OFFSET repetiría filas.
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+        $pulseras = $this->inventarioQuery($request)
             ->paginate(10)
             ->withQueryString();
 
-        $pulseras->getCollection()->each(function (PulseraNfc $pulsera) {
-            $pulsera->equipaje?->setAppends([]);
-        });
+        $this->ocultarAppendsDeEquipaje($pulseras->getCollection());
+
+        $grupoId = $request->integer('grupo_id');
 
         return Inertia::render('PulseraNfc/Index', [
             'pulseras' => $pulseras,
-            'filters' => $request->only(['search', 'estado']),
+            'filters' => $request->only(['search', 'estado', 'tipo', 'grupo_id', 'subgrupo_id']),
+            'grupos' => Grupo::query()->orderBy('nombre')->get(['id', 'nombre']),
+            'subgrupos' => $grupoId > 0
+                ? Subgrupo::query()
+                    ->where('grupo_id', $grupoId)
+                    ->orderBy('nombre')
+                    ->get(['id', 'nombre', 'grupo_id'])
+                : [],
             'asignadasCount' => PulseraNfc::query()
                 ->where('estado', PulseraNfc::ESTADO_ASIGNADA)
                 ->count(),
@@ -66,6 +53,21 @@ class PulseraNfcController extends Controller
             'participantes' => $this->getParticipantesForForm(),
             'equipajes' => $this->getEquipajesForForm(),
         ]);
+    }
+
+    public function export(Request $request): BinaryFileResponse
+    {
+        $pulseras = $this->inventarioQuery($request)->get();
+        $this->ocultarAppendsDeEquipaje($pulseras);
+
+        $grupoId = $request->integer('grupo_id');
+        $subgrupoId = $request->integer('subgrupo_id');
+
+        return PulseraNfcExcel::download(
+            $pulseras,
+            $grupoId > 0 ? $grupoId : null,
+            $subgrupoId > 0 ? $subgrupoId : null
+        );
     }
 
     public function store(Request $request)
@@ -279,6 +281,64 @@ class PulseraNfcController extends Controller
             'participante_id' => 'participante pendiente',
             'equipaje_id' => 'maleta',
         ];
+    }
+
+    private function inventarioQuery(Request $request): Builder
+    {
+        return PulseraNfc::query()
+            ->select([
+                'id',
+                'hijo_id',
+                'participante_id',
+                'tipo',
+                'equipaje_id',
+                'nombre',
+                'token',
+                'estado',
+                'created_at',
+            ])
+            ->with([
+                'hijo:id,nombres,doc_numero,user_id',
+                'hijo.user:id,name',
+                'hijo.inscripciones' => fn ($query) => $this->inscripcionesDeViaje($query),
+                'participante:id,nombres,doc_numero,grupo_id,subgrupo_id,estado',
+                'participante.grupo:id,nombre',
+                'participante.subgrupo:id,nombre',
+                'equipaje:id,hijo_id,tip_maleta,num_etiqueta,color,marca',
+                'equipaje.hijo:id,nombres,doc_numero,user_id',
+                'equipaje.hijo.user:id,name',
+                'equipaje.hijo.inscripciones' => fn ($query) => $this->inscripcionesDeViaje($query),
+            ])
+            ->buscar($request->input('search'))
+            ->porEstado($request->input('estado'))
+            ->porTipo($request->input('tipo'))
+            ->porGrupo($request->input('grupo_id'))
+            ->porSubgrupo($request->input('subgrupo_id'))
+            // id como desempate: el alta masiva comparte created_at y OFFSET repetiría filas.
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
+    private function ocultarAppendsDeEquipaje(iterable $pulseras): void
+    {
+        foreach ($pulseras as $pulsera) {
+            $pulsera->equipaje?->setAppends([]);
+        }
+    }
+
+    /**
+     * La columna Grupo / Subgrupo usa la inscripción más reciente.
+     * Si el filtro apunta a un viaje anterior, la vista elige esa fila.
+     */
+    private function inscripcionesDeViaje(Relation $query): void
+    {
+        $query->select(['id', 'hijo_id', 'grupo_id', 'subgrupo_id', 'created_at'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->with([
+                'grupo:id,nombre',
+                'subgrupo:id,nombre',
+            ]);
     }
 
     private function getHijosForForm()
