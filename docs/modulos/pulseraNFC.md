@@ -188,7 +188,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 - Sesión autenticada: puede ver salud.
 - Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
 - Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
-- WhatsApp a familia: administrador, TC o doctor autenticado, en la ficha del alumno y en la de la maleta. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 500), pega el enlace del mapa del subgrupo y el POST encola la **misma plantilla** que trazabilidad (saludo, texto, mapa, grupo y hora) con `SendTrazabilidadWhatsAppJob` (`contexto` `ficha-publica-nfc`). El token puede ser de alumno o de maleta: el aviso sale al apoderado del dueño. No espera a json.pe: el TC puede seguir con el siguiente escaneo. `queue:work` envía y guarda una `notificacion` por destinatario. Requiere `QUEUE_CONNECTION=database` (o redis) y el worker, igual que trazabilidad. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus; un visitante anónimo queda en 5/min. Si el alumno aún no está vinculado, el botón no aparece.
+- WhatsApp a familia: administrador, TC o doctor autenticado, en la ficha del alumno y en la de la maleta. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 1500). El tipo `seguimiento` usa la plantilla fija y exige el enlace del mapa. `en_camino`, `llegada` y `libre` envían el texto del itinerario y reemplazan `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`; el mapa solo es obligatorio si el texto lo incluye. El POST encola con `SendTrazabilidadWhatsAppJob` (`contexto` `ficha-publica-nfc`). El token puede ser de alumno o de maleta: el aviso sale al apoderado del dueño. No espera a json.pe: el TC puede seguir con el siguiente escaneo aunque la señal del celular sea baja. En DigitalOcean, Supervisor corre `queue:work`, que envía y guarda una `notificacion` por destinatario. Requiere `QUEUE_CONNECTION=database` (o redis) y ese worker, igual que trazabilidad. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus; un visitante anónimo queda en 5/min. Si el alumno aún no está vinculado, el botón no aparece.
 
 ---
 
@@ -220,7 +220,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 
 **Fecha:** Septiembre 2026
 
-**Por qué:** En campo el TC escanea alumno por alumno. Esperar a json.pe en el mismo request deja el botón bloqueado cuando la señal es mala. El POST solo valida, guarda el mapa del subgrupo y encola un job por destinatario. El aviso sale con `queue:work`.
+**Por qué:** En campo el TC escanea alumno por alumno y la señal de internet es baja. Esperar a json.pe en el mismo request deja el botón bloqueado. El POST solo valida, guarda el mapa del subgrupo y encola un job por destinatario. En DigitalOcean, Supervisor corre `queue:work` y ese proceso envía el aviso.
 
 **Alternativa descartada:** Seguir llamando a json.pe dentro del POST. Con dos destinatarios y red lenta el modal se queda en "Enviando..." y el siguiente escaneo espera.
 
@@ -276,8 +276,8 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 | Asistencia en pulsera de maleta | `422` |
 | WhatsApp sin ser admin, TC o doctor | `403` |
 | Demasiados envíos WhatsApp seguidos | `429` con espera en segundos; 90/min con sesión, 5/min anónimo |
-| Mensaje WhatsApp vacío o mayor a 500 caracteres | `422` |
-| Enlace del mapa vacío o no válido | `422` |
+| Mensaje WhatsApp vacío o mayor a 1500 caracteres | `422` |
+| Enlace del mapa vacío cuando el aviso lo usa | `422` |
 | Liberar asignadas sin pulseras en ese estado | Mensaje de éxito indicando que no había nada que liberar |
 
 ---

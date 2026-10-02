@@ -3,6 +3,14 @@
 Capa visual ligera para mantener consistencia en la interfaz. Los tokens viven en
 `tailwind.config.js`.
 
+Quien completa registro y fichas es un padre con poco manejo de tecnología, vista corta y poca confianza ante un texto confuso. Las pantallas familiares priorizan:
+
+- un paso a la vez y etiquetas cortas;
+- texto grande y contrastado (el `Label` de auth usa `text-lg`, 18px);
+- mensajes con ortografía correcta, que digan qué ocurrió y qué sigue.
+
+El contexto operativo está en [flujo-sistema.md](flujo-sistema.md).
+
 La organización distingue responsabilidades:
 
 - `resources/js/Components/ui/`: primitivas visuales genéricas.

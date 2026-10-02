@@ -6,6 +6,28 @@ La Intranet Viajes Roxana gestiona la operación de viajes escolares y la inform
 
 La aplicación web funciona con Laravel, Inertia.js y React. Los formularios y páginas no se renderizan como Blade tradicional: Laravel entrega datos y navegación mediante Inertia, y React representa la interfaz.
 
+## Contexto de uso
+
+Dos condiciones marcan cómo se diseña y se opera la intranet.
+
+### Padres de familia
+
+Quien usa las pantallas familiares es un padre o apoderado. En general tiene poco manejo de tecnología, lee con dificultad la letra pequeña (vista corta) y desconfía si un texto es ambiguo o está mal escrito. Por eso registro, fichas, toasts, correos y WhatsApp deben:
+
+- pedir un solo paso a la vez, con pocas palabras;
+- usar texto grande y contrastado;
+- decir con claridad qué ocurrió, con ortografía correcta, para no dejar duda.
+
+El detalle visual está en [design-system.md](design-system.md). Cómo hablarle al padre está en [flujo-padre.md](flujo-padre.md).
+
+### Campo, señal débil y cola
+
+En el viaje la señal de internet es baja. Esa es la debilidad operativa: asignar alumnos, escanear pulseras y avisar a las familias tiene que ser rápido y automático, sin esperar a que responda WhatsApp o el correo.
+
+Los envíos salen de la petición HTTP y quedan en cola. En el servidor de DigitalOcean, Supervisor mantiene `php artisan queue:work` en ejecución. El navegador guarda y sigue; el worker envía cuando el servidor tiene red. Sin ese proceso, los jobs se quedan en la tabla `jobs`.
+
+Aplica a trazabilidad, WhatsApp desde la ficha NFC, bienvenida, vinculación, fichas completas y recuperación de contraseña. Ver [modulos/trazabilidad.md](modulos/trazabilidad.md), [modulos/pulseraNFC.md](modulos/pulseraNFC.md) y [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
+
 ## Tecnologías utilizadas
 
 | Área | Tecnología |
@@ -18,6 +40,7 @@ La aplicación web funciona con Laravel, Inertia.js y React. Los formularios y p
 | Mensajería | WhatsApp json.pe y Twilio para notificaciones pendientes |
 | Documentos | DomPDF para exportación de equipaje |
 | Autenticación API | Laravel Sanctum en las rutas protegidas |
+| Cola | `queue:work` bajo Supervisor en el servidor de DigitalOcean |
 
 Para la estructura técnica, responsabilidades de carpetas y decisiones de seguridad vigentes, consultar [arquitectura.md](arquitectura.md) y [decisiones-tecnicas.md](decisiones-tecnicas.md).
 
@@ -179,7 +202,7 @@ flowchart LR
     Formulario --> Registros
 ```
 
-El administrador elige un subgrupo activo, selecciona un mensaje del itinerario del grupo (según la fecha) o redacta uno con ubicación, y lo confirma. El POST registra un evento de trazabilidad por hijo y **encola** un WhatsApp por destinatario (padre y contactos de emergencia con opt-in, sin repetir teléfono). json.pe no se llama dentro de la petición HTTP: así nginx no corta con 504 cuando el subgrupo es grande. Cada job crea una `notificacion` en estado enviado o fallo.
+El administrador elige un subgrupo activo, selecciona un mensaje del itinerario del grupo (según la fecha) o redacta uno con ubicación, y lo confirma. El POST registra un evento de trazabilidad por hijo y **encola** un WhatsApp por destinatario (padre y contactos de emergencia con opt-in, sin repetir teléfono). json.pe no se llama dentro de la petición HTTP: en campo la señal es baja y, con un subgrupo grande, nginx cortaría con 504. Supervisor en DigitalOcean procesa la cola con `queue:work`. Cada job crea una `notificacion` en estado enviado o fallo.
 
 La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md](modulos/trazabilidad.md).
 
@@ -208,7 +231,7 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 3. **Alumno** (`/ficha/{token}`): un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje. Una sesión autenticada puede ver salud; administrador, rol 2 o doctor pueden ver también nutrición.
 4. **Maleta** (`/ficha/maleta/{token}`): muestra al dueño, el viaje y, si el padre ya registró la pieza, los datos del equipaje. Funciona aunque aún no haya fotos.
 5. En ficha de alumno, el visitante puede enviar `POST /ficha/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
-6. En la ficha del alumno y en la de la maleta, un administrador, un TC o un doctor autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha), pega el enlace del mapa y el POST encola la **misma plantilla** que trazabilidad (`SendTrazabilidadWhatsAppJob`). json.pe no corre en esa petición: `queue:work` envía y registra cada aviso en `notificaciones`. El limiter `ficha-whatsapp` permite 90 envíos/min por usuario autenticado (recorrer un bus) y 5/min por IP anónima.
+6. En la ficha del alumno y en la de la maleta, un administrador, un TC o un doctor autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha). El tipo `seguimiento` exige el enlace del mapa y usa la plantilla fija. Los otros tipos envían el texto del itinerario y reemplazan los huecos; el mapa solo hace falta si el texto lo incluye. El POST encola `SendTrazabilidadWhatsAppJob`. json.pe no corre en esa petición: `queue:work` envía y registra cada aviso en `notificaciones`. El limiter `ficha-whatsapp` permite 90 envíos/min por usuario autenticado (recorrer un bus) y 5/min por IP anónima.
 
 La asistencia se registra en la base de datos. Su entrega posterior depende del procesamiento de notificaciones pendientes configurado con Twilio. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 

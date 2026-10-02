@@ -174,11 +174,11 @@ El mensaje llega al apoderado y, si existe, al contacto de emergencia. El mismo 
 2. Revisa los teléfonos de arriba (apoderado y emergencia).
 3. Si el viaje dura varios días, elige el **día del viaje**.
 4. Elige un **mensaje del itinerario**. El texto se copia al recuadro y puedes editarlo. Si ese día no hay mensajes, escribe el aviso a mano.
-5. Pega el **enlace del mapa** de seguimiento de ese subgrupo. Sin ese enlace no se envía.
-6. Revisa el mensaje (máximo 500 caracteres).
+5. Pega el **enlace del mapa** si el aviso es de seguimiento o el texto trae `{mapa}`. Si es la llegada al colegio y no lleva mapa, puedes dejarlo vacío.
+6. Revisa la vista previa (máximo 1500 caracteres). En seguimiento el sistema agrega saludo, mapa y hora. En los otros tipos solo cambia `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`.
 7. Pulsa **Enviar WhatsApp**.
 
-Verás un aviso de que el mensaje se envió. Puedes seguir con el siguiente alumno. La familia recibe un texto de seguimiento del viaje, con el mensaje y el mapa.
+Verás un aviso de que el mensaje quedó registrado. Puedes seguir con el siguiente alumno: el envío no espera a la señal del celular. En el servidor, la cola (`queue:work`) entrega el WhatsApp. La familia recibe un texto de seguimiento del viaje, con el mensaje y el mapa.
 
 Si el botón dice «No hay teléfonos registrados», no hay celular del apoderado ni contacto de emergencia.
 
@@ -195,7 +195,7 @@ Si el botón dice «No hay teléfonos registrados», no hay celular del apoderad
 | Aviso amarillo de vinculación pendiente | El apoderado todavía no vinculó al estudiante. |
 | Ficha de pulsera no disponible | La pulsera no está asignada, o está bloqueada, perdida o dañada. |
 | El botón de llamar no marca | El coordinador no tiene un celular válido en el sistema. |
-| WhatsApp al apoderado pide el enlace del mapa | Hay que pegar el enlace de seguimiento GPS del subgrupo. |
+| WhatsApp al apoderado pide el enlace del mapa | El aviso es de seguimiento, o el texto incluye el hueco del mapa. Hay que pegar el enlace de seguimiento GPS del subgrupo. |
 | «Demasiados mensajes seguidos» | Espera un momento y vuelve a enviar. |
 
 ---

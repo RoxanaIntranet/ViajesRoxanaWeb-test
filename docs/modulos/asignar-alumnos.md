@@ -4,7 +4,7 @@
 
 Permitir al administrador buscar un alumno del padrón por DNI o nombre y asignarle **subgrupo**, **pulsera NFC de alumno** y **etiquetas NFC de maleta** en una sola operación, aunque el padre aún no lo haya vinculado ni registrado el equipaje.
 
-Resuelve el apuro del día del viaje: no hace falta abrir Subgrupos y Fichas NFC por separado, ni esperar a que exista un registro en `hijos`.
+Resuelve el apuro del día del viaje: no hace falta abrir Subgrupos y Fichas NFC por separado, ni esperar a que exista un registro en `hijos`. En campo la señal es baja, así que esta pantalla confirma subgrupo y pulseras en un solo guardado, contra la base de datos, sin llamar a WhatsApp ni a otros servicios externos.
 
 ---
 

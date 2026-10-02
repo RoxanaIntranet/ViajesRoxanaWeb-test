@@ -4,7 +4,9 @@
 
 Viajes Roxana es una intranet para la gestión de viajes escolares. Centraliza la operación de paquetes, grupos, subgrupos e inscripciones, y permite a padres, coordinadores y médicos acceder a información acorde con su rol. También ofrece consultas públicas controladas mediante pulseras NFC y una API para la aplicación móvil.
 
-El sistema es un **monolito Laravel**: el backend y la interfaz web se despliegan como una sola aplicación. La interfaz no es Blade tradicional; Laravel entrega páginas de **Inertia.js** que React renderiza en el navegador.
+El sistema es un **monolito Laravel**: el backend y la interfaz web se despliegan como una sola aplicación en un servidor de DigitalOcean. La interfaz no es Blade tradicional; Laravel entrega páginas de **Inertia.js** que React renderiza en el navegador.
+
+En ese servidor, Supervisor mantiene `php artisan queue:work`. La operación en campo tiene señal de internet baja; correo y WhatsApp se encolan para que el navegador no espere a la red externa. El contexto de uso (padres y campo) está en [flujo-sistema.md](flujo-sistema.md).
 
 ## Diagrama de capas
 
@@ -52,6 +54,7 @@ flowchart TB
 | API móvil | Rutas Laravel bajo `/api/v1` y middleware `auth:sanctum` |
 | Mapas | Mapbox GL y proxy interno `MapboxController` |
 | Mensajería | WhatsApp json.pe; Twilio para el comando de notificaciones pendientes |
+| Cola | `queue:work` supervisado en DigitalOcean (`QUEUE_CONNECTION=database` o redis) |
 | Documentos | DomPDF para exportar equipaje |
 
 ## Organización del código
@@ -136,7 +139,7 @@ Las rutas administrativas y los paneles especializados combinan `auth` con middl
 
 Los controladores aplican validaciones de pertenencia para recursos sensibles. Por ejemplo, un padre solo puede consultar su hijo y el dashboard de TC o doctor comprueba que el recurso esté asignado al usuario autenticado.
 
-La ficha pública NFC (`/ficha/{token}`) limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador, rol 2 o doctor. Un TC, un doctor o un admin puede encolar WhatsApp a la familia desde la ficha del alumno o de la maleta, con el itinerario del grupo, el enlace del mapa y la misma plantilla que trazabilidad. El POST no espera a json.pe. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
+La ficha pública NFC (`/ficha/{token}`) limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador, rol 2 o doctor. Un TC, un doctor o un admin puede encolar WhatsApp a la familia desde la ficha del alumno o de la maleta, con el itinerario del grupo y el mismo armado de mensaje que trazabilidad. El POST no espera a json.pe. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 
 El alta de un apoderado requiere antes un código existente de `grupos.codigo`. Tras validarlo, Laravel guarda `registration_group_id` exclusivamente en la sesión del visitante. `RegisteredUserController` comprueba esa sesión antes de mostrar el wizard y antes de crear el usuario; al finalizar elimina la clave, sin persistir el grupo en `users`.
 
@@ -164,7 +167,7 @@ La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nomb
 | `SendHijoRegistradoEmailJob` | Envía el correo de vinculación de hijo (`emails.hijo-vinculacion`). |
 | `SendHijoVinculacionWhatsAppJob` | Envía WhatsApp de vinculación al teléfono del padre. |
 | `SendFichasCompletasEmailJob` | Envía el correo al completar las 3 fichas del hijo (`emails.fichas-completas`). |
-| `SendTrazabilidadWhatsAppJob` | Envía el WhatsApp de seguimiento por destinatario fuera del POST HTTP. Lo usan trazabilidad y la ficha NFC (`contexto` `ficha-publica-nfc`). |
+| `SendTrazabilidadWhatsAppJob` | Envía el WhatsApp de seguimiento por destinatario fuera del POST HTTP. Lo usan trazabilidad y la ficha NFC (`contexto` `ficha-publica-nfc`). En DigitalOcean lo procesa `queue:work` bajo Supervisor. |
 | `FichasCompletasPdf` | Arma en memoria el PDF de datos personales, ficha médica y ficha nutricional. | 
 | `SendFichasCompletasWhatsAppJob` | Envía al padre el WhatsApp de fichas completas con ese PDF. Si el archivo no sale, envía solo el texto. |
 | `MigrateGeolocalizacionToDatabase` | Migra periódicamente ubicaciones desde Redis hacia MySQL. |

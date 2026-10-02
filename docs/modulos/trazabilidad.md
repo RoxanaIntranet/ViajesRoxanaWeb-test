@@ -92,9 +92,12 @@ queue:work → WhatsApp json.pe + Notificacion (enviado / fallo)
 4. Si un padre tiene varios hijos en el mismo subgrupo, recibe **un solo mensaje** con todos los nombres.
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
 6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp. El POST HTTP no espera a json.pe: encola un job por destinatario para no saturar nginx (504).
-7. El mensaje de WhatsApp incluye el **enlace del mapa** del subgrupo (`subgrupos.url_mapa`). No va hardcodeado: el coordinador lo pega o edita en el formulario. Cada subgrupo puede tener un mapa distinto (por ejemplo otro sharing de GPS). Al enviar, el enlace se guarda en el subgrupo para el próximo aviso.
-8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Al elegir uno se rellena el texto; el coordinador puede editarlo antes de enviar. El backend sigue recibiendo el mismo campo `descripcion`. Si ese día no tiene itinerario, se escribe a mano. La plantilla de WhatsApp (saludo, texto, mapa, grupo y hora) vive en `WhatsAppService::plantillaSeguimientoViaje` y también la usa el envío desde la ficha NFC.
-9. Requiere `QUEUE_CONNECTION=database` (o redis) y un worker `php artisan queue:work`. Con `sync`, el job corre después de responder al navegador (`afterResponse`) para evitar el 504, pero un subgrupo muy grande aún puede chocar con el tiempo máximo de PHP.
+7. El enlace del mapa (`subgrupos.url_mapa`) lo pega el coordinador. Cada subgrupo puede tener un mapa distinto. Si el aviso lo usa, al enviar se guarda para el próximo. Un cierre sin mapa no borra el enlace anterior.
+8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Cada mensaje tiene un **tipo**:
+   - `seguimiento`: el texto corto se inserta en la plantilla fija (saludo, hijo, mapa, grupo y hora). El mapa es obligatorio.
+   - `en_camino`, `llegada` y `libre`: el texto del itinerario es el WhatsApp. Al enviar se reemplazan `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`. Instagram, TikTok y la asesora se escriben en el texto, no son huecos.
+   El mapa solo es obligatorio si el texto trae `{mapa}`. El máximo es 1500 caracteres. Al elegir un mensaje se copia el texto y el tipo; se puede editar antes de enviar. Si ese día no tiene itinerario, se escribe a mano y sale como seguimiento. La misma regla la usa la ficha NFC (`WhatsAppService::armarMensajeParte`).
+9. Requiere `QUEUE_CONNECTION=database` (o redis) y un worker `php artisan queue:work`. En producción, Supervisor lo mantiene activo en el servidor de DigitalOcean: en campo la señal es baja y el POST no puede esperar a json.pe. Con `sync`, el job corre después de responder al navegador (`afterResponse`) para evitar el 504, pero un subgrupo muy grande aún puede chocar con el tiempo máximo de PHP.
 
 ---
 
@@ -169,6 +172,7 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 | 504 Gateway Time-out      | El POST esperaba a json.pe por cada padre. Debe encolarse; verificar `QUEUE_CONNECTION` y `queue:work`. |
 | Aviso registrado pero no llega WhatsApp | Cola sin worker, token vacío o json.pe lento; la notificación queda en `fallo` |
 | “El campo url mapa debe ser una URL válida” | El enlace no empieza con `http://` o `https://` |
+| “Pega el enlace de seguimiento GPS” | El tipo es seguimiento, o el texto incluye `{mapa}`, y el enlace está vacío |
 | “Data too long for column mensaje” | Columna antigua `VARCHAR(255)`; debe ser `TEXT`. Correr migraciones. |
 
 
@@ -204,7 +208,15 @@ Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es indep
 
 **Fecha:** Septiembre 2026
 
-**Por qué:** json.pe se llamaba en el mismo request, con cURL de hasta 60s por destinatario. Con un bus lleno nginx devolvía 504 Gateway Time-out. El POST ahora solo persiste `trazabilidad` y encola `SendTrazabilidadWhatsAppJob`. La notificación se crea en el job (enviado/fallo) para no mezclarla con el comando Twilio de pendientes NFC.
+**Por qué:** json.pe se llamaba en el mismo request, con cURL de hasta 60s por destinatario. Con un bus lleno nginx devolvía 504 Gateway Time-out, y en campo la señal es baja: el coordinador no puede quedarse esperando. El POST ahora solo persiste `trazabilidad` y encola `SendTrazabilidadWhatsAppJob`. Supervisor en DigitalOcean corre `queue:work` y envía fuera de esa petición. La notificación se crea en el job (enviado/fallo) para no mezclarla con el comando Twilio de pendientes NFC.
 
 **Alternativa descartada:** Subir `fastcgi_read_timeout` en nginx. Enmascara el problema y sigue bloqueando al coordinador.
+
+### Tipos de parte en el itinerario
+
+**Fecha:** Octubre 2026
+
+**Por qué:** La plantilla fija siempre ponía «Su hijo(a) {nombre}» delante del texto. Un aviso de bus (tiempo de llegada y mapa en la misma línea) y el cierre en el colegio (hijo dentro de la frase, sin mapa, con redes escritas a mano) no cabían en esa frase. Cada fila del itinerario elige el tipo. `seguimiento` conserva el molde anterior. Los demás envían el texto y solo rellenan `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`.
+
+**Alternativa descartada:** Dejar que el coordinador redacte el WhatsApp completo en el bus, familia por familia. Con poca señal se equivoca el nombre y se pierde el aviso único por padre.
 

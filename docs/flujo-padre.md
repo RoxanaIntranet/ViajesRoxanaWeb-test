@@ -3,6 +3,8 @@
 Documento para marketing, colegios y comunicación con familias.  
 Describe **todo lo que hace un padre o apoderado**, desde crear su cuenta hasta el día del viaje, y **qué datos debe completar** en cada paso.
 
+Al escribirle (pantalla, correo o WhatsApp): usa pocas palabras, un solo paso, letra que se lea fácil y ortografía correcta. Muchos padres tienen poco manejo de tecnología, vista corta y desconfían si el mensaje no dice con claridad qué pasó.
+
 ---
 
 ## En una frase
