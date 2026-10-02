@@ -7,6 +7,7 @@ import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import TextInput from '@/Components/TextInput';
 import { Select } from '@/Components/ui';
+import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, mensajeRequiereMapa, useInsercionHueco } from '@/Components/HuecosMensaje';
 import Swal from 'sweetalert2';
 
 /** Texto corto en el <option>; el textarea recibe el mensaje completo. */
@@ -42,6 +43,11 @@ export default function Mensaje({
     return diasItinerario[0]?.fecha || '';
   });
   const [itinerarioId, setItinerarioId] = useState('');
+  const { ref: mensajeRef, insertar } = useInsercionHueco(
+    data.descripcion,
+    (texto) => setData((prev) => ({ ...prev, descripcion: texto })),
+  );
+  const requiereMapa = mensajeRequiereMapa(data.descripcion);
 
   const diaSeleccionado = useMemo(
     () => diasItinerario.find((dia) => dia.fecha === fechaItinerario) || null,
@@ -117,7 +123,7 @@ export default function Mensaje({
       return;
     }
 
-    if (!data.url_mapa.trim()) {
+    if (mensajeRequiereMapa(data.descripcion) && !data.url_mapa.trim()) {
       Swal.fire({
         icon: 'warning',
         title: 'Enlace del mapa requerido',
@@ -314,18 +320,22 @@ export default function Mensaje({
               </p>
             )}
             <InputLabel htmlFor="descripcion" value="Mensaje para los padres" className="text-lg font-semibold mb-3" />
+            <BotonesHuecosMensaje onInsert={insertar} disabled={processing} />
+            <AyudaHuecosMensaje className="mt-2 mb-3" />
             <textarea
+              ref={mensajeRef}
               id="descripcion"
               value={data.descripcion}
               onChange={(e) => setData((prev) => ({ ...prev, descripcion: e.target.value }))}
-              className="w-full px-4 py-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-base"
-              rows={5}
-              placeholder="Ejemplo: Los niños han llegado de forma segura al hotel y están descansando."
+              maxLength={LIMITE_MENSAJE_SEGUIMIENTO}
+              className="w-full px-4 py-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y text-base"
+              rows={6}
+              placeholder="Sr {padre}, su hijo {hijo} ya va en camino. Ubicación: {mapa}"
             />
             <InputError message={errors.descripcion} className="mt-2" />
             <div className="flex justify-between items-center mt-3 text-sm text-gray-500">
-              <span>Se enviará por WhatsApp con la ubicación GPS</span>
-              <span>{data.descripcion?.length || 0}/500</span>
+              <span>La ubicación GPS del envío se guarda con el aviso</span>
+              <span>{data.descripcion?.length || 0}/{LIMITE_MENSAJE_SEGUIMIENTO}</span>
             </div>
             
           </div>
@@ -404,7 +414,7 @@ export default function Mensaje({
               </SecondaryButton>
               <PrimaryButton
                 type="submit"
-                disabled={processing || !data.descripcion.trim() || !data.url_mapa.trim() || !data.latitud || !data.longitud || padres.length === 0}
+                disabled={processing || !data.descripcion.trim() || (requiereMapa && !data.url_mapa.trim()) || !data.latitud || !data.longitud || padres.length === 0}
                 className="flex-1 justify-center py-4 bg-green-600 hover:bg-green-700"
               >
                 {processing ? 'Enviando...' : 'Enviar WhatsApp a padres'}

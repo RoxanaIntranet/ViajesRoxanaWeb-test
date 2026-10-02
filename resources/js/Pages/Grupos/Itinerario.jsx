@@ -2,12 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Card from '@/Components/Card';
+import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, useInsercionHueco } from '@/Components/HuecosMensaje';
 import { Button, FormError } from '@/Components/ui';
 import { formatDateRange, formatDateSafe } from '@/utils/dateUtils';
 import { showDelete, showError, showSuccess } from '@/utils/swal';
 
 const textareaClass =
-  'w-full min-h-[40px] h-[40px] sm:h-[40px] px-3 py-2 bg-surface-input border border-transparent rounded-input focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-sm text-gray-900 placeholder-gray-500 resize-y';
+    'w-full min-h-[5.5rem] px-3 py-2 bg-surface-input border border-transparent rounded-input focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200 text-sm text-gray-900 placeholder-gray-500 resize-y';
 
 const timeInputClass =
   'w-full px-3 py-2 text-sm bg-surface-input border border-transparent rounded-input focus:ring-2 focus:ring-red-500 focus:border-red-500 text-gray-900';
@@ -71,6 +72,7 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
     hora: item?.hora || '',
     mensaje: item?.mensaje || '',
   });
+  const { ref: mensajeRef, insertar } = useInsercionHueco(data.mensaje, (texto) => setData('mensaje', texto));
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -123,19 +125,22 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
           <label htmlFor={`mensaje-${formId}`} className="block mb-1 text-xs font-semibold text-gray-600">
             Mensaje
           </label>
+          <BotonesHuecosMensaje onInsert={insertar} disabled={processing} />
+          <AyudaHuecosMensaje className="mt-1 mb-1.5" />
           <textarea
+            ref={mensajeRef}
             id={`mensaje-${formId}`}
             value={data.mensaje}
             onChange={(e) => setData('mensaje', e.target.value)}
-            maxLength={500}
+            maxLength={LIMITE_MENSAJE_SEGUIMIENTO}
             required
-            rows={1}
-            placeholder="Texto para los padres"
+            rows={4}
+            placeholder="Sr {padre}, su hijo {hijo} ya va en camino."
             className={textareaClass}
           />
           <div className="mt-0.5 flex items-start justify-between gap-2">
             <FormError message={errors.mensaje} className="text-xs" />
-            <span className="ml-auto text-[11px] text-gray-400 tabular-nums">{data.mensaje.length}/500</span>
+            <span className="ml-auto text-[11px] text-gray-400 tabular-nums">{data.mensaje.length}/{LIMITE_MENSAJE_SEGUIMIENTO}</span>
           </div>
         </div>
 

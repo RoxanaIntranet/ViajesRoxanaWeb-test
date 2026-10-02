@@ -198,6 +198,29 @@ class GrupoItinerarioTest extends TestCase
         );
     }
 
+    public function test_guarda_un_mensaje_libre_con_huecos_mas_largo_que_el_limite_anterior(): void
+    {
+        $admin = $this->admin();
+        $fecha = now()->addWeek()->toDateString();
+        $grupo = $this->grupo($fecha, $fecha);
+        $mensaje = 'Su hijo {hijo} llegó. '.str_repeat('Gracias por confiar. ', 30);
+
+        $this->assertGreaterThan(500, mb_strlen($mensaje));
+
+        $this->actingAs($admin)
+            ->post(route('grupos.itinerario.store', $grupo), [
+                'hora' => '18:00',
+                'mensaje' => $mensaje,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('grupo_itinerarios', [
+            'grupo_id' => $grupo->id,
+            'mensaje' => $mensaje,
+        ]);
+    }
+
     public function test_no_permite_editar_una_hora_que_salte_el_siguiente_hito(): void
     {
         $admin = $this->admin();

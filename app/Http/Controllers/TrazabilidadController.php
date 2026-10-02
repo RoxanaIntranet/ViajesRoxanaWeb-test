@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class TrazabilidadController extends Controller
@@ -68,15 +69,28 @@ class TrazabilidadController extends Controller
      */
     public function enviarMensaje(Request $request, Subgrupo $subgrupo)
     {
+        $limite = WhatsAppService::LIMITE_MENSAJE_SEGUIMIENTO;
         $validated = $request->validate([
-            'descripcion' => 'required|string|max:500',
-            'url_mapa' => 'required|url|max:500',
+            'descripcion' => ['required', 'string', 'max:'.$limite],
+            'url_mapa' => [
+                Rule::requiredIf(fn () => WhatsAppService::requiereEnlaceMapa((string) $request->input('descripcion', ''))),
+                'nullable',
+                'url',
+                'max:500',
+            ],
             'latitud' => 'required|numeric|between:-90,90',
             'longitud' => 'required|numeric|between:-180,180',
+        ], [
+            'descripcion.required' => 'Escribe el mensaje para los padres.',
+            'descripcion.max' => "El mensaje no puede superar {$limite} caracteres.",
+            'url_mapa.required' => 'Pega el enlace de seguimiento GPS de este subgrupo.',
+            'url_mapa.url' => 'El enlace del mapa debe ser una URL válida.',
         ]);
 
-        // Cada subgrupo tiene su propio enlace de seguimiento; se guarda para el próximo envío.
-        $subgrupo->update(['url_mapa' => $validated['url_mapa']]);
+        // Cada subgrupo tiene su propio enlace. No se borra si este aviso no lo usa.
+        if (filled($validated['url_mapa'] ?? null)) {
+            $subgrupo->update(['url_mapa' => $validated['url_mapa']]);
+        }
 
         $subgrupo->load(['grupo.paquete']);
 
@@ -158,7 +172,7 @@ class TrazabilidadController extends Controller
                         $envio['nombresHijos'],
                         $validated['descripcion'],
                         $subgrupo,
-                        $validated['url_mapa']
+                        (string) ($validated['url_mapa'] ?? '')
                     ),
                 );
             }
@@ -269,12 +283,13 @@ class TrazabilidadController extends Controller
         Subgrupo $subgrupo,
         string $urlMapa
     ): string {
-        return WhatsAppService::plantillaSeguimientoViaje(
+        return WhatsAppService::armarMensajeSeguimiento(
+            $descripcion,
             $nombrePadre,
             $nombresHijos,
-            $descripcion,
             $subgrupo->grupo->nombre,
-            $urlMapa
+            $subgrupo->nombre,
+            $urlMapa,
         );
     }
 }

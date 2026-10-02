@@ -267,8 +267,63 @@ class FichaPublicaTest extends TestCase
                 && $job->mensajeCorto === 'Ya estamos a bordo'
                 && $job->contexto === 'ficha-publica-nfc'
                 && str_contains($job->mensajeWhatsApp, 'Ana López')
-                && str_contains($job->mensajeWhatsApp, 'https://maps.app.goo.gl/test');
+                && str_contains($job->mensajeWhatsApp, 'https://maps.app.goo.gl/test')
+                && str_contains($job->mensajeWhatsApp, 'SEGUIR EL RECORRIDO');
         });
+    }
+
+    public function test_staff_whatsapp_with_placeholders_is_sent_as_written(): void
+    {
+        Bus::fake();
+
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'name' => 'Rosa Quispe',
+            'phone' => '51'.random_int(900000000, 999999999),
+            'estado' => true,
+        ]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create([
+            'nombres' => 'Ana López',
+            'nums_emergencia' => [],
+        ]);
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), [
+                'mensaje' => 'Hola {padre}, {hijo} llegó al colegio.',
+            ])
+            ->assertOk();
+
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, function (SendTrazabilidadWhatsAppJob $job) {
+            return $job->mensajeWhatsApp === 'Hola Rosa, Ana López llegó al colegio.'
+                && $job->contexto === 'ficha-publica-nfc';
+        });
+    }
+
+    public function test_staff_whatsapp_with_map_placeholder_requires_the_link(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'phone' => '51'.random_int(900000000, 999999999),
+            'estado' => true,
+        ]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create(['nums_emergencia' => []]);
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), [
+                'mensaje' => 'Ubicación: {mapa}',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('url_mapa');
     }
 
     public function test_doctor_can_queue_whatsapp_and_parent_cannot(): void

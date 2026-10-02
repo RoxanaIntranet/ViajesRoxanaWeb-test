@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Throwable;
 
@@ -330,7 +331,6 @@ class FichaPublicaNfcController extends Controller
         ], 201);
     }
 
-  
     public function enviarMensajeWhatsApp(Request $request, string $token)
     {
         $pulsera = PulseraNfc::query()
@@ -351,11 +351,18 @@ class FichaPublicaNfcController extends Controller
             ], 403);
         }
 
+        $limite = WhatsAppService::LIMITE_MENSAJE_SEGUIMIENTO;
         $validated = $request->validate([
-            'mensaje' => ['required', 'string', 'max:500'],
-            'url_mapa' => ['required', 'url', 'max:500'],
+            'mensaje' => ['required', 'string', 'max:'.$limite],
+            'url_mapa' => [
+                Rule::requiredIf(fn () => WhatsAppService::requiereEnlaceMapa((string) $request->input('mensaje', ''))),
+                'nullable',
+                'url',
+                'max:500',
+            ],
         ], [
             'mensaje.required' => 'Escribe un mensaje para enviar.',
+            'mensaje.max' => "El mensaje no puede superar {$limite} caracteres.",
             'url_mapa.required' => 'Pega el enlace de seguimiento GPS de este subgrupo.',
             'url_mapa.url' => 'El enlace del mapa debe ser una URL válida.',
         ]);
@@ -369,7 +376,7 @@ class FichaPublicaNfcController extends Controller
         }
 
         $mensaje = trim((string) $validated['mensaje']);
-        $urlMapa = trim((string) $validated['url_mapa']);
+        $urlMapa = trim((string) ($validated['url_mapa'] ?? ''));
         if ($mensaje === '') {
             return response()->json(['message' => 'El mensaje es obligatorio.'], 422);
         }
@@ -378,8 +385,8 @@ class FichaPublicaNfcController extends Controller
         $subgrupo = $inscripcion?->subgrupo;
         $grupoNombre = $inscripcion?->grupo?->nombre ?? 'Viaje';
 
-        // Se guarda para el próximo aviso desde esta ficha o desde trazabilidad.
-        if ($subgrupo) {
+        // Se guarda para el próximo aviso. Un texto sin {mapa} no borra el enlace ya pegado.
+        if ($subgrupo && $urlMapa !== '') {
             $subgrupo->update(['url_mapa' => $urlMapa]);
         }
 
@@ -428,12 +435,13 @@ class FichaPublicaNfcController extends Controller
 
         try {
             foreach (array_values($destinatarios) as $destinatario) {
-                $mensajeWhatsApp = WhatsAppService::plantillaSeguimientoViaje(
+                $mensajeWhatsApp = WhatsAppService::armarMensajeSeguimiento(
+                    $mensaje,
                     $destinatario['nombre'],
                     $nombreHijo,
-                    $mensaje,
                     $grupoNombre,
-                    $urlMapa
+                    (string) ($subgrupo?->nombre ?? ''),
+                    $urlMapa,
                 );
 
                 // No espera a json.pe: el TC sigue escaneando y queue:work entrega el aviso.
@@ -868,7 +876,7 @@ class FichaPublicaNfcController extends Controller
             'inscripciones' => fn ($query) => $query
                 ->latest()
                 ->limit(1)
-                ->with(['grupo:id,nombre', 'subgrupo:id,grupo_id,url_mapa']),
+                ->with(['grupo:id,nombre', 'subgrupo:id,grupo_id,nombre,url_mapa']),
         ];
         $columnas = ['id', 'user_id', 'nombres', 'nums_emergencia'];
 

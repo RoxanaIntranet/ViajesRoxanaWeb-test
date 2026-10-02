@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Modal from '@/Components/Modal';
 import { Select } from '@/Components/ui';
+import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, mensajeRequiereMapa, useInsercionHueco } from '@/Components/HuecosMensaje';
 import { showToast } from '@/utils/swal';
 import { MessageCircle } from 'lucide-react';
 
@@ -88,6 +89,7 @@ export function WhatsAppPadreModal({
   );
   const mensajesDelDia = diaSeleccionado?.items ?? [];
   const hayItinerarioEnElGrupo = dias.some((dia) => dia.items?.length > 0);
+  const { ref: mensajeRef, insertar } = useInsercionHueco(mensaje, onChangeMensaje);
 
   const cambiarFechaItinerario = (fecha) => {
     setFechaItinerario(fecha);
@@ -114,7 +116,7 @@ export function WhatsAppPadreModal({
             </div>
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Enviar mensaje por WhatsApp</h3>
-              <p className="text-sm text-gray-500">Se enviará con la plantilla de seguimiento y el enlace del mapa</p>
+              <p className="text-sm text-gray-500">El texto se envía como lo escribes. Los botones ponen el dato de cada familia.</p>
             </div>
           </div>
 
@@ -214,19 +216,23 @@ export function WhatsAppPadreModal({
             <label htmlFor="mensaje-whatsapp" className="text-xs font-semibold uppercase tracking-wide text-gray-600">
               Mensaje para los padres
             </label>
+            <div className="mt-2">
+              <BotonesHuecosMensaje onInsert={insertar} disabled={enviando} />
+              <AyudaHuecosMensaje className="mt-1.5" />
+            </div>
             <textarea
+              ref={mensajeRef}
               id="mensaje-whatsapp"
-              rows={5}
-              maxLength={500}
+              rows={6}
+              maxLength={LIMITE_MENSAJE_SEGUIMIENTO}
               value={mensaje}
               onChange={(event) => onChangeMensaje(event.target.value)}
               disabled={enviando}
               className="mt-2 block w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-green-600 focus:ring-green-600"
-              placeholder="Escribe el mensaje o elige uno del itinerario..."
+              placeholder="Sr {padre}, su hijo {hijo} ya va en camino."
             />
-            <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
-              <span>Se enviará con plantilla de seguimiento</span>
-              <span>{mensaje?.length || 0}/500</span>
+            <div className="mt-2 flex items-center justify-end text-xs text-gray-500">
+              <span>{mensaje?.length || 0}/{LIMITE_MENSAJE_SEGUIMIENTO}</span>
             </div>
           </div>
 
@@ -321,7 +327,7 @@ export function useWhatsAppPadreNfc(token, ficha) {
       return;
     }
 
-    if (!mapa) {
+    if (mensajeRequiereMapa(texto) && !mapa) {
       setError('Pega el enlace de seguimiento GPS de este subgrupo.');
       return;
     }

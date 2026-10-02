@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Grupo;
 use App\Models\GrupoItinerario;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -94,9 +95,11 @@ class GrupoItinerarioController extends Controller
         $inicio = $grupo->fecha_inicio->toDateString();
         $fin = $grupo->fecha_fin->toDateString();
 
+        $limite = WhatsAppService::LIMITE_MENSAJE_SEGUIMIENTO;
+
         return $request->validate([
             'hora' => ['required', 'date_format:H:i'],
-            'mensaje' => ['required', 'string', 'max:500'],
+            'mensaje' => ['required', 'string', 'max:'.$limite],
             'fecha' => array_filter([
                 $grupo->esViajeDeUnSoloDia() ? 'nullable' : 'required',
                 'date',
@@ -107,7 +110,7 @@ class GrupoItinerarioController extends Controller
             'hora.required' => 'Indica la hora del mensaje.',
             'hora.date_format' => 'La hora debe tener el formato HH:MM.',
             'mensaje.required' => 'Escribe el mensaje para los padres.',
-            'mensaje.max' => 'El mensaje no puede superar 500 caracteres.',
+            'mensaje.max' => "El mensaje no puede superar {$limite} caracteres.",
             'fecha.required' => 'El mensaje debe pertenecer a un día del viaje.',
             'fecha.after_or_equal' => 'La fecha no está dentro del viaje.',
             'fecha.before_or_equal' => 'La fecha no está dentro del viaje.',

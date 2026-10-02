@@ -6,9 +6,12 @@ use Illuminate\Support\Facades\Log;
 
 class WhatsAppService
 {
+    /** Tope del texto libre de seguimiento (itinerario, trazabilidad y ficha NFC). */
+    public const LIMITE_MENSAJE_SEGUIMIENTO = 1500;
+
     /**
      * Mensaje de bienvenida al crear cuenta (registro o inscripción).
-     */ 
+     */
     public static function enviarWhatsApp($phone, $name)
     {
         $primerNombre = self::primerNombre($name);
@@ -126,8 +129,61 @@ class WhatsAppService
     }
 
     /**
-     * Plantilla compartida de partes del viaje (trazabilidad y ficha NFC).
-     * El texto corto del itinerario va en $descripcion; el enlace del mapa es obligatorio.
+     * Arma el WhatsApp de un parte del viaje.
+     * Si el texto trae huecos ({padre}, {hijo}, {grupo}, {subgrupo}, {hora}, {mapa}),
+     * se envía tal cual y solo se rellenan esos datos. Si no trae ninguno, se usa
+     * la plantilla fija para no cambiar los itinerarios ya cargados.
+     */
+    public static function armarMensajeSeguimiento(
+        string $texto,
+        string $nombreDestinatario,
+        string $nombresHijos,
+        string $grupoNombre,
+        string $subgrupoNombre,
+        string $urlMapa,
+    ): string {
+        if (! self::tieneHuecos($texto)) {
+            return self::plantillaSeguimientoViaje(
+                $nombreDestinatario,
+                $nombresHijos,
+                $texto,
+                $grupoNombre,
+                $urlMapa,
+            );
+        }
+
+        $hora = now('America/Lima')->format('h:i a');
+
+        return strtr($texto, [
+            '{padre}' => self::primerNombre($nombreDestinatario),
+            '{hijo}' => $nombresHijos,
+            '{grupo}' => $grupoNombre,
+            '{subgrupo}' => $subgrupoNombre,
+            '{hora}' => $hora,
+            '{mapa}' => $urlMapa,
+        ]);
+    }
+
+    /**
+     * La plantilla fija siempre incluye el mapa. En un texto libre, el enlace
+     * solo hace falta cuando el autor escribió {mapa}.
+     */
+    public static function requiereEnlaceMapa(string $texto): bool
+    {
+        if (! self::tieneHuecos($texto)) {
+            return true;
+        }
+
+        return str_contains($texto, '{mapa}');
+    }
+
+    public static function tieneHuecos(string $texto): bool
+    {
+        return (bool) preg_match('/\{(?:padre|hijo|grupo|subgrupo|hora|mapa)\}/', $texto);
+    }
+
+    /**
+     * Plantilla fija de partes del viaje. La usan los textos sin huecos.
      */
     public static function plantillaSeguimientoViaje(
         string $nombreDestinatario,
