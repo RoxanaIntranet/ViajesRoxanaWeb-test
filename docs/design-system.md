@@ -90,7 +90,7 @@ Componente de chrome global, no una primitiva de `ui/`:
 
 ## PDF de fichas
 
-El PDF que se adjunta al WhatsApp al completar las fichas (`resources/views/fichas/completas-pdf.blade.php`) usa el rojo de marca (`#E53935` / `#D32F2F`) en los títulos. El cuerpo es una tabla de etiqueta y valor: primero tiene que leerse completo. No es un componente React y no vive en `ui/`.
+El PDF que se adjunta al WhatsApp al completar las fichas (`resources/views/fichas/completas-pdf.blade.php`) lleva el logo, el título «FICHA DEL ESTUDIANTE» y tres bloques: datos personales en rojo `#E23B32`, ficha médica en azul y ficha nutricional en verde. El margen de la hoja es el `padding` del `body` (16 mm arriba, 14 mm a los lados): en este DomPDF `@page { margin }` queda en cero y el contenido se pega al canto. El layout son tablas, porque no aplica flexbox. No es un componente React y no vive en `ui/`.
 
 ## Qué va y qué no va en `ui/`
 

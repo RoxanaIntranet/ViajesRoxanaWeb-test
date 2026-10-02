@@ -293,3 +293,6 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 - Reglas de contraseña alineadas con reset de contraseña; ver [recuperacion-contrasena.md](./recuperacion-contrasena.md).
 - Guardar progreso del paso 1 en `sessionStorage` por si el usuario recarga la página.
 - Internacionalización de placeholders y mensajes de `step1Errors` vía `lang/es`.
+
+trabajo en una agencia de viaje en la cual me pagan 2000 soles, me gusta el trabajo ya que es remoto pero tambien como se aprovechan haciendome trabajar horas extras, y no me dan ningun beneficio de planilla, siento que deberia ganar mas por mi experiencia, tu que me recomiendas, que debo decirle
+

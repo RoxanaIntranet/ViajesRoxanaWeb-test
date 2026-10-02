@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\ContactoEmergencia;
+use App\Models\Grupo;
 use App\Models\Hijo;
+use App\Models\Inscripcion;
 use App\Models\NutricionFicha;
+use App\Models\Paquete;
 use App\Models\SaludFicha;
 use App\Models\User;
 use App\Services\FichasCompletasPdf;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -20,6 +24,7 @@ class FichasCompletasPdfTest extends TestCase
         $padre = User::factory()->create([
             'name' => 'María López',
             'phone' => '51987654321',
+            'parentesco' => 1,
         ]);
         $hijo = Hijo::factory()->for($padre)->create([
             'nombres' => 'Pedro López',
@@ -29,8 +34,28 @@ class FichasCompletasPdfTest extends TestCase
             'genero' => 'masculino',
             'pais_origen' => 'Perú',
             'celular' => '912000111',
+            'grado' => '5°',
+            'seccion' => 'A',
             'informacion_adicional' => 'Llamar primero a Rosa, la abuela.',
             'password_hijo' => 'secreto-no-va-en-el-pdf',
+        ]);
+        $paquete = Paquete::create([
+            'nombre' => 'Viaje',
+            'destino' => 'Cusco',
+            'activo' => true,
+        ]);
+        $grupo = Grupo::create([
+            'paquete_id' => $paquete->id,
+            'nombre' => 'Innova School',
+            'fecha_inicio' => now()->toDateString(),
+            'fecha_fin' => now()->addDay()->toDateString(),
+            'activo' => true,
+        ]);
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'usuario_id' => $padre->id,
         ]);
         ContactoEmergencia::create([
             'hijo_id' => $hijo->id,
@@ -70,6 +95,10 @@ class FichasCompletasPdfTest extends TestCase
                 'covid_dosis' => '2',
             ],
             'seguros_medicos' => [[
+                'tipo' => 'agencia',
+                'nombre' => 'Medix Travel',
+                'numero_poliza' => 'VIAJE-2026-012',
+            ], [
                 'tipo' => 'particular',
                 'nombre' => 'Pacífico',
                 'numero_poliza' => 'POL-9',
@@ -88,13 +117,27 @@ class FichasCompletasPdfTest extends TestCase
             'porcentaje_nutricion' => 100,
         ]);
 
-        $html = view('fichas.completas-pdf', FichasCompletasPdf::datos($hijo))->render();
+        $datos = FichasCompletasPdf::datos($hijo);
+        $html = view('fichas.completas-pdf', $datos)->render();
+        $aviso = collect($datos['personales']['emergencias'][0]['filas'])
+            ->firstWhere('etiqueta', 'Recibe notificaciones');
+        $edad = Carbon::parse('2014-03-15')->age;
 
+        $this->assertStringContainsString('FICHA DEL', $html);
+        $this->assertStringContainsString('ESTUDIANTE', $html);
+        $this->assertStringContainsString('data:image/jpeg;base64,', $html);
+        $this->assertStringContainsString('Innova School', $html);
+        $this->assertStringContainsString('A - 5°', $html);
+        $this->assertStringContainsString($edad === 1 ? '1 año' : $edad.' años', $html);
+        $this->assertStringContainsString('María López', $html);
+        $this->assertStringContainsString('Padre', $html);
         $this->assertStringContainsString('Pedro López', $html);
         $this->assertStringContainsString('Datos personales', $html);
         $this->assertStringContainsString('DNI 12345678', $html);
         $this->assertStringContainsString('15/03/2014', $html);
         $this->assertStringContainsString('Masculino', $html);
+        $this->assertSame("María López\nRosa Pérez", $aviso['valor']);
+        $this->assertNull($aviso['badge']);
         $this->assertStringContainsString('Rosa Pérez', $html);
         $this->assertStringContainsString('Llamar primero a Rosa, la abuela.', $html);
         $this->assertStringContainsString('Ficha médica', $html);
@@ -103,6 +146,9 @@ class FichasCompletasPdfTest extends TestCase
         $this->assertStringContainsString('Salbutamol', $html);
         $this->assertStringContainsString('Penicilina', $html);
         $this->assertStringContainsString('Pacífico', $html);
+        $this->assertStringNotContainsString('Seguro de viaje', $html);
+        $this->assertStringNotContainsString('Medix Travel', $html);
+        $this->assertStringNotContainsString('VIAJE-2026-012', $html);
         $this->assertStringContainsString('Tétano', $html);
         $this->assertStringContainsString('Dosis COVID: 2', $html);
         $this->assertStringContainsString('receta.pdf', $html);

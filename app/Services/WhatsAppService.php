@@ -8,7 +8,7 @@ class WhatsAppService
 {
     /**
      * Mensaje de bienvenida al crear cuenta (registro o inscripción).
-     */
+     */ 
     public static function enviarWhatsApp($phone, $name)
     {
         $primerNombre = self::primerNombre($name);
@@ -29,7 +29,6 @@ class WhatsAppService
     public static function enviarVinculacionHijo(string $phone, string $url, string $nombrePadre, string $nombreHijo): bool
     {
         $primerNombre = self::primerNombre($nombrePadre);
-
         $mensaje = "✅ *¡Vinculación realizada correctamente!*\n\n";
         $mensaje .= "Hola, {$primerNombre} 👋\n\n";
         $mensaje .= "*{$nombreHijo}* ya se encuentra vinculado a tu cuenta de *Viajes Roxana*.\n\n";

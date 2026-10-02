@@ -2,15 +2,20 @@
 
 namespace App\Services;
 
+use App\Models\ContactoEmergencia;
 use App\Models\Hijo;
 use App\Models\NutricionFicha;
 use App\Models\SaludFicha;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
 /**
  * Arma el PDF que acompaña el WhatsApp al completar las 3 fichas.
  * Se genera en memoria: el archivo tiene datos médicos y no se publica.
+ *
+ * El colegio del resumen es el nombre del grupo de la inscripción más reciente.
+ * En el perfil ese mismo nombre se muestra como colegio.
  */
 class FichasCompletasPdf
 {
@@ -29,77 +34,119 @@ class FichasCompletasPdf
     }
 
     /**
-     * @return array{alumno: string, generadoEn: string, secciones: array<int, array{titulo: string, filas: array<int, array{etiqueta: string, valor: string}>}>}
+     * @return array{
+     *     alumno: string,
+     *     generadoEn: string,
+     *     logoSrc: ?string,
+     *     resumen: array{nombre: string, colegio: string, seccion_grado: string},
+     *     personales: array{estudiante: array<int, array{etiqueta: string, valor: string, badge: ?string}>, responsable: array<int, array{etiqueta: string, valor: string, badge: ?string}>, emergencias: array<int, array{titulo: string, filas: array<int, array{etiqueta: string, valor: string, badge: ?string}>}>},
+     *     medica: array{izquierda: array<int, array{etiqueta: string, valor: string, badge: ?string}>, derecha: array<int, array{etiqueta: string, valor: string, badge: ?string}>},
+     *     nutricion: array{alergias: array<int, array{etiqueta: string, valor: string, badge: ?string}>, habitos: array<int, array{etiqueta: string, valor: string, badge: ?string}>}
+     * }
      */
     public static function datos(Hijo $hijo): array
     {
-        $hijo->loadMissing(['user', 'contactosEmergencia', 'saludFicha', 'nutricionFicha']);
+        $hijo->loadMissing([
+            'user',
+            'contactosEmergencia',
+            'saludFicha',
+            'nutricionFicha',
+            'inscripciones.grupo',
+        ]);
+
+        $colegio = $hijo->inscripciones
+            ->sortByDesc('id')
+            ->first()
+            ?->grupo
+            ?->nombre;
 
         return [
             'alumno' => $hijo->nombres ?: 'Estudiante',
             'generadoEn' => now('America/Lima')->format('d/m/Y H:i'),
-            'secciones' => [
-                self::seccionPersonales($hijo),
-                self::seccionSalud($hijo->saludFicha),
-                self::seccionNutricion($hijo->nutricionFicha),
+            'logoSrc' => self::logoIncrustado(),
+            'resumen' => [
+                'nombre' => self::texto($hijo->nombres),
+                'colegio' => self::texto($colegio),
+                'seccion_grado' => self::seccionGrado($hijo->seccion, $hijo->grado),
             ],
+            'personales' => self::personales($hijo),
+            'medica' => self::medica($hijo->saludFicha),
+            'nutricion' => self::nutricion($hijo->nutricionFicha),
         ];
     }
 
     /**
-     * @return array{titulo: string, filas: array<int, array{etiqueta: string, valor: string}>}
+     * @return array{estudiante: array<int, array{etiqueta: string, valor: string, badge: ?string}>, responsable: array<int, array{etiqueta: string, valor: string, badge: ?string}>, emergencias: array<int, array{titulo: string, filas: array<int, array{etiqueta: string, valor: string, badge: ?string}>}>}
      */
-    private static function seccionPersonales(Hijo $hijo): array
+    private static function personales(Hijo $hijo): array
     {
         $documento = trim(implode(' ', array_filter([
             $hijo->doc_tipo,
             $hijo->doc_numero,
         ])));
-
-        $filas = [
-            self::fila('Nombres', $hijo->nombres),
-            self::fila('Documento', $documento),
-            self::fila('Fecha de nacimiento', $hijo->fecha_nacimiento?->format('d/m/Y')),
-            self::fila('Género', self::genero($hijo->genero)),
-            self::fila('País de origen', $hijo->pais_origen),
-            self::fila('Celular del estudiante', $hijo->celular),
-            self::fila('Apoderado', $hijo->user?->name),
-            self::fila('Teléfono del apoderado', $hijo->user?->phone),
-        ];
+        $parentesco = $hijo->user?->parentesco;
 
         $contactos = $hijo->contactosEmergencia;
+        $emergencias = [];
         if ($contactos->isEmpty()) {
-            $filas[] = self::fila('Familiar de aviso', null);
+            $emergencias[] = [
+                'titulo' => 'Contacto de emergencia',
+                'filas' => [
+                    self::fila('Nombre', null),
+                    self::fila('Parentesco', null),
+                    self::fila('Teléfono', null),
+                    self::fila('Recibe notificaciones', self::destinatariosAviso($hijo, null)),
+                ],
+            ];
         } else {
+            $varios = $contactos->count() > 1;
             foreach ($contactos->values() as $indice => $contacto) {
-                $prefijo = $contactos->count() > 1 ? 'Familiar '.($indice + 1).' — ' : '';
-                $filas[] = self::fila($prefijo.'Familiar de aviso', $contacto->nombre);
-                $filas[] = self::fila($prefijo.'Parentesco', $contacto->parentesco);
-                $filas[] = self::fila($prefijo.'Teléfono', $contacto->telefono);
-                $filas[] = self::fila(
-                    $prefijo.'Recibe avisos del viaje',
-                    $contacto->recibe_notificaciones ? 'Sí' : 'No'
-                );
+                $emergencias[] = [
+                    'titulo' => $varios
+                        ? 'Contacto de emergencia '.($indice + 1)
+                        : 'Contacto de emergencia',
+                    'filas' => [
+                        self::fila('Nombre', $contacto->nombre),
+                        self::fila('Parentesco', $contacto->parentesco),
+                        self::fila('Teléfono', $contacto->telefono),
+                        self::fila('Recibe notificaciones', self::destinatariosAviso($hijo, $contacto)),
+                    ],
+                ];
             }
         }
 
-        $filas[] = self::fila('Indicación para una emergencia', $hijo->informacion_adicional);
-
         return [
-            'titulo' => 'Datos personales',
-            'filas' => $filas,
+            'estudiante' => [
+                self::fila('Nombres', $hijo->nombres),
+                self::fila('Documento', $documento),
+                self::fila('Fecha de nacimiento', $hijo->fecha_nacimiento?->format('d/m/Y')),
+                self::fila('Edad', self::edad($hijo->fecha_nacimiento)),
+                self::fila('Género', self::genero($hijo->genero)),
+                self::fila('País de origen', $hijo->pais_origen),
+                self::fila('Celular del estudiante', $hijo->celular),
+                self::fila('Información adicional', $hijo->informacion_adicional),
+            ],
+            'responsable' => [
+                self::fila('Nombre', $hijo->user?->name),
+                self::fila(
+                    'Parentesco',
+                    $parentesco === null ? null : ContactoEmergencia::parentescoDesdeUsuario((int) $parentesco)
+                ),
+                self::fila('Teléfono', $hijo->user?->phone),
+            ],
+            'emergencias' => $emergencias,
         ];
     }
 
     /**
-     * @return array{titulo: string, filas: array<int, array{etiqueta: string, valor: string}>}
+     * @return array{izquierda: array<int, array{etiqueta: string, valor: string, badge: ?string}>, derecha: array<int, array{etiqueta: string, valor: string, badge: ?string}>}
      */
-    private static function seccionSalud(?SaludFicha $salud): array
+    private static function medica(?SaludFicha $salud): array
     {
         if (! $salud) {
             return [
-                'titulo' => 'Ficha médica',
-                'filas' => [self::fila('Estado', 'Sin registro')],
+                'izquierda' => [self::fila('Estado', 'Sin registro')],
+                'derecha' => [],
             ];
         }
 
@@ -117,83 +164,130 @@ class FichasCompletasPdf
             ?: self::limpio($alergia['medicamento_control'] ?? null);
 
         $seguros = collect($salud->seguros_medicos ?? []);
+        // El tipo "agencia" lo escribe el sistema (Medix Travel). No es un dato de la ficha.
         $particular = $seguros->first(fn ($seguro) => ($seguro['tipo'] ?? null) === 'particular');
-        $agencia = $seguros->first(fn ($seguro) => ($seguro['tipo'] ?? null) === 'agencia');
 
-        $filas = [
+        $izquierda = [
             self::fila('Tipo de sangre', self::tipoSangre($salud->grupo_sanguineo, $salud->factor_rh)),
-            self::fila('¿Tiene enfermedad o condición?', $condicion ? 'Sí' : 'No'),
+            self::filaSiNo('¿Tiene enfermedad o condición?', $condicion !== null),
             self::fila('Enfermedad o condición', $condicion ?: 'No'),
-            self::fila('¿Toma algún medicamento ahora?', $medicamento ? 'Sí' : 'No'),
-            self::fila('Medicamento', $medicamento ?: 'No'),
-            self::fila('Cada cuánto', $frecuencia ?: ($medicamento ? null : 'No')),
-            self::fila('¿Tiene alguna alergia?', $detalleAlergia ? 'Sí' : 'No'),
-            self::fila('Alergia', $detalleAlergia ?: 'No'),
+            self::filaSiNo('¿Toma algún medicamento ahora?', $medicamento !== null),
+            self::fila('Medicamentos', $medicamento ?: 'No'),
+            self::fila('Frecuencia', $frecuencia ?: ($medicamento ? null : 'No')),
+            self::filaSiNo('¿Tiene alguna alergia?', $detalleAlergia !== null),
+            self::fila('Alergias', $detalleAlergia ?: 'No'),
             self::fila('Cuidados si hay reacción', $cuidados ?: ($detalleAlergia ? null : 'No')),
-            self::fila('¿Tiene otro seguro de salud?', $particular ? 'Sí' : 'No'),
-            self::fila('Nombre del seguro', $particular['nombre'] ?? 'No'),
-            self::fila('Número de póliza', $particular['numero_poliza'] ?? ($particular ? null : 'No')),
-            self::fila('Teléfono del seguro', $particular['telefono_contacto'] ?? ($particular ? null : 'No')),
-            self::fila('Seguro del viaje', self::seguroViaje($agencia)),
-            self::fila('Vacunas', self::vacunas($salud->vacunas_recibidas ?? [])),
-            self::fila('Nota para el doctor', $salud->informacion_adicional),
-            self::fila('Archivo adjunto', self::adjunto($salud->archivos_adjuntos ?? [])),
         ];
 
         $medicamentoEnfermedad = self::limpio($enfermedad['medicamento'] ?? null);
         if ($medicamentoEnfermedad && $medicamentoEnfermedad !== $medicamento) {
-            $filas[] = self::fila('Medicamento de la enfermedad', $medicamentoEnfermedad);
+            $izquierda[] = self::fila('Medicamento de la enfermedad', $medicamentoEnfermedad);
         }
 
         return [
-            'titulo' => 'Ficha médica',
-            'filas' => $filas,
+            'izquierda' => $izquierda,
+            'derecha' => [
+                self::filaSiNo('¿Tiene seguro de salud?', $particular !== null),
+                self::fila('Seguro de salud', $particular['nombre'] ?? 'No'),
+                self::fila('Número de póliza', $particular['numero_poliza'] ?? ($particular ? null : 'No')),
+                self::fila('Teléfono', $particular['telefono_contacto'] ?? ($particular ? null : 'No')),
+                self::fila('Vacunas', self::vacunas($salud->vacunas_recibidas ?? [])),
+                self::fila('Nota para el doctor', $salud->informacion_adicional),
+                self::fila('Archivo adjunto', self::adjunto($salud->archivos_adjuntos ?? [])),
+            ],
         ];
     }
 
     /**
-     * @return array{titulo: string, filas: array<int, array{etiqueta: string, valor: string}>}
+     * @return array{alergias: array<int, array{etiqueta: string, valor: string, badge: ?string}>, habitos: array<int, array{etiqueta: string, valor: string, badge: ?string}>}
      */
-    private static function seccionNutricion(?NutricionFicha $nutricion): array
+    private static function nutricion(?NutricionFicha $nutricion): array
     {
         if (! $nutricion) {
             return [
-                'titulo' => 'Ficha nutricional',
-                'filas' => [self::fila('Estado', 'Sin registro')],
+                'alergias' => [self::fila('Estado', 'Sin registro')],
+                'habitos' => [],
             ];
         }
 
         $alimento = $nutricion->alimento_alergia;
         $tieneIntolerancia = self::limpio($alimento) !== null;
 
-        $filas = [
-            self::fila('¿Algún alimento le causa alergia o intolerancia?', $tieneIntolerancia ? 'Sí' : 'No'),
-            self::fila('Cuál', $tieneIntolerancia ? $alimento : 'No'),
+        $alergias = [
+            self::filaSiNo('¿Algún alimento le causa alergia o intolerancia?', $tieneIntolerancia),
+            self::fila('Alimento o ingrediente', $tieneIntolerancia ? $alimento : 'No'),
+        ];
+        if (self::limpio($nutricion->reaccion_alergia)) {
+            $alergias[] = self::fila('Reacción', $nutricion->reaccion_alergia);
+        }
+
+        $habitos = [
             self::fila('Qué come normalmente', self::dieta($nutricion->especificar_dieta)),
             self::fila('Qué no debe comer', self::valorOpcional($nutricion->alimento_evitar)),
-            self::fila('Algo más para las comidas', self::valorOpcional($nutricion->detalle_preferencia_alimentaria)),
+            self::fila('Indicaciones adicionales', self::valorOpcional($nutricion->detalle_preferencia_alimentaria)),
         ];
-
-        if (self::limpio($nutricion->reaccion_alergia)) {
-            $filas[] = self::fila('Reacción', $nutricion->reaccion_alergia);
-        }
         if ($nutricion->peso !== null && $nutricion->peso !== '') {
-            $filas[] = self::fila('Peso', $nutricion->peso);
+            $habitos[] = self::fila('Peso', $nutricion->peso);
         }
         if ($nutricion->talla !== null && $nutricion->talla !== '') {
-            $filas[] = self::fila('Talla', $nutricion->talla);
+            $habitos[] = self::fila('Talla', $nutricion->talla);
         }
         if (self::limpio($nutricion->restriccion_cultural)) {
-            $filas[] = self::fila('Restricción cultural', $nutricion->restriccion_cultural);
+            $habitos[] = self::fila('Restricción cultural', $nutricion->restriccion_cultural);
         }
         if (self::limpio($nutricion->necesidades_comidas)) {
-            $filas[] = self::fila('Necesidades en las comidas', $nutricion->necesidades_comidas);
+            $habitos[] = self::fila('Necesidades en las comidas', $nutricion->necesidades_comidas);
         }
 
         return [
-            'titulo' => 'Ficha nutricional',
-            'filas' => $filas,
+            'alergias' => $alergias,
+            'habitos' => $habitos,
         ];
+    }
+
+    /**
+     * El PNG original mide unos 6500px. Se aplana sobre blanco y se guarda
+     * como JPEG: la hoja es blanca, y así el PDF de WhatsApp no pesa ~1 MB.
+     */
+    private static function logoIncrustado(): ?string
+    {
+        $ruta = public_path('imgs/logo_pdf.png');
+        if (! is_file($ruta)) {
+            return null;
+        }
+
+        $origen = @imagecreatefrompng($ruta);
+        if ($origen === false) {
+            return null;
+        }
+
+        $ancho = imagesx($origen);
+        $alto = imagesy($origen);
+        if ($ancho < 1 || $alto < 1) {
+            imagedestroy($origen);
+
+            return null;
+        }
+
+        $nuevoAncho = 640;
+        $nuevoAlto = (int) max(1, round($alto * ($nuevoAncho / $ancho)));
+        $copia = imagecreatetruecolor($nuevoAncho, $nuevoAlto);
+        $blanco = imagecolorallocate($copia, 255, 255, 255);
+        imagefilledrectangle($copia, 0, 0, $nuevoAncho, $nuevoAlto, $blanco);
+        imagealphablending($copia, true);
+        imagecopyresampled($copia, $origen, 0, 0, 0, 0, $nuevoAncho, $nuevoAlto, $ancho, $alto);
+        imagedestroy($origen);
+
+        ob_start();
+        imagejpeg($copia, null, 86);
+        $jpeg = ob_get_clean();
+        imagedestroy($copia);
+
+        if (! is_string($jpeg) || $jpeg === '') {
+            return null;
+        }
+
+        return 'data:image/jpeg;base64,'.base64_encode($jpeg);
     }
 
     /**
@@ -252,25 +346,6 @@ class FichasCompletasPdf
         return $nombres->implode(', ').' (el archivo no va dentro de este PDF)';
     }
 
-    /**
-     * Nombre y póliza en líneas separadas, como en la ficha impresa.
-     *
-     * @param  array<string, mixed>|null  $agencia
-     */
-    private static function seguroViaje(?array $agencia): ?string
-    {
-        if (! $agencia) {
-            return null;
-        }
-
-        $lineas = array_filter([
-            self::limpio($agencia['nombre'] ?? null),
-            self::limpio($agencia['numero_poliza'] ?? null),
-        ]);
-
-        return $lineas === [] ? null : implode("\n", $lineas);
-    }
-
     private static function tipoSangre(?string $grupo, ?string $factor): ?string
     {
         if (! self::limpio($grupo) && ! self::limpio($factor)) {
@@ -310,6 +385,55 @@ class FichasCompletasPdf
     }
 
     /**
+     * Quién recibe los avisos de WhatsApp, por nombre.
+     * El padre siempre está. El contacto de emergencia entra solo si marcó que sí.
+     */
+    private static function destinatariosAviso(Hijo $hijo, ?ContactoEmergencia $contacto): ?string
+    {
+        $nombres = [];
+
+        $padre = self::limpio($hijo->user?->name);
+        if ($padre !== null) {
+            $nombres[] = $padre;
+        }
+
+        if ($contacto?->recibe_notificaciones) {
+            $extra = self::limpio($contacto->nombre);
+            if ($extra !== null && ! in_array($extra, $nombres, true)) {
+                $nombres[] = $extra;
+            }
+        }
+
+        return $nombres === [] ? null : implode("\n", $nombres);
+    }
+
+    /**
+     * Años cumplidos. "1 año" solo en singular; el resto va en plural.
+     */
+    private static function edad(?CarbonInterface $fecha): ?string
+    {
+        if (! $fecha) {
+            return null;
+        }
+
+        $anios = $fecha->age;
+
+        return $anios === 1 ? '1 año' : $anios.' años';
+    }
+
+    private static function seccionGrado(?string $seccion, ?string $grado): string
+    {
+        $seccion = self::limpio($seccion);
+        $grado = self::limpio($grado);
+
+        if ($seccion && $grado) {
+            return $seccion.' - '.$grado;
+        }
+
+        return $seccion ?? $grado ?? 'No indicado';
+    }
+
+    /**
      * "__NO_APLICA__" es el valor que se guarda cuando el padre responde No.
      */
     private static function valorOpcional(mixed $valor): ?string
@@ -322,16 +446,32 @@ class FichasCompletasPdf
     }
 
     /**
-     * @return array{etiqueta: string, valor: string}
+     * @return array{etiqueta: string, valor: string, badge: ?string}
      */
-    private static function fila(string $etiqueta, mixed $valor): array
+    private static function fila(string $etiqueta, mixed $valor, ?string $badge = null): array
     {
         $texto = self::limpio($valor);
 
         return [
             'etiqueta' => $etiqueta,
             'valor' => $texto ?? 'No indicado',
+            'badge' => $badge,
         ];
+    }
+
+    /**
+     * Las respuestas Sí/No se pintan como pastilla, no como texto suelto.
+     *
+     * @return array{etiqueta: string, valor: string, badge: ?string}
+     */
+    private static function filaSiNo(string $etiqueta, bool $si): array
+    {
+        return self::fila($etiqueta, $si ? 'Sí' : 'No', $si ? 'si' : 'no');
+    }
+
+    private static function texto(mixed $valor): string
+    {
+        return self::limpio($valor) ?? 'No indicado';
     }
 
     private static function limpio(mixed $valor): ?string
