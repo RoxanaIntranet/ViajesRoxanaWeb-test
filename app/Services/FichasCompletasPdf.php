@@ -246,43 +246,17 @@ class FichasCompletasPdf
     }
 
     /**
-     * El PNG original mide unos 6500px. Se aplana sobre blanco y se guarda
-     * como JPEG: la hoja es blanca, y así el PDF de WhatsApp no pesa ~1 MB.
+     * El PNG original mide unos 6500px. Abrirlo en el servidor (GD + poca RAM)
+     * tumba la generación y WhatsApp manda solo el texto. El JPG ya viene chico.
      */
     private static function logoIncrustado(): ?string
     {
-        $ruta = public_path('imgs/logo_pdf.png');
+        $ruta = public_path('imgs/logo_pdf.jpg');
         if (! is_file($ruta)) {
             return null;
         }
 
-        $origen = @imagecreatefrompng($ruta);
-        if ($origen === false) {
-            return null;
-        }
-
-        $ancho = imagesx($origen);
-        $alto = imagesy($origen);
-        if ($ancho < 1 || $alto < 1) {
-            imagedestroy($origen);
-
-            return null;
-        }
-
-        $nuevoAncho = 640;
-        $nuevoAlto = (int) max(1, round($alto * ($nuevoAncho / $ancho)));
-        $copia = imagecreatetruecolor($nuevoAncho, $nuevoAlto);
-        $blanco = imagecolorallocate($copia, 255, 255, 255);
-        imagefilledrectangle($copia, 0, 0, $nuevoAncho, $nuevoAlto, $blanco);
-        imagealphablending($copia, true);
-        imagecopyresampled($copia, $origen, 0, 0, 0, 0, $nuevoAncho, $nuevoAlto, $ancho, $alto);
-        imagedestroy($origen);
-
-        ob_start();
-        imagejpeg($copia, null, 86);
-        $jpeg = ob_get_clean();
-        imagedestroy($copia);
-
+        $jpeg = @file_get_contents($ruta);
         if (! is_string($jpeg) || $jpeg === '') {
             return null;
         }

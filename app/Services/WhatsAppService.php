@@ -246,7 +246,7 @@ class WhatsAppService
             $phone,
             $contexto,
             $extraLog,
-            40
+            60
         );
     }
 
