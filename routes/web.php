@@ -38,6 +38,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use App\Http\Controllers\ImportController;
 
 Route::get('/', function () {
     $user = auth()->user();
@@ -192,7 +193,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('/check-in', [CheckInController::class, 'index'])->name('check-in.index');
         Route::patch('/check-in/{participante}', [CheckInController::class, 'update'])->name('check-in.update');
-
+        // Ruta para importar alumnos desde un archivo Excel
+        Route::post('/importar-alumnos', [ImportController::class, 'importar'])->name('importar.alumnos');
         // Ruta específica debe ir antes del resource
         Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
         Route::patch('/hijos/{hijo}/pulsera-nfc', [HijoController::class, 'assignPulsera'])->name('hijos.assign-pulsera');

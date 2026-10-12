@@ -13,7 +13,7 @@ export default function Create({ users, auth }) {
   const { data, setData, post, processing, errors } = useForm({
     user_id: auth.user.is_admin ? '' : auth.user.id,
     nombres: '',
-    doc_tipo: 'CC',
+    doc_tipo: 'DNI',
     doc_numero: '',
     nums_emergencia: [''],
     fecha_nacimiento: '',
@@ -133,19 +133,18 @@ export default function Create({ users, auth }) {
 
                     <div>
                       <InputLabel htmlFor="doc_tipo" value="Tipo de documento *" />
-                      <select
-                        id="doc_tipo"
-                        name="doc_tipo"
-                        value={data.doc_tipo}
-                        onChange={(e) => setData('doc_tipo', e.target.value)}
-                        className="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
-                        required
-                      >
-                        <option value="CC">Cédula de Ciudadanía</option>
-                        <option value="TI">Tarjeta de Identidad</option>
-                        <option value="RC">Registro Civil</option>
-                        <option value="CE">Cédula de Extranjería</option>
-                      </select>
+                 <select
+                    id="doc_tipo"
+                    name="doc_tipo"
+                    value={data.doc_tipo}
+                    onChange={(e) => setData('doc_tipo', e.target.value)}
+                    className="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
+                    required
+                >
+                    <option value="DNI">DNI</option>
+                    <option value="carnet_extranjeria">Carné de Extranjería</option>
+                    <option value="pasaporte">Pasaporte</option>
+                </select>
                       <InputError message={errors.doc_tipo} className="mt-2" />
                     </div>
 
