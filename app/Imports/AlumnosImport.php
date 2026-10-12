@@ -2,78 +2,83 @@
 
 namespace App\Imports;
 
-use App\Models\User;
-use App\Models\Hijo;
-use App\Models\PulseraNfc;
-use App\Models\Inscripcion;
+use App\Models\Participante;
+use App\Models\Grupo;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Hash;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Carbon\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class AlumnosImport implements ToCollection, WithHeadingRow
 {
+    protected $grupo_id;
+    protected $paquete_id;
+
+    public function __construct($grupo_id)
+    {
+        $this->grupo_id = $grupo_id;
+        $grupo = Grupo::findOrFail($grupo_id);
+        $this->paquete_id = $grupo->paquete_id;
+    }
+
     public function collection(Collection $rows)
     {
-        foreach ($rows as $row) {
-            if (empty($row['dni_alumno'])) {
-                break;
+        $errores = [];
+
+        foreach ($rows as $index => $row) {
+            $numeroFila = $index + 2; // +2 por el encabezado de Excel
+
+            $dni = trim($row['doc_numero'] ?? '');
+            $nombres = trim($row['nombres'] ?? '');
+
+            // Si toda la fila está vacía, la ignoramos silenciosamente
+            if (empty($dni) && empty($nombres)) {
+                continue;
             }
 
-            // 1. EL PADRE
-            $padre = User::firstOrCreate(
-                ['dni' => $row['dni_padre']], 
+            // Si falta uno de los dos datos obligatorios, registramos el error
+            if (empty($dni) || empty($nombres)) {
+                $errores[] = "Fila {$numeroFila}: Falta el DNI o los nombres del alumno.";
+                continue;
+            }
+
+            $fechaNacimiento = null;
+            if (!empty($row['fecha_nacimiento'])) {
+                try {
+                    $fechaNacimiento = is_numeric($row['fecha_nacimiento']) 
+                        ? Carbon::instance(Date::excelToDateTimeObject($row['fecha_nacimiento']))->format('Y-m-d') 
+                        : Carbon::parse($row['fecha_nacimiento'])->format('Y-m-d');
+                } catch (\Exception $e) {
+                    $fechaNacimiento = null;
+                }
+            }
+
+            Participante::updateOrCreate(
                 [
-                    'name' => $row['nombre_padre'],
-                    'email' => trim($row['correo_padre']),
-                    'phone' => $row['telefono_padre'] ?? $row['dni_padre'],
-                    'tipo_doc' => 1, 
-                    'parentesco' => 3, 
-                    'password' => Hash::make(trim($row['dni_padre'])),
-                    'is_admin' => 0,
-                    'rol' => 2, 
-                    'estado' => 1,
-                    'privacy_policy_accepted' => 0,
-                    'terms_accepted' => 0,
-                    'marketing_accepted' => 0,
+                    'grupo_id' => $this->grupo_id,
+                    'doc_numero' => $dni
+                ],
+                [
+                    'paquete_id' => $this->paquete_id,
+                    'nombres' => $nombres,
+                    'doc_tipo' => $row['doc_tipo'] ?? 'DNI',
+                    'fecha_nacimiento' => $fechaNacimiento,
+                    'grado' => $row['grado'] ?? null,
+                    'seccion' => $row['seccion'] ?? null,
+                    'genero' => strtolower(trim($row['genero'] ?? '')),
+                    'pasaporte' => $row['pasaporte'] ?? null,
+                    'estado' => 'pendiente',
                 ]
             );
+        }
 
-            // 2. EL ALUMNO
-            $hijo = Hijo::create([
-                'user_id' => $padre->id, 
-                'doc_tipo' => 1, 
-                'doc_numero' => $row['dni_alumno'],
-                'nombres' => $row['nombre_alumno'],
-                'password_hijo' => Hash::make($row['dni_alumno']),
-                'grado' => $row['grupo'],
-                'seccion' => $row['subgrupo'],
-                'ver_fichas' => 0,
-                'fecha_nacimiento' => !empty($row['fecha_nacimiento']) ? (is_numeric($row['fecha_nacimiento']) ? Carbon::instance(Date::excelToDateTimeObject($row['fecha_nacimiento']))->format('Y-m-d') : Carbon::parse($row['fecha_nacimiento'])->format('Y-m-d')) : null,
+        // Si hubo filas con errores, detenemos el proceso y enviamos el reporte
+        if (!empty($errores)) {
+            throw ValidationException::withMessages([
+                'archivo' => 'Se encontraron errores en el Excel: ' . implode(' | ', $errores)
             ]);
-
-            // 3. LA INSCRIPCIÓN
-            Inscripcion::create([
-                'hijo_id' => $hijo->id,
-                'paquete_id' => $row['paquete'],
-                'grupo_id' => $row['grupo'],
-                'subgrupo_id' => $row['subgrupo'],
-                'usuario_id' => $padre->id,
-                'confirmado' => 1
-            ]);
-
-            // 4. LA PULSERA
-            if (!empty($row['codigo_impreso'])) {
-                PulseraNfc::create([
-                    'hijo_id' => $hijo->id,
-                    'tipo' => 1, 
-                    'nombre' => $row['codigo_impreso'], 
-                    'token' => $row['token'],           
-                    'estado' => $row['estado'] ?? 1
-                ]);
-            }
         }
     }
 }
