@@ -158,6 +158,8 @@ Requiere autenticación Sanctum.
 
 Las pulseras físicas usan `/ficha/{token}` (ficha pública). Ese flujo es independiente de trazabilidad; ver [pulseraNFC.md](./pulseraNFC.md).
 
+Los mensajes al celular del estudiante usan el cronograma del grupo, no este itinerario, y no registran GPS. Ver [mensajes-alumnos.md](./mensajes-alumnos.md).
+
 ---
 
 

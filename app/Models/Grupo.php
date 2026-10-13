@@ -126,18 +126,39 @@ class Grupo extends Model
         return $this->hasMany(GrupoItinerario::class)->orderBy('fecha')->orderBy('hora')->orderBy('id');
     }
 
+    public function cronogramas()
+    {
+        return $this->hasMany(GrupoCronograma::class)->orderBy('fecha')->orderBy('hora')->orderBy('id');
+    }
+
     /**
      * Itinerario listo para selects (trazabilidad y ficha NFC): un bloque por día.
      */
     public function itinerarioAgrupadoPorDia(): array
     {
-        $itemsPorFecha = GrupoItinerario::query()
+        return $this->mensajesAgrupadosPorDia(GrupoItinerario::class);
+    }
+
+    /**
+     * Cronograma listo para el select de Mensajes a alumnos: un bloque por día.
+     */
+    public function cronogramaAgrupadoPorDia(): array
+    {
+        return $this->mensajesAgrupadosPorDia(GrupoCronograma::class);
+    }
+
+    /**
+     * @param  class-string<GrupoItinerario|GrupoCronograma>  $modelo
+     */
+    private function mensajesAgrupadosPorDia(string $modelo): array
+    {
+        $itemsPorFecha = $modelo::query()
             ->where('grupo_id', $this->id)
             ->orderBy('fecha')
             ->orderBy('hora')
             ->orderBy('id')
             ->get()
-            ->groupBy(fn (GrupoItinerario $item) => $item->fecha->toDateString());
+            ->groupBy(fn (GrupoItinerario|GrupoCronograma $item) => $item->fecha->toDateString());
 
         return $this->diasDelViaje()->values()->map(function ($dia, $indice) use ($itemsPorFecha) {
             $fecha = $dia->toDateString();
@@ -148,7 +169,7 @@ class Grupo extends Model
                 'etiqueta' => ucfirst($dia->copy()->locale('es')->isoFormat('dddd D [de] MMMM')),
                 'items' => $itemsPorFecha
                     ->get($fecha, collect())
-                    ->map(fn (GrupoItinerario $item) => $item->toListado())
+                    ->map(fn (GrupoItinerario|GrupoCronograma $item) => $item->toListado())
                     ->values()
                     ->all(),
             ];

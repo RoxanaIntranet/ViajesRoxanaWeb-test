@@ -33,8 +33,8 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
      * el POST responde y json.pe corre después. Con database/redis el job
      * entra a la cola en este mismo request (hace falta queue:work).
      *
-     * $contexto distingue el log: trazabilidad o ficha-publica-nfc.
-     * La plantilla y la notificación son las mismas.
+     * $contexto distingue trazabilidad, ficha pública y mensaje al alumno.
+     * Todos registran el resultado en la misma tabla de notificaciones.
      */
     public static function enqueue(
         int $hijoId,
@@ -63,15 +63,20 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
         $ok = false;
 
         try {
-            $ok = $this->contexto === 'ficha-publica-nfc'
-                ? WhatsAppService::enviarMensajeFichaPublicaNfc(
+            $ok = match ($this->contexto) {
+                'ficha-publica-nfc' => WhatsAppService::enviarMensajeFichaPublicaNfc(
                     $this->telefono,
                     $this->mensajeWhatsApp
-                )
-                : WhatsAppService::enviarMensajeTrazabilidad(
+                ),
+                'mensaje-alumno' => WhatsAppService::enviarMensajeAlumno(
                     $this->telefono,
                     $this->mensajeWhatsApp
-                );
+                ),
+                default => WhatsAppService::enviarMensajeTrazabilidad(
+                    $this->telefono,
+                    $this->mensajeWhatsApp
+                ),
+            };
         } catch (\Throwable $exception) {
             Log::error('No se pudo enviar WhatsApp de seguimiento.', [
                 'contexto' => $this->contexto,

@@ -3,7 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Swal from 'sweetalert2';
 
-const SubgrupoCard = ({ subgrupo, onClick }) => {
+const SubgrupoCard = ({ subgrupo, onClick, textoAccion = 'Clic para enviar mensaje a padres' }) => {
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('es-ES', {
       day: '2-digit',
@@ -87,7 +87,7 @@ const SubgrupoCard = ({ subgrupo, onClick }) => {
 
       <div className="mt-4 lg:mt-6 pt-4 border-t border-gray-100">
         <div className="flex items-center justify-between">
-          <span className="text-xs lg:text-sm text-gray-500 font-medium">Clic para enviar mensaje a padres</span>
+          <span className="text-xs lg:text-sm text-gray-500 font-medium">{textoAccion}</span>
           <div className="flex items-center text-blue-500 group-hover:translate-x-1 transition-transform duration-200">
             <span className="hidden lg:inline text-sm font-medium mr-2">Enviar</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -100,27 +100,28 @@ const SubgrupoCard = ({ subgrupo, onClick }) => {
   );
 };
 
-export default function Index({ subgruposActivos = [] }) {
+export default function Index({ subgruposActivos = [], modo = 'padres' }) {
   const { flash } = usePage().props;
+  const esAlumnos = modo === 'alumnos';
 
   useEffect(() => {
     if (flash?.success) {
       Swal.fire({
         icon: 'success',
-        title: 'Aviso registrado',
+        title: esAlumnos ? 'Mensaje programado' : 'Aviso registrado',
         text: flash.success,
         confirmButtonColor: '#059669',
       });
     }
-  }, [flash?.success]);
+  }, [flash?.success, esAlumnos]);
 
   const handleSubgrupoClick = (subgrupo) => {
-    router.visit(route('trazabilidad.mensaje', subgrupo.id));
+    router.visit(route(esAlumnos ? 'mensajes-alumnos.mensaje' : 'trazabilidad.mensaje', subgrupo.id));
   };
 
   return (
-    <AuthenticatedLayout header="Trazabilidad">
-      <Head title="Trazabilidad - Subgrupos Activos" />
+    <AuthenticatedLayout header={esAlumnos ? 'Mensajes a alumnos' : 'Trazabilidad'}>
+      <Head title={`${esAlumnos ? 'Mensajes a alumnos' : 'Trazabilidad'} - Subgrupos activos`} />
 
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
         <div className="bg-white shadow-sm border-b border-gray-200 sticky top-16 lg:top-0 z-40">
@@ -165,7 +166,12 @@ export default function Index({ subgruposActivos = [] }) {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
               {subgruposActivos.map((subgrupo) => (
-                <SubgrupoCard key={subgrupo.id} subgrupo={subgrupo} onClick={handleSubgrupoClick} />
+                <SubgrupoCard
+                  key={subgrupo.id}
+                  subgrupo={subgrupo}
+                  onClick={handleSubgrupoClick}
+                  textoAccion={esAlumnos ? 'Clic para enviar mensaje a alumnos' : undefined}
+                />
               ))}
             </div>
           )}

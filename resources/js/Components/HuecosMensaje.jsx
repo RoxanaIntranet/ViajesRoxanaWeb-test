@@ -94,10 +94,10 @@ export function BotonesHuecosMensaje({ onInsert, disabled = false }) {
   );
 }
 
-export function AyudaHuecosMensaje({ className = '' }) {
+export function AyudaHuecosMensaje({ className = '', children }) {
   return (
     <p className={`text-xs text-gray-500 ${className}`}>
-      Al enviar, cada familia recibe su dato. Si no usas ningún botón, el aviso sale con el formato de siempre.
+      {children || 'Al enviar, cada familia recibe su dato. Si no usas ningún botón, el aviso sale con el formato de siempre.'}
     </p>
   );
 }
