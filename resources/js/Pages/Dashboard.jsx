@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage, useForm } from '@inertiajs/react';
 import PrimaryButton from '@/Components/PrimaryButton';
 import { useEffect } from 'react';
 
@@ -38,7 +38,20 @@ const QuickActionCard = ({ title, description, href, icon, color = 'red' }) => (
 
 export default function Dashboard() {
     const { auth } = usePage().props;
-    
+    const { data, setData, post, processing, errors, reset } = useForm({
+        archivo_excel: null,
+    });
+
+    const submitImportacion = (e) => {
+        e.preventDefault();
+        post(route('importar.alumnos'), {
+            onSuccess: () => {
+                alert('¡Datos importados correctamente!');
+                reset('archivo_excel');
+            },
+            onError: () => alert('Hubo un error. Revisa el formato del Excel.')
+        });
+    };
     useEffect(() => {
         // Si el usuario no es admin, redirigir a welcome
         if (!auth.user.is_admin) {
