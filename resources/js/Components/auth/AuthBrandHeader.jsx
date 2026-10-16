@@ -1,5 +1,5 @@
 export default function AuthBrandHeader({
-    slogan = "Tu viaje, nuestra pasión",
+    slogan = "",
     className = "",
 }) {
     return (

@@ -304,7 +304,37 @@ export default function Index({
       onError: () => showError('Error', 'No se pudo liberar las pulseras NFC.'),
     });
   };
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef(null);
 
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setIsImporting(true);
+
+    router.post(route('importar.alumnos'), {
+      archivo: file,
+      grupo_id: grupoId // Usamos el grupoId seleccionado en los filtros de esta vista
+    }, {
+      forceFormData: true,
+      preserveScroll: true,
+      onSuccess: () => {
+        showSuccess('¡Éxito!', 'Los alumnos del Excel han sido preinscritos al grupo.');
+      },
+      onError: (errors) => {
+        showError('Error de validación', errors.archivo || 'Verifica que el Excel tenga el formato correcto.');
+      },
+      onFinish: () => {
+        setIsImporting(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    });
+  };
   const confirmDelete = async (pulsera) => {
     const result = await showDelete(
       `¿Eliminar la pulsera "${pulsera.nombre}"?`,

@@ -8,40 +8,41 @@ use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // Demo local: nunca en producción. El admin real se crea a mano (Tinker), no por seeder.
+        // 1. El seguro va primero: Nunca ejecutar en producción
         if (! app()->environment(['local', 'testing'])) {
             throw new RuntimeException(
                 'DatabaseSeeder no se ejecuta fuera de local/testing. En producción cree el admin con php artisan tinker.'
             );
         }
 
+        // 2. Crear al Administrador oficial (Solo uno)
         User::firstOrCreate(
             ['email' => 'admin@viajesroxana.com'],
             [
                 'name' => 'Administrador',
-                'phone' => '3001234567',
+                'phone' => '51999999999',
+                'dni' => '12345678',
                 'is_admin' => true,
                 'rol' => User::ROL_ADMIN,
                 'email_verified_at' => now(),
-                'password' => 'password',
+                'password' => bcrypt('12345678'), // Siempre encriptado
             ]
         );
 
+        // 3. Crear usuario Test
         User::firstOrCreate(
             ['email' => 'test@example.com'],
             [
                 'name' => 'Usuario Test',
                 'phone' => '3007654321',
                 'is_admin' => false,
-                'password' => 'password',
+                'password' => bcrypt('password'), // Encriptado para que puedas loguearte
             ]
         );
 
+        // 4. Crear usuarios aleatorios y ejecutar los demás seeders
         User::factory(8)->create();
 
         $this->call([

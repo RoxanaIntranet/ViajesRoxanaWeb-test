@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -11,6 +11,7 @@ import Card from '@/Components/Card';
 import { formatDateSafe } from '@/utils/dateUtils';
 import { showDelete, showError, showSuccess, showWarning } from '@/utils/swal';
 import { TIPO_VIAJE_FULL_DAY } from '@/utils/tipoViaje';
+
 
 const selectClass =
   'w-full text-sm py-2 px-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500';
@@ -50,6 +51,8 @@ export default function Index({ grupo, participantes, stats, filters, estadoOpti
   const [estado, setEstado] = useState(filters.estado || '');
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingParticipante, setEditingParticipante] = useState(null);
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef(null);
 
   const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm(emptyForm);
 
@@ -159,12 +162,35 @@ export default function Index({ grupo, participantes, stats, filters, estadoOpti
       });
     }
   };
+const handleImportClick = () => {
+    // Esto hace "clic" en el input oculto por nosotros
+    fileInputRef.current?.click();
+  };
 
-  const handleImportClick = () => {
-    showWarning(
-      'Importación próximamente',
-      'La carga masiva desde Excel o CSV estará disponible en una siguiente etapa.'
-    );
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setIsImporting(true);
+
+    // Usamos el router de Inertia para enviar el archivo directo al backend
+    router.post(route('importar.alumnos'), {
+      archivo: file,
+      grupo_id: grupo.id // ¡Aquí le mandamos el ID del grupo actual!
+    }, {
+      forceFormData: true, // Obligatorio para subir archivos
+      preserveScroll: true,
+      onSuccess: () => {
+        showSuccess('¡Éxito!', 'Los alumnos del Excel han sido preinscritos al grupo.');
+      },
+      onError: (errors) => {
+        showError('Error de importación', errors.archivo || 'Verifica que el Excel tenga el formato correcto.');
+      },
+      onFinish: () => {
+        setIsImporting(false);
+        if (fileInputRef.current) fileInputRef.current.value = ''; // Limpiamos el input
+      }
+    });
   };
 
   return (
@@ -192,16 +218,33 @@ export default function Index({ grupo, participantes, stats, filters, estadoOpti
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-              <SecondaryButton
+             <SecondaryButton
                 type="button"
                 onClick={handleImportClick}
+                disabled={isImporting}
                 className="w-full sm:w-auto gap-2 justify-center"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                </svg>
-                Importar Excel/CSV
+                {isImporting ? (
+                  <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                  </svg>
+                )}
+                {isImporting ? 'Importando...' : 'Importar Excel/CSV'}
               </SecondaryButton>
+
+              {/* El input real que hace el trabajo pero está oculto */}
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept=".xlsx, .xls, .csv"
+                className="hidden"
+              />
               <PrimaryButton
                 type="button"
                 onClick={openCreateModal}
