@@ -148,6 +148,12 @@ export default function Dashboard() {
                                 href={route('notificaciones.index')}
                                 icon={<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-5 5-5-5h5v-5a1 1 0 011-1h2a1 1 0 011 1v5z" /></svg>}
                             />
+                            <QuickActionCard
+                                title="Modos NFC"
+                                description="Automatizar avisos de entrada, salida y eventos al escanear"
+                                href={route('nfc-modes.index')}
+                                icon={<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.5 8.5a5 5 0 017 7M5.6 5.6a9 9 0 0112.8 12.8M12 12h.01M12 12l6 6" /></svg>}
+                            />
                             <QuickActionCard 
                                 title="Envío Masivo"
                                 description="Enviar mensajes masivos"

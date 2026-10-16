@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import { AlertTriangle, ClipboardList, Droplets, Pill, Shield, Syringe } from 'lucide-react';
 import {
     Field,
+    FichaLayout,
     FormCheckbox,
     FormFooter,
     FormInput,
@@ -10,7 +11,7 @@ import {
     FormTextarea,
     SectionCard,
     YesNoToggle,
-} from '@/Pages/PerfilHijo/formUi';
+} from '@/Pages/PerfilHijo/FichaFormUi';
 import {
     formatMissingHint,
     getFirstName,
@@ -50,7 +51,6 @@ function splitVacunas(checklist = []) {
         otrosChecked: custom.length > 0 || checklist.includes(VACUNA_OTROS),
     };
 }
-
 function buildVacunasChecklist(checklist = [], vacunaOtros = '') {
     const known = checklist.filter((vacuna) => vacuna !== VACUNA_OTROS);
     const detalle = String(vacunaOtros || '').trim();
@@ -61,7 +61,6 @@ function buildVacunasChecklist(checklist = [], vacunaOtros = '') {
 
     return detalle ? [...known, detalle] : [...known, VACUNA_OTROS];
 }
-
 function answeredYesNo(value) {
     return value === 'Sí' || value === 'No';
 }
@@ -69,7 +68,7 @@ function answeredYesNo(value) {
 export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
     const illnessText = String(saludFicha?.condicion_medica || saludFicha?.detalle_enfermedad || '').trim();
     const vacunasIniciales = splitVacunas(saludFicha?.vacunas_checklist || []);
-    const { data, setData, post, processing, errors, transform } = useForm({
+    const { data, setData, post, processing, errors, transform, recentlySuccessful } = useForm({
         grupo_sanguineo: saludFicha?.grupo_sanguineo || '',
         factor_rh: saludFicha?.factor_rh || '',
         recibe_tratamientos: saludFicha?.recibe_tratamientos || '',
@@ -116,50 +115,43 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
     const firstName = getFirstName(hijo?.nombres) || 'el estudiante';
 
     const { percentage, missingHint } = useMemo(() => {
-        const missing = [];
-        let total = 4;
-        let filled = 0;
+        const campos = [
+            ['grupo sanguíneo', Boolean(data.grupo_sanguineo)],
+            ['factor Rh', Boolean(data.factor_rh)],
+            ['pregunta sobre enfermedades', answeredYesNo(tieneEnfermedad)],
+            ['pregunta sobre medicamentos', answeredYesNo(tomaMedicamento)],
+            ['pregunta sobre alergias', answeredYesNo(tieneAlergia)],
+            ['pregunta sobre seguro', answeredYesNo(data.tiene_seguro_particular)],
+        ];
 
-        if (data.grupo_sanguineo) filled += 1;
-        else missing.push('grupo sanguíneo');
-
-        if (data.factor_rh) filled += 1;
-        else missing.push('factor Rh');
-
-        if (answeredYesNo(tieneEnfermedad) && answeredYesNo(tomaMedicamento)) filled += 1;
-        else missing.push('enfermedad o medicamentos');
-
-        if (answeredYesNo(data.tiene_seguro_particular)) filled += 1;
-        else missing.push('seguro');
-
-        if (tieneEnfermedad === 'Sí' || tomaMedicamento === 'Sí') {
-            total += 1;
-            const hasDetail = (tieneEnfermedad === 'Sí' && String(data.condicion_medica || '').trim())
-                || (tomaMedicamento === 'Sí' && String(data.nombre_medicamento || '').trim());
-            if (hasDetail) filled += 1;
-            else missing.push(tieneEnfermedad === 'Sí' ? 'cuál es la enfermedad' : 'nombre del medicamento');
+        if (tieneEnfermedad === 'Sí') {
+            campos.push(['enfermedad o condición', Boolean(String(data.condicion_medica || '').trim())]);
         }
-
+        if (tomaMedicamento === 'Sí') {
+            campos.push(['nombre del medicamento', Boolean(String(data.nombre_medicamento || '').trim())]);
+        }
         if (tieneAlergia === 'Sí') {
-            total += 1;
-            if (String(data.detalle_alergia || '').trim()) filled += 1;
-            else missing.push('alergia');
+            campos.push(['detalle de la alergia', Boolean(String(data.detalle_alergia || '').trim())]);
         }
-
         if (data.tiene_seguro_particular === 'Sí') {
-            total += 1;
-            if (String(data.nombre_seguro || '').trim()) filled += 1;
-            else missing.push('nombre del seguro');
+            campos.push(['nombre del seguro', Boolean(String(data.nombre_seguro || '').trim())]);
+        }
+        // Las vacunas son opcionales; describir «Otros» es necesario si se selecciona.
+        if (data.vacunas_checklist.includes(VACUNA_OTROS)) {
+            campos.push(['nombre de la otra vacuna', Boolean(String(data.vacuna_otros || '').trim())]);
         }
 
+        const pendientes = campos.filter(([, completo]) => !completo).map(([label]) => label);
         return {
-            percentage: total > 0 ? Math.round((filled / total) * 100) : 0,
-            missingHint: formatMissingHint(missing),
+            percentage: Math.round(((campos.length - pendientes.length) / campos.length) * 100),
+            missingHint: pendientes.length ? formatMissingHint(pendientes) : null,
         };
     }, [data, tieneEnfermedad, tomaMedicamento, tieneAlergia]);
 
+    const progressCallback = useRef(onProgressChange);
+    useEffect(() => { progressCallback.current = onProgressChange; }, [onProgressChange]);
     useEffect(() => {
-        onProgressChange?.({ percentage, missingHint });
+        progressCallback.current?.({ percentage, missingHint });
     }, [percentage, missingHint]);
 
     transform((form) => {
@@ -193,6 +185,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        if (processing) return;
 
         if (!data.grupo_sanguineo) {
             notifyMissingField('grupo_sanguineo', 'Falta el tipo de sangre', 'Elige el grupo sanguíneo.');
@@ -309,7 +302,11 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
     };
 
     return (
-        <form onSubmit={handleSubmit} >
+        <FichaLayout
+            hijo={hijo}
+            onSubmit={handleSubmit}
+            processing={processing}
+        >
             <SectionCard
                 icon={Droplets}
                 title="Tipo de sangre"
@@ -426,7 +423,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             <SectionCard
                 icon={AlertTriangle}
                 title="Alergias"
-                description="Medicinas que le ocasionen una reacción fuerte."
+                description="Indica las alergias conocidas del estudiante."
             >
                 <YesNoToggle
                     name="tiene_alergia"
@@ -470,7 +467,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                                 rows="3"
                                 value={data.observaciones_alergia}
                                 onChange={(e) => setData('observaciones_alergia', e.target.value)}
-                                placeholder="Ej. Dar loratadina y avisar al doctor"
+                                placeholder="Describe las indicaciones que recibiste del médico."
                             />
                         </Field>
                     </div>
@@ -480,11 +477,11 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             <SectionCard
                 icon={Shield}
                 title="Seguro"
-                description="Además del seguro del viaje, ¿tiene otro?"
+                description="Indica si cuenta con un seguro de salud particular."
             >
                 <YesNoToggle
                     name="tiene_seguro_particular"
-                    question="¿Tiene otro seguro de salud?"
+                    question="¿Tiene un seguro de salud particular?"
                     value={data.tiene_seguro_particular}
                     onChange={(value) => {
                         setData({
@@ -534,6 +531,8 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                         >
                             <FormInput
                                 id="telefono_contacto"
+                                type="tel"
+                                inputMode="tel"
                                 value={data.telefono_contacto}
                                 onChange={(e) => setData('telefono_contacto', e.target.value)}
                                 placeholder="Ej. 987654321"
@@ -549,7 +548,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                 title="Vacunas"
                 description="Márcalas solo si las recuerdas. No es obligatorio."
             >
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
                     {VACUNAS.map((vacuna) => (
                         <FormCheckbox
                             key={vacuna}
@@ -562,7 +561,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                     ))}
                 </div>
                 {data.vacunas_checklist.includes(VACUNA_OTROS) && (
-                    <Field label="¿Cuál vacuna?" htmlFor="vacuna_otros">
+                    <Field label="¿Cuál vacuna?" htmlFor="vacuna_otros" error={errors.vacuna_otros || errors.vacunas_checklist}>
                         <FormInput
                             id="vacuna_otros"
                             value={data.vacuna_otros}
@@ -586,6 +585,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                 >
                     <FormTextarea
                         id="informacion_adicional"
+                        maxLength={2000}
                         rows="3"
                         value={data.informacion_adicional}
                         onChange={(e) => setData('informacion_adicional', e.target.value)}
@@ -596,8 +596,9 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
 
             <FormFooter
                 processing={processing}
-                submitLabel="Guardar ficha"
+                saved={recentlySuccessful}
+                submitLabel="Guardar ficha médica"
             />
-        </form>
+        </FichaLayout>
     );
 }

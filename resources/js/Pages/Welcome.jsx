@@ -16,6 +16,7 @@ import { showToast } from '@/utils/swal';
 import { TIPO_VIAJE_FULL_DAY } from '@/utils/tipoViaje';
 import { EMPTY_LOCATION_TITLE, readLastLocationResponse } from '@/utils/locationHelpers';
 import { UsersIcon } from '@heroicons/react/24/outline';
+import './welcome.css';
 
 // Beneficios informativos del empty state (padre sin hijos). No son acciones: anticipan lo que se habilita al vincular.
 const EMPTY_STATE_BENEFITS = [
@@ -52,7 +53,7 @@ const getInitials = (name) => {
 };
 
 const ChildDetailRow = ({ icon: Icon, label, value }) => (
-    <div className="flex items-center gap-2.5">
+        <div className="family-detail-row flex items-center gap-2.5">
         <Icon className="h-4 w-4 shrink-0 text-brand" strokeWidth={2} />
         <p className="text-sm text-gray-800">
             <span className="font-semibold">{label}:</span>{' '}
@@ -86,15 +87,15 @@ const SERVICE_CARD_THEMES = {
 
 const ServiceCard = ({ icon: Icon, title, description, status, link, color = 'red', buttonLabel = 'Entrar', onClick = null }) => {
     const theme = SERVICE_CARD_THEMES[color] ?? SERVICE_CARD_THEMES.red;
-    const buttonClassName = 'block w-full rounded-xl py-2.5 text-sm font-semibold text-white transition-colors';
+    const buttonClassName = 'flex min-h-10 w-full items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-semibold text-white transition-colors';
 
     if (status === 'disabled') {
         return (
-            <div className="relative flex h-full flex-col rounded-2xl border border-gray-200 bg-gray-50 p-6 text-center shadow-sm">
+            <div className="family-service-card family-service-disabled relative flex h-full flex-col rounded-2xl border border-gray-200 bg-gray-50 p-6 text-left shadow-sm">
                 <span className="absolute right-3 top-3 rounded-full bg-red-300 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
                     Próximamente
                 </span>
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-gray-200">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-200">
                     <Icon className="h-7 w-7 text-gray-500" strokeWidth={2} />
                 </div>
                 <h2 className="mb-2 text-lg font-bold text-gray-500">{title}</h2>
@@ -109,8 +110,8 @@ const ServiceCard = ({ icon: Icon, title, description, status, link, color = 're
     const actionClassName = `${buttonClassName} ${theme.button}`;
 
     return (
-        <div className="flex h-full flex-col rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm">
-            <div className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl ${theme.iconBg}`}>
+        <div className="family-service-card flex h-full flex-col rounded-2xl border border-gray-100 bg-white p-6 text-left shadow-sm">
+            <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${theme.iconBg}`}>
                 <Icon className={`h-7 w-7 ${theme.iconColor}`} strokeWidth={2} />
             </div>
             <h2 className="mb-2 text-lg font-bold text-gray-900">{title}</h2>
@@ -324,10 +325,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                 </div>
             )}
 
-            <div className="min-h-screen bg-[#fff1f2]">
+            <div className="family-home min-h-screen">
                 
                 {/* Header original simple (SIN banda azul) */}
-                <nav className="bg-[#d52e27] backdrop-blur border-b border-gray-200 shadow-sm sticky top-0 z-50">
+                <nav className="family-nav bg-[#d52e27] backdrop-blur border-b border-red-800/20 shadow-sm sticky top-0 z-50">
                     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                         <div className="flex h-16 items-center justify-between">
                             <div className="flex">
@@ -478,13 +479,13 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                 </nav>
 
                 {/* Hero Section completamente rediseñado */}
-                <section className="relative">
-                    <div className={`relative mx-auto max-w-7xl px-6 ${needsChildRegistration ? 'pt-8 pb-10 lg:pt-10' : 'py-12 lg:py-16'}`}>
-                        <div className={`flex flex-col lg:flex-row gap-10 lg:gap-16 ${needsChildRegistration ? 'items-start' : 'items-start lg:items-center'}`}>
-                            <div className="flex-1 space-y-6 text-left">
+                <section className="family-hero relative">
+                    <div className={`relative mx-auto max-w-7xl px-6 ${needsChildRegistration ? 'pt-8 pb-10 lg:pt-10' : 'py-6 lg:py-8'}`}>
+                        <div className={`flex flex-col lg:flex-row gap-6 lg:gap-10 ${needsChildRegistration ? 'items-start' : 'items-start lg:items-center'}`}>
+                            <div className="flex-1 space-y-4 text-left">
                                 {!needsChildRegistration && selectedChild && (
                                     <div className="flex flex-wrap items-center gap-3">
-                                        <div className="relative inline-flex h-12 min-w-64 items-center overflow-hidden rounded-[10px] border border-red-600 bg-white">
+                                        <div className="family-child-switcher relative inline-flex h-12 min-w-64 items-center overflow-hidden rounded-xl border border-red-200 bg-white">
                                             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-l-[10px] rounded-r-[5px] bg-rose-100 text-xl font-semibold leading-8 text-red-600">
                                                 {getInitials(selectedChild.nombres)}
                                             </div>
@@ -518,7 +519,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             <button
                                                 type="button"
                                                 onClick={() => setShowCreateHijoModal(true)}
-                                                className="inline-flex h-12 items-center gap-2.5 rounded-[10px] bg-blue-100 px-5 text-base font-medium text-sky-600 transition-colors hover:bg-blue-200/80"
+                                                className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-white/60 bg-white/80 px-5 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-white"
                                             >
                                                 <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
                                                 Agregar otro hijo
@@ -527,12 +528,13 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     </div>
                                 )}
 
-                                <div className={needsChildRegistration ? 'space-y-3' : 'space-y-3'}>
-                                    <h1 className="text-4xl lg:text-5xl font-extrabold text-brand leading-tight">
+                                <div className="space-y-2">
+                                    {needsChildRegistration && <p className="family-eyebrow">Tu espacio familiar</p>}
+                                    <h1 className={`font-bold text-slate-950 leading-tight tracking-tight ${needsChildRegistration ? 'text-4xl lg:text-5xl' : 'text-3xl lg:text-4xl'}`}>
                                         ¡Hola, {user?.name || 'Usuario'}!
                                     </h1>
 
-                                    <p className="text-lg text-gray-600 leading-relaxed max-w-2xl">
+                                    <p className="max-w-2xl text-sm leading-relaxed text-gray-600 sm:text-base">
                                         {needsChildRegistration ? (
                                             <>
                                                 Bienvenid@ a la intranet de{' '}
@@ -540,8 +542,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             </>
                                         ) : (
                                             <>
-                                                Te damos la bienvenida a{' '}
-                                                <span className="font-semibold text-brand">Viajes Roxana</span>.
+                                                Revisa los detalles del viaje y mantén al día la información de tu hijo.
                                             </>
                                         )}
                                     </p>
@@ -573,10 +574,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
                             {!needsChildRegistration && selectedChild && (
                                 <div className="w-full shrink-0 lg:max-w-sm">
-                                    <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg">
+                                    <div className="family-trip-summary relative overflow-hidden rounded-3xl border border-white/70 bg-white shadow-lg">
                                         <div className="absolute inset-y-0 left-0 w-1.5 bg-brand" />
                                         <div className="flex flex-col gap-6 p-6 pl-8 sm:flex-row sm:items-center">
-                                            <div className="flex h-20 w-20 shrink-0 items-center justify-center self-start rounded-full bg-red-50 sm:self-center">
+                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center self-start rounded-xl bg-red-50 sm:self-center">
                                                 <Briefcase className="h-9 w-9 text-brand" strokeWidth={1.5} />
                                             </div>
                                             <div className="min-w-0 space-y-3">
@@ -625,8 +626,9 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                     </div>
                 </section>
 
+
                 {/* Services Grid mejorada */}
-                <section className="mx-auto max-w-7xl px-6 pb-20">
+                <section className="family-services mx-auto max-w-7xl px-6 pb-20">
                     {needsChildRegistration ? (
                         <div className="space-y-8">
                             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -650,14 +652,11 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                         </div>
                     ) : (
                     <>
-                    <div className="text-center mb-16">
-                        <h2 className="text-4xl font-bold text-gray-900 mb-4">Viaje de <span className="text-red-600">{selectedChild?.nombres}</span></h2>
-                        <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-                            Aquí encontrarás toda la información para acompañar su viaje.
-                        </p>
+                    <div className="mb-6 text-center">
+                        <h2 className="text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">Acompaña el viaje de <span className="text-red-600">{selectedChild?.nombres}</span></h2>
                     </div>
 
-                    <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${esFullDay ? 'xl:grid-cols-3' : 'xl:grid-cols-5'}`}>
+                    <div className="family-services-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                         <ServiceCard
                             icon={Users}
                             title="Perfil"

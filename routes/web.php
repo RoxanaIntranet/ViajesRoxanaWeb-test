@@ -21,6 +21,7 @@ use App\Http\Controllers\GrupoItinerarioController;
 use App\Http\Controllers\HijoController;
 use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\MisViajesController;
+use App\Http\Controllers\NfcModeController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PagoCuotaController;
@@ -190,6 +191,12 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/hijos', [HijoController::class, 'store'])->name('hijos.store');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/nfc-modes', [NfcModeController::class, 'index'])->name('nfc-modes.index');
+        Route::post('/nfc-modes', [NfcModeController::class, 'store'])->name('nfc-modes.store');
+        Route::put('/nfc-modes/{nfcMode}', [NfcModeController::class, 'update'])->name('nfc-modes.update');
+        Route::patch('/nfc-modes/{nfcMode}/activate', [NfcModeController::class, 'activate'])->name('nfc-modes.activate');
+        Route::patch('/nfc-modes/{nfcMode}/deactivate', [NfcModeController::class, 'deactivate'])->name('nfc-modes.deactivate');
+        Route::delete('/nfc-modes/{nfcMode}', [NfcModeController::class, 'destroy'])->name('nfc-modes.destroy');
         Route::get('/check-in', [CheckInController::class, 'index'])->name('check-in.index');
         Route::patch('/check-in/{participante}', [CheckInController::class, 'update'])->name('check-in.update');
         // Ruta para importar alumnos desde un archivo Excel

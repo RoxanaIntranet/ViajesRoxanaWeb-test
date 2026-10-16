@@ -809,7 +809,8 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         <AuthenticatedLayout>
             <Head title="Registrar maleta" />
 
-            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            <div className="min-h-[calc(100vh-4rem)] bg-[#fff1f2] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                <div className="mx-auto max-w-7xl">
                 <Link
                     href={volverHref}
                     className="mb-4 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-brand transition-colors hover:text-brand-dark"
@@ -922,6 +923,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                     </div>
                 )}
             </div>
+                </div>
 
             <Modal show={showEditModal} onClose={closeEditModal} maxWidth="2xl">
                 <form onSubmit={handleEditSubmit} encType="multipart/form-data" className="p-5 sm:p-6">

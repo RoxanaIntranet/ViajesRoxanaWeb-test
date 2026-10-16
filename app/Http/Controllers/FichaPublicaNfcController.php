@@ -9,6 +9,7 @@ use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\User;
 use App\Services\ImageStorageService;
+use App\Services\NfcAutomaticModeService;
 use App\Services\WhatsAppService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -21,7 +22,10 @@ use Throwable;
 
 class FichaPublicaNfcController extends Controller
 {
-    public function __construct(private ImageStorageService $imageStorage) {}
+    public function __construct(
+        private ImageStorageService $imageStorage,
+        private NfcAutomaticModeService $automaticMode,
+    ) {}
 
     /**
      * Ficha pública al escanear la Fichas NFC.
@@ -71,8 +75,11 @@ class FichaPublicaNfcController extends Controller
                 'puede_ver_nutricion' => $this->puedeVerNutricion(),
                 'puede_enviar_whatsapp' => $this->puedeEnviarWhatsAppFamilia(),
                 'motivo' => $this->motivoNoDisponible($pulsera),
+                'automatic_mode_result' => null,
             ]);
         }
+
+        $automaticResult = $this->automaticMode->handle($pulsera, Auth::user());
 
         // Solo cargamos la ficha de salud si hay sesión: evita filtrar datos médicos al público.
         $autenticado = Auth::check();
@@ -80,7 +87,7 @@ class FichaPublicaNfcController extends Controller
         $puedeEnviarWhatsApp = $this->puedeEnviarWhatsAppFamilia();
 
         if (! $pulsera->hijo_id && $pulsera->participante_id) {
-            return $this->showParticipantePendiente($pulsera, $token, $autenticado);
+            return $this->showParticipantePendiente($pulsera, $token, $autenticado, $automaticResult);
         }
 
         $relaciones = $this->relacionesViaje();
@@ -121,6 +128,7 @@ class FichaPublicaNfcController extends Controller
             'autenticado' => $autenticado,
             'puede_ver_nutricion' => $puedeVerNutricion,
             'puede_enviar_whatsapp' => $puedeEnviarWhatsApp,
+            'automatic_mode_result' => $automaticResult,
             'token' => strtoupper($token),
             'ficha' => [
                 'nombre_completo' => $hijo->nombres,
@@ -157,7 +165,7 @@ class FichaPublicaNfcController extends Controller
      * Antes de la vinculación solo se expone identificación y operación.
      * No existen aún apoderado, contactos ni fichas clínicas asociadas.
      */
-    private function showParticipantePendiente(PulseraNfc $pulsera, string $token, bool $autenticado)
+    private function showParticipantePendiente(PulseraNfc $pulsera, string $token, bool $autenticado, ?array $automaticResult = null)
     {
         $participante = $pulsera->participante()
             ->with([
@@ -172,6 +180,7 @@ class FichaPublicaNfcController extends Controller
             'autenticado' => $autenticado,
             'puede_ver_nutricion' => false,
             'puede_enviar_whatsapp' => false,
+            'automatic_mode_result' => $automaticResult,
             'vinculacion_pendiente' => true,
             'token' => strtoupper($token),
             'ficha' => [

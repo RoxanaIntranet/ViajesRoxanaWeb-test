@@ -18,6 +18,7 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
     const [activeScreen, setActiveScreen] = useState(null);
     const [liveProgress, setLiveProgress] = useState(null);
     const fichaToastShown = useRef(false);
+    const openedFromDashboard = useRef(false);
 
     useEffect(() => {
         try {
@@ -29,14 +30,19 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
     }, []);
 
     useEffect(() => {
+        const syncFromHistory = () => {
+            const screen = window.location.hash.replace('#', '');
+            if (!FICHA_SCREENS.includes(screen)) openedFromDashboard.current = false;
+            setActiveScreen(FICHA_SCREENS.includes(screen) ? screen : null);
+        };
+        window.addEventListener('popstate', syncFromHistory);
+        return () => window.removeEventListener('popstate', syncFromHistory);
+    }, []);
+
+    useEffect(() => {
         try {
-            const hash = activeScreen ? `#${activeScreen}` : '';
-            window.history.replaceState(null, '', `${window.location.pathname}${hash}`);
-            if (activeScreen) {
-                localStorage.setItem('perfilHijoActiveTab', activeScreen);
-            } else {
-                localStorage.removeItem('perfilHijoActiveTab');
-            }
+            if (activeScreen) localStorage.setItem('perfilHijoActiveTab', activeScreen);
+            else localStorage.removeItem('perfilHijoActiveTab');
         } catch {}
     }, [activeScreen]);
 
@@ -62,6 +68,12 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
 
     const openFicha = (screen) => {
         setLiveProgress(null);
+        if (!activeScreen) {
+            window.history.pushState(null, '', `#${screen}`);
+            openedFromDashboard.current = true;
+        } else {
+            window.history.replaceState(null, '', `#${screen}`);
+        }
         setActiveScreen(screen);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -69,6 +81,12 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
     const backToDashboard = () => {
         setLiveProgress(null);
         setActiveScreen(null);
+        if (openedFromDashboard.current) {
+            openedFromDashboard.current = false;
+            window.history.back();
+        } else {
+            window.history.replaceState(null, '', window.location.pathname);
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -111,7 +129,7 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
         <AuthenticatedLayout>
             <Head title={`Perfil - ${hijo?.nombres || 'Mi Hijo'}`} />
 
-            <div className="min-h-screen bg-gray-50">
+            <div className="min-h-screen bg-[#fff1f2]">
                 {!activeScreen ? (
                     <Dashboard
                         hijo={hijo}
@@ -126,7 +144,6 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
                         missingHint={liveProgress?.missingHint}
                         sectionCompletion={sectionCompletion}
                         onBack={backToDashboard}
-                        onNavigate={openFicha}
                     >
                         {renderActiveForm()}
                     </FichaScreen>

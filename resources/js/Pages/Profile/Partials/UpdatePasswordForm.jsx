@@ -120,8 +120,8 @@ export default function UpdatePasswordForm({ className = '' }) {
                     />
                 </div>
 
-                <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>
+                <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+                    <PrimaryButton disabled={processing} className="min-h-11 justify-center rounded-xl px-6">
                         Actualizar contraseña
                     </PrimaryButton>
 

@@ -46,8 +46,8 @@ export default function DeleteUserForm({ className = '' }) {
     };
 
     return (
-        <section className={`space-y-6 ${className}`}>
-            <header>
+        <section className={`flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 ${className}`}>
+            <header className="min-w-0 flex-1">
                 <h2 className="text-lg font-medium text-gray-900">
                     Borrar cuenta
                 </h2>
@@ -60,7 +60,7 @@ export default function DeleteUserForm({ className = '' }) {
                 </p>
             </header>
 
-            <DangerButton onClick={confirmUserDeletion}>
+            <DangerButton onClick={confirmUserDeletion} className="min-h-11 shrink-0 self-end rounded-xl px-5 sm:self-center">
                 Borrar cuenta
             </DangerButton>
 

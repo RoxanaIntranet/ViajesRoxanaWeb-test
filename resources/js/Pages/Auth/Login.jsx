@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -27,6 +26,7 @@ import {
     TextLink,
 } from '@/Components/ui';
 import { showToast } from '@/utils/swal';
+
 // ============================================
 // CONFIGURACIÓN
 // ============================================
@@ -34,14 +34,17 @@ const privacyPolicyUrl =
     'https://viajesroxana.com/pdfs/politica-de-seguridad-datos.pdf';
 const termsUrl =
     'https://viajesroxana.com/pdfs/terminos-condiciones-intranet.pdf';
+
 // La vigencia efectiva debe configurarse también en Laravel.
-const OTP_DURATION = 60;
+const OTP_RESEND_SECONDS = 60;
 const OTP_STEP = {
     LOGIN: 'login',
     FORGOT_CHOICE: 'forgot_choice',
     VERIFY: 'verify',
 };
+
 const emptyOtp = () => Array(6).fill('');
+
 const responseMessage = (error, fallback) => (
     error.response?.data?.message
     ?? error.response?.data?.errors?.email?.[0]
@@ -49,11 +52,13 @@ const responseMessage = (error, fallback) => (
     ?? error.response?.data?.errors?.code?.[0]
     ?? fallback
 );
+
 const formatTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
     const remainder = seconds % 60;
     return `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
 };
+
 const remainingSeconds = (timestamp) => {
     if (!timestamp) return 0;
     const deadline = new Date(timestamp).getTime();
@@ -63,6 +68,7 @@ const remainingSeconds = (timestamp) => {
         Math.ceil((deadline - Date.now()) / 1000)
     );
 };
+
 // ============================================
 // COMPONENTE PRINCIPAL
 // ============================================
@@ -89,18 +95,22 @@ export default function Login({
         password: '',
         remember: false,
     });
+
     // Navegación
     const [otpStep, setOtpStep] = useState(
         OTP_STEP.LOGIN
     );
+
     // Opciones vinculadas al correo ingresado en el login
     const [channels, setChannels] = useState({ email: '', whatsapp: null });
     const [selectedChannel, setSelectedChannel] = useState('email');
     const [resetProcessing, setResetProcessing] = useState(false);
+
     // OTP
     const [otpDigits, setOtpDigits] = useState(emptyOtp);
     const [otpProcessing, setOtpProcessing] = useState(false);
     const [destination, setDestination] = useState('');
+
     // Temporizadores
     const [expiresAt, setExpiresAt] = useState(null);
     const [resendAt, setResendAt] = useState(null);
@@ -108,6 +118,7 @@ export default function Login({
     const [resendSeconds, setResendSeconds] = useState(0);
     const [expirationNotified, setExpirationNotified] =
         useState(false);
+
     // ========================================
     // NOTIFICACIONES
     // ========================================
@@ -120,6 +131,7 @@ export default function Login({
             );
         }
     }, [status]);
+
     // ========================================
     // TEMPORIZADORES
     // ========================================
@@ -144,6 +156,7 @@ export default function Login({
             window.clearInterval(timer);
         };
     }, [expiresAt, resendAt]);
+
     // Notificar expiración una sola vez
     useEffect(() => {
         if (
@@ -166,6 +179,7 @@ export default function Login({
         secondsLeft,
         expirationNotified,
     ]);
+
     // ========================================
     // LOGIN NORMAL
     // ========================================
@@ -204,6 +218,7 @@ export default function Login({
             },
         });
     };
+
     // ========================================
     // VALIDAR CORREO DEL LOGIN
     // ========================================
@@ -242,8 +257,8 @@ export default function Login({
             0,
             Number(
                 response.data?.resend_after
-                ?? OTP_DURATION
-            ) || OTP_DURATION
+                ?? OTP_RESEND_SECONDS
+            ) || OTP_RESEND_SECONDS
         );
         setExpiresAt(serverExpiry);
         setResendAt(
@@ -262,6 +277,7 @@ export default function Login({
         setExpirationNotified(false);
         setOtpStep(OTP_STEP.VERIFY);
     };
+
     // ========================================
     // OBTENER CANALES DEL CORREO INGRESADO
     // ========================================
@@ -295,10 +311,10 @@ export default function Login({
             });
             registerSentCode(response);
             showToast('Código enviado', 'success', 'top-end',
-                `Revisa ${selectedChannel === 'email' ? 'tu correo electrónico' : 'tu WhatsApp'}. El código vence en 60 segundos.`);
+                `Revisa ${selectedChannel === 'email' ? 'tu correo electrónico' : 'tu WhatsApp'}. El código vence en 5 minutos.`);
         } catch (error) {
             if (error.response?.status === 429) {
-                const retryAfter = Math.max(1, Number(error.response?.data?.retry_after ?? OTP_DURATION) || OTP_DURATION);
+                const retryAfter = Math.max(1, Number(error.response?.data?.retry_after ?? OTP_RESEND_SECONDS) || OTP_RESEND_SECONDS);
                 setResendAt(new Date(Date.now() + retryAfter * 1000).toISOString());
                 setResendSeconds(retryAfter);
             }
@@ -358,8 +374,8 @@ export default function Login({
                     1,
                     Number(
                         error.response?.data?.retry_after
-                        ?? OTP_DURATION
-                    ) || OTP_DURATION
+                        ?? OTP_RESEND_SECONDS
+                    ) || OTP_RESEND_SECONDS
                 );
                 setResendAt(
                     new Date(
@@ -383,6 +399,7 @@ export default function Login({
             setOtpProcessing(false);
         }
     };
+
     // ========================================
     // VERIFICAR OTP
     // ========================================
@@ -466,6 +483,7 @@ export default function Login({
             setOtpProcessing(false);
         }
     };
+
     // ========================================
     // CAMBIAR MÉTODO DE ENVÍO
     // ========================================
@@ -477,6 +495,7 @@ export default function Login({
         setExpirationNotified(false);
         setOtpStep(OTP_STEP.FORGOT_CHOICE);
     };
+
     // ========================================
     // INTERFAZ
     // ========================================
@@ -486,6 +505,7 @@ export default function Login({
             <AuthLayout promoPosition="left">
                 <AuthCard>
                     <AuthBrandHeader className="mb-8" />
+
                     {/* ==========================
                         PANTALLA DE LOGIN
                     ========================== */}
@@ -663,60 +683,130 @@ export default function Login({
                             </p>
                         </>
                     )}
+
                     {/* ==========================
                         RECUPERAR ACCESO
                     ========================== */}
                     {otpStep === OTP_STEP.FORGOT_CHOICE && (
                         <div className="text-center">
-                            <h1 className="mb-3 text-2xl font-bold text-gray-900">Recuperar acceso</h1>
-                            <p className="mb-2 text-sm leading-6 text-gray-600">
-                                Elige cómo deseas continuar con tu cuenta:
+                            <h1 className="mb-2 text-2xl font-bold text-gray-900">
+                                Recuperar acceso
+                            </h1>
+                            <p className="mb-5 text-sm leading-6 text-gray-600">
+                                Elige cómo deseas recibir tu código de acceso:
                             </p>
-                            <p className="mb-7 break-all text-sm font-semibold text-gray-900">{data.email}</p>
 
                             <div className="space-y-3 text-left" role="radiogroup" aria-label="Recibir código de acceso">
-                                <button type="button" role="radio" aria-checked={selectedChannel === 'email'}
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={selectedChannel === 'email'}
                                     onClick={() => setSelectedChannel('email')}
-                                    className={`flex w-full items-center gap-4 rounded-xl border p-4 transition-colors ${selectedChannel === 'email' ? 'border-brand bg-red-50' : 'border-gray-200 hover:border-red-200'}`}>
-                                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-brand"><Mail className="h-5 w-5" /></span>
-                                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-gray-900">Recibir código por correo</span><span className="block truncate text-xs text-gray-500">{channels.email || data.email}</span></span>
-                                    <span className={`h-5 w-5 rounded-full border-2 ${selectedChannel === 'email' ? 'border-brand bg-brand ring-4 ring-red-100' : 'border-gray-300'}`} />
+                                    className={`flex w-full items-center gap-4 rounded-xl border p-4 transition-colors ${
+                                        selectedChannel === 'email'
+                                            ? 'border-brand bg-red-50'
+                                            : 'border-gray-200 hover:border-red-200'
+                                    }`}
+                                >
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-brand">
+                                        <Mail className="h-5 w-5" />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-sm font-semibold text-gray-900">
+                                            Recibir código por correo
+                                        </span>
+                                        <span className="block truncate text-xs text-gray-500 mt-0.5">
+                                            {channels.email || data.email}
+                                        </span>
+                                    </span>
+                                    <span
+                                        className={`h-5 w-5 shrink-0 rounded-full border-2 ${
+                                            selectedChannel === 'email'
+                                                ? 'border-brand bg-brand ring-4 ring-red-100'
+                                                : 'border-gray-300'
+                                        }`}
+                                    />
                                 </button>
+
                                 {channels.whatsapp && (
-                                    <button type="button" role="radio" aria-checked={selectedChannel === 'whatsapp'}
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={selectedChannel === 'whatsapp'}
                                         onClick={() => setSelectedChannel('whatsapp')}
-                                        className={`flex w-full items-center gap-4 rounded-xl border p-4 transition-colors ${selectedChannel === 'whatsapp' ? 'border-brand bg-red-50' : 'border-gray-200 hover:border-red-200'}`}>
-                                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-600"><MessageCircle className="h-5 w-5" /></span>
-                                        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-gray-900">Recibir código por WhatsApp</span><span className="block truncate text-xs text-gray-500">{channels.whatsapp}</span></span>
-                                        <span className={`h-5 w-5 rounded-full border-2 ${selectedChannel === 'whatsapp' ? 'border-brand bg-brand ring-4 ring-red-100' : 'border-gray-300'}`} />
+                                        className={`flex w-full items-center gap-4 rounded-xl border p-4 transition-colors ${
+                                            selectedChannel === 'whatsapp'
+                                                ? 'border-brand bg-red-50'
+                                                : 'border-gray-200 hover:border-red-200'
+                                        }`}
+                                    >
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600">
+                                            <MessageCircle className="h-5 w-5" />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-semibold text-gray-900">
+                                                Recibir código por WhatsApp
+                                            </span>
+                                            <span className="block truncate text-xs text-gray-500 mt-0.5">
+                                                {channels.whatsapp}
+                                            </span>
+                                        </span>
+                                        <span
+                                            className={`h-5 w-5 shrink-0 rounded-full border-2 ${
+                                                selectedChannel === 'whatsapp'
+                                                    ? 'border-brand bg-brand ring-4 ring-red-100'
+                                                    : 'border-gray-300'
+                                            }`}
+                                        />
                                     </button>
                                 )}
                             </div>
-                            <Button type="button" fullWidth size="lg" loading={otpProcessing}
-                                loadingText="Enviando código..." disabled={otpProcessing}
-                                onClick={sendCode} className="mt-5">
+                            <Button
+                                type="button"
+                                fullWidth
+                                size="lg"
+                                loading={otpProcessing}
+                                loadingText="Enviando código..."
+                                disabled={otpProcessing}
+                                onClick={sendCode}
+                                className="mt-4"
+                            >
                                 Enviar código
                             </Button>
-                            <p className="mt-2 text-xs text-gray-500">El código vence en 60 segundos y podrás solicitar otro al terminar el tiempo de espera.</p>
-
+                            <p className="mt-3 text-xs text-gray-500">
+                                El código vence en 5 minutos. Podrás solicitar otro después de 60 segundos.
+                            </p>
                             {canResetPassword && (
-                                <>
-                                    <AuthSectionDivider label="O" />
-                                    <button type="button" disabled={resetProcessing}
+                                <div className="mt-7 border-t border-gray-100 pt-6">
+                                    <p className="mb-5 text-sm leading-6 text-gray-600">
+                                        O cambia la contraseña asociada a{' '}
+                                        <span className="block font-medium text-gray-700 mt-0.5">
+                                            {channels.email || data.email}
+                                        </span>
+                                    </p>
+                                    <button
+                                        type="button"
+                                        disabled={resetProcessing}
                                         onClick={sendPasswordReset}
-                                        className="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-60">
+                                        className="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-60"
+                                    >
                                         {resetProcessing ? 'Enviando enlace...' : 'Restablecer contraseña'}
                                     </button>
-                                    <p className="mt-2 text-xs leading-5 text-gray-500">Enviaremos un enlace al correo indicado, sin solicitarlo nuevamente.</p>
-                                </>
+                                    <p className="mt-2.5 text-xs leading-5 text-gray-500">
+                                        Enviaremos un enlace a su correo para restablecer la contraseña si la cuenta está registrada.
+                                    </p>
+                                </div>
                             )}
-                            <button type="button" className="mt-8 flex w-full items-center justify-center gap-2 text-sm font-medium text-gray-600 hover:text-brand-dark"
-                                onClick={() => setOtpStep(OTP_STEP.LOGIN)}>
+
+                            <button
+                                type="button"
+                                className="mt-7 flex w-full items-center justify-center gap-2 text-sm font-medium text-gray-600 hover:text-brand-dark"
+                                onClick={() => setOtpStep(OTP_STEP.LOGIN)}
+                            >
                                 <ArrowLeft className="h-4 w-4" /> Volver al inicio de sesión
                             </button>
                         </div>
                     )}
-
 
                     {/* ==========================
                         CÓDIGO ENVIADO
@@ -747,7 +837,7 @@ export default function Login({
                             <p className="mt-5 text-sm text-gray-700">
                                 El código expirará en{' '}
                                 <span className="font-bold">
-                                    60 segundos.
+                                    5 minutos.
                                 </span>
                             </p>
                             {/* AVISO */}

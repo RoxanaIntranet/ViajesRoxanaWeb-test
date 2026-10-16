@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class NfcModeScan extends Model
+{
+    protected $fillable = [
+        'nfc_mode_id',
+        'pulsera_nfc_id',
+        'hijo_id',
+        'scanned_by',
+        'status',
+        'recipients',
+        'detail',
+    ];
+
+    public function mode()
+    {
+        return $this->belongsTo(NfcMode::class, 'nfc_mode_id');
+    }
+
+    public function pulsera()
+    {
+        return $this->belongsTo(PulseraNfc::class, 'pulsera_nfc_id');
+    }
+
+    public function hijo()
+    {
+        return $this->belongsTo(Hijo::class);
+    }
+
+    public function scanner()
+    {
+        return $this->belongsTo(User::class, 'scanned_by');
+    }
+}

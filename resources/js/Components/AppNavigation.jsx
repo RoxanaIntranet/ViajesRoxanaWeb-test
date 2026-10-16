@@ -10,13 +10,14 @@ const intranetMenu = [
     },
     {
         label: 'Operación',
-        active: ['paquetes.*', 'grupos.*', 'subgrupos.*', 'inscripciones.*', 'check-in.*'],
+        active: ['paquetes.*', 'grupos.*', 'subgrupos.*', 'inscripciones.*', 'check-in.*', 'nfc-modes.*'],
         items: [
             { label: 'Paquetes', routeName: 'paquetes.index', active: 'paquetes.*' },
             { label: 'Grupos', routeName: 'grupos.index', active: 'grupos.*' },
             { label: 'Subgrupos', routeName: 'subgrupos.index', active: 'subgrupos.*' },
             { label: 'Inscripciones', routeName: 'inscripciones.index', active: 'inscripciones.*' },
             { label: 'Asignar alumnos', routeName: 'check-in.index', active: 'check-in.*' },
+            { label: 'Modos NFC', routeName: 'nfc-modes.index', active: 'nfc-modes.*' },
         ],
     },
     {

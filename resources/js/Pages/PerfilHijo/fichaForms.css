@@ -1,0 +1,73 @@
+body:has(.vf-page), #app:has(.vf-page), #app :has(.vf-page) { background-color: #fff1f2 !important; background-image: none !important; }
+.vf-page { color: #243144; font-size: 16px; line-height: 1.6; margin: 0 auto; width: 100%; padding-bottom: 32px; }
+.vf-page * { box-sizing: border-box; }
+.vf-page h2, .vf-page h3, .vf-page p { margin: 0; }
+.vf-layout { display: grid; grid-template-columns: minmax(270px,330px) minmax(0,1fr); grid-template-areas: "student main" "help main"; gap: 20px 28px; align-items: start; }
+.vf-student { grid-area: student; }
+.vf-help { grid-area: help; }
+.vf-main { grid-area: main; display: grid; gap: 20px; min-width: 0; }
+.vf-student, .vf-help, .vf-card { background: #fff; border: 1px solid #e8dfe2; border-radius: 20px; padding: 26px; box-shadow: 0 4px 20px rgba(40,30,35,.025); min-width: 0; }
+.vf-identity-heading { display: flex; align-items: center; gap: 14px; }
+.vf-identity-heading > div { min-width: 0; }
+.vf-avatar { width: 56px; height: 56px; display: grid; place-items: center; flex-shrink: 0; border-radius: 16px; background: #f8e9eb; color: #92414a; font-size: 20px; font-weight: 700; }
+.vf-page .vf-eyebrow { font-size: 12px; font-weight: 750; letter-spacing: .11em; color: #657082; margin-bottom: 5px; }
+.vf-identity-heading h2 { font-size: 23px; font-weight: 750; line-height: 1.3; overflow-wrap: anywhere; }
+.vf-identity { display: grid; gap: 16px; margin: 24px 0 0; }
+.vf-identity dt { color: #596579; font-size: 14px; }
+.vf-identity dd { font-size: 16px; margin: 3px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.vf-help-title { display: flex; align-items: flex-start; gap: 10px; }
+.vf-help-title svg { flex-shrink: 0; margin-top: 2px; color: #92414a; }
+.vf-security-icon { width: 42px; height: 42px; display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; background: #edf7f1; color: #287451; }
+.vf-security-icon svg { margin: 0; color: inherit; }
+.vf-help-title h2 { font-size: 18px; line-height: 1.4; font-weight: 700; }
+.vf-help p { font-size: 15px; color: #536175; margin-top: 12px; }
+.vf-help h3 { font-size: 16px; line-height: 1.5; font-weight: 650; }
+.vf-help-divider { border-top: 1px solid #e9e3e5; margin: 20px 0; }
+.vf-faq-title { display: flex; align-items: center; gap: 8px; color: #344257; }
+.vf-faq-title svg { color: #92414a; }
+.vf-faq { border-bottom: 1px solid #eee8ea; padding: 13px 0; }
+.vf-faq summary { color: #344257; cursor: pointer; font-size: 14px; font-weight: 650; line-height: 1.45; }
+.vf-help .vf-faq p { margin-top: 8px; font-size: 13px; line-height: 1.55; }
+.vf-security-note { display: flex; align-items: center; gap: 8px; margin-top: 18px; border-radius: 10px; background: #edf7f1; padding: 11px 12px; color: #286046; font-size: 12px; font-weight: 650; line-height: 1.45; }
+.vf-support { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding: 11px 13px; border: 1px solid #dbbfc3; border-radius: 10px; background: #fff7f8; color: #87343c; font-size: 15px; font-weight: 650; text-decoration: none; }
+.vf-support svg { flex-shrink: 0; }
+.vf-support:hover { background: #f9e8eb; }
+.vf-section-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 24px; }
+.vf-section-icon { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; background: #fcf0f2; color: #92414a; }
+.vf-section-heading h2 { font-size: 20px; font-weight: 700; line-height: 1.4; }
+.vf-section-heading p { color: #536175; font-size: 16px; margin-top: 5px; }
+.vf-fields { display: grid; gap: 24px; }
+.vf-field { min-width: 0; }
+.vf-field > label, .vf-question legend { display: block; font-size: 17px; font-weight: 650; line-height: 1.5; margin-bottom: 10px; }
+.vf-field > label > span { color: #596579; font-size: 15px; font-weight: 400; }
+.vf-input { width: 100%; min-width: 0; min-height: 52px; border: 1px solid #cbd2db; border-radius: 10px; background-color: #fff; color: #243144; padding: 12px 14px; font-size: 16px; line-height: 1.5; box-shadow: none; }
+select.vf-input { padding-right: 38px; }
+.vf-input::placeholder { color: #687487; opacity: 1; }
+.vf-textarea { min-height: 120px; resize: vertical; }
+.vf-input:focus { border-color: #a5434b; outline: 3px solid #f1dce0; outline-offset: 1px; box-shadow: none; }
+.vf-input[aria-invalid="true"] { border-color: #a5434b; }
+.vf-page .vf-hint { font-size: 15px; color: #596579; margin-top: 7px; }
+.vf-page .vf-error { font-size: 15px; color: #993c45; margin-top: 8px; }
+.vf-question { border: 0; padding: 0; margin: 0; min-width: 0; scroll-margin-top: 24px; }
+.vf-options { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.vf-option { display: flex; align-items: center; gap: 10px; justify-content: center; min-width: 110px; min-height: 50px; padding: 11px 20px; border: 1px solid #cbd2db; border-radius: 10px; background: #fff; font-size: 17px; font-weight: 600; cursor: pointer; }
+.vf-option.is-selected { background: #fcf0f2; border-color: #a5434b; color: #87343c; box-shadow: inset 0 0 0 1px #a5434b; }
+.vf-option input, .vf-checkbox input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #a5434b; color: #a5434b; }
+.vf-checkbox { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px; font-size: 16px; cursor: pointer; overflow-wrap: anywhere; }
+.vf-page a:focus-visible, .vf-page button:focus-visible, .vf-page input[type="radio"]:focus-visible, .vf-page input[type="checkbox"]:focus-visible { outline: 3px solid #315f9c; outline-offset: 3px; }
+.vf-save { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border: 1px solid #e8dfe2; border-radius: 16px; padding: 20px; }
+.vf-save p { font-size: 15px; color: #536175; }
+.vf-save button { min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #a5434b; color: white; border: 0; border-radius: 10px; padding: 12px 22px; font-size: 16px; font-weight: 650; flex-shrink: 0; cursor: pointer; }
+.vf-save button:hover:not(:disabled) { background: #87343c; }
+.vf-save button:disabled { opacity: .65; cursor: wait; }
+@media(min-width:1024px) { .vf-page { width: min(1240px,calc(100vw - 64px)); max-width: none; position: relative; left: 50%; transform: translateX(-50%); } }
+@media(max-width:1023px) { .vf-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "student" "main" "help"; gap: 24px; } }
+@media(max-width:639px) {
+    .vf-layout { gap: 20px; }
+    .vf-student, .vf-help, .vf-card { padding: 20px; border-radius: 16px; }
+    .vf-option { flex: 1; min-width: 0; }
+    .vf-save { flex-direction: column; align-items: stretch; padding-bottom: max(16px,env(safe-area-inset-bottom)); }
+    .vf-save button { width: 100%; }
+    .vf-checkbox { padding: 8px 0; }
+}
+@media(prefers-reduced-motion:reduce) { .vf-page .animate-spin { animation: none; } }

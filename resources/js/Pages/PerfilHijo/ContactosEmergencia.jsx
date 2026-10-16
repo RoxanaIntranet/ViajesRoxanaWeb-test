@@ -100,7 +100,7 @@ export default function ContactosEmergencia({
                     <Field
                         label="Teléfono de WhatsApp"
                         htmlFor="contacto-telefono-0"
-                        hint="Sin el 0. Ejemplo: 987654321"
+                        hint=""
                         error={fieldError('telefono') || fieldError('telefono_country_code')}
                     >
                         <PhoneWithCountryInput
