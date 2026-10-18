@@ -1,12 +1,39 @@
-import React, { useRef, useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Card from '@/Components/Card';
+import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import { showConfirm, showDelete, showError, showSuccess } from '../../utils/swal';
 import PulseraFormModal, { destinoLabels, estadoLabels } from './PulseraFormModal';
+import { CheckInRow } from '../CheckIn/Index';
+
+const NFC_PUBLIC_URL_BASE = 'https://grupoviajesroxana.com/ficha/';
+
+function playNfcSuccessTone() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+
+  try {
+    const context = new AudioContextClass();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(880, context.currentTime);
+    gain.gain.setValueAtTime(0.12, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.16);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.16);
+    oscillator.addEventListener('ended', () => context.close());
+  } catch {
+    // La confirmación visual permanece disponible si el navegador bloquea el audio.
+  }
+}
 
 function pageLabel(label) {
   return label
@@ -25,6 +52,8 @@ function buildIndexQuery({
   tipo = '',
   grupo_id = '',
   subgrupo_id = '',
+  assign = '',
+  assign_search = '',
 } = {}) {
   const query = {};
   if (search) query.search = search;
@@ -32,6 +61,8 @@ function buildIndexQuery({
   if (tipo) query.tipo = tipo;
   if (grupo_id) query.grupo_id = grupo_id;
   if (subgrupo_id) query.subgrupo_id = subgrupo_id;
+  if (assign) query.assign = assign;
+  if (assign_search) query.assign_search = assign_search;
   return query;
 }
 
@@ -79,13 +110,13 @@ function GrupoSubgrupo({ pulsera, filters }) {
   const { grupo, subgrupo } = grupoSubgrupoDe(pulsera, filters);
 
   if (!grupo && !subgrupo) {
-    return <span className="text-sm text-gray-400">—</span>;
+    return <span className="inline-flex rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-500">Sin grupo</span>;
   }
 
   return (
-    <div>
-      <div className="text-sm font-medium text-gray-900">{grupo || '—'}</div>
-      <div className="text-sm text-gray-500">{subgrupo || 'Sin subgrupo'}</div>
+    <div className="space-y-1">
+      <div className="text-sm font-semibold leading-5 text-gray-900">{grupo || 'Sin grupo'}</div>
+      <div className="text-xs leading-4 text-gray-500">{subgrupo || 'Sin subgrupo'}</div>
     </div>
   );
 }
@@ -104,8 +135,126 @@ function estadoBadgeClass(estado) {
 
 function EstadoBadge({ estado }) {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${estadoBadgeClass(estado)}`}>
+    <span className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold ${estadoBadgeClass(estado)}`}>
       {estadoLabels[estado] || 'Sin estado'}
+    </span>
+  );
+}
+
+function PulseraActionsMenu({ onCopy, onEdit, onDelete }) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const closeOnOutsideClick = (event) => {
+      if (!menuRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open]);
+
+  const runAction = (action) => {
+    setOpen(false);
+    action();
+  };
+
+  return (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`inline-flex h-9 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold shadow-sm transition-all duration-200 ${open ? 'border-red-200 bg-red-50 text-red-700 ring-2 ring-red-100' : 'border-gray-200 bg-white text-gray-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700'}`}
+      >
+        Acciones
+        <svg className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19 9-7 7-7-7" />
+        </svg>
+      </button>
+
+      {open && (
+        <div role="menu" className="absolute right-0 z-30 mt-2 w-48 overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 text-left shadow-xl shadow-gray-200/70">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runAction(onCopy)}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-950"
+          >
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-gray-100 text-gray-600">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </span>
+            Copiar URL
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runAction(onEdit)}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-gray-700 transition-colors hover:bg-blue-50 hover:text-blue-700"
+          >
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-blue-50 text-blue-600">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </span>
+            Editar pulsera
+          </button>
+          <div className="my-1 border-t border-gray-100" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runAction(onDelete)}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
+          >
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-red-50 text-red-600">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </span>
+            Eliminar pulsera
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TokenPreview({ token }) {
+  const value = token || '—';
+  const isShortened = value.length > 22;
+  const preview = isShortened ? `${value.slice(0, 10)}…${value.slice(-8)}` : value;
+
+  return (
+    <span
+      className="group relative inline-flex max-w-full rounded-md outline-none focus:ring-2 focus:ring-red-200"
+      tabIndex={isShortened ? 0 : undefined}
+      aria-label={isShortened ? `Token completo: ${value}` : undefined}
+    >
+      <span className="max-w-full truncate rounded-lg bg-gray-50 px-2.5 py-1.5 font-mono text-xs font-medium text-gray-700 ring-1 ring-gray-200">
+        {preview}
+      </span>
+      {isShortened && (
+        <span
+          role="tooltip"
+          className="pointer-events-none invisible absolute left-0 top-full z-40 mt-2 w-max max-w-[min(28rem,80vw)] break-all rounded-lg bg-gray-950 px-3 py-2 font-mono text-[11px] leading-5 text-white opacity-0 shadow-xl transition-all group-hover:visible group-hover:opacity-100 group-focus:visible group-focus:opacity-100"
+        >
+          {value}
+          <span className="absolute -top-1 left-4 h-2 w-2 rotate-45 bg-gray-950" />
+        </span>
+      )}
     </span>
   );
 }
@@ -175,6 +324,38 @@ function destinoAsignadoDetalle(pulsera) {
   return partes.join(' · ') || null;
 }
 
+function DestinoAsignado({ pulsera }) {
+  const label = destinoAsignadoLabel(pulsera);
+  const detail = destinoAsignadoDetalle(pulsera);
+  const assigned = label !== 'Sin asignar';
+  const isLuggage = Number(pulsera.tipo) === 2;
+
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${assigned ? 'bg-red-50 text-red-600 ring-1 ring-red-100' : 'bg-amber-50 text-amber-600 ring-1 ring-amber-100'}`}>
+        {isLuggage ? (
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2m-9 0h10a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2zm2 0v14m6-14v14" />
+          </svg>
+        ) : (
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.1a7.5 7.5 0 0115 0A17.9 17.9 0 0112 21.75a17.9 17.9 0 01-7.5-1.65z" />
+          </svg>
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <span className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${assigned ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
+          {destinoLabels[pulsera.tipo] || 'Destino'}
+        </span>
+        <div className={`mt-1 break-words text-sm font-semibold leading-5 ${assigned ? 'text-gray-900' : 'text-amber-700'}`}>
+          {label}
+        </div>
+        {detail && <div className="mt-1 break-words text-xs leading-4 text-gray-500">{detail}</div>}
+      </div>
+    </div>
+  );
+}
+
 function publicUrl(pulsera) {
   return Number(pulsera.tipo) === 2
     ? route('ficha-publica.maleta', pulsera.token)
@@ -192,6 +373,7 @@ async function copyPublicUrl(url) {
 
 export default function Index({
   pulseras,
+  writerQueue = [],
   filters,
   grupos = [],
   subgrupos = [],
@@ -199,6 +381,7 @@ export default function Index({
   hijos,
   participantes,
   equipajes,
+  checkIn = {},
 }) {
   const [search, setSearch] = useState(filters.search || '');
   const [estado, setEstado] = useState(filters.estado ? String(filters.estado) : '');
@@ -206,7 +389,18 @@ export default function Index({
   const [grupoId, setGrupoId] = useState(filters.grupo_id ? String(filters.grupo_id) : '');
   const [subgrupoId, setSubgrupoId] = useState(filters.subgrupo_id ? String(filters.subgrupo_id) : '');
   const [showPulseraModal, setShowPulseraModal] = useState(false);
+  const [showAssignmentPanel, setShowAssignmentPanel] = useState(Boolean(checkIn.open));
+  const [assignmentSearch, setAssignmentSearch] = useState(checkIn.search || '');
   const [selectedPulsera, setSelectedPulsera] = useState(null);
+  const [writingNfcToken, setWritingNfcToken] = useState(null);
+  const [showBulkWriter, setShowBulkWriter] = useState(false);
+  const [queue, setQueue] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [readerState, setReaderState] = useState('idle');
+  const [readerError, setReaderError] = useState('');
+  const [bulkAttempt, setBulkAttempt] = useState(0);
+  const bulkAbortControllerRef = useRef(null);
+  const bulkPauseTimerRef = useRef(null);
   const hasFilters = Boolean(
     filters.search || filters.estado || filters.tipo || filters.grupo_id || filters.subgrupo_id
   );
@@ -220,6 +414,7 @@ export default function Index({
     grupo_id: filters.grupo_id || '',
     subgrupo_id: filters.subgrupo_id || '',
   }));
+  const currentBulkItem = queue[currentIndex] || null;
 
   const applyFilters = (next = {}) => {
     router.get(route('Fichas-nfc.index'), buildIndexQuery({
@@ -228,9 +423,46 @@ export default function Index({
       tipo,
       grupo_id: grupoId,
       subgrupo_id: subgrupoId,
+      assign: showAssignmentPanel ? '1' : '',
+      assign_search: showAssignmentPanel ? assignmentSearch.trim() : '',
       ...next,
     }), {
       preserveState: true,
+      replace: true,
+    });
+  };
+
+  const submitAssignmentSearch = (event) => {
+    event.preventDefault();
+    const term = assignmentSearch.trim();
+
+    router.get(route('Fichas-nfc.index'), buildIndexQuery({
+      search: filters.search || '',
+      estado: filters.estado || '',
+      tipo: filters.tipo || '',
+      grupo_id: filters.grupo_id || '',
+      subgrupo_id: filters.subgrupo_id || '',
+      assign: '1',
+      assign_search: term,
+    }), {
+      preserveState: true,
+      preserveScroll: true,
+      replace: true,
+    });
+  };
+
+  const closeAssignmentPanel = () => {
+    setShowAssignmentPanel(false);
+    setAssignmentSearch('');
+    router.get(route('Fichas-nfc.index'), buildIndexQuery({
+      search: filters.search || '',
+      estado: filters.estado || '',
+      tipo: filters.tipo || '',
+      grupo_id: filters.grupo_id || '',
+      subgrupo_id: filters.subgrupo_id || '',
+    }), {
+      preserveState: true,
+      preserveScroll: true,
       replace: true,
     });
   };
@@ -365,40 +597,196 @@ export default function Index({
     setSelectedPulsera(null);
   };
 
+  const grabarPulseraNFC = async (token) => {
+    const url = `${NFC_PUBLIC_URL_BASE}${token}`;
+
+    if (!('NDEFReader' in window)) {
+      showError(
+        'Grabación NFC no compatible',
+        `Este navegador o dispositivo no permite grabar NFC. Puede usar una aplicación externa como NFC Tools para escribir esta URL: ${url}`
+      );
+      return;
+    }
+
+    setWritingNfcToken(token);
+
+    try {
+      const ndef = new window.NDEFReader();
+
+      await ndef.write({
+        records: [
+          {
+            recordType: 'url',
+            data: url,
+          },
+        ],
+      });
+
+      showSuccess('Pulsera grabada', 'La URL fue escrita correctamente en el chip NFC.');
+    } catch (error) {
+      if (error?.name === 'AbortError') {
+        showError('Grabación cancelada', 'No se realizó ningún cambio en la pulsera NFC.');
+      } else if (error?.name === 'NotAllowedError') {
+        showError(
+          'Permiso NFC denegado',
+          'Autorice el uso de NFC en el navegador e inténtelo nuevamente.'
+        );
+      } else {
+        showError(
+          'No se pudo grabar la pulsera',
+          error?.message || 'Mantenga la pulsera cerca del dispositivo e inténtelo nuevamente.'
+        );
+      }
+    } finally {
+      setWritingNfcToken(null);
+    }
+  };
+
+  const stopBulkWriter = () => {
+    bulkAbortControllerRef.current?.abort();
+    bulkAbortControllerRef.current = null;
+
+    if (bulkPauseTimerRef.current) {
+      window.clearTimeout(bulkPauseTimerRef.current);
+      bulkPauseTimerRef.current = null;
+    }
+
+    setShowBulkWriter(false);
+    setReaderState('idle');
+    setReaderError('');
+    setQueue([]);
+    setCurrentIndex(0);
+  };
+
+  const startBulkWriter = () => {
+    if (!writerQueue.length) {
+      showError(
+        'Sin pulseras para grabar',
+        'No hay pulseras de alumno asignadas que coincidan con los filtros actuales.'
+      );
+      return;
+    }
+
+    if (!('NDEFReader' in window)) {
+      const firstUrl = `${NFC_PUBLIC_URL_BASE}${writerQueue[0].token}`;
+      showError(
+        'Grabación NFC no compatible',
+        `Este navegador o dispositivo no permite grabar NFC. Puede usar NFC Tools para escribir manualmente las URLs. Primera URL: ${firstUrl}`
+      );
+      return;
+    }
+
+    setQueue(writerQueue);
+    setCurrentIndex(0);
+    setReaderState('waiting');
+    setReaderError('');
+    setBulkAttempt(0);
+    setShowBulkWriter(true);
+  };
+
+  useEffect(() => {
+    if (!showBulkWriter || !queue.length) return undefined;
+
+    if (currentIndex >= queue.length) {
+      setReaderState('completed');
+      bulkAbortControllerRef.current = null;
+      return undefined;
+    }
+
+    const item = queue[currentIndex];
+    const controller = new AbortController();
+    let active = true;
+
+    bulkAbortControllerRef.current = controller;
+    setReaderState('waiting');
+    setReaderError('');
+
+    const writeCurrentBracelet = async () => {
+      try {
+        const ndef = new window.NDEFReader();
+        const url = `${NFC_PUBLIC_URL_BASE}${item.token}`;
+
+        await ndef.write({
+          records: [{ recordType: 'url', data: url }],
+        }, {
+          signal: controller.signal,
+        });
+
+        if (!active || controller.signal.aborted) return;
+
+        playNfcSuccessTone();
+        setReaderState('success');
+
+        bulkPauseTimerRef.current = window.setTimeout(() => {
+          if (active && !controller.signal.aborted) {
+            setCurrentIndex((index) => index + 1);
+          }
+        }, 1000);
+      } catch (error) {
+        if (!active || controller.signal.aborted || error?.name === 'AbortError') return;
+
+        const message = error?.name === 'NotAllowedError'
+          ? 'El permiso NFC fue denegado. Autorícelo para continuar.'
+          : error?.message || 'No se pudo escribir la pulsera. Retírela y vuelva a intentarlo.';
+
+        setReaderError(message);
+        setReaderState('error');
+      }
+    };
+
+    writeCurrentBracelet();
+
+    return () => {
+      active = false;
+      controller.abort();
+      if (bulkAbortControllerRef.current === controller) {
+        bulkAbortControllerRef.current = null;
+      }
+      if (bulkPauseTimerRef.current) {
+        window.clearTimeout(bulkPauseTimerRef.current);
+        bulkPauseTimerRef.current = null;
+      }
+    };
+  }, [showBulkWriter, queue, currentIndex, bulkAttempt]);
+
   return (
     <AuthenticatedLayout>
       <Head title="Pulseras NFC" />
 
       <div className="px-3 sm:px-4 md:px-5 py-5 sm:py-6">
         <div className="mx-auto w-full max-w-screen-xl">
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-xl sm:text-2xl font-bold text-red-600">Gestión de Fichas NFC</h2>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Link href={route('check-in.index')}>
-                <SecondaryButton type="button" className="w-full justify-center sm:w-auto">
-                  Asignar alumnos
-                </SecondaryButton>
-              </Link>
-              
+          <div className="mb-4 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-red-600 sm:text-2xl">Gestión de Fichas NFC</h2>
+              <p className="mt-1 text-sm text-slate-500">Administra, asigna y graba las fichas desde una sola pantalla.</p>
+            </div>
+            <div className="grid w-full grid-cols-2 gap-2 xl:w-auto xl:grid-cols-4">
               <SecondaryButton
                 type="button"
                 onClick={confirmLiberarAsignadas}
                 disabled={!asignadasCount}
-                className="w-full justify-center"
+                className="h-12 w-full justify-center px-3 text-center text-[11px] leading-4 xl:w-40"
               >
                 Liberar asignadas{asignadasCount ? ` (${asignadasCount})` : ''}
               </SecondaryButton>
+              <SecondaryButton
+                type="button"
+                onClick={startBulkWriter}
+                disabled={!writerQueue.length}
+                className="h-12 w-full justify-center border-red-300 px-3 text-center text-[11px] leading-4 text-red-700 hover:bg-red-50 xl:w-40"
+              >
+                Grabación masiva{writerQueue.length ? ` (${writerQueue.length})` : ''}
+              </SecondaryButton>
               <a
                 href={exportHref}
-                className="inline-flex w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm transition duration-150 ease-in-out hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto"
+                className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-gray-300 bg-white px-3 text-center text-[11px] font-semibold uppercase leading-4 tracking-widest text-gray-700 shadow-sm transition duration-150 ease-in-out hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300 focus:ring-offset-2 xl:w-40"
               >
                 Exportar Excel
               </a>
               <PrimaryButton
                 type="button"
-                size="lg"
                 onClick={openCreateModal}
-                className="w-full gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500"
+                className="h-12 w-full justify-center gap-2 bg-red-600 px-3 text-center text-[11px] leading-4 hover:bg-red-700 focus:ring-red-500 xl:w-40"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -407,6 +795,93 @@ export default function Index({
               </PrimaryButton>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => showAssignmentPanel ? closeAssignmentPanel() : setShowAssignmentPanel(true)}
+            className={`mb-4 flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3 text-left transition ${showAssignmentPanel ? 'border-red-200 bg-red-50 text-[#9f2228]' : 'border-slate-200 bg-white text-slate-700 hover:border-red-200 hover:bg-red-50/50'}`}
+            aria-expanded={showAssignmentPanel}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${showAssignmentPanel ? 'bg-white text-[#b9272d]' : 'bg-red-50 text-[#b9272d]'}`}>
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M9 20H4v-2a3 3 0 015.356-1.857M15 7a3 3 0 11-6 0 3 3 0 016 0zm4 5v6m3-3h-6" />
+                </svg>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold">{showAssignmentPanel ? 'Ocultar asignación de alumnos' : 'Asignar alumnos a subgrupos y fichas NFC'}</span>
+                <span className="mt-0.5 block text-xs font-normal text-slate-500">Busca por nombre o DNI y completa la asignación aquí mismo.</span>
+              </span>
+            </span>
+            <svg className={`h-5 w-5 shrink-0 transition-transform ${showAssignmentPanel ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19 9-7 7-7-7" />
+            </svg>
+          </button>
+
+          {showAssignmentPanel && (
+            <section className="mb-6 overflow-hidden rounded-2xl border border-red-100 bg-white shadow-[0_12px_32px_rgba(85,25,28,0.09)]" aria-labelledby="assignment-panel-title">
+              <div className="flex flex-col gap-3 border-b border-red-100 bg-gradient-to-r from-red-50 to-orange-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#b9272d]">Asignación rápida</p>
+                  <h3 id="assignment-panel-title" className="mt-1 text-lg font-bold text-slate-900">Alumno, subgrupo y fichas NFC</h3>
+                  <p className="mt-1 text-sm text-slate-500">Busca una persona y completa toda la asignación sin salir del inventario.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeAssignmentPanel}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-xl border border-red-100 bg-white text-slate-500 transition hover:bg-red-50 hover:text-[#b9272d] sm:self-auto"
+                  aria-label="Cerrar asignación"
+                >
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="space-y-4 p-4 sm:p-5">
+                <form onSubmit={submitAssignmentSearch} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center">
+                  <div className="relative min-w-0 flex-1">
+                    <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m21 21-4.35-4.35m1.35-5.65a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
+                    </svg>
+                    <TextInput
+                      value={assignmentSearch}
+                      onChange={(event) => setAssignmentSearch(event.target.value)}
+                      placeholder="Buscar por DNI o nombre del alumno"
+                      className="w-full !rounded-xl !py-2.5 !pl-10 !pr-3 text-sm"
+                      autoFocus
+                    />
+                  </div>
+                  <PrimaryButton type="submit" className="w-full justify-center bg-[#b9272d] px-5 py-2.5 hover:bg-[#8f252a] sm:w-auto">
+                    Buscar alumno
+                  </PrimaryButton>
+                </form>
+
+                {!checkIn.search && (
+                  <div className="rounded-xl border border-dashed border-red-200 bg-red-50/30 px-5 py-7 text-center">
+                    <p className="font-semibold text-slate-800">Empieza buscando al alumno</p>
+                    <p className="mt-1 text-sm text-slate-500">Luego podrás elegir subgrupo, pulsera personal y etiqueta de maleta.</p>
+                  </div>
+                )}
+
+                {checkIn.search && (checkIn.participantes || []).length === 0 && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-5 text-center text-sm text-amber-800">
+                    No se encontraron participantes con “{checkIn.search}”. Prueba con otro nombre o DNI.
+                  </div>
+                )}
+
+                {(checkIn.participantes || []).map((participante) => (
+                  <CheckInRow
+                    key={participante.id}
+                    participante={participante}
+                    subgrupos={checkIn.subgrupos || []}
+                    pulserasDisponibles={checkIn.pulserasDisponibles || []}
+                    pulserasMaletaDisponibles={checkIn.pulserasMaletaDisponibles || []}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
           <Card padding="none" className="overflow-hidden">
             <div className="px-4 sm:px-5 md:px-8 py-5 sm:py-6 md:py-8">
@@ -510,7 +985,7 @@ export default function Index({
                   </div>
                 </form>
               </div>
-              <div className="md:hidden">
+              <div className="lg:hidden">
                 {pulseras.data.length > 0 ? (
                   <ul className="space-y-3">
                     {pulseras.data.map((pulsera) => (
@@ -519,73 +994,44 @@ export default function Index({
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <div className="text-base font-semibold text-gray-900">{pulsera.nombre}</div>
-                              <div className="text-xs text-gray-500">ID {pulsera.id}</div>
-                              <div className="mt-1 font-mono text-sm text-gray-600">{pulsera.token}</div>
+                              <div className="mt-0.5 text-sm font-medium text-gray-600">ID {pulsera.id}</div>
+                              <div className="mt-2"><TokenPreview token={pulsera.token} /></div>
                             </div>
                             <EstadoBadge estado={pulsera.estado} />
                           </div>
 
-                          <div className="mt-3 grid grid-cols-1 gap-2 text-sm">
-                            <div>
-                              <span className="block text-[11px] uppercase tracking-wide text-gray-500">
-                                {destinoLabels[pulsera.tipo] || 'Destino'}
-                              </span>
-                              <span
-                                className={`font-medium ${
-                                  destinoAsignadoLabel(pulsera) !== 'Sin asignar'
-                                    ? 'text-gray-900'
-                                    : 'text-gray-400'
-                                }`}
-                              >
-                                {destinoAsignadoLabel(pulsera)}
-                              </span>
-                              {destinoAsignadoDetalle(pulsera) && (
-                                <span className="block text-gray-500">{destinoAsignadoDetalle(pulsera)}</span>
-                              )}
-                            </div>
-                            <div>
+                          <div className="mt-4 grid grid-cols-1 gap-4 text-sm">
+                            <DestinoAsignado pulsera={pulsera} />
+                            <div className="rounded-xl bg-gray-50 p-3">
                               <span className="block text-[11px] uppercase tracking-wide text-gray-500">Grupo / Subgrupo</span>
-                              <GrupoSubgrupo pulsera={pulsera} filters={filters} />
+                              <div className="mt-1"><GrupoSubgrupo pulsera={pulsera} filters={filters} /></div>
                             </div>
-                            <div>
+                            <div className="rounded-xl bg-gray-50 p-3">
                               <span className="block text-[11px] uppercase tracking-wide text-gray-500">Registrada</span>
-                              <span className="font-medium text-gray-900">{formatDate(pulsera.created_at)}</span>
+                              <span className="mt-1 block font-semibold text-gray-900">{formatDate(pulsera.created_at)}</span>
                             </div>
                           </div>
 
-                          <div className="mt-4 flex items-center justify-end gap-2">
+                          <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-100 pt-4">
                             <button
                               type="button"
-                              onClick={() => copyPublicUrl(publicUrl(pulsera))}
-                              className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors"
-                              title="Copiar URL pública"
+                              onClick={() => grabarPulseraNFC(pulsera.token)}
+                              disabled={writingNfcToken !== null}
+                              aria-busy={writingNfcToken === pulsera.token}
+                              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 text-xs font-semibold text-white shadow-sm shadow-red-200 transition-all hover:-translate-y-0.5 hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                              title="Grabar URL en la pulsera NFC"
                             >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                              <span>{writingNfcToken === pulsera.token ? 'Acerca...' : 'Grabar'}</span>
+                              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                                <path strokeLinecap="round" d="M8.5 9.5a3.5 3.5 0 010 5M11.5 6.5a7.5 7.5 0 010 11M14.5 3.5a11.5 11.5 0 010 17" />
                               </svg>
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(pulsera)}
-                              className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-blue-700 hover:text-blue-800 hover:bg-blue-50 transition-colors"
-                              title="Editar pulsera"
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                              </svg>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => confirmDelete(pulsera)}
-                              className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-red-700 hover:text-red-800 hover:bg-red-50 transition-colors"
-                              title="Eliminar pulsera"
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                              </svg>
-                            </button>
+                            <PulseraActionsMenu
+                              onCopy={() => copyPublicUrl(publicUrl(pulsera))}
+                              onEdit={() => openEditModal(pulsera)}
+                              onDelete={() => confirmDelete(pulsera)}
+                            />
                           </div>
                         </div>
                       </li>
@@ -597,103 +1043,81 @@ export default function Index({
                       {hasFilters ? 'No se encontraron pulseras' : 'No hay pulseras registradas'}
                     </p>
                     <p className="text-sm">
-                      {hasFilters ? 'Intenta con otros filtros o términos de búsqueda.' : 'Comienza creando tu primera Fichas NFC.'}
+                      {hasFilters ? 'Intente con otros filtros o términos de búsqueda.' : 'Comience creando su primera ficha NFC.'}
                     </p>
                   </div>
                 )}
               </div>
 
-              <div className="hidden md:block overflow-x-auto rounded-lg border border-gray-200">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
+              <div className="hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:block">
+                <table className="w-full table-fixed divide-y divide-gray-200">
+                  <colgroup>
+                    <col className="w-[14%]" />
+                    <col className="w-[17%]" />
+                    <col className="w-[25%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[11%]" />
+                    <col className="w-[18%]" />
+                  </colgroup>
+                  <thead className="bg-gradient-to-r from-gray-50 via-red-50/40 to-orange-50/50">
                     <tr>
-                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
-                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Token</th>
-                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Destino asignado</th>
-                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grupo / Subgrupo</th>
-                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                      <th className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registrada</th>
-                      <th className="px-5 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Tipo / registro</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Token</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Destino asignado</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Grupo / Subgrupo</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Estado</th>
+                      <th className="px-4 py-4 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {pulseras.data.length > 0 ? (
                       pulseras.data.map((pulsera) => (
-                        <tr key={pulsera.id} className="hover:bg-gray-50 transition-colors duration-150">
-                          <td className="px-5 py-4 whitespace-nowrap">
-                            <div className="text-sm font-medium text-gray-900">{pulsera.nombre}</div>
-                            <div className="text-xs text-gray-500">ID {pulsera.id}</div>
+                        <tr key={pulsera.id} className="transition-colors duration-150 hover:bg-red-50/30">
+                          <td className="px-4 py-4 align-middle">
+                            <div className="text-sm font-semibold text-gray-900">{pulsera.nombre}</div>
+                            <div className="mt-1 text-xs font-medium text-gray-600">ID {pulsera.id}</div>
+                            <div className="mt-1 text-xs text-gray-500">{formatDate(pulsera.created_at)}</div>
                           </td>
-                          <td className="px-5 py-4 whitespace-nowrap">
-                            <div className="text-sm font-mono text-gray-700">{pulsera.token}</div>
+                          <td className="px-4 py-4 align-middle">
+                            <TokenPreview token={pulsera.token} />
                           </td>
-                          <td className="px-5 py-4 whitespace-nowrap">
-                            <div className="text-xs uppercase tracking-wide text-gray-500">
-                              {destinoLabels[pulsera.tipo] || 'Destino'}
-                            </div>
-                            <div
-                              className={`text-sm ${
-                                destinoAsignadoLabel(pulsera) !== 'Sin asignar'
-                                  ? 'font-medium text-gray-900'
-                                  : 'text-gray-400'
-                              }`}
-                            >
-                              {destinoAsignadoLabel(pulsera)}
-                            </div>
-                            {destinoAsignadoDetalle(pulsera) && (
-                              <div className="text-sm text-gray-500">{destinoAsignadoDetalle(pulsera)}</div>
-                            )}
+                          <td className="px-4 py-4 align-middle">
+                            <DestinoAsignado pulsera={pulsera} />
                           </td>
-                          <td className="px-5 py-4">
+                          <td className="px-4 py-4 align-middle">
                             <GrupoSubgrupo pulsera={pulsera} filters={filters} />
                           </td>
-                          <td className="px-5 py-4 whitespace-nowrap">
+                          <td className="px-4 py-4 align-middle">
                             <EstadoBadge estado={pulsera.estado} />
                           </td>
-                          <td className="px-5 py-4 whitespace-nowrap">
-                            <div className="text-sm text-gray-900">{formatDate(pulsera.created_at)}</div>
-                          </td>
-                          <td className="px-5 py-4 whitespace-nowrap text-center">
+                          <td className="px-4 py-4 align-middle text-center">
                             <div className="flex items-center justify-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => copyPublicUrl(publicUrl(pulsera))}
-                                className="inline-flex items-center justify-center w-9 h-9 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors duration-200"
-                                title="Copiar URL pública"
+                                onClick={() => grabarPulseraNFC(pulsera.token)}
+                                disabled={writingNfcToken !== null}
+                                aria-busy={writingNfcToken === pulsera.token}
+                                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 text-[11px] font-semibold text-white shadow-sm shadow-red-200 transition-all duration-200 hover:-translate-y-0.5 hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                title="Grabar URL en la pulsera NFC"
                               >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                <span>{writingNfcToken === pulsera.token ? 'Acerca...' : 'Grabar'}</span>
+                                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                                  <path strokeLinecap="round" d="M8.5 9.5a3.5 3.5 0 010 5M11.5 6.5a7.5 7.5 0 010 11M14.5 3.5a11.5 11.5 0 010 17" />
                                 </svg>
                               </button>
 
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(pulsera)}
-                                className="inline-flex items-center justify-center w-9 h-9 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors duration-200"
-                                title="Editar pulsera"
-                              >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                </svg>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => confirmDelete(pulsera)}
-                                className="inline-flex items-center justify-center w-9 h-9 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors duration-200"
-                                title="Eliminar pulsera"
-                              >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                              </button>
+                              <PulseraActionsMenu
+                                onCopy={() => copyPublicUrl(publicUrl(pulsera))}
+                                onEdit={() => openEditModal(pulsera)}
+                                onDelete={() => confirmDelete(pulsera)}
+                              />
                             </div>
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="7" className="px-5 py-10 text-center text-gray-500">
+                        <td colSpan="6" className="px-5 py-10 text-center text-gray-500">
                           No se encontraron pulseras NFC.
                         </td>
                       </tr>
@@ -730,6 +1154,76 @@ export default function Index({
           </Card>
         </div>
       </div>
+
+      <Modal show={showBulkWriter} onClose={stopBulkWriter} maxWidth="lg">
+        <div className="p-6 text-center sm:p-8">
+          {readerState === 'completed' ? (
+            <>
+              <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-emerald-100 text-4xl text-emerald-600">
+                ✓
+              </div>
+              <h2 className="mt-5 text-3xl font-bold text-gray-900">Grabación terminada</h2>
+              <p className="mt-3 text-base text-gray-600">
+                Se grabaron correctamente {queue.length} pulseras NFC.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold uppercase tracking-widest text-red-600">
+                Grabando pulsera {currentIndex + 1} de {queue.length}
+              </p>
+              <h2 className="mt-4 break-words text-3xl font-bold leading-tight text-gray-950 sm:text-4xl">
+                {currentBulkItem?.alumno}
+              </h2>
+
+              <div className={`mx-auto mt-7 rounded-2xl border p-6 ${
+                readerState === 'success'
+                  ? 'border-emerald-200 bg-emerald-50'
+                  : readerState === 'error'
+                    ? 'border-red-200 bg-red-50'
+                    : 'border-blue-200 bg-blue-50'
+              }`}>
+                {readerState === 'waiting' && (
+                  <>
+                    <div className="mx-auto h-12 w-12 animate-pulse rounded-full border-4 border-blue-500 border-t-transparent" />
+                    <p className="mt-4 text-xl font-bold text-blue-900">Acerca la pulsera ahora...</p>
+                    <p className="mt-2 text-sm text-blue-700">Manténgala junto al lector NFC hasta escuchar la confirmación.</p>
+                  </>
+                )}
+                {readerState === 'success' && (
+                  <>
+                    <div className="text-4xl text-emerald-600">✓</div>
+                    <p className="mt-2 text-xl font-bold text-emerald-900">Pulsera grabada correctamente</p>
+                    <p className="mt-2 text-sm text-emerald-700">Retírela. Preparando al siguiente alumno...</p>
+                  </>
+                )}
+                {readerState === 'error' && (
+                  <>
+                    <div className="text-4xl text-red-600">!</div>
+                    <p className="mt-2 text-xl font-bold text-red-900">No se pudo grabar</p>
+                    <p className="mt-2 text-sm text-red-700">{readerError}</p>
+                    <PrimaryButton
+                      type="button"
+                      onClick={() => setBulkAttempt((attempt) => attempt + 1)}
+                      className="mt-5 bg-red-600 hover:bg-red-700"
+                    >
+                      Reintentar esta pulsera
+                    </PrimaryButton>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={stopBulkWriter}
+            className="mt-7 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+          >
+            {readerState === 'completed' ? 'Cerrar' : 'Detener grabación'}
+          </button>
+        </div>
+      </Modal>
 
       <PulseraFormModal
         key={selectedPulsera?.id ?? 'create'}

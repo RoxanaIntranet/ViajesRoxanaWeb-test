@@ -52,7 +52,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-600">
-                    Asegúrate de que tu cuenta tenga una contraseña larga y aleatoria para mantenerla segura.
+                    Asegúrese de que su cuenta tenga una contraseña larga y aleatoria para mantenerla segura.
                 </p>
             </header>
 

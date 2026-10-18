@@ -40,7 +40,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
         nutricionFicha?.necesidades_comidas,
     ].filter((value) => String(value || '').trim()).join('\n');
 
-    const { data, setData, post, processing, errors, transform, recentlySuccessful } = useForm({
+    const { data, setData, post, processing, errors, transform, recentlySuccessful, isDirty, defaults } = useForm({
         tiene_alergia_alimentaria: nutricionFicha?.tiene_alergia_alimentaria || '',
         alimento_alergia: nutricionFicha?.alimento_alergia || '',
         reaccion_alergia: nutricionFicha?.reaccion_alergia || '',
@@ -129,7 +129,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             notifyMissingField(
                 dietaChip === 'Otra' ? 'especificar_dieta_otra' : 'especificar_dieta',
                 'Falta un dato',
-                'Elige cómo come normalmente.'
+                'Indique cómo suele alimentarse su hijo(a).'
             );
             return;
         }
@@ -147,12 +147,13 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             notifyMissingField(
                 'detalle_preferencia_alimentaria',
                 'Texto muy largo',
-                'Revisa las cajas de texto; alguna se pasó de largo.'
+                'Revise las cajas de texto; alguna supera el límite permitido.'
             );
             return;
         }
 
         post(route('nutricion.ficha.store', hijo.id), {
+            onSuccess: () => defaults(),
             onError: (formErrors) => {
                 if (hasFormError(formErrors, ['tiene_alergia_alimentaria'])) {
                     notifyMissingField(
@@ -169,7 +170,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                 }
 
                 if (hasFormError(formErrors, ['especificar_dieta'])) {
-                    notifyMissingField('especificar_dieta', 'Falta un dato', 'Elige cómo come normalmente.');
+                    notifyMissingField('especificar_dieta', 'Falta un dato', 'Indique cómo suele alimentarse su hijo(a).');
                     return;
                 }
 
@@ -193,7 +194,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             >
                 <YesNoToggle
                     name="tiene_alergia_alimentaria"
-                    question="¿Algún alimento le causa alergia o intolerancia?"
+                    question="¿Su hijo(a) tiene alguna alergia o intolerancia alimentaria?"
                     hint="Indica cualquier alimento que cause una alergia o intolerancia conocida."
                     value={data.tiene_alergia_alimentaria}
                     onChange={(value) => {
@@ -226,7 +227,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                 )}
 
                 <Field
-                    label="¿Qué come normalmente?"
+                    label="¿Cómo suele alimentarse su hijo(a)?"
                     htmlFor="especificar_dieta"
                     error={errors.especificar_dieta}
                 >
@@ -260,10 +261,10 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             <SectionCard
                 icon={Utensils}
                 title="Preferencias y otras indicaciones"
-                description="Estos datos son opcionales. Completa solo lo que debamos tener en cuenta."
+                description="Estos datos son opcionales. Complete solo lo que debamos tener en cuenta."
             >
                 <Field
-                    label="¿Hay algo que no deba comer?"
+                    label="¿Hay algún alimento que su hijo(a) deba evitar?"
                     htmlFor="alimento_evitar"
                     optional
                     error={errors.alimento_evitar}
@@ -297,6 +298,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             <FormFooter
                 processing={processing}
                 saved={recentlySuccessful}
+                dirty={isDirty}
                 submitLabel="Guardar ficha nutricional"
             />
         </FichaLayout>

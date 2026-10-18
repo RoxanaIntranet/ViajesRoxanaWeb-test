@@ -2,6 +2,70 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Evita que aparezca el cursor de edición al hacer clic en contenido normal.
+ * Se restaura en todos los controles y regiones donde el usuario puede escribir.
+ */
+* {
+    caret-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable]:not([contenteditable='false' i]),
+[contenteditable]:not([contenteditable='false' i]) * {
+    caret-color: auto;
+}
+
+[contenteditable='false' i],
+[contenteditable='false' i] * {
+    caret-color: transparent;
+}
+
+/* Acabado compartido para todas las pantallas del panel administrativo. */
+.admin-workspace {
+    min-height: calc(100vh - 4rem);
+    background:
+        radial-gradient(circle at 100% 0%, rgb(254 226 226 / 0.55), transparent 28rem),
+        linear-gradient(135deg, #fffafa 0%, #fff7ed 55%, #fffbeb 100%);
+}
+
+.admin-workspace table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.admin-workspace thead,
+.admin-workspace thead.bg-gray-50 {
+    background: linear-gradient(90deg, #fff1f2 0%, #fff7ed 100%);
+}
+
+.admin-workspace thead th {
+    color: #6b2730;
+    font-weight: 700;
+}
+
+.admin-workspace tbody tr {
+    transition: background-color 160ms ease;
+}
+
+.admin-workspace tbody tr:hover {
+    background-color: rgb(255 247 237 / 0.72);
+}
+
+.admin-workspace input:not([type='checkbox']):not([type='radio']),
+.admin-workspace select,
+.admin-workspace textarea {
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.admin-workspace input:not([type='checkbox']):not([type='radio']):focus,
+.admin-workspace select:focus,
+.admin-workspace textarea:focus {
+    border-color: #c73538 !important;
+    box-shadow: 0 0 0 3px rgb(220 38 38 / 0.12) !important;
+}
+
 /* Custom animations for conditional forms */
 @keyframes fadeIn {
     from {

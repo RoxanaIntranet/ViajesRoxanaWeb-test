@@ -280,24 +280,24 @@ export default function Dashboard({ hijo, sectionCompletion = {}, onOpenFicha })
 
     const perfilMessage =
         perfilPct === 100
-            ? 'Puedes revisar o actualizar.'
+            ? 'Puede revisar o actualizar.'
             : !hasEmergencyContact
                 ? 'Falta el familiar de aviso.'
-                : 'Revisa los campos pendientes.';
+                : 'Revise los campos pendientes.';
 
     const saludMessage =
         saludPct === 0
             ? 'Empieza cuando quieras.'
             : saludPct === 100
-                ? 'Puedes revisar o actualizar.'
-                : 'Revisa los campos pendientes.';
+                ? 'Puede revisar o actualizar.'
+                : 'Revise los campos pendientes.';
 
     const nutricionMessage =
         nutricionPct === 0
             ? 'Empieza cuando quieras.'
             : nutricionPct === 100
-                ? 'Puedes revisar o actualizar.'
-                : 'Revisa los campos pendientes.';
+                ? 'Puede revisar o actualizar.'
+                : 'Revise los campos pendientes.';
 
     return (
         <div className="vrx-dashboard min-h-[calc(100vh-4rem)] bg-[#fff1f2] py-8">
@@ -341,7 +341,7 @@ export default function Dashboard({ hijo, sectionCompletion = {}, onOpenFicha })
                                 )}
                             </div>
                             <p className="mt-1.5 text-sm text-gray-600 sm:text-base">
-                                Mantén actualizada la información para un viaje seguro.
+                                Mantenga actualizada la información para un viaje seguro.
                             </p>
                         </div>
                     </div>

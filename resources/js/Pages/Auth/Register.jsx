@@ -137,7 +137,7 @@ function PasswordRequirements({ password }) {
     return (
         <div className="mt-3">
             <p className="text-sm font-semibold text-gray-900">
-                Tu contraseña debe tener:
+                Su contraseña debe tener:
             </p>
             <ul className="mt-2 space-y-1.5" aria-label="Requisitos de contraseña">
                 {requirementItems.map((item) => {
@@ -287,18 +287,18 @@ export default function Register({ groupCodeVerified }) {
         const next = {};
 
         if (!data.name.trim()) {
-            next.name = "Ingresa tu nombre completo.";
+            next.name = "Ingrese su nombre completo.";
         }
         if (!data.email.trim()) {
-            next.email = "Ingresa tu correo electrónico.";
+            next.email = "Ingrese su correo electrónico.";
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
             next.email = "El correo no tiene un formato válido.";
         }
         if (!data.tipo_doc) {
-            next.tipo_doc = "Selecciona el tipo de documento.";
+            next.tipo_doc = "Seleccione el tipo de documento.";
         }
         if (!data.dni.trim()) {
-            next.dni = "Ingresa tu documento de identidad.";
+            next.dni = "Ingrese su documento de identidad.";
         } else if (
             isNumericDocumentType(data.tipo_doc) &&
             !/^\d+$/.test(data.dni)
@@ -311,10 +311,10 @@ export default function Register({ groupCodeVerified }) {
             next.dni = "El documento solo debe contener letras y números.";
         }
         if (!data.parentesco) {
-            next.parentesco = "Selecciona el parentesco con el alumno.";
+            next.parentesco = "Seleccione el parentesco con el alumno.";
         }
         if (!data.fecha_nacimiento) {
-            next.fecha_nacimiento = "Ingresa tu fecha de nacimiento.";
+            next.fecha_nacimiento = "Ingrese su fecha de nacimiento.";
         } else if (data.fecha_nacimiento >= todayISODate()) {
             next.fecha_nacimiento =
                 "La fecha de nacimiento debe ser anterior a hoy.";
@@ -322,7 +322,7 @@ export default function Register({ groupCodeVerified }) {
             next.fecha_nacimiento = "La fecha de nacimiento no es válida.";
         }
         if (!data.phone.trim()) {
-            next.phone = "Ingresa tu número de teléfono.";
+            next.phone = "Ingrese su número de teléfono.";
         } else if (!/^\d{6,15}$/.test(data.phone)) {
             next.phone = "El teléfono debe tener entre 6 y 15 dígitos.";
         }
@@ -357,7 +357,7 @@ export default function Register({ groupCodeVerified }) {
                 "Hay campos incompletos",
                 "error",
                 "top-end",
-                "Revisa los campos marcados en rojo e inténtalo de nuevo.",
+                "Revise los campos marcados en rojo e inténtelo de nuevo.",
             );
             return;
         }
@@ -372,7 +372,7 @@ export default function Register({ groupCodeVerified }) {
                 setStep(2);
                 showSuccess(
                     "¡Datos guardados correctamente!",
-                    "Hemos guardado tu información. Continuemos con el siguiente paso.",
+                    "Hemos guardado su información. Continuemos con el siguiente paso.",
                 );
             },
             onError: (errs) => {
@@ -384,7 +384,7 @@ export default function Register({ groupCodeVerified }) {
                     "Hay campos incompletos",
                     "error",
                     "top-end",
-                    "Revisa los campos marcados en rojo e inténtalo de nuevo.",
+                    "Revise los campos marcados en rojo e inténtelo de nuevo.",
                 );
             },
         }).catch(() => {
@@ -392,7 +392,7 @@ export default function Register({ groupCodeVerified }) {
                 "Error de conexión",
                 "error",
                 "top-end",
-                "No pudimos procesar tus datos. Inténtalo más tarde.",
+                "No pudimos procesar sus datos. Inténtelo más tarde.",
             );
         });
     };
@@ -404,14 +404,14 @@ export default function Register({ groupCodeVerified }) {
         // 1) Campos vacíos de contraseña
         if (!password || !confirmation) {
             setStep2Errors({
-                password: "Ingresa tu contraseña.",
-                password_confirmation: "Repite tu contraseña.",
+                password: "Ingrese su contraseña.",
+                password_confirmation: "Repita su contraseña.",
             });
             showToast(
                 "Campos incompletos",
                 "error",
                 "top-end",
-                "Asegúrate de rellenar los campos de contraseña.",
+                "Asegúrese de completar los campos de contraseña.",
             );
             return false;
         }
@@ -425,7 +425,7 @@ export default function Register({ groupCodeVerified }) {
                 "Contraseña insegura",
                 "error",
                 "top-end",
-                "Asegúrate de que tenga al menos 8 caracteres, al menos un número y una letra mayúscula.",
+                "Asegúrese de que tenga al menos 8 caracteres, un número y una letra mayúscula.",
             );
             return false;
         }
@@ -439,7 +439,7 @@ export default function Register({ groupCodeVerified }) {
                 "Las contraseñas no coinciden",
                 "error",
                 "top-end",
-                "Verifica que ambos campos de contraseña sean idénticos.",
+                "Verifique que ambos campos de contraseña sean idénticos.",
             );
             return false;
         }
@@ -479,7 +479,7 @@ export default function Register({ groupCodeVerified }) {
                         "No se pudo completar el registro",
                         "error",
                         "top-end",
-                        "Revisa que las contraseñas coincidan y acepta los términos requeridos.",
+                        "Revise que las contraseñas coincidan y acepte los términos requeridos.",
                     );
                 }
             },
@@ -489,7 +489,7 @@ export default function Register({ groupCodeVerified }) {
                 "Error de conexión",
                 "error",
                 "top-end",
-                "No pudimos procesar tus datos. Inténtalo más tarde.",
+                "No pudimos procesar sus datos. Inténtelo más tarde.",
             );
         });
     };
@@ -505,8 +505,8 @@ export default function Register({ groupCodeVerified }) {
         groupCodeForm.post(route("register.verify-group"), {
             onSuccess: () => {
                 showSuccess(
-                    "Institución verificada!",
-                    "Ya puedes continuar con tu registro.",
+                    "¡Código verificado!",
+                    "Ya puede continuar con su registro.",
                 );
             },
             onError: () => {
@@ -514,7 +514,7 @@ export default function Register({ groupCodeVerified }) {
                     "Código no válido",
                     "error",
                     "top-end",
-                    "Código de institución inválido. Verifícalo e inténtalo nuevamente.",
+                    "El código ingresado no es válido. Verifíquelo e inténtelo nuevamente.",
                 );
             },
         });
@@ -523,9 +523,9 @@ export default function Register({ groupCodeVerified }) {
     if (!groupCodeVerified) {
         return (
             <>
-                <Head title="Vincula tu institución" />
+                <Head title="Verifique su código" />
 
-                <AuthLayout promoPosition="right">
+                <AuthLayout promoPosition="right" backgroundClassName="bg-red-50">
                     <AuthCard>
                         <form onSubmit={submitGroupCode}>
                             <div className="flex justify-center">
@@ -538,10 +538,10 @@ export default function Register({ groupCodeVerified }) {
 
                             <div className="mt-8 text-center">
                                 <h1 className="text-xl font-bold text-gray-800">
-                                    Para crear tu cuenta, primero verifiquemos tu institución
+                                    Para crear su cuenta, primero verifiquemos su código
                                 </h1>
                                 <p className="mt-3 text-sm text-gray-500">
-                                    Ingresa el código proporcionado por tu institución para continuar con el registro.
+                                    Ingrese el código de registro proporcionado por Viajes Roxana.
                                 </p>
                             </div>
 
@@ -555,9 +555,12 @@ export default function Register({ groupCodeVerified }) {
                                         <span className="text-brand">
                                             <Building2 className={iconClass} aria-hidden="true" />
                                         </span>
-                                        Código de tu institución
+                                        Código de registro
                                     </span>
                                 </Label>
+                                <p className="mb-2 text-sm text-gray-600">
+                                    Revise el mensaje enviado por nuestro equipo.
+                                </p>
                     
                                 <Input
                                     id="codigo"
@@ -565,7 +568,7 @@ export default function Register({ groupCodeVerified }) {
                                     type="text"
                                     autoComplete="off"
                                     required
-                                    placeholder="Escribe tu código"
+                                    placeholder="Escriba su código"
                                     value={groupCodeForm.data.codigo}
                                     onChange={(e) =>
                                         groupCodeForm.setData("codigo", e.target.value)
@@ -605,7 +608,7 @@ export default function Register({ groupCodeVerified }) {
         <>
             <Head title="Registro" />
 
-            <AuthLayout promoPosition="right" maxWidth="md">
+            <AuthLayout promoPosition="right" maxWidth="md" backgroundClassName="bg-red-50">
                 <AuthCard padding="compact">
                     <form onSubmit={submit}>
                         <div className="flex justify-center mb-4">
@@ -620,7 +623,7 @@ export default function Register({ groupCodeVerified }) {
                             Registro
                         </h1>
                         <p className="text-center text-sm text-gray-600 mt-2 mb-6">
-                            Completa tus datos para crear tu cuenta.
+                            Complete sus datos para crear su cuenta.
                         </p>
 
                         <StepIndicator currentStep={step} />
@@ -637,7 +640,7 @@ export default function Register({ groupCodeVerified }) {
                                                 Información personal
                                             </h2>
                                             <p className="text-sm text-gray-500">
-                                                Ingresa tus datos correctamente.
+                                                Ingrese sus datos correctamente.
                                             </p>
                                         </div>
                                     </div>
@@ -720,7 +723,7 @@ export default function Register({ groupCodeVerified }) {
                                             }}
                                         >
                                             <option value="" disabled>
-                                                Selecciona una opción
+                                                Seleccione una opción
                                             </option>
                                             <option value="1">DNI</option>
                                             <option value="2">
@@ -754,7 +757,7 @@ export default function Register({ groupCodeVerified }) {
                                             placeholder={
                                                 dniPlaceholderByTipoDoc[
                                                     data.tipo_doc
-                                                ] || "Ingresa tu documento"
+                                                ] || "Ingrese su documento"
                                             }
                                             value={data.dni}
                                             inputMode={
@@ -834,7 +837,7 @@ export default function Register({ groupCodeVerified }) {
                                             }
                                         >
                                             <option value="" disabled>
-                                                Selecciona una opción
+                                                Seleccione una opción
                                             </option>
                                             {parentescoOptions.map((option) => (
                                                 <option
@@ -953,8 +956,8 @@ export default function Register({ groupCodeVerified }) {
                                 </div>
 
                                 <AuthSecurityBadge
-                                    title="Tus datos están protegidos"
-                                    description="Usamos tu información únicamente para gestionar el registro y la seguridad del viaje."
+                                    title="Sus datos están protegidos"
+                                    description="Usamos su información únicamente para gestionar el registro y la seguridad del viaje."
                                 />
                             </div>
                         )}
@@ -971,7 +974,7 @@ export default function Register({ groupCodeVerified }) {
                                             Seguridad de la cuenta                                            
                                             </h2>
                                             <p className="text-sm text-gray-500">
-                                            Crea una contraseña segura para finalizar tu registro                                            </p>
+                                            Cree una contraseña segura para finalizar su registro                                            </p>
                                         </div>
                                     </div>
                                     <div className="mt-4 border-b border-gray-200" />
@@ -982,14 +985,14 @@ export default function Register({ groupCodeVerified }) {
                                         required
                                         icon={<Lock className={iconClass} aria-hidden="true" />}
                                     >
-                                        Ingresa tu contraseña
+                                        Ingrese su contraseña
                                     </FieldLabel>
                                     <PasswordInput
                                         id="password"
                                         name="password"
                                         autoComplete="new-password"
                                         required
-                                        placeholder="Ingresa tu contraseña"
+                                        placeholder="Ingrese su contraseña"
                                         value={data.password}
                                         onChange={(e) => {
                                             setData("password", e.target.value);
@@ -1009,14 +1012,14 @@ export default function Register({ groupCodeVerified }) {
                                         required
                                         icon={<Lock className={iconClass} aria-hidden="true" />}
                                     >
-                                        Repite tu contraseña
+                                        Repita su contraseña
                                     </FieldLabel>
                                     <PasswordInput
                                         id="password_confirmation"
                                         name="password_confirmation"
                                         autoComplete="new-password"
                                         required
-                                        placeholder="Repite tu contraseña"
+                                        placeholder="Repita su contraseña"
                                         value={data.password_confirmation}
                                         onChange={(e) => {
                                             setData(
@@ -1153,8 +1156,8 @@ export default function Register({ groupCodeVerified }) {
                                     </Button>
                                 </div>
                                 <AuthSecurityBadge
-                                    title="Tus datos están protegidos"
-                                    description="Usamos tu información únicamente para gestionar el registro y la seguridad del viaje."
+                                    title="Sus datos están protegidos"
+                                    description="Usamos su información únicamente para gestionar el registro y la seguridad del viaje."
                                 />
                             </div>
                             

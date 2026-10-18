@@ -253,7 +253,7 @@ export function YesNoToggle({ question, value, onChange, name, hint }) {
     );
 }
 
-export function ChoiceChips({ id, name, value, onChange, options = [], className = 'grid-cols-2' }) {
+export function ChoiceChips({ id, name, value, onChange, options = [], className = 'grid-cols-2', buttonClassName = '' }) {
     return (
         <div id={id} className={`grid gap-2 ${className}`}>
             {options.map((option) => {
@@ -266,8 +266,9 @@ export function ChoiceChips({ id, name, value, onChange, options = [], className
                         key={optionValue}
                         type="button"
                         name={name}
+                        aria-pressed={selected}
                         onClick={() => onChange(optionValue)}
-                        className={`min-h-[52px] rounded-input border px-4 py-3 text-base font-semibold transition-colors ${
+                        className={`min-h-[52px] rounded-input border px-4 py-3 text-base font-semibold transition-colors ${buttonClassName} ${
                             selected
                                 ? 'border-brand bg-red-50 text-brand'
                                 : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'

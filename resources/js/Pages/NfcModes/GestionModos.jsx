@@ -29,25 +29,31 @@ const TYPE_META = {
 
 const COLOR_STYLES = {
     red: {
-        card: 'border-red-200 bg-red-50/50',
-        icon: 'bg-red-100 text-red-700',
-        badge: 'bg-red-100 text-red-700',
-        button: 'bg-red-600 hover:bg-red-700 focus:ring-red-200',
+        card: 'border-red-200 bg-gradient-to-br from-white via-red-50/70 to-orange-50/60',
+        icon: 'bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-md shadow-red-200',
+        badge: 'border border-red-200 bg-red-100 text-red-700',
+        button: 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 focus:ring-red-200 shadow-md shadow-red-100',
         dot: 'bg-red-500',
+        accent: 'from-red-500 via-rose-500 to-orange-400',
+        soft: 'border-red-200 bg-red-50 text-red-700',
     },
     green: {
-        card: 'border-emerald-200 bg-emerald-50/50',
-        icon: 'bg-emerald-100 text-emerald-700',
-        badge: 'bg-emerald-100 text-emerald-700',
-        button: 'bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-200',
+        card: 'border-emerald-200 bg-gradient-to-br from-white via-emerald-50/80 to-lime-50/60',
+        icon: 'bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-md shadow-emerald-200',
+        badge: 'border border-emerald-200 bg-emerald-100 text-emerald-700',
+        button: 'bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 focus:ring-emerald-200 shadow-md shadow-emerald-100',
         dot: 'bg-emerald-500',
+        accent: 'from-emerald-500 via-green-500 to-lime-400',
+        soft: 'border-emerald-200 bg-emerald-50 text-emerald-700',
     },
     orange: {
-        card: 'border-orange-200 bg-orange-50/50',
-        icon: 'bg-orange-100 text-orange-700',
-        badge: 'bg-orange-100 text-orange-700',
-        button: 'bg-orange-500 hover:bg-orange-600 focus:ring-orange-200',
+        card: 'border-orange-200 bg-gradient-to-br from-white via-orange-50/80 to-amber-50/70',
+        icon: 'bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md shadow-orange-200',
+        badge: 'border border-orange-200 bg-orange-100 text-orange-700',
+        button: 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 focus:ring-orange-200 shadow-md shadow-orange-100',
         dot: 'bg-orange-500',
+        accent: 'from-orange-500 via-amber-500 to-yellow-400',
+        soft: 'border-orange-200 bg-orange-50 text-orange-700',
     },
 };
 
@@ -97,27 +103,28 @@ function ModeForm({ show, mode, onClose }) {
 
     return (
         <Modal show={show} onClose={onClose} maxWidth="2xl">
-            <form onSubmit={submit} className="overflow-hidden rounded-2xl bg-white">
-                <div className="flex items-start justify-between border-b border-gray-100 px-5 py-5 sm:px-7">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-600">Modo automático</p>
+            <form onSubmit={submit} className="overflow-hidden rounded-3xl bg-white">
+                <div className="relative flex items-start justify-between overflow-hidden border-b border-red-100 bg-gradient-to-br from-red-50 via-orange-50/70 to-white px-5 py-5 sm:px-7">
+                    <div className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-orange-200/30 blur-2xl" />
+                    <div className="relative z-10">
+                        <p className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-red-600 shadow-sm"><Sparkles className="h-3.5 w-3.5" />Modo automático</p>
                         <h2 className="mt-1 text-2xl font-bold text-gray-950">{mode ? 'Editar modo' : 'Crear un modo NFC'}</h2>
                         <p className="mt-1 text-sm text-gray-500">Prepara el mensaje que saldrá al escanear una pulsera.</p>
                     </div>
-                    <button type="button" onClick={onClose} className="rounded-xl p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Cerrar">
+                    <button type="button" onClick={onClose} className="relative z-10 rounded-xl p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Cerrar">
                         <X className="h-5 w-5" />
                     </button>
                 </div>
 
                 <div className="space-y-5 px-5 py-6 sm:px-7">
                     {!mode && (
-                        <div>
+                        <div className="rounded-2xl border border-orange-100 bg-gradient-to-r from-orange-50/80 to-red-50/60 p-4">
                             <p className="mb-2 text-sm font-semibold text-gray-800">Empezar con una plantilla</p>
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {Object.entries(PRESETS).map(([key, preset]) => {
                                     const Icon = TYPE_META[key].icon;
                                     return (
-                                        <button key={key} type="button" onClick={() => setData(preset)} className="flex items-center gap-3 rounded-xl border border-gray-200 p-3 text-left transition hover:border-red-200 hover:bg-red-50/40">
+                                        <button key={key} type="button" onClick={() => setData(preset)} className={`group flex items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${COLOR_STYLES[preset.color].card}`}>
                                             <span className={`grid h-10 w-10 place-items-center rounded-xl ${COLOR_STYLES[preset.color].icon}`}><Icon className="h-5 w-5" /></span>
                                             <span><strong className="block text-sm text-gray-900">{preset.name}</strong><span className="text-xs text-gray-500">Mensaje listo para editar</span></span>
                                         </button>
@@ -166,8 +173,9 @@ function ModeForm({ show, mode, onClose }) {
                         {errors.message && <span className="mt-1 block text-xs text-red-600">{errors.message}</span>}
                     </label>
 
-                    <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
-                        El modo se guarda apagado. Podrás revisarlo y activarlo cuando empiece el evento.
+                    <div className="flex gap-3 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4 text-sm leading-6 text-amber-950">
+                        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-orange-500" />
+                        <span>El modo se guarda apagado. Podrás revisarlo y activarlo cuando empiece el evento.</span>
                     </div>
                 </div>
 
@@ -203,24 +211,26 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
     return (
         <AuthenticatedLayout header="Modos NFC">
             <Head title="Modos NFC" />
-            <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-7 sm:py-10">
+            <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-br from-rose-50 via-orange-50/70 to-amber-50 py-7 sm:py-10">
                 <div className="mx-auto max-w-7xl space-y-7 px-4 sm:px-6 lg:px-8">
-                    <section className="relative overflow-hidden rounded-3xl bg-[#8f252a] px-6 py-7 text-white shadow-xl sm:px-8 sm:py-9">
-                        <div className="absolute -right-12 -top-16 h-52 w-52 rounded-full bg-white/10" />
-                        <div className="absolute -bottom-20 right-28 h-44 w-44 rounded-full bg-orange-300/10" />
+                    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#8f252a] via-[#b9272d] to-[#d52e27] px-6 py-7 text-white shadow-xl shadow-red-900/15 sm:px-8 sm:py-9">
+                        <div className="absolute -right-12 -top-16 h-52 w-52 rounded-full border border-white/20 bg-white/10" />
+                        <div className="absolute -bottom-20 right-28 h-44 w-44 rounded-full bg-rose-200/10 blur-sm" />
+                        <div className="absolute bottom-0 left-1/3 h-24 w-72 rounded-full bg-red-950/10 blur-2xl" />
                         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                             <div className="max-w-2xl">
-                                <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-red-100"><Radio className="h-4 w-4" />Operación en tiempo real</div>
+                                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur"><Radio className="h-4 w-4" />Operación en tiempo real</div>
                                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Mensajes automáticos al escanear</h1>
                                 <p className="mt-3 max-w-xl text-sm leading-6 text-red-50/90 sm:text-base">Activa un evento y cada pulsera de estudiante escaneada por un administrador enviará el mensaje preparado a su padre.</p>
                             </div>
-                            <button type="button" onClick={() => { setEditing(null); setFormOpen(true); }} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#8f252a] shadow-lg transition hover:-translate-y-0.5 hover:bg-red-50">
+                            <button type="button" onClick={() => { setEditing(null); setFormOpen(true); }} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/60 bg-white px-5 text-sm font-bold text-[#9f252b] shadow-lg transition hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-xl">
                                 <Plus className="h-5 w-5" />Crear modo
                             </button>
                         </div>
                     </section>
 
-                    <section className={`rounded-2xl border p-5 shadow-sm sm:p-6 ${activeMode ? COLOR_STYLES[activeMode.color].card : 'border-gray-200 bg-white'}`}>
+                    <section className={`relative overflow-hidden rounded-2xl border p-5 shadow-md sm:p-6 ${activeMode ? COLOR_STYLES[activeMode.color].card : 'border-red-100 bg-white/90'}`}>
+                        <div className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${activeMode ? COLOR_STYLES[activeMode.color].accent : 'from-red-500 to-orange-400'}`} />
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-start gap-4">
                                 <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${activeMode ? COLOR_STYLES[activeMode.color].icon : 'bg-gray-100 text-gray-500'}`}>
@@ -239,7 +249,7 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
                     </section>
 
                     <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_360px]">
-                        <section>
+                        <section className="rounded-3xl border border-white/80 bg-white/55 p-4 shadow-sm backdrop-blur-sm sm:p-5">
                             <div className="mb-4 flex items-center justify-between">
                                 <div><h2 className="text-xl font-bold text-gray-950">Modos guardados</h2><p className="mt-1 text-sm text-gray-500">Solo uno puede estar activo a la vez.</p></div>
                                 <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-gray-600 shadow-sm ring-1 ring-gray-200">{modes.length}</span>
@@ -251,11 +261,12 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
                                         const Icon = meta.icon;
                                         const styles = COLOR_STYLES[mode.color] ?? COLOR_STYLES.red;
                                         return (
-                                            <article key={mode.id} className={`flex min-h-[280px] flex-col rounded-2xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${mode.is_active ? styles.card : 'border-gray-200'}`}>
+                                            <article key={mode.id} className={`relative flex min-h-[280px] flex-col overflow-hidden rounded-2xl border p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg ${mode.is_active ? styles.card : 'border-gray-200 bg-white'}`}>
+                                                <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${styles.accent}`} />
                                                 <div className="flex items-start justify-between gap-3">
                                                     <span className={`grid h-11 w-11 place-items-center rounded-xl ${styles.icon}`}><Icon className="h-5 w-5" /></span>
                                                     <div className="flex gap-1">
-                                                        <button type="button" onClick={() => { setEditing(mode); setFormOpen(true); }} className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label={`Editar ${mode.name}`}><Edit3 className="h-4 w-4" /></button>
+                                                        <button type="button" onClick={() => { setEditing(mode); setFormOpen(true); }} className={`rounded-lg border p-2 transition hover:-translate-y-0.5 ${styles.soft}`} aria-label={`Editar ${mode.name}`}><Edit3 className="h-4 w-4" /></button>
                                                         <button type="button" disabled={mode.is_active} onClick={() => removeMode(mode)} className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30" aria-label={`Eliminar ${mode.name}`}><Trash2 className="h-4 w-4" /></button>
                                                     </div>
                                                 </div>
@@ -272,22 +283,24 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
                                     })}
                                 </div>
                             ) : (
-                                <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center"><ScanLine className="mx-auto h-10 w-10 text-gray-300" /><h3 className="mt-4 font-bold text-gray-900">Aún no hay modos</h3><p className="mt-1 text-sm text-gray-500">Crea Entrada, Salida o cualquier evento operativo.</p></div>
+                                <div className="rounded-2xl border border-dashed border-red-200 bg-gradient-to-br from-white to-red-50/70 px-6 py-14 text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-red-100 to-orange-100 text-red-500"><ScanLine className="h-8 w-8" /></span><h3 className="mt-4 font-bold text-gray-900">Aún no hay modos</h3><p className="mt-1 text-sm text-gray-500">Crea Entrada, Salida o cualquier evento operativo.</p></div>
                             )}
                         </section>
 
-                        <aside className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                            <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-700"><Activity className="h-5 w-5" /></span><div><h2 className="font-bold text-gray-950">Actividad reciente</h2><p className="text-xs text-gray-500">Últimos escaneos automáticos</p></div></div>
+                        <aside className="self-start overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-md">
+                            <div className="flex items-center gap-3 bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 p-5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-md shadow-orange-200"><Activity className="h-5 w-5" /></span><div><h2 className="font-bold text-gray-950">Actividad reciente</h2><p className="text-xs text-gray-500">Últimos escaneos automáticos</p></div></div>
+                            <div className="px-5 pb-5">
                             <div className="mt-5 space-y-1">
                                 {recentScans.length ? recentScans.map((scan) => (
-                                    <div key={scan.id} className="flex gap-3 border-b border-gray-100 py-3 last:border-0">
-                                        <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${scan.status === 'queued' ? 'bg-emerald-500' : scan.status === 'failed' ? 'bg-red-500' : 'bg-amber-500'}`} />
+                                    <div key={scan.id} className="flex gap-3 rounded-xl border-b border-gray-100 px-2 py-3 transition hover:bg-orange-50/70 last:border-0">
+                                        <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${scan.status === 'queued' ? 'bg-emerald-100 text-emerald-600' : scan.status === 'failed' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}><span className="h-2 w-2 rounded-full bg-current" /></span>
                                         <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-gray-900">{scan.student || 'Estudiante sin vincular'}</p><p className="mt-0.5 text-xs text-gray-500">{scan.mode} · {scan.scanner || 'Administrador'}</p><p className="mt-1 flex items-center gap-1 text-[11px] text-gray-400"><Clock3 className="h-3 w-3" />{formatDate(scan.created_at)}</p></div>
                                         {scan.status === 'queued' && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />}
                                     </div>
                                 )) : <p className="py-10 text-center text-sm text-gray-500">Los envíos aparecerán aquí.</p>}
                             </div>
-                            <div className="mt-5 rounded-xl bg-slate-50 p-4"><div className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" /><p className="text-xs leading-5 text-slate-600">Una protección breve evita mensajes duplicados si la misma pulsera se abre varias veces seguidas.</p></div></div>
+                            <div className="mt-5 rounded-xl border border-emerald-100 bg-gradient-to-r from-emerald-50 to-teal-50 p-4"><div className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><p className="text-xs leading-5 text-emerald-800">Una protección breve evita mensajes duplicados si la misma pulsera se abre varias veces seguidas.</p></div></div>
+                            </div>
                         </aside>
                     </div>
                 </div>

@@ -25,7 +25,7 @@ export default function LocationModal({
   locationError,
   setLocationError
 }) {
-  const childName = selectedChild?.nombres || 'Tu hijo';
+  const childName = selectedChild?.nombres || 'Su hijo(a)';
   const [mapCenterOverride, setMapCenterOverride] = useState(null);
 
   // Función para crear fecha local sin problemas de zona horaria

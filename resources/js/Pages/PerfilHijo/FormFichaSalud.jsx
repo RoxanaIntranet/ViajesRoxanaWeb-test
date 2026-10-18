@@ -36,6 +36,14 @@ const VACUNAS_CONOCIDAS = [
 const VACUNAS = [...VACUNAS_CONOCIDAS, VACUNA_OTROS];
 
 function splitVacunas(checklist = []) {
+    if (checklist.includes(VACUNA_NO_RECUERDA)) {
+        return {
+            known: [VACUNA_NO_RECUERDA],
+            otrosTexto: '',
+            otrosChecked: false,
+        };
+    }
+
     const known = [];
     const custom = [];
 
@@ -68,7 +76,7 @@ function answeredYesNo(value) {
 export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
     const illnessText = String(saludFicha?.condicion_medica || saludFicha?.detalle_enfermedad || '').trim();
     const vacunasIniciales = splitVacunas(saludFicha?.vacunas_checklist || []);
-    const { data, setData, post, processing, errors, transform, recentlySuccessful } = useForm({
+    const { data, setData, post, processing, errors, transform, recentlySuccessful, isDirty, defaults } = useForm({
         grupo_sanguineo: saludFicha?.grupo_sanguineo || '',
         factor_rh: saludFicha?.factor_rh || '',
         recibe_tratamientos: saludFicha?.recibe_tratamientos || '',
@@ -188,12 +196,12 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         if (processing) return;
 
         if (!data.grupo_sanguineo) {
-            notifyMissingField('grupo_sanguineo', 'Falta el tipo de sangre', 'Elige el grupo sanguíneo.');
+            notifyMissingField('grupo_sanguineo', 'Falta el tipo de sangre', 'Elija el grupo sanguíneo.');
             return;
         }
 
         if (!data.factor_rh) {
-            notifyMissingField('factor_rh', 'Falta el tipo de sangre', 'Elige si es positivo o negativo.');
+            notifyMissingField('factor_rh', 'Falta el tipo de sangre', 'Elija si es positivo o negativo.');
             return;
         }
 
@@ -203,7 +211,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         }
 
         if (tieneEnfermedad === 'Sí' && !String(data.condicion_medica || '').trim()) {
-            notifyMissingField('condicion_medica', 'Falta un dato', `Escribe cuál es la enfermedad o condición de ${firstName}.`);
+            notifyMissingField('condicion_medica', 'Falta un dato', `Escriba cuál es la enfermedad o condición de ${firstName}.`);
             return;
         }
 
@@ -213,7 +221,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         }
 
         if (tomaMedicamento === 'Sí' && !String(data.nombre_medicamento || '').trim()) {
-            notifyMissingField('nombre_medicamento', 'Falta un dato', 'Escribe el nombre del medicamento.');
+            notifyMissingField('nombre_medicamento', 'Falta un dato', 'Escriba el nombre del medicamento.');
             return;
         }
 
@@ -223,7 +231,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         }
 
         if (tieneAlergia === 'Sí' && !String(data.detalle_alergia || '').trim()) {
-            notifyMissingField('detalle_alergia', 'Falta un dato', 'Escribe a qué es alérgico.');
+            notifyMissingField('detalle_alergia', 'Falta un dato', 'Escriba a qué es alérgico.');
             return;
         }
 
@@ -233,12 +241,12 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         }
 
         if (data.tiene_seguro_particular === 'Sí' && !String(data.nombre_seguro || '').trim()) {
-            notifyMissingField('nombre_seguro', 'Falta un dato', 'Escribe el nombre del seguro.');
+            notifyMissingField('nombre_seguro', 'Falta un dato', 'Escriba el nombre del seguro.');
             return;
         }
 
         if (data.vacunas_checklist.includes(VACUNA_OTROS) && !String(data.vacuna_otros || '').trim()) {
-            notifyMissingField('vacuna_otros', 'Falta un dato', 'Escribe el nombre de la otra vacuna.');
+            notifyMissingField('vacuna_otros', 'Falta un dato', 'Escriba el nombre de la otra vacuna.');
             return;
         }
 
@@ -248,14 +256,15 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         }
 
         post(route('salud.ficha.store', hijo.id), {
+            onSuccess: () => defaults(),
             onError: (formErrors) => {
                 if (hasFormError(formErrors, ['grupo_sanguineo'])) {
-                    notifyMissingField('grupo_sanguineo', 'Falta el tipo de sangre', 'Elige el grupo sanguíneo.');
+                    notifyMissingField('grupo_sanguineo', 'Falta el tipo de sangre', 'Elija el grupo sanguíneo.');
                     return;
                 }
 
                 if (hasFormError(formErrors, ['factor_rh'])) {
-                    notifyMissingField('factor_rh', 'Falta el tipo de sangre', 'Elige si es positivo o negativo.');
+                    notifyMissingField('factor_rh', 'Falta el tipo de sangre', 'Elija si es positivo o negativo.');
                     return;
                 }
 
@@ -345,7 +354,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             >
                 <YesNoToggle
                     name="tiene_enfermedad"
-                    question={`¿${firstName} tiene alguna enfermedad o condición?`}
+                    question="¿Su hijo(a) tiene alguna enfermedad o condición médica?"
                     hint="Ejemplo: asma, diabetes o epilepsia."
                     value={tieneEnfermedad}
                     onChange={(value) => {
@@ -377,7 +386,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
 
                 <YesNoToggle
                     name="toma_medicamento"
-                    question="¿Toma algún medicamento ahora?"
+                    question="¿Su hijo(a) toma algún medicamento actualmente?"
                     value={tomaMedicamento}
                     onChange={(value) => {
                         setTomaMedicamento(value);
@@ -427,7 +436,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             >
                 <YesNoToggle
                     name="tiene_alergia"
-                    question={`¿${firstName} tiene alguna alergia?`}
+                    question="¿Su hijo(a) tiene alguna alergia conocida?"
                     hint="Si tiene alguna alergia, anótala aquí."
                     value={tieneAlergia}
                     onChange={(value) => {
@@ -481,7 +490,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             >
                 <YesNoToggle
                     name="tiene_seguro_particular"
-                    question="¿Tiene un seguro de salud particular?"
+                    question="¿Su hijo(a) tiene un seguro de salud particular?"
                     value={data.tiene_seguro_particular}
                     onChange={(value) => {
                         setData({
@@ -546,7 +555,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             <SectionCard
                 icon={Syringe}
                 title="Vacunas"
-                description="Márcalas solo si las recuerdas. No es obligatorio."
+                description="Márcalas solo si las recuerdas. “No recuerda” reemplaza cualquier vacuna seleccionada."
             >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
                     {VACUNAS.map((vacuna) => (
@@ -575,7 +584,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
 
             <SectionCard
                 icon={ClipboardList}
-                title="Algo más para el doctor"
+                title="Información adicional para el equipo médico"
             >
                 <Field
                     label="¿Hay alguna condición de salud o actividad física que debamos saber?"
@@ -597,6 +606,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             <FormFooter
                 processing={processing}
                 saved={recentlySuccessful}
+                dirty={isDirty}
                 submitLabel="Guardar ficha médica"
             />
         </FichaLayout>

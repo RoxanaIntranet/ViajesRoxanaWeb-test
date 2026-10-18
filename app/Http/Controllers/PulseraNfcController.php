@@ -35,9 +35,26 @@ class PulseraNfcController extends Controller
         $this->ocultarAppendsDeEquipaje($pulseras->getCollection());
 
         $grupoId = $request->integer('grupo_id');
+        $writerQueue = $this->inventarioQuery($request)
+            ->where('tipo', PulseraNfc::TIPO_ALUMNO)
+            ->where('estado', PulseraNfc::ESTADO_ASIGNADA)
+            ->where(function (Builder $query) {
+                $query->whereNotNull('hijo_id')
+                    ->orWhereNotNull('participante_id');
+            })
+            ->get()
+            ->map(fn (PulseraNfc $pulsera) => [
+                'id' => $pulsera->id,
+                'token' => $pulsera->token,
+                'alumno' => $pulsera->hijo?->nombres
+                    ?? $pulsera->participante?->nombres
+                    ?? 'Alumno sin nombre',
+            ])
+            ->values();
 
         return Inertia::render('PulseraNfc/Index', [
             'pulseras' => $pulseras,
+            'writerQueue' => $writerQueue,
             'filters' => $request->only(['search', 'estado', 'tipo', 'grupo_id', 'subgrupo_id']),
             'grupos' => Grupo::query()->orderBy('nombre')->get(['id', 'nombre']),
             'subgrupos' => $grupoId > 0
@@ -52,6 +69,7 @@ class PulseraNfcController extends Controller
             'hijos' => $this->getHijosForForm(),
             'participantes' => $this->getParticipantesForForm(),
             'equipajes' => $this->getEquipajesForForm(),
+            'checkIn' => $this->getCheckInData($request),
         ]);
     }
 
@@ -378,5 +396,80 @@ class PulseraNfcController extends Controller
             ->with(['grupo:id,nombre', 'subgrupo:id,nombre'])
             ->orderBy('nombres')
             ->get();
+    }
+
+    private function getCheckInData(Request $request): array
+    {
+        $search = trim((string) $request->input('assign_search'));
+        $participantes = collect();
+
+        if ($search !== '') {
+            $participantes = Participante::query()
+                ->where(function ($query) use ($search) {
+                    $query->where('doc_numero', 'like', "%{$search}%")
+                        ->orWhere('nombres', 'like', "%{$search}%");
+                })
+                ->where('estado', '!=', Participante::ESTADO_CANCELADO)
+                ->with([
+                    'grupo:id,nombre,fecha_inicio,fecha_fin',
+                    'subgrupo:id,nombre',
+                    'inscripcion:id,hijo_id,grupo_id,subgrupo_id',
+                    'inscripcion.subgrupo:id,nombre',
+                    'hijo:id,nombres',
+                    'hijo.pulseraNfc:id,hijo_id,nombre,token,estado,tipo',
+                    'hijo.pulserasMaleta:id,hijo_id,nombre,token,estado,tipo,equipaje_id',
+                    'hijo.pulserasMaleta.equipaje:id,tip_maleta,num_etiqueta,color,marca',
+                    'hijo.equipajes' => fn ($query) => $query
+                        ->select(['id', 'hijo_id', 'tip_maleta', 'num_etiqueta', 'color', 'marca'])
+                        ->orderByDesc('id'),
+                    'hijo.equipajes.pulseraNfc:id,equipaje_id',
+                    'pulseraNfc:id,participante_id,nombre,token,estado,tipo',
+                    'pulserasMaleta:id,participante_id,nombre,token,estado,tipo,equipaje_id',
+                ])
+                ->orderBy('nombres')
+                ->limit(20)
+                ->get()
+                ->each(function (Participante $participante) {
+                    $participante->append('subgrupo_operativo');
+                    $participante->hijo?->equipajes?->each->setAppends([]);
+                    $participante->hijo?->pulserasMaleta?->each(
+                        fn (PulseraNfc $pulsera) => $pulsera->equipaje?->setAppends([])
+                    );
+                });
+        }
+
+        $grupoIds = $participantes->pluck('grupo_id')->unique()->values();
+
+        return [
+            'open' => $request->boolean('assign'),
+            'search' => $search,
+            'participantes' => $participantes,
+            'subgrupos' => Subgrupo::query()
+                ->whereIn('grupo_id', $grupoIds)
+                ->activos()
+                ->orderBy('nombre')
+                ->get(['id', 'grupo_id', 'nombre', 'capacidad_maxima']),
+            'pulserasDisponibles' => $search === ''
+                ? collect()
+                : PulseraNfc::query()
+                    ->where('tipo', PulseraNfc::TIPO_ALUMNO)
+                    ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
+                    ->whereNull('hijo_id')
+                    ->whereNull('participante_id')
+                    ->whereNull('equipaje_id')
+                    ->orderBy('nombre')
+                    ->orderBy('id')
+                    ->get(['id', 'nombre', 'token']),
+            'pulserasMaletaDisponibles' => $search === ''
+                ? collect()
+                : PulseraNfc::query()
+                    ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
+                    ->whereNull('hijo_id')
+                    ->whereNull('participante_id')
+                    ->whereNull('equipaje_id')
+                    ->orderBy('nombre')
+                    ->orderBy('id')
+                    ->get(['id', 'nombre', 'token', 'tipo']),
+        ];
     }
 }

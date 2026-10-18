@@ -1,11 +1,11 @@
     .iv-page {
-        --iv-ink: #182536;
-        --iv-muted: #536173;
-        --iv-line: #dce2e8;
-        --iv-red: #bd2925;
-        --iv-red-dark: #99201d;
-        --iv-red-soft: #fff3f1;
-        background: #f5f6f8;
+        --iv-ink: #171717;
+        --iv-muted: #5f5b66;
+        --iv-line: #eed8da;
+        --iv-red: #d52e27;
+        --iv-red-dark: #b4232a;
+        --iv-red-soft: #fff1f2;
+        background: #fff1f2;
         color: var(--iv-ink);
         min-height: 75vh;
         padding: 28px 0 64px;
@@ -34,7 +34,7 @@
 
     .iv-page button:focus-visible,
     .iv-page a:focus-visible {
-        outline: 3px solid #1d4ed8;
+        outline: 3px solid rgba(213, 46, 39, .38);
         outline-offset: 4px;
     }
 
@@ -70,12 +70,16 @@
         align-items: center;
         gap: 10px;
         min-height: 48px;
-        color: var(--iv-muted);
-        font-weight: 600;
+        color: #514b55;
+        font-weight: 700;
+        border-radius: 10px;
+        padding: 0 8px;
+        margin-left: -8px;
     }
 
     .iv-back:hover {
         color: var(--iv-red);
+        background: rgba(255, 255, 255, .65);
     }
 
     .iv-back svg {
@@ -90,7 +94,7 @@
     .iv-eyebrow {
         display: block;
         color: var(--iv-red);
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 800;
         letter-spacing: .13em;
         margin-bottom: 10px;
@@ -98,7 +102,7 @@
 
     .iv-page-header h1 {
         font-size: clamp(30px, 4vw, 42px);
-        font-weight: 750;
+        font-weight: 800;
         letter-spacing: -.035em;
         line-height: 1.18;
     }
@@ -108,22 +112,6 @@
         max-width: 720px;
         color: var(--iv-muted);
         font-size: 18px;
-    }
-
-    .iv-guidance {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 16px 20px;
-        background: #fff;
-        border: 1px solid var(--iv-line);
-        border-radius: 12px;
-        color: var(--iv-muted);
-    }
-
-    .iv-guidance svg {
-        color: #52657a;
-        margin-top: 2px;
     }
 
     .iv-filter-bar {
@@ -144,27 +132,31 @@
         min-height: 48px;
         padding: 10px 18px;
         border: 1px solid var(--iv-line);
-        border-radius: 10px;
+        border-radius: 14px;
         color: var(--iv-muted);
         background: #fff;
-        font-weight: 650;
+        font-weight: 700;
+        box-shadow: 0 2px 8px rgba(89, 43, 46, .025);
     }
 
     .iv-filters button:hover {
-        border-color: #9aa7b6;
-        color: var(--iv-ink);
+        border-color: #e5a8ac;
+        color: var(--iv-red-dark);
+        background: #fff8f8;
     }
 
     .iv-filters button.is-active {
         color: #fff;
-        background: var(--iv-ink);
-        border-color: var(--iv-ink);
+        background: var(--iv-red);
+        border-color: var(--iv-red);
+        box-shadow: 0 7px 18px rgba(213, 46, 39, .2);
     }
 
     .iv-result-count {
-        color: var(--iv-muted);
+        color: var(--iv-red-dark);
         white-space: nowrap;
         font-size: 16px;
+        font-weight: 700;
     }
 
     .iv-trip-list {
@@ -176,8 +168,10 @@
         min-width: 0;
         background: #fff;
         border: 1px solid var(--iv-line);
-        border-radius: 20px;
-        box-shadow: 0 4px 20px rgba(24, 37, 54, .035);
+        border-radius: 22px;
+        border-top: 4px solid var(--iv-red);
+        box-shadow: 0 10px 30px rgba(89, 43, 46, .075);
+        overflow: hidden;
     }
 
     .iv-trip-header {
@@ -215,13 +209,13 @@
     }
 
     .iv-status.upcoming {
-        color: #244fa1;
-        background: #eef3ff;
+        color: var(--iv-red-dark);
+        background: #ffe9eb;
     }
 
     .iv-status.finished {
-        color: #526071;
-        background: #edf0f3;
+        color: #696169;
+        background: #f3edef;
     }
 
     .iv-trip-heading h2 {
@@ -257,6 +251,10 @@
         gap: 13px;
         max-width: 320px;
         color: var(--iv-muted);
+    }
+
+    .iv-group > svg {
+        color: var(--iv-red);
     }
 
     .iv-group div,
@@ -298,7 +296,7 @@
     }
 
     .iv-date > svg {
-        color: #657589;
+        color: var(--iv-red);
     }
 
     .iv-page .iv-trip-description {
@@ -335,8 +333,8 @@
     }
 
     .iv-section-button:hover {
-        background: #f8f9fb;
-        border-color: #9aa7b6;
+        background: #fff8f8;
+        border-color: #e5a8ac;
     }
 
     .iv-section-button.is-active {
@@ -387,9 +385,9 @@
         min-width: 24px;
         min-height: 24px;
         padding: 0 6px;
-        background: #e9edf2;
+        background: #f7e8ea;
         border-radius: 6px;
-        color: #344458;
+        color: var(--iv-red-dark);
         font-size: 13px;
         font-weight: 750;
     }
@@ -420,14 +418,14 @@
         align-items: flex-start;
         gap: 12px;
         padding: 22px;
-        border: 1px dashed #bac5d0;
+        border: 1px dashed #e4b9bc;
         border-radius: 12px;
-        background: #fafbfc;
+        background: #fffafa;
         color: var(--iv-muted);
     }
 
     .iv-empty-section svg {
-        color: #657589;
+        color: var(--iv-red);
         margin-top: 2px;
     }
 
@@ -459,8 +457,8 @@
         width: 44px;
         height: 48px;
         flex-shrink: 0;
-        background: #f0f3f7;
-        color: #52657a;
+        background: var(--iv-red-soft);
+        color: var(--iv-red);
         border-radius: 9px;
     }
 
@@ -556,8 +554,9 @@
         flex-shrink: 0;
         border: 1px solid var(--iv-line);
         border-radius: 50%;
-        background: #f5f7fa;
-        color: #46586d;
+        background: var(--iv-red-soft);
+        color: var(--iv-red-dark);
+        border-color: #efc9cc;
         font-size: 15px;
         font-weight: 750;
     }
@@ -755,11 +754,6 @@
             font-size: 17px;
         }
 
-        .iv-guidance {
-            padding: 15px;
-            font-size: 16px;
-        }
-
         .iv-filter-bar {
             flex-direction: column;
             align-items: stretch;
@@ -884,8 +878,7 @@
 
     /* Tarjetas blancas sobre el fondo rosa */
     .iv-trip,
-    .iv-empty,
-    .iv-guidance {
+    .iv-empty {
         background: #ffffff;
         border-color: #eadfe1;
     }

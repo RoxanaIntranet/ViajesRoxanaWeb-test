@@ -257,7 +257,7 @@ export default function Index({ paquetes, filters }) {
 
                             <Link
                               href={route('paquetes.edit', paquete.id)}
-                              className="inline-flex items-center justify-center h-10 px-3 rounded-lg text-blue-700 hover:text-blue-800 hover:bg-blue-50 transition-colors"
+                              className="inline-flex h-10 items-center justify-center rounded-lg px-3 text-[#b9272d] transition-colors hover:bg-red-50 hover:text-[#8f252a]"
                               title="Editar paquete"
                             >
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -375,7 +375,7 @@ export default function Index({ paquetes, filters }) {
                       {search ? 'No se encontraron paquetes' : 'No hay paquetes registrados'}
                     </p>
                     <p className="text-sm">
-                      {search ? 'Intenta con otros términos de búsqueda.' : 'Comienza creando tu primer paquete de viaje.'}
+                      {search ? 'Intente con otros términos de búsqueda.' : 'Comience creando su primer paquete de viaje.'}
                     </p>
                   </div>
                 )}
@@ -443,7 +443,7 @@ export default function Index({ paquetes, filters }) {
 
                                 <Link
                                   href={route('paquetes.edit', paquete.id)}
-                                  className="inline-flex items-center justify-center w-9 h-9 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors duration-200"
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#b9272d] transition-colors duration-200 hover:bg-red-50 hover:text-[#8f252a]"
                                   title="Editar paquete"
                                 >
                                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -575,7 +575,7 @@ export default function Index({ paquetes, filters }) {
                               {search ? 'No se encontraron paquetes' : 'No hay paquetes registrados'}
                             </p>
                             <p className="text-sm">
-                              {search ? 'Intenta con otros términos de búsqueda.' : 'Comienza creando tu primer paquete de viaje.'}
+                              {search ? 'Intente con otros términos de búsqueda.' : 'Comience creando su primer paquete de viaje.'}
                             </p>
                           </div>
                         </td>

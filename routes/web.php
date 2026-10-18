@@ -222,6 +222,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::resource('paquetes', PaqueteController::class);
         Route::get('/grupos/{grupo}/participantes', [ParticipanteController::class, 'index'])->name('grupos.participantes.index');
         Route::post('/grupos/{grupo}/participantes', [ParticipanteController::class, 'store'])->name('grupos.participantes.store');
+        Route::post('/grupos/{grupo}/participantes/auto-asignar-pulseras', [ParticipanteController::class, 'autoAsignarPulseras'])
+            ->name('grupos.participantes.auto-asignar-pulseras');
+        Route::delete('/grupos/{grupo}/participantes', [ParticipanteController::class, 'destroyAll'])
+            ->name('grupos.participantes.destroy-all');
         Route::put('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'update'])->name('grupos.participantes.update');
         Route::delete('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'destroy'])->name('grupos.participantes.destroy');
         Route::patch('/participantes/{participante}/subgrupo', [ParticipanteController::class, 'updateSubgrupo'])

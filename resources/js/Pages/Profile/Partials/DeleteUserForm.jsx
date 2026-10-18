@@ -53,8 +53,8 @@ export default function DeleteUserForm({ className = '' }) {
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-600">
-                    Una vez que tu cuenta sea eliminada, todos sus recursos y
-                    datos se eliminarán permanentemente. Antes de eliminar tu
+                    Una vez que su cuenta sea eliminada, todos sus recursos y
+                    datos se eliminarán permanentemente. Antes de eliminar su
                     cuenta, por favor descarga cualquier datos o información
                     que desees conservar.
                 </p>
@@ -67,14 +67,14 @@ export default function DeleteUserForm({ className = '' }) {
             <Modal show={confirmingUserDeletion} onClose={closeModal}>
                 <form onSubmit={deleteUser} className="p-6">
                     <h2 className="text-lg font-medium text-gray-900">
-                        ¿Estás seguro de que deseas eliminar tu cuenta?
+                        ¿Está seguro de que desea eliminar su cuenta?
                     </h2>
 
                     <p className="mt-1 text-sm text-gray-600">
-                        Una vez que tu cuenta sea eliminada, todos sus recursos
+                        Una vez que su cuenta sea eliminada, todos sus recursos
                         y datos se eliminarán permanentemente. Por favor,
-                        ingresa tu contraseña para confirmar que deseas
-                        eliminar tu cuenta permanentemente.
+                        ingrese su contraseña para confirmar que desea
+                        eliminar su cuenta permanentemente.
                     </p>
 
                     <div className="mt-6">

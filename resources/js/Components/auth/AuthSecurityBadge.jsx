@@ -4,7 +4,7 @@ import { ShieldCheck } from 'lucide-react';
 export default function AuthSecurityBadge({
     title,
     description,
-    children = 'Tu información está segura con nosotros',
+    children = 'Su información está segura con nosotros',
     className = '',
 }) {
     const content = title ?? children;

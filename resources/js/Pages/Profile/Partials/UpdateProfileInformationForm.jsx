@@ -63,7 +63,7 @@ export default function UpdateProfileInformation({
                                 required
                                 isFocused
                                 autoComplete="name"
-                                placeholder="Ingresa tu nombre completo"
+                                placeholder="Ingrese su nombre completo"
                             />
                         </div>
                         <InputError className="mt-2" message={errors.name} />
@@ -88,7 +88,7 @@ export default function UpdateProfileInformation({
                                 onChange={(e) => setData('email', e.target.value)}
                                 required
                                 autoComplete="username"
-                                placeholder="tu@correo.com"
+                                placeholder="correo@ejemplo.com"
                             />
                         </div>
                         <InputError className="mt-2" message={errors.email} />
@@ -128,7 +128,7 @@ export default function UpdateProfileInformation({
                                 </div>
                                 <div className="flex-1">
                                     <p className="text-sm text-amber-800 mb-2">
-                                        Tu dirección de correo electrónico no está verificada.
+                                        Su dirección de correo electrónico no está verificada.
                                     </p>
                                     <Link
                                         href={route('verification.send')}
@@ -150,7 +150,7 @@ export default function UpdateProfileInformation({
                                 >
                                     <div className="mt-3 flex items-center space-x-2 text-sm text-green-700 bg-green-50 px-3 py-2 rounded-md">
                                         <CheckCircleIcon className="h-4 w-4 flex-shrink-0" />
-                                        <span>Se ha enviado un nuevo enlace de verificación a tu correo.</span>
+                                        <span>Se ha enviado un nuevo enlace de verificación a su correo.</span>
                                     </div>
                                 </Transition>
                             )}

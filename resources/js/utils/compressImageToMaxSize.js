@@ -60,7 +60,7 @@ export async function compressImageToMaxSize(
   const context = canvas.getContext('2d');
 
   if (!context) {
-    throw new Error('Tu navegador no pudo optimizar la imagen.');
+    throw new Error('Su navegador no pudo optimizar la imagen.');
   }
 
   let currentWidth = image.naturalWidth || image.width;

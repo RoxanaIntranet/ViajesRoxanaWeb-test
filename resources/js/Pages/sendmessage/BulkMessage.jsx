@@ -57,29 +57,33 @@ export default function BulkMessage() {
     };
 
     return (
-        <AuthenticatedLayout
-            header="Envío Masivo de Mensajes"
-        >
+        <AuthenticatedLayout>
             <Head title="Envío Masivo" />
 
-            <div className="py-8">
+            <div className="py-6 lg:py-8">
                 <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
                     {/* Header */}
-                    <div className="mb-8">
-                        <h1 className="text-3xl font-bold text-gray-900 mb-2">📱 Envío Masivo de Mensajes</h1>
-                        <p className="text-gray-600">Envía mensajes a múltiples números de teléfono</p>
+                    <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-[#8f252a] via-[#b9272d] to-[#d52e27] px-6 py-7 text-white shadow-[0_16px_40px_rgba(143,37,42,0.2)] lg:px-8 lg:py-8">
+                        <div className="absolute -right-12 -top-20 h-48 w-48 rounded-full border border-white/20 bg-white/5" />
+                        <div className="relative">
+                            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-red-50">
+                                Comunicación administrativa
+                            </span>
+                            <h1 className="mb-2 text-2xl font-bold lg:text-3xl">Envío masivo de mensajes</h1>
+                            <p className="text-sm text-red-50/90 lg:text-base">Comunícate con varios grupos desde un solo lugar.</p>
+                        </div>
                     </div>
 
                     {/* Main Form */}
-                    <div className="bg-white/80 backdrop-blur rounded-2xl p-8 shadow-lg border border-gray-100 mb-8">
+                    <div className="mb-6 rounded-2xl border border-red-100 bg-white/95 p-5 shadow-[0_10px_30px_rgba(85,25,28,0.08)] sm:p-8">
                         <form onSubmit={handleSubmit} className="space-y-6">
                             {/* Group Selection */}
                             <div>
                                 <InputLabel value="Seleccionar Grupos" />
-                                <div className="mt-2 space-y-2 max-h-60 overflow-y-auto border border-gray-200 rounded-md p-4">
+                                <div className="mt-2 max-h-60 space-y-2 overflow-y-auto rounded-xl border border-red-100 bg-red-50/30 p-4">
                                     {grupos && grupos.length > 0 ? (
                                         grupos.map((grupo) => (
-                                            <div key={grupo.id} className="flex items-center">
+                                            <div key={grupo.id} className="flex items-center rounded-lg px-3 py-2 transition hover:bg-white">
                                                 <input
                                                     id={`grupo-${grupo.id}`}
                                                     type="checkbox"
@@ -103,8 +107,8 @@ export default function BulkMessage() {
                                     </p>
                                 )}
                                 {loadingUsers && (
-                                    <p className="text-sm text-blue-600 mt-2 flex items-center gap-2">
-                                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                                    <p className="mt-2 flex items-center gap-2 text-sm text-[#b9272d]">
+                                        <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-[#b9272d]"></div>
                                         Cargando usuarios...
                                     </p>
                                 )}
@@ -116,7 +120,7 @@ export default function BulkMessage() {
                                 <div className="mt-2">
                                     <textarea
                                         id="phones"
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 resize-none"
+                                        className="w-full resize-none rounded-xl border border-gray-300 px-4 py-3 shadow-sm focus:border-red-500 focus:ring-red-200"
                                         rows={4}
                                         placeholder={selectedGroups.length > 0 ? "Los números se cargarán automáticamente al seleccionar grupos" : "Ejemplo: 987654321, 912345678, 976543210"}
                                         value={data.phones}
@@ -137,9 +141,9 @@ export default function BulkMessage() {
                                 <div className="mt-2">
                                     <textarea
                                         id="message"
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 resize-none"
+                                        className="w-full resize-none rounded-xl border border-gray-300 px-4 py-3 shadow-sm focus:border-red-500 focus:ring-red-200"
                                         rows={6}
-                                        placeholder="Escribe tu mensaje aquí..."
+                                        placeholder="Escriba su mensaje aquí..."
                                         value={data.message}
                                         onChange={(e) => setData('message', e.target.value)}
                                         maxLength={1000}
@@ -162,7 +166,7 @@ export default function BulkMessage() {
                                 <PrimaryButton 
                                     type="submit" 
                                     disabled={processing}
-                                    className="px-8 py-3"
+                                    className="w-full bg-[#b9272d] px-8 py-3 hover:bg-[#8f252a] focus:ring-red-300 sm:w-auto"
                                 >
                                     {processing ? (
                                         <div className="flex items-center gap-2">
@@ -184,27 +188,27 @@ export default function BulkMessage() {
 
 
                     {/* Instructions */}
-                    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-200 mt-8">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-3">📋 Instrucciones</h3>
+                    <div className="mt-6 rounded-2xl border border-red-100 bg-gradient-to-r from-red-50 to-orange-50/70 p-6">
+                        <h3 className="mb-3 text-lg font-semibold text-gray-900">Antes de enviar</h3>
                         <ul className="space-y-2 text-sm text-gray-700">
                             <li className="flex items-start gap-2">
-                                <span className="text-blue-500">•</span>
+                                <span className="text-[#b9272d]">•</span>
                                 <span>Selecciona uno o más grupos para enviar mensajes a todos sus usuarios inscritos</span>
                             </li>
                             <li className="flex items-start gap-2">
-                                <span className="text-blue-500">•</span>
+                                <span className="text-[#b9272d]">•</span>
                                 <span>O ingresa números manualmente separados por comas: 987654321, 912345678</span>
                             </li>
                             <li className="flex items-start gap-2">
-                                <span className="text-blue-500">•</span>
+                                <span className="text-[#b9272d]">•</span>
                                 <span>Los números de teléfono deben ser peruanos sin el código de país (+51)</span>
                             </li>
                             <li className="flex items-start gap-2">
-                                <span className="text-blue-500">•</span>
+                                <span className="text-[#b9272d]">•</span>
                                 <span>El mensaje puede tener hasta 1000 caracteres</span>
                             </li>
                             <li className="flex items-start gap-2">
-                                <span className="text-blue-500">•</span>
+                                <span className="text-[#b9272d]">•</span>
                                 <span>Hay una pausa de 1 segundo entre cada envío para evitar saturar la API</span>
                             </li>
                         </ul>

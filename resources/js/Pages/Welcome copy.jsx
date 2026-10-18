@@ -21,14 +21,14 @@ const ONBOARDING_FEATURES = [
         icon: BellIcon,
         iconBg: 'bg-red-50',
         iconColor: 'text-brand',
-        title: 'Notificaciones en tiempo real',
+        title: 'Avisos sobre el viaje',
         description: 'Recibe avisos importantes sobre los viajes y actividades.',
     },
     {
         icon: ShieldCheckIcon,
         iconBg: 'bg-emerald-50',
         iconColor: 'text-emerald-600',
-        title: 'Seguridad y confianza',
+        title: 'Información importante para el viaje',
         description: 'Información médica, contactos de emergencia y más.',
     },
     {
@@ -338,7 +338,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             Iniciar Sesión
                                         </Link>
                                         <Link href={route('register')} className="rounded-input bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark">
-                                            Registrarse
+                                            Crear una cuenta
                                         </Link>
                                     </div>
                                 )}
@@ -388,7 +388,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             {!auth.user && (
                                 <div className="space-y-1 px-4 pt-2">
                                     <ResponsiveNavLink href={route('login')}>Iniciar Sesión</ResponsiveNavLink>
-                                    <ResponsiveNavLink href={route('register')}>Registrarse</ResponsiveNavLink>
+                                    <ResponsiveNavLink href={route('register')}>Crear una cuenta</ResponsiveNavLink>
                                 </div>
                             )}
                         </div>
@@ -508,14 +508,14 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     <ServiceCard
                                         icon="/imgs/perfilvr.png"
                                         title={selectedChild ? 'Perfil' : 'Perfil hijo'}
-                                        description="Gestiona tus datos personales, ficha médica y nutricional de forma segura."
+                                        description="Gestione sus datos personales, ficha médica y nutricional de forma segura."
                                         link={selectedChild ? route('perfil.hijo', selectedChild.id) : undefined}
                                         color="red"
                                     />
                                     <ServiceCard
                                         icon={<MapPinIcon className="h-7 w-7 text-orange-500" />}
                                         title="Ubicación"
-                                        description="Rastrea la ubicación de tu hijo durante el viaje con GPS de precisión."
+                                        description="Consulte la ubicación de su hijo(a) durante el viaje."
                                         onClick={() => selectedChild && setShowLocationModal(true)}
                                         color="orange"
                                         badge="LIVE"
@@ -523,7 +523,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     <ServiceCard
                                         icon="/imgs/avion.png"
                                         title="Mis Viajes"
-                                        description="Consulta itinerarios, horarios, destinos y toda la información de tus viajes."
+                                        description="Consulte itinerarios, horarios, destinos y toda la información de sus viajes."
                                         color="blue"
                                         link="/mis-viajes"
                                         badge="Nuevo"
@@ -531,7 +531,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                     <ServiceCard
                                         icon="/imgs/maletavr.png"
                                         title="Equipaje"
-                                        description="Registra y consulta el equipaje para tus próximos destinos de manera digital."
+                                        description="Registre y consulte el equipaje de manera digital."
                                         color="green"
                                         link={selectedChild ? route('equipaje.index', { hijo: selectedChild.id }) : route('equipaje.index')}
                                     />

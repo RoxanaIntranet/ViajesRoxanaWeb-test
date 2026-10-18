@@ -64,10 +64,16 @@ export function YesNoToggle({ name, question, hint, value, onChange }) {
     );
 }
 
-export function FormFooter({ processing, submitLabel, saved }) {
+export function FormFooter({ processing, submitLabel, saved, dirty }) {
     return (
         <div className="vf-save">
-            <p role="status">{saved ? 'Los cambios se guardaron correctamente.' : 'Revisa la información antes de guardar.'}</p>
+            <p role="status">
+                {dirty
+                    ? 'Tienes cambios sin guardar.'
+                    : saved
+                      ? 'Los cambios se guardaron correctamente.'
+                      : 'Revise la información antes de guardar.'}
+            </p>
             <button type="submit" disabled={processing}>
                 {processing ? <LoaderCircle size={20} className="animate-spin" aria-hidden="true" /> : <Save size={20} aria-hidden="true" />}
                 {processing ? 'Guardando…' : submitLabel}
@@ -83,7 +89,7 @@ export function SecurityFaq({ className = 'vf-help' }) {
                 <span className="vf-security-icon"><LockKeyhole size={21} aria-hidden="true" /></span>
                 <div>
                     <p className="vf-eyebrow">PRIVACIDAD</p>
-                    <h2 id="ficha-seguridad">Tu información está protegida</h2>
+                    <h2 id="ficha-seguridad">Su información está protegida</h2>
                 </div>
             </div>
             <p>Solo el personal autorizado puede consultar estos datos durante el viaje.</p>

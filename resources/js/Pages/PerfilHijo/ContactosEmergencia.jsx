@@ -50,7 +50,7 @@ export default function ContactosEmergencia({
                 <div className="min-w-0">
                     <p className="text-base font-bold text-emerald-900">Este número ya recibe las notificaciones por WhatsApp</p>
                     <p className="mt-0.5 text-sm text-emerald-800/80">
-                        {[padre?.name || 'Tu cuenta', padre?.parentesco, telefonoPadre].filter(Boolean).join(' · ')}
+                        {[padre?.name || 'Su cuenta', padre?.parentesco, telefonoPadre].filter(Boolean).join(' · ')}
                     </p>
                     <p className="mt-1 text-sm text-emerald-800/80">
                         Los avisos llegan solo cuando el viaje ya ha Iniciado.

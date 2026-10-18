@@ -558,7 +558,7 @@ function UnavailableCard({ motivo }) {
 function obtenerUbicacionActual() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error('Tu navegador no soporta geolocalización.'));
+      reject(new Error('Su navegador no soporta geolocalización.'));
       return;
     }
 
@@ -568,7 +568,7 @@ function obtenerUbicacionActual() {
         let mensaje = 'No se pudo obtener la ubicación.';
 
         if (error.code === 1) {
-          mensaje = 'Permiso de ubicación denegado. Actívalo en tu navegador para continuar.';
+          mensaje = 'Permiso de ubicación denegado. Actívelo en su navegador para continuar.';
         } else if (error.code === 2) {
           mensaje = 'La ubicación no está disponible en este momento.';
         } else if (error.code === 3) {
@@ -747,7 +747,7 @@ export default function Show({
 
       setModalAsistenciaAbierto(false);
       setDescripcionAsistencia('');
-      showToast(data.message || 'Tu solicitud de asistencia fue registrada.');
+      showToast(data.message || 'Su solicitud de asistencia fue registrada.');
     } catch (error) {
       setErrorAsistencia(error.message || 'No se pudo registrar la solicitud de asistencia.');
     } finally {

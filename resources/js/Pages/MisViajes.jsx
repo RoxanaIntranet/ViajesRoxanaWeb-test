@@ -102,7 +102,7 @@ function Itinerario({ items }) {
     if (!items.length) {
         return (
             <EmptySection>
-                El itinerario aún no está publicado. Podrás consultar aquí
+                El itinerario aún no está publicado. Podrá consultar aquí
                 las actividades y los horarios cuando estén disponibles.
             </EmptySection>
         );
@@ -184,7 +184,7 @@ function Documentos({ items }) {
 
             <p className="iv-download-note">
                 <InformationCircleIcon aria-hidden="true" />
-                Guarda los documentos para consultarlos sin conexión.
+                Guarde los documentos para consultarlos sin conexión.
             </p>
         </>
     );
@@ -195,7 +195,7 @@ function Avisos({ items }) {
         return (
             <EmptySection>
                 No hay avisos publicados para este viaje. Cuando la agencia
-                comparta un comunicado, podrás leerlo aquí.
+                comparta un comunicado, podrá leerlo aquí.
             </EmptySection>
         );
     }
@@ -400,11 +400,11 @@ function TripCard({ trip }) {
 
                         <p>
                             {section === 'itinerario' &&
-                                'Consulta las actividades previstas para el viaje.'}
+                                'Consulte las actividades previstas para el viaje.'}
                             {section === 'documentos' &&
-                                'Descarga el archivo que necesites consultar.'}
+                                'Descargue el archivo que necesite consultar.'}
                             {section === 'avisos' &&
-                                'Revisa la información compartida por la agencia.'}
+                                'Revise la información compartida por la agencia.'}
                         </p>
                     </div>
 
@@ -452,18 +452,10 @@ export default function MisViajes({ auth, viajes = [] }) {
                         <span className="iv-eyebrow">PARA LAS FAMILIAS</span>
                         <h1>Información del viaje</h1>
                         <p>
-                            Consulta el itinerario, los documentos y los avisos
-                            del viaje de tu hijo.
+                            Consulte el itinerario, los documentos y los avisos
+                            del viaje de su menor.
                         </p>
                     </header>
-
-                    <aside className="iv-guidance" aria-label="Ayuda">
-                        <InformationCircleIcon aria-hidden="true" />
-                        <p>
-                            Para consultar dónde está tu hijo, entra a{' '}
-                            <strong>Ubicación</strong> desde el inicio.
-                        </p>
-                    </aside>
 
                     {lista.length > 0 && (
                         <div className="iv-filter-bar">
@@ -521,19 +513,19 @@ export default function MisViajes({ auth, viajes = [] }) {
 
                             <h2>
                                 {lista.length === 0
-                                    ? 'Aún no tienes un viaje asignado'
+                                    ? 'Aún no tiene un viaje asignado'
                                     : 'No hay viajes en esta categoría'}
                             </h2>
 
                             <p>
                                 {lista.length === 0
-                                    ? 'Cuando la agencia registre el viaje de tu hijo, encontrarás aquí toda la información.'
-                                    : 'Selecciona otra categoría o consulta todos tus viajes.'}
+                                    ? 'Cuando la agencia registre el viaje de su menor, encontrará aquí toda la información.'
+                                    : 'Seleccione otra categoría o consulte todos sus viajes.'}
                             </p>
 
                             {lista.length === 0 ? (
                                 <p className="iv-empty-help">
-                                    Si ya realizaste la inscripción, comunícate
+                                    Si ya realizó la inscripción, comuníquese
                                     con la agencia para consultar la asignación.
                                 </p>
                             ) : (
@@ -551,8 +543,8 @@ export default function MisViajes({ auth, viajes = [] }) {
                     <footer className="iv-footer">
                         <InformationCircleIcon aria-hidden="true" />
                         <p>
-                            Si tienes alguna duda sobre esta información,
-                            comunícate con la agencia.
+                            Si tiene alguna duda sobre esta información,
+                            comuníquese con la agencia.
                         </p>
                     </footer>
                 </div>

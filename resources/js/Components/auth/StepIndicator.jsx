@@ -1,4 +1,4 @@
-const defaultLabels = ['Tus datos', 'Validación'];
+const defaultLabels = ['Sus datos', 'Validación'];
 
 export default function StepIndicator({
     currentStep,

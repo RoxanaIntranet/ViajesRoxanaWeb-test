@@ -169,12 +169,12 @@ class FichasCompletasPdf
 
         $izquierda = [
             self::fila('Tipo de sangre', self::tipoSangre($salud->grupo_sanguineo, $salud->factor_rh)),
-            self::filaSiNo('¿Tiene enfermedad o condición?', $condicion !== null),
+            self::filaSiNo('¿Su hijo(a) tiene alguna enfermedad o condición médica?', $condicion !== null),
             self::fila('Enfermedad o condición', $condicion ?: 'No'),
-            self::filaSiNo('¿Toma algún medicamento ahora?', $medicamento !== null),
+            self::filaSiNo('¿Su hijo(a) toma algún medicamento actualmente?', $medicamento !== null),
             self::fila('Medicamentos', $medicamento ?: 'No'),
             self::fila('Frecuencia', $frecuencia ?: ($medicamento ? null : 'No')),
-            self::filaSiNo('¿Tiene alguna alergia?', $detalleAlergia !== null),
+            self::filaSiNo('¿Su hijo(a) tiene alguna alergia conocida?', $detalleAlergia !== null),
             self::fila('Alergias', $detalleAlergia ?: 'No'),
             self::fila('Cuidados si hay reacción', $cuidados ?: ($detalleAlergia ? null : 'No')),
         ];
@@ -214,7 +214,7 @@ class FichasCompletasPdf
         $tieneIntolerancia = self::limpio($alimento) !== null;
 
         $alergias = [
-            self::filaSiNo('¿Algún alimento le causa alergia o intolerancia?', $tieneIntolerancia),
+            self::filaSiNo('¿Su hijo(a) tiene alguna alergia o intolerancia alimentaria?', $tieneIntolerancia),
             self::fila('Alimento o ingrediente', $tieneIntolerancia ? $alimento : 'No'),
         ];
         if (self::limpio($nutricion->reaccion_alergia)) {
@@ -222,8 +222,8 @@ class FichasCompletasPdf
         }
 
         $habitos = [
-            self::fila('Qué come normalmente', self::dieta($nutricion->especificar_dieta)),
-            self::fila('Qué no debe comer', self::valorOpcional($nutricion->alimento_evitar)),
+            self::fila('Cómo suele alimentarse su hijo(a)', self::dieta($nutricion->especificar_dieta)),
+            self::fila('Alimentos que su hijo(a) debe evitar', self::valorOpcional($nutricion->alimento_evitar)),
             self::fila('Indicaciones adicionales', self::valorOpcional($nutricion->detalle_preferencia_alimentaria)),
         ];
         if ($nutricion->peso !== null && $nutricion->peso !== '') {

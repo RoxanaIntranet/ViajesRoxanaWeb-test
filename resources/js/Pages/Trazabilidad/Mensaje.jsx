@@ -118,7 +118,7 @@ export default function Mensaje({
         icon: 'warning',
         title: 'Campo requerido',
         text: 'Por favor, ingresa un mensaje para enviar.',
-        confirmButtonColor: '#059669',
+        confirmButtonColor: '#b9272d',
       });
       return;
     }
@@ -128,7 +128,7 @@ export default function Mensaje({
         icon: 'warning',
         title: 'Enlace del mapa requerido',
         text: 'Pega el enlace de seguimiento GPS de este subgrupo.',
-        confirmButtonColor: '#059669',
+        confirmButtonColor: '#b9272d',
       });
       return;
     }
@@ -137,8 +137,8 @@ export default function Mensaje({
       Swal.fire({
         icon: 'warning',
         title: 'Ubicación requerida',
-        text: 'Por favor, obtén tu ubicación antes de enviar el mensaje.',
-        confirmButtonColor: '#059669',
+        text: 'Por favor, obtenga su ubicación antes de enviar el mensaje.',
+        confirmButtonColor: '#b9272d',
       });
       return;
     }
@@ -148,7 +148,7 @@ export default function Mensaje({
         icon: 'warning',
         title: 'Sin destinatarios',
         text: 'Este subgrupo no tiene padres inscritos para notificar.',
-        confirmButtonColor: '#059669',
+        confirmButtonColor: '#b9272d',
       });
       return;
     }
@@ -160,7 +160,7 @@ export default function Mensaje({
       showCancelButton: true,
       confirmButtonText: 'Sí, enviar',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#059669',
+      confirmButtonColor: '#b9272d',
     }).then((result) => {
       if (!result.isConfirmed) return;
 
@@ -178,7 +178,7 @@ export default function Mensaje({
             icon: 'error',
             title: 'Error',
             text: mensaje,
-            confirmButtonColor: '#059669',
+            confirmButtonColor: '#b9272d',
           });
           setProcessing(false);
         },
@@ -210,45 +210,57 @@ export default function Mensaje({
     <AuthenticatedLayout header="Enviar mensaje">
       <Head title="Trazabilidad - Enviar mensaje" />
 
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50">
-        <div className="bg-white shadow-sm border-b border-gray-200 sticky top-16 lg:top-0 z-40">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-6">
+      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-orange-50/50 to-amber-50/70 py-6 lg:py-8">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#8f252a] via-[#b9272d] to-[#d52e27] px-5 py-6 text-white shadow-[0_16px_40px_rgba(143,37,42,0.2)] lg:px-8 lg:py-8">
+            <div className="absolute -right-12 -top-20 h-48 w-48 rounded-full border border-white/20 bg-white/5" />
+            <div className="absolute -bottom-16 right-24 h-32 w-32 rounded-full bg-orange-300/10 blur-2xl" />
             <div className="flex items-center justify-between">
               <button
                 onClick={handleBack}
-                className="flex items-center text-gray-600 hover:text-gray-900 transition-colors duration-200 group"
+                className="group relative flex items-center rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/20"
               >
                 <svg className="w-5 h-5 mr-2 group-hover:-translate-x-1 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
                 <span className="font-medium">Volver</span>
               </button>
-              <div className="text-center">
-                <h1 className="text-lg lg:text-2xl font-bold text-gray-900">Enviar mensaje</h1>
-                <p className="text-sm lg:text-base text-gray-600 mt-1">WhatsApp a padres y familiares extra del subgrupo</p>
+              <div className="relative px-3 text-center">
+                <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-red-50">
+                  Comunicación del viaje
+                </span>
+                <h1 className="text-xl font-bold lg:text-2xl">Enviar mensaje</h1>
+                <p className="mt-1 hidden text-sm text-red-50/90 sm:block lg:text-base">WhatsApp a padres y familiares extra del subgrupo</p>
               </div>
-              <div className="w-24"></div>
+              <div className="w-[82px] sm:w-24"></div>
             </div>
           </div>
         </div>
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 lg:p-8 mb-6">
-            <h2 className="text-xl lg:text-2xl font-bold text-gray-900 mb-2">{subgrupo?.nombre}</h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-sm text-gray-600">
-              <p><span className="font-medium text-gray-900">Grupo:</span> {subgrupo?.grupo?.nombre}</p>
-              <p><span className="font-medium text-gray-900">Paquete:</span> {subgrupo?.grupo?.paquete?.nombre}</p>
-              <p><span className="font-medium text-gray-900">TC:</span> {subgrupo?.tc?.name || 'Sin asignar'}</p>
+        <div className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+          <div className="mb-6 overflow-hidden rounded-2xl border border-red-100 bg-white/95 shadow-[0_10px_30px_rgba(85,25,28,0.08)]">
+            <div className="border-b border-red-100 bg-gradient-to-r from-red-50 to-orange-50/70 px-6 py-5 lg:px-8">
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-[#b9272d]">Subgrupo seleccionado</p>
+              <h2 className="text-xl font-bold text-slate-900 lg:text-2xl">{subgrupo?.nombre}</h2>
+            </div>
+            <div className="grid grid-cols-1 gap-px bg-red-100/70 text-sm sm:grid-cols-2">
+              <p className="bg-white px-6 py-4 text-slate-600"><span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">Grupo</span><span className="font-semibold text-slate-900">{subgrupo?.grupo?.nombre}</span></p>
+              <p className="bg-white px-6 py-4 text-slate-600"><span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">Paquete</span><span className="font-semibold text-slate-900">{subgrupo?.grupo?.paquete?.nombre}</span></p>
+              <p className="bg-white px-6 py-4 text-slate-600"><span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">TC asignado</span><span className="font-semibold text-slate-900">{subgrupo?.tc?.name || 'Sin asignar'}</span></p>
               <p>
-                <span className="font-medium text-gray-900">Fechas:</span>{' '}
-                {subgrupo?.grupo?.fecha_inicio && subgrupo?.grupo?.fecha_fin
-                  ? `${formatDate(subgrupo.grupo.fecha_inicio)} - ${formatDate(subgrupo.grupo.fecha_fin)}`
-                  : '—'}
+                <span className="block bg-white px-6 py-4 text-slate-600">
+                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">Fechas del viaje</span>
+                  <span className="font-semibold text-slate-900">
+                    {subgrupo?.grupo?.fecha_inicio && subgrupo?.grupo?.fecha_fin
+                      ? `${formatDate(subgrupo.grupo.fecha_inicio)} - ${formatDate(subgrupo.grupo.fecha_fin)}`
+                      : '—'}
+                  </span>
+                </span>
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
+          <div className="mb-6 rounded-2xl border border-red-100 bg-white/95 p-6 shadow-[0_10px_30px_rgba(85,25,28,0.08)]">
             <InputLabel
               htmlFor={esUnSoloDia ? 'itinerario_id' : 'fecha_itinerario'}
               value="Mensaje del itinerario"
@@ -316,7 +328,7 @@ export default function Mensaje({
               </p>
             ) : (
               <p className="text-sm text-gray-500 mb-4">
-                Al elegir un mensaje se copia al recuadro; puedes editarlo antes de enviar.
+                Al elegir un mensaje se copia al recuadro; puede editarlo antes de enviar.
               </p>
             )}
             <InputLabel htmlFor="descripcion" value="Mensaje para los padres" className="text-lg font-semibold mb-3" />
@@ -328,7 +340,7 @@ export default function Mensaje({
               value={data.descripcion}
               onChange={(e) => setData((prev) => ({ ...prev, descripcion: e.target.value }))}
               maxLength={LIMITE_MENSAJE_SEGUIMIENTO}
-              className="w-full px-4 py-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y text-base"
+              className="w-full resize-y rounded-xl border border-slate-300 px-4 py-4 text-base transition focus:border-[#b9272d] focus:ring-2 focus:ring-red-200"
               rows={6}
               placeholder="Sr {padre}, su hijo {hijo} ya va en camino. Ubicación: {mapa}"
             />
@@ -340,7 +352,7 @@ export default function Mensaje({
             
           </div>
 
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
+          <div className="mb-6 rounded-2xl border border-red-100 bg-white/95 p-6 shadow-[0_10px_30px_rgba(85,25,28,0.08)]">
             <InputLabel htmlFor="url_mapa" value="Enlace del mapa" className="text-lg font-semibold mb-3" />
             <TextInput
               id="url_mapa"
@@ -352,8 +364,8 @@ export default function Mensaje({
             <InputError message={errors.url_mapa} className="mt-2" />
           </div>
 
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
-            <h3 className="text-lg font-semibold mb-4">Ubicación GPS</h3>
+          <div className="mb-6 rounded-2xl border border-red-100 bg-white/95 p-6 shadow-[0_10px_30px_rgba(85,25,28,0.08)]">
+            <h3 className="mb-4 text-lg font-semibold text-slate-900">Ubicación GPS</h3>
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 {data.latitud && data.longitud ? (
@@ -370,14 +382,14 @@ export default function Mensaje({
                 type="button"
                 onClick={getGeolocation}
                 disabled={geoloading}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                className="rounded-xl bg-[#b9272d] px-4 py-2.5 font-semibold text-white shadow-sm transition hover:bg-[#8f252a] disabled:opacity-50"
               >
                 {geoloading ? 'Obteniendo...' : 'Actualizar ubicación'}
               </button>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-6">
+          <div className="mb-6 rounded-2xl border border-red-100 bg-white/95 p-6 shadow-[0_10px_30px_rgba(85,25,28,0.08)]">
             <h3 className="text-lg font-semibold mb-4">
               Padres y familiares que recibirán el mensaje ({padres.length})
             </h3>
@@ -386,7 +398,7 @@ export default function Mensaje({
             ) : (
               <ul className="space-y-3">
                 {padres.map((padre) => (
-                  <li key={padre.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 bg-gray-50 rounded-lg">
+                  <li key={padre.id} className="flex flex-col rounded-xl border border-slate-100 bg-slate-50/80 p-4 transition hover:border-red-100 hover:bg-red-50/40 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="font-medium text-gray-900">{padre.name}</p>
                       <p className="text-sm text-gray-500">
@@ -415,7 +427,7 @@ export default function Mensaje({
               <PrimaryButton
                 type="submit"
                 disabled={processing || !data.descripcion.trim() || (requiereMapa && !data.url_mapa.trim()) || !data.latitud || !data.longitud || padres.length === 0}
-                className="flex-1 justify-center py-4 bg-green-600 hover:bg-green-700"
+                className="flex-1 justify-center bg-[#b9272d] py-4 shadow-sm hover:bg-[#8f252a] focus:bg-[#8f252a] active:bg-[#7b1f24]"
               >
                 {processing ? 'Enviando...' : 'Enviar WhatsApp a padres'}
               </PrimaryButton>

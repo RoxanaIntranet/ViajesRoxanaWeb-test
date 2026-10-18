@@ -108,7 +108,7 @@ const inputClass =
     'block h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm shadow-slate-100/40 outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-100 disabled:opacity-60';
 
 export default function FormDatosPersonales({ hijo, onProgressChange }) {
-    const { data, setData, post, processing, errors, transform } = useForm({
+    const { data, setData, post, processing, errors, transform, isDirty, recentlySuccessful, defaults } = useForm({
         genero: hijo?.genero || '',
         pais_origen: hijo?.pais_origen || 'Perú',
         celular: hijo?.celular || '',
@@ -204,12 +204,12 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         const fieldErrors = {};
 
         if (celular !== '' && (!CELULAR_PATTERN.test(celular) || !/\d/.test(celular))) {
-            fieldErrors.celular = 'Ingresa un teléfono válido. Puedes incluir +, espacios, guiones o paréntesis.';
+            fieldErrors.celular = 'Ingrese un teléfono válido. Puede incluir +, espacios, guiones o paréntesis.';
         }
 
         if (!isEmptyContacto(contacto)) {
-            if (nombre === '') fieldErrors.nombre = 'Escribe el nombre y el apellido.';
-            if (parentesco === '') fieldErrors.parentesco = 'Elige quién es para el estudiante.';
+            if (nombre === '') fieldErrors.nombre = 'Escriba el nombre y el apellido.';
+            if (parentesco === '') fieldErrors.parentesco = 'Elija quién es para el estudiante.';
             if (telefono === '') {
                 fieldErrors.telefono = 'Falta el teléfono.';
             } else if (!CONTACTO_PHONE_PATTERN.test(telefono)) {
@@ -237,19 +237,26 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         post(route('perfil.hijo.update', hijo.id), {
             onSuccess: (response) => {
                 // Si el perfil está completo, el servidor conserva su redirección original.
-                if (!savingIncomplete) return;
+                if (!savingIncomplete) {
+                    defaults();
+                    return;
+                }
 
                 setIncompleteHint('Añade un familiar de aviso para completar el perfil.');
                 if (response?.props?.flash?.hijo) {
                     const hijoActualizado = response.props.flash.hijo;
-                    setData((prevData) => ({
-                        ...prevData,
-                        genero: hijoActualizado.genero ?? prevData.genero,
-                        pais_origen: hijoActualizado.pais_origen || prevData.pais_origen,
-                        celular: hijoActualizado.celular ?? prevData.celular,
-                        informacion_adicional: hijoActualizado.informacion_adicional ?? prevData.informacion_adicional,
+                    const savedData = {
+                        ...data,
+                        genero: hijoActualizado.genero ?? data.genero,
+                        pais_origen: hijoActualizado.pais_origen || data.pais_origen,
+                        celular: hijoActualizado.celular ?? data.celular,
+                        informacion_adicional: hijoActualizado.informacion_adicional ?? data.informacion_adicional,
                         contactos_emergencia: normalizeContactosEmergencia(hijoActualizado),
-                    }));
+                    };
+                    setData(savedData);
+                    defaults(savedData);
+                } else {
+                    defaults();
                 }
             },
             onError: (formErrors) => {
@@ -302,15 +309,29 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                             </div>
                         </dl>
 
-                        <div className={`vrx-contact-status ${contactoCompleto ? 'is-complete' : ''}`}>
-                            {contactoCompleto
-                                ? <CheckCircle2 size={23} aria-hidden="true" />
-                                : <Info size={23} aria-hidden="true" />}
+                        <div className={`vrx-contact-status ${contactoCompleto && !isDirty ? 'is-complete' : ''}`}>
+                            {isDirty
+                                ? <AlertCircle size={23} aria-hidden="true" />
+                                : contactoCompleto
+                                  ? <CheckCircle2 size={23} aria-hidden="true" />
+                                  : <Info size={23} aria-hidden="true" />}
                             <div>
-                                <strong>{contactoCompleto ? 'Contacto completo' : 'Añade un familiar de aviso'}</strong>
-                                <p>{contactoCompleto
-                                    ? 'Recuerda guardar los cambios para registrar la información.'
-                                    : 'Indica a quién podemos llamar si no logramos comunicarnos contigo.'}</p>
+                                <strong>
+                                    {isDirty
+                                        ? 'Tienes cambios sin guardar'
+                                        : contactoCompleto
+                                          ? 'Información de contacto completa'
+                                          : 'Añade un familiar de aviso'}
+                                </strong>
+                                <p>
+                                    {isDirty
+                                        ? 'Pulse “Guardar cambios” para registrar la información.'
+                                        : recentlySuccessful
+                                          ? 'Los cambios se guardaron correctamente.'
+                                          : contactoCompleto
+                                            ? 'La información de contacto guardada está completa.'
+                                            : 'Indique a quién podemos llamar si no logramos comunicarnos con usted.'}
+                                </p>
                             </div>
                         </div>
                     </section>
@@ -319,7 +340,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
             {/* Datos básicos. Dos columnas en escritorio, una en teléfono. */}
             <section aria-labelledby="datos-basicos" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/30 sm:p-6">
                 <div id="datos-basicos">
-                    <SectionHeading icon={ClipboardList} title="Información del estudiante" subtitle="Completa solo los datos que falten." />
+                    <SectionHeading icon={ClipboardList} title="Información del estudiante" subtitle="Complete solo los datos que falten." />
                 </div>
                 <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
                     <FormField label="Género" id="genero" optional error={clientErrors.genero || errors.genero}>
@@ -401,8 +422,12 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                     </p>
                 )}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="hidden text-xs leading-5 text-slate-500 sm:block">
-                        Puedes guardar y volver a completar la información después.
+                    <p className="hidden text-xs leading-5 text-slate-500 sm:block" role="status">
+                        {isDirty
+                            ? 'Tienes cambios sin guardar.'
+                            : recentlySuccessful
+                              ? 'Los cambios se guardaron correctamente.'
+                              : 'Puede guardar y volver a completar la información después.'}
                     </p>
                     <button
                         type="submit"

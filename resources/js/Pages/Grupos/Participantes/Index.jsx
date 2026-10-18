@@ -52,6 +52,8 @@ export default function Index({ grupo, participantes, stats, filters, estadoOpti
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingParticipante, setEditingParticipante] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
+  const [isAutoAssigning, setIsAutoAssigning] = useState(false);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
   const fileInputRef = useRef(null);
 
   const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm(emptyForm);
@@ -193,6 +195,63 @@ const handleImportClick = () => {
     });
   };
 
+  const handleAutoAssign = () => {
+    setIsAutoAssigning(true);
+
+    router.post(route('grupos.participantes.auto-asignar-pulseras', grupo.id), {}, {
+      preserveScroll: true,
+      onSuccess: (page) => {
+        const flash = page.props.flash;
+
+        if (flash?.error) {
+          showError('No se pudo completar la asignación', flash.error);
+          return;
+        }
+
+        showSuccess(
+          'Pulseras asignadas',
+          flash?.success || 'Las pulseras NFC fueron vinculadas correctamente.'
+        );
+      },
+      onError: () => {
+        showError('Error', 'No se pudieron asignar las pulseras NFC. Inténtelo nuevamente.');
+      },
+      onFinish: () => setIsAutoAssigning(false),
+    });
+  };
+
+  const handleDeleteAll = async () => {
+    const result = await showDelete(
+      '¿Eliminar todos los participantes?',
+      'Se eliminarán todos los pre-inscritos de este grupo. Esta acción no se puede deshacer.'
+    );
+
+    if (!result.isConfirmed) return;
+
+    setIsDeletingAll(true);
+
+    router.delete(route('grupos.participantes.destroy-all', grupo.id), {
+      preserveScroll: true,
+      onSuccess: (page) => {
+        const flash = page.props.flash;
+
+        if (flash?.error) {
+          showError('No se pudieron eliminar', flash.error);
+          return;
+        }
+
+        showSuccess(
+          'Participantes eliminados',
+          flash?.success || 'Los participantes fueron eliminados correctamente.'
+        );
+      },
+      onError: () => {
+        showError('Error', 'No se pudieron eliminar los participantes. Inténtelo nuevamente.');
+      },
+      onFinish: () => setIsDeletingAll(false),
+    });
+  };
+
   return (
     <AuthenticatedLayout>
       <Head title={`Pre-inscritos — ${grupo.nombre}`} />
@@ -245,6 +304,22 @@ const handleImportClick = () => {
                 accept=".xlsx, .xls, .csv"
                 className="hidden"
               />
+              <SecondaryButton
+                type="button"
+                onClick={handleAutoAssign}
+                disabled={isAutoAssigning}
+                className="w-full sm:w-auto gap-2 justify-center"
+              >
+                {isAutoAssigning ? 'Asignando...' : 'Auto-asignar pulseras'}
+              </SecondaryButton>
+              <SecondaryButton
+                type="button"
+                onClick={handleDeleteAll}
+                disabled={isDeletingAll || stats.total === 0}
+                className="w-full sm:w-auto justify-center border-red-300 text-red-700 hover:bg-red-50"
+              >
+                {isDeletingAll ? 'Eliminando...' : 'Eliminar todos'}
+              </SecondaryButton>
               <PrimaryButton
                 type="button"
                 onClick={openCreateModal}

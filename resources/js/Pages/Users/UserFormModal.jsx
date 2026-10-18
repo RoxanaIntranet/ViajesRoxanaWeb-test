@@ -161,7 +161,7 @@ export default function UserFormModal({ show, user = null, onClose }) {
               </select>
               {isCurrentUser && (
                 <p className="mt-1 text-xs text-gray-500">
-                  No puedes cambiar tu propio rol desde este formulario.
+                  No puede cambiar su propio rol desde este formulario.
                 </p>
               )}
               <InputError message={errors.rol} className="mt-2" />

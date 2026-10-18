@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import axios from 'axios';
 import {
     ArrowLeft,
     ArrowRight,
-    CheckCircle2,
+    Check,
     Clock3,
     Lock,
     Mail,
@@ -76,11 +76,6 @@ export default function Login({
     canResetPassword,
     status,
 }) {
-    const supportPhone = usePage().props.whatsapp_contact_phone;
-    const supportHref = supportPhone
-        ? `https://wa.me/${supportPhone}?text=${encodeURIComponent('Hola, necesito ayuda con la intranet de Viajes Roxana.')}`
-        : null;
-
     // Inicio de sesión normal
     const {
         data,
@@ -170,7 +165,7 @@ export default function Login({
                 'Código expirado',
                 'warning',
                 'top-end',
-                'Solicita un nuevo código para continuar.'
+                'Solicite un nuevo código para continuar.'
             );
         }
     }, [
@@ -208,7 +203,7 @@ export default function Login({
                     typeof emailError === 'string' &&
                     emailError.trim()
                         ? emailError
-                        : 'Revisa tu correo y contraseña.';
+                        : 'Revise su correo y contraseña.';
                 showToast(
                     'No pudimos iniciar sesión',
                     'error',
@@ -226,7 +221,7 @@ export default function Login({
         const email = data.email.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             showToast('Correo requerido', 'warning', 'top-end',
-                'Ingresa un correo electrónico válido en el inicio de sesión.');
+                'Ingrese un correo electrónico válido en el inicio de sesión.');
             return false;
         }
         return true;
@@ -271,7 +266,7 @@ export default function Login({
         );
         setResendSeconds(resendAfter);
         setDestination(
-            response.data?.destination || (selectedChannel === 'email' ? data.email : 'tu WhatsApp')
+            response.data?.destination || (selectedChannel === 'email' ? data.email : 'su WhatsApp')
         );
         setOtpDigits(emptyOtp());
         setExpirationNotified(false);
@@ -293,7 +288,7 @@ export default function Login({
             setOtpStep(OTP_STEP.FORGOT_CHOICE);
         } catch (error) {
             showToast('No pudimos continuar', 'error', 'top-end',
-                responseMessage(error, 'Verifica el correo e inténtalo nuevamente.'));
+                responseMessage(error, 'Verifique el correo e inténtelo nuevamente.'));
         } finally {
             setOtpProcessing(false);
         }
@@ -311,7 +306,7 @@ export default function Login({
             });
             registerSentCode(response);
             showToast('Código enviado', 'success', 'top-end',
-                `Revisa ${selectedChannel === 'email' ? 'tu correo electrónico' : 'tu WhatsApp'}. El código vence en 5 minutos.`);
+                `Revise ${selectedChannel === 'email' ? 'su correo electrónico' : 'su WhatsApp'}. El código vence en 5 minutos.`);
         } catch (error) {
             if (error.response?.status === 429) {
                 const retryAfter = Math.max(1, Number(error.response?.data?.retry_after ?? OTP_RESEND_SECONDS) || OTP_RESEND_SECONDS);
@@ -319,7 +314,7 @@ export default function Login({
                 setResendSeconds(retryAfter);
             }
             showToast('No pudimos enviar el código', 'error', 'top-end',
-                responseMessage(error, 'Inténtalo nuevamente en unos momentos.'));
+                responseMessage(error, 'Inténtelo nuevamente en unos momentos.'));
         } finally {
             setOtpProcessing(false);
         }
@@ -334,10 +329,10 @@ export default function Login({
         try {
             await axios.post(route('password.email'), { email: data.email.trim() });
             showToast('Solicitud recibida', 'success', 'top-end',
-                'Si el correo tiene una cuenta registrada, recibirás un enlace para restablecer tu contraseña.');
+                'Si el correo tiene una cuenta registrada, recibirá un enlace para restablecer su contraseña.');
         } catch (error) {
             showToast('No pudimos enviar el enlace', 'error', 'top-end',
-                responseMessage(error, 'Inténtalo nuevamente más tarde.'));
+                responseMessage(error, 'Inténtelo nuevamente más tarde.'));
         } finally {
             setResetProcessing(false);
         }
@@ -366,7 +361,7 @@ export default function Login({
                 'Nuevo código enviado',
                 'success',
                 'top-end',
-                'Revisa el canal seleccionado. El código anterior ya no debe utilizarse.'
+                'Revise el canal seleccionado. El código anterior ya no debe utilizarse.'
             );
         } catch (error) {
             if (error.response?.status === 429) {
@@ -392,7 +387,7 @@ export default function Login({
                 'top-end',
                 responseMessage(
                     error,
-                    'Inténtalo nuevamente en unos momentos.'
+                    'Inténtelo nuevamente en unos momentos.'
                 )
             );
         } finally {
@@ -412,7 +407,7 @@ export default function Login({
                 'Código incompleto',
                 'warning',
                 'top-end',
-                'Ingresa los 6 dígitos.'
+                'Ingrese los 6 dígitos.'
             );
             return;
         }
@@ -422,7 +417,7 @@ export default function Login({
                 'Código expirado',
                 'error',
                 'top-end',
-                'Solicita un nuevo código.'
+                'Solicite un nuevo código.'
             );
             return;
         }
@@ -502,7 +497,7 @@ export default function Login({
     return (
         <>
             <Head title="Iniciar sesión" />
-            <AuthLayout promoPosition="left">
+            <AuthLayout promoPosition="left" backgroundClassName="bg-red-50">
                 <AuthCard>
                     <AuthBrandHeader className="mb-8" />
 
@@ -513,14 +508,14 @@ export default function Login({
                         <>
                             <div className="mb-8 text-center">
                                 <h1 className="text-2xl font-bold text-gray-900">
-                                    ¡Acompaña su aventura!
+                                    Acompañe el viaje de su menor
                                 </h1>
                                 <div
                                     className="mx-auto mt-3 h-1 w-12 rounded-full bg-brand"
                                     aria-hidden="true"
                                 />
                                 <p className="mt-3 text-sm text-gray-500">
-                                    Inicia sesión para seguir su viaje
+                                    Inicie sesión para consultar todos los detalles
                                 </p>
                             </div>
                             <form onSubmit={submit}>
@@ -568,7 +563,7 @@ export default function Login({
                                         name="password"
                                         autoComplete="current-password"
                                         required
-                                        placeholder="Ingresa tu contraseña"
+                                        placeholder="Ingrese su contraseña"
                                         value={data.password}
                                         onChange={(e) =>
                                             setData(
@@ -615,7 +610,7 @@ export default function Login({
                                             }
                                             className="shrink-0 text-sm font-medium text-brand hover:text-brand-dark"
                                         >
-                                            ¿Olvidaste tu contraseña?
+                                            ¿Olvidó su contraseña?
                                         </button>
                                     )}
                                 </div>
@@ -641,27 +636,12 @@ export default function Login({
                                 ¿Aún no tienes cuenta?{' '}
                                 <TextLink
                                     href={route('register')}
-                                    className="uppercase"
                                 >
-                                    Regístrate
+                                    Crear una cuenta
                                 </TextLink>
                             </p>
-                            {supportHref && (
-                                <div className="mt-5 flex justify-center">
-                                    <a
-                                        href={supportHref}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label="Solicitar ayuda por WhatsApp"
-                                        className="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-green-50 hover:text-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-                                    >
-                                        <MessageCircle className="h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />
-                                        <span>¿Necesitas ayuda? <span className="font-semibold text-green-700">Escríbenos</span></span>
-                                    </a>
-                                </div>
-                            )}
                             <p className="mt-4 text-center text-[11px] leading-relaxed text-gray-500">
-                                Consulta las{' '}
+                                Consulte las{' '}
                                 <a
                                     target="_blank"
                                     href={privacyPolicyUrl}
@@ -688,44 +668,47 @@ export default function Login({
                         RECUPERAR ACCESO
                     ========================== */}
                     {otpStep === OTP_STEP.FORGOT_CHOICE && (
-                        <div className="text-center">
-                            <h1 className="mb-2 text-2xl font-bold text-gray-900">
-                                Recuperar acceso
+                        <div className="pb-16 text-center sm:pb-8">
+                            <h1 className="text-2xl font-bold leading-tight text-gray-900">
+                                ¿Cómo desea ingresar a su cuenta?
                             </h1>
-                            <p className="mb-5 text-sm leading-6 text-gray-600">
-                                Elige cómo deseas recibir tu código de acceso:
+                            <p className="mt-2 text-base font-semibold text-gray-700">
+                                Ingresar con un código
                             </p>
 
-                            <div className="space-y-3 text-left" role="radiogroup" aria-label="Recibir código de acceso">
+                            <div className="mt-6 text-left">
+                            <div className="space-y-3" role="radiogroup" aria-label="Elegir una forma de ingreso">
                                 <button
                                     type="button"
                                     role="radio"
                                     aria-checked={selectedChannel === 'email'}
                                     onClick={() => setSelectedChannel('email')}
-                                    className={`flex w-full items-center gap-4 rounded-xl border p-4 transition-colors ${
+                                    className={`flex min-h-[84px] w-full items-center gap-3 rounded-xl border-2 p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 ${
                                         selectedChannel === 'email'
                                             ? 'border-brand bg-red-50'
-                                            : 'border-gray-200 hover:border-red-200'
+                                            : 'border-gray-200 bg-white hover:border-red-200'
                                     }`}
                                 >
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-brand">
-                                        <Mail className="h-5 w-5" />
+                                        <Mail className="h-5 w-5" aria-hidden="true" />
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-sm font-semibold text-gray-900">
-                                            Recibir código por correo
+                                        <span className="block text-base font-bold leading-6 text-gray-950">
+                                            Por correo
                                         </span>
-                                        <span className="block truncate text-xs text-gray-500 mt-0.5">
+                                        <span className="mt-1 block break-all text-sm leading-5 text-gray-600">
                                             {channels.email || data.email}
                                         </span>
                                     </span>
                                     <span
-                                        className={`h-5 w-5 shrink-0 rounded-full border-2 ${
+                                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
                                             selectedChannel === 'email'
-                                                ? 'border-brand bg-brand ring-4 ring-red-100'
+                                                ? 'border-brand bg-brand text-white ring-4 ring-red-100'
                                                 : 'border-gray-300'
                                         }`}
-                                    />
+                                    >
+                                        {selectedChannel === 'email' && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
+                                    </span>
                                 </button>
 
                                 {channels.whatsapp && (
@@ -734,32 +717,35 @@ export default function Login({
                                         role="radio"
                                         aria-checked={selectedChannel === 'whatsapp'}
                                         onClick={() => setSelectedChannel('whatsapp')}
-                                        className={`flex w-full items-center gap-4 rounded-xl border p-4 transition-colors ${
+                                        className={`flex min-h-[84px] w-full items-center gap-3 rounded-xl border-2 p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 ${
                                             selectedChannel === 'whatsapp'
                                                 ? 'border-brand bg-red-50'
-                                                : 'border-gray-200 hover:border-red-200'
+                                                : 'border-gray-200 bg-white hover:border-red-200'
                                         }`}
                                     >
-                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600">
-                                            <MessageCircle className="h-5 w-5" />
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
+                                            <MessageCircle className="h-5 w-5" aria-hidden="true" />
                                         </span>
                                         <span className="min-w-0 flex-1">
-                                            <span className="block text-sm font-semibold text-gray-900">
-                                                Recibir código por WhatsApp
+                                            <span className="block text-base font-bold leading-6 text-gray-950">
+                                                Por WhatsApp
                                             </span>
-                                            <span className="block truncate text-xs text-gray-500 mt-0.5">
+                                            <span className="mt-1 block text-sm leading-5 text-gray-600">
                                                 {channels.whatsapp}
                                             </span>
                                         </span>
                                         <span
-                                            className={`h-5 w-5 shrink-0 rounded-full border-2 ${
+                                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
                                                 selectedChannel === 'whatsapp'
-                                                    ? 'border-brand bg-brand ring-4 ring-red-100'
+                                                    ? 'border-brand bg-brand text-white ring-4 ring-red-100'
                                                     : 'border-gray-300'
                                             }`}
-                                        />
+                                        >
+                                            {selectedChannel === 'whatsapp' && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
+                                        </span>
                                     </button>
                                 )}
+                            </div>
                             </div>
                             <Button
                                 type="button"
@@ -769,30 +755,36 @@ export default function Login({
                                 loadingText="Enviando código..."
                                 disabled={otpProcessing}
                                 onClick={sendCode}
-                                className="mt-4"
+                                className="mt-5 min-h-[52px] text-base"
                             >
                                 Enviar código
                             </Button>
-                            <p className="mt-3 text-xs text-gray-500">
+                            <p className="mt-3 text-sm leading-6 text-gray-600">
                                 El código vence en 5 minutos. Podrás solicitar otro después de 60 segundos.
                             </p>
                             {canResetPassword && (
-                                <div className="mt-7 border-t border-gray-100 pt-6">
-                                    <p className="mb-5 text-sm leading-6 text-gray-600">
-                                        O cambia la contraseña asociada a{' '}
-                                        <span className="block font-medium text-gray-700 mt-0.5">
-                                            {channels.email || data.email}
+                                <div className="mt-7 rounded-xl border border-gray-200 bg-gray-50 p-4 text-left">
+                                    <div className="mb-4 flex items-start gap-3">
+                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-800 text-white">
+                                            <Lock className="h-4 w-4" aria-hidden="true" />
                                         </span>
+                                        <div>
+                                            <h2 className="text-base font-bold text-gray-950">Otra opción: cambiar su contraseña</h2>
+                                            <p className="mt-1 text-sm leading-5 text-gray-600">Recibirá un enlace en este correo:</p>
+                                        </div>
+                                    </div>
+                                    <p className="mb-4 break-all rounded-xl bg-white px-3 py-2 text-center text-base font-semibold text-gray-800 ring-1 ring-gray-200">
+                                            {channels.email || data.email}
                                     </p>
                                     <button
                                         type="button"
                                         disabled={resetProcessing}
                                         onClick={sendPasswordReset}
-                                        className="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-60"
+                                        className="inline-flex min-h-[52px] w-full items-center justify-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-800 transition-colors hover:border-brand hover:text-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 disabled:opacity-60"
                                     >
                                         {resetProcessing ? 'Enviando enlace...' : 'Restablecer contraseña'}
                                     </button>
-                                    <p className="mt-2.5 text-xs leading-5 text-gray-500">
+                                    <p className="mt-3 text-sm leading-6 text-gray-600">
                                         Enviaremos un enlace a su correo para restablecer la contraseña si la cuenta está registrada.
                                     </p>
                                 </div>
@@ -800,7 +792,7 @@ export default function Login({
 
                             <button
                                 type="button"
-                                className="mt-7 flex w-full items-center justify-center gap-2 text-sm font-medium text-gray-600 hover:text-brand-dark"
+                                className="mt-6 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
                                 onClick={() => setOtpStep(OTP_STEP.LOGIN)}
                             >
                                 <ArrowLeft className="h-4 w-4" /> Volver al inicio de sesión
@@ -813,53 +805,31 @@ export default function Login({
                     ========================== */}
                     {otpStep === OTP_STEP.VERIFY && (
                         <div className="text-center">
-                            {/* ÍCONO DE ÉXITO */}
-                            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-                                <CheckCircle2
-                                    className="h-10 w-10 text-green-600"
-                                    strokeWidth={2}
-                                    aria-hidden="true"
-                                />
+                            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
+                                {selectedChannel === 'email' ? (
+                                    <Mail className="h-7 w-7 text-slate-700" aria-hidden="true" />
+                                ) : (
+                                    <MessageCircle className="h-7 w-7 text-slate-700" aria-hidden="true" />
+                                )}
                             </div>
-                            {/* TÍTULO */}
                             <h1 className="text-2xl font-bold text-gray-900">
-                                {selectedChannel === 'email' ? '¡Revisa tu correo!' : '¡Revisa tu WhatsApp!'}
+                                Ingrese el código
                             </h1>
-                            {/* EXPLICACIÓN */}
-                            <p className="mt-4 text-sm leading-7 text-gray-600">
-                                Si la cuenta está registrada, recibirás un código de acceso de 6 dígitos.
+                            <p className="mt-3 text-sm leading-6 text-gray-600">
+                                Si la cuenta está registrada, recibirá 6 dígitos en:
                             </p>
                             {destination && (
-                                <p className="mt-2 text-sm font-semibold text-gray-900">
+                                <p className="mt-1 break-all text-sm font-semibold text-gray-900">
                                     {destination}
                                 </p>
                             )}
-                            <p className="mt-5 text-sm text-gray-700">
-                                El código expirará en{' '}
-                                <span className="font-bold">
-                                    5 minutos.
-                                </span>
-                            </p>
-                            {/* AVISO */}
-                            <div className="mt-6 rounded-xl bg-gray-50 p-4">
-                                <div className="flex items-center gap-3 text-left">
-                                    {selectedChannel === 'email' ? (
-                                        <Mail className="h-6 w-6 shrink-0 text-brand" aria-hidden="true" />
-                                    ) : (
-                                        <MessageCircle className="h-6 w-6 shrink-0 text-green-600" aria-hidden="true" />
-                                    )}
-                                    <p className="text-sm leading-6 text-gray-600">
-                                        {selectedChannel === 'email' ? 'Revisa tu correo y la carpeta de spam para encontrar el código.' : 'Revisa tus mensajes de WhatsApp para encontrar el código.'}
-                                    </p>
-                                </div>
-                            </div>
                             {/* FORMULARIO OTP */}
                             <form
                                 onSubmit={verifyCode}
-                                className="mt-7"
+                                className="mt-5"
                             >
-                                <Label className="mb-4 block text-left font-semibold text-gray-900">
-                                    Código de verificación
+                                <Label className="mb-3 block text-left font-semibold text-gray-900">
+                                    Código de 6 dígitos
                                 </Label>
                                 <OtpCodeInput
                                     value={otpDigits}
@@ -871,7 +841,7 @@ export default function Login({
                                 />
                                 {/* CONTADOR */}
                                 <div
-                                    className="mt-6 rounded-lg bg-gray-50 px-4 py-4"
+                                    className="mt-5 rounded-lg bg-gray-50 px-4 py-3"
                                     aria-live="polite"
                                 >
                                     {secondsLeft > 0 ? (
@@ -890,7 +860,7 @@ export default function Login({
                                     ) : (
                                         <p className="text-sm font-semibold text-red-600">
                                             El código expiró.
-                                            Solicita uno nuevo.
+                                            Solicite uno nuevo.
                                         </p>
                                     )}
                                 </div>
@@ -906,7 +876,7 @@ export default function Login({
                                         secondsLeft === 0 ||
                                         otpDigits.join('').length !== 6
                                     }
-                                    className="relative mt-6 px-5"
+                                    className="relative mt-5 px-5"
                                 >
                                     Verificar código
                                     {!otpProcessing && (
@@ -918,7 +888,7 @@ export default function Login({
                                 </Button>
                             </form>
                             {/* REENVÍO */}
-                            <div className="mt-6 border-t border-gray-200 pt-5">
+                            <div className="mt-5 border-t border-gray-200 pt-4">
                                 <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
                                     <RefreshCw
                                         className="h-4 w-4 text-brand"
@@ -946,7 +916,7 @@ export default function Login({
                             <button
                                 type="button"
                                 disabled={otpProcessing}
-                                className="mt-8 flex w-full items-center justify-center gap-2 text-sm font-medium text-gray-600 hover:text-brand-dark disabled:opacity-60"
+                                className="mt-6 flex min-h-[44px] w-full items-center justify-center gap-2 text-sm font-medium text-gray-600 hover:text-brand-dark disabled:opacity-60"
                                 onClick={changeChannel}
                             >
                                 <ArrowLeft

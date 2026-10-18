@@ -64,7 +64,7 @@ export default function FichaScreen({
                         <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-red-100" role="progressbar" aria-valuenow={generalProgress} aria-valuemin="0" aria-valuemax="100" aria-label="Progreso general">
                             <div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${generalProgress}%` }} />
                         </div>
-                        <p className="mt-2 text-xs text-gray-600">{generalProgress === 100 ? 'Todas las fichas están completas.' : `Avance de ${trackedSections.length === 1 ? 'la ficha disponible' : 'las tres fichas'}.`}</p>
+                        <p className="mt-2 text-xs text-gray-600">{generalProgress === 100 ? 'Todos los campos de las fichas están completos.' : `Avance de ${trackedSections.length === 1 ? 'la ficha disponible' : 'las tres fichas'}.`}</p>
                     </div>
                 </div>
             </header>
@@ -74,7 +74,7 @@ export default function FichaScreen({
                     <div>
                         <p className="text-xs font-bold uppercase tracking-[0.12em] text-gray-500">Avance de esta ficha</p>
                         <p className={`mt-1 text-base font-bold ${tone.text}`}>
-                            {Number(percentage) >= 100 ? 'Completo' : Number(percentage) > 0 ? 'En progreso' : 'Sin iniciar'}
+                            {Number(percentage) >= 100 ? 'Campos completos' : Number(percentage) > 0 ? 'En progreso' : 'Sin iniciar'}
                         </p>
                     </div>
                     <span className={`text-lg font-bold ${tone.text}`}>{percentage}%</span>

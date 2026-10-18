@@ -1,20 +1,50 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { X } from 'lucide-react';
 
-/**
- * Soporte flotante global. Se oculta solamente en Login,
- * que muestra su propio botón de soporte dentro del formulario.
- */
+/** Soporte flotante global disponible en todas las pantallas. */
 export default function WhatsAppFloatButton() {
-    const { props, component } = usePage();
+    const { props, url } = usePage();
     const phone = props.whatsapp_contact_phone;
-    const isLoginPage = component === 'Auth/Login' || component === 'Login' || component?.endsWith('/Login');
     const [closed, setClosed] = useState(false);
+    const [helpVisible, setHelpVisible] = useState(true);
     const [position, setPosition] = useState(null);
     const drag = useRef(null);
 
-    if (!phone || isLoginPage || closed) {
+    useEffect(() => {
+        setClosed(false);
+        setHelpVisible(true);
+    }, [url]);
+
+    useEffect(() => {
+        const isWhatsAppInteraction = (target) => (
+            target instanceof Element && target.closest('[data-whatsapp-float]')
+        );
+        const hideAfterControlClick = (event) => {
+            if (!(event.target instanceof Element) || isWhatsAppInteraction(event.target)) return;
+
+            const control = event.target.closest(
+                'button, a, [role="button"], input[type="button"], input[type="submit"]',
+            );
+
+            if (control) setHelpVisible(false);
+        };
+        const hideAfterFieldChange = (event) => {
+            if (!isWhatsAppInteraction(event.target)) setHelpVisible(false);
+        };
+
+        document.addEventListener('click', hideAfterControlClick);
+        document.addEventListener('input', hideAfterFieldChange);
+        document.addEventListener('change', hideAfterFieldChange);
+
+        return () => {
+            document.removeEventListener('click', hideAfterControlClick);
+            document.removeEventListener('input', hideAfterFieldChange);
+            document.removeEventListener('change', hideAfterFieldChange);
+        };
+    }, []);
+
+    if (!phone || closed) {
         return null;
     }
 
@@ -41,9 +71,11 @@ export default function WhatsAppFloatButton() {
         const height = event.currentTarget.offsetHeight;
         const left = Math.min(Math.max(8, event.clientX - drag.current.offsetX), window.innerWidth - width - 8);
         const top = Math.min(Math.max(8, event.clientY - drag.current.offsetY), window.innerHeight - height - 8);
-        drag.current.moved = drag.current.moved
+        const moved = drag.current.moved
             || Math.abs(left - drag.current.startLeft) > 5
             || Math.abs(top - drag.current.startTop) > 5;
+        drag.current.moved = moved;
+        if (moved) setHelpVisible(false);
         setPosition({ left, top });
     };
 
@@ -55,6 +87,7 @@ export default function WhatsAppFloatButton() {
 
     return (
         <div
+            data-whatsapp-float
             className={`fixed z-40 max-w-[calc(100vw-1rem)] touch-none select-none ${position ? '' : 'bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:bottom-6 sm:right-6'}`}
             style={position ?? undefined}
             onPointerDown={startDrag}
@@ -63,7 +96,7 @@ export default function WhatsAppFloatButton() {
             onPointerCancel={endDrag}
             onDragStart={(event) => event.preventDefault()}
         >
-            <div className="relative flex flex-col items-center pb-2 cursor-grab active:cursor-grabbing">
+            <div className="relative flex w-[140px] flex-col items-center pb-2 cursor-grab active:cursor-grabbing">
                 <a
                     href={href}
                     target="_blank"
@@ -73,12 +106,14 @@ export default function WhatsAppFloatButton() {
                     onClick={(event) => { if (drag.current?.moved) event.preventDefault(); }}
                     className="flex flex-col items-center rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-200"
                 >
-                    <svg viewBox="0 0 140 24" className="h-6 w-[140px] overflow-visible" aria-hidden="true">
-                        <defs><path id="whatsapp-help-arc" d="M 8 31 Q 70 6 132 31" /></defs>
-                        <text fill="#065f46" fontSize="13" fontWeight="700" letterSpacing="0.2">
-                            <textPath href="#whatsapp-help-arc" startOffset="50%" textAnchor="middle">¿Necesitas ayuda?</textPath>
-                        </text>
-                    </svg>
+                    {helpVisible && (
+                        <svg viewBox="0 0 140 24" className="h-6 w-[140px] overflow-visible" aria-hidden="true">
+                            <defs><path id="whatsapp-help-arc" d="M 8 31 Q 70 6 132 31" /></defs>
+                            <text fill="#065f46" fontSize="13" fontWeight="700" letterSpacing="0.2">
+                                <textPath href="#whatsapp-help-arc" startOffset="50%" textAnchor="middle">¿Necesitas ayuda?</textPath>
+                            </text>
+                        </svg>
+                    )}
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(15,23,42,0.28)] transition-transform hover:scale-105 sm:h-16 sm:w-16">
             <svg
                 className="h-8 w-8 sm:h-9 sm:w-9"
@@ -94,7 +129,7 @@ export default function WhatsAppFloatButton() {
                     type="button"
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={() => setClosed(true)}
-                    className="absolute bottom-1 right-[31px] grid h-6 w-6 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_2px_8px_rgba(15,23,42,0.2)] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200 sm:right-[29px]"
+                    className="absolute bottom-1 left-1/2 grid h-6 w-6 translate-x-4 place-items-center bg-transparent p-0 text-black transition-colors hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-black/50"
                     aria-label="Cerrar ayuda de WhatsApp"
                 >
                     <X className="h-3.5 w-3.5" strokeWidth={2.25} />

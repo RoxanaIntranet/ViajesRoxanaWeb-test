@@ -260,7 +260,7 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
                       <div className="mt-3 flex justify-end gap-2">
                         <Link
                           href={route('inscripciones.edit', inscripcion.id)}
-                          className="inline-flex items-center justify-center w-8 h-8 text-blue-600 hover:bg-blue-50 rounded-lg"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#b9272d] hover:bg-red-50"
                           title="Editar"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -322,7 +322,7 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
                             <div className="flex items-center justify-center gap-1">
                               <Link
                                 href={route('inscripciones.edit', inscripcion.id)}
-                                className="inline-flex items-center justify-center w-8 h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors duration-200"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#b9272d] transition-colors duration-200 hover:bg-red-50 hover:text-[#8f252a]"
                                 title="Editar inscripción"
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -354,7 +354,7 @@ export default function Index({ inscripciones, filters, filterOptions = {} }) {
                               {hasActiveFilters ? 'No se encontraron inscripciones' : 'No hay inscripciones registradas'}
                             </p>
                             <p className="text-sm">
-                              {hasActiveFilters ? 'Prueba con otros filtros o términos de búsqueda.' : 'Comienza creando tu primera inscripción.'}
+                              {hasActiveFilters ? 'Pruebe con otros filtros o términos de búsqueda.' : 'Comience creando su primera inscripción.'}
                             </p>
                           </div>
                         </td>

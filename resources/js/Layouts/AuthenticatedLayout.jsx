@@ -1,7 +1,7 @@
 import AppNavigation from '@/Components/AppNavigation';
 import NotificationDropdown from '@/Components/NotificationDropdown';
 import Dropdown from '@/Components/Dropdown';
-import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
+import MobileNavigationDrawer from '@/Components/MobileNavigationDrawer';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -11,8 +11,8 @@ export default function AuthenticatedLayout({ header, children }) {
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50">
-            <nav className="bg-[#d52e27] backdrop-blur border-b border-gray-200 shadow-sm sticky top-0 z-50">
+        <div className={`min-h-screen ${user.is_admin ? 'bg-[#fff9f7]' : 'bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50'}`}>
+            <nav className="sticky top-0 z-50 border-b border-white/15 bg-gradient-to-r from-[#8f252a] via-[#b9272d] to-[#d52e27] shadow-[0_8px_24px_rgba(103,25,29,0.16)] backdrop-blur">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="flex h-16 items-center justify-between">
                         <div className="flex">
@@ -29,7 +29,7 @@ export default function AuthenticatedLayout({ header, children }) {
                             {user.is_admin && <AppNavigation />}
                         </div>
 
-                        <div className="hidden sm:ms-6 sm:flex sm:items-center sm:gap-3">
+                        <div className="hidden md:ms-6 md:flex md:items-center md:gap-3">
                             {user.is_admin && <NotificationDropdown />}
 
                             <div className="relative">
@@ -79,74 +79,40 @@ export default function AuthenticatedLayout({ header, children }) {
                             </div>
                         </div>
 
-                        <div className="-me-2 flex items-center gap-2 sm:hidden">
+                        <div className="-me-2 flex items-center gap-2 md:hidden">
                             {user.is_admin && <NotificationDropdown />}
 
                             <button
                                 onClick={() => setShowingNavigationDropdown((previousState) => !previousState)}
                                 className="inline-flex items-center justify-center rounded-md p-2 text-white hover:bg-red-500 hover:text-white focus:bg-red-500 focus:text-white focus:outline-none transition duration-150 ease-in-out"
+                                aria-label="Abrir menú"
+                                aria-expanded={showingNavigationDropdown}
                             >
-                                <svg className="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path
-                                        className={!showingNavigationDropdown ? 'inline-flex' : 'hidden'}
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M4 6h16M4 12h16M4 18h16"
-                                    />
-                                    <path
-                                        className={showingNavigationDropdown ? 'inline-flex' : 'hidden'}
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
+                                <svg className="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
                                 </svg>
                             </button>
                         </div>
                     </div>
                 </div>
-
-                <div className={(showingNavigationDropdown ? 'block' : 'hidden') + ' sm:hidden'}>
-                    <div className="space-y-1 pb-3 pt-2">
-                        {user.is_admin && <AppNavigation variant="mobile" />}
-
-                        <ResponsiveNavLink href="/" className="text-white hover:bg-red-500">
-                            Inicio
-                        </ResponsiveNavLink>
-                    </div>
-                </div>
-
-                {showingNavigationDropdown && (
-                    <div className="sm:hidden">
-                        <div className="border-t border-red-400 pb-1 pt-4">
-                            <div className="px-4">
-                                <div className="text-base font-medium text-white">{user.name}</div>
-                                <div className="text-sm font-medium text-red-200">{user.email}</div>
-                            </div>
-
-                            <div className="mt-3 space-y-1">
-                                <ResponsiveNavLink href={route('profile.edit')} className="text-white hover:bg-red-500">
-                                    Perfil
-                                </ResponsiveNavLink>
-                                <ResponsiveNavLink method="post" href={route('logout')} as="button" className="text-white hover:bg-red-500">
-                                    Cerrar sesión
-                                </ResponsiveNavLink>
-                            </div>
-                        </div>
-                    </div>
-                )}
             </nav>
 
+            <MobileNavigationDrawer
+                isOpen={showingNavigationDropdown}
+                onClose={() => setShowingNavigationDropdown(false)}
+                user={user}
+                showHome
+            />
+
             {header && (
-                <header className="bg-white/80 backdrop-blur border-b border-gray-100">
+                <header className="border-b border-red-100 bg-white/90 backdrop-blur">
                     <div className="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
                         {header}
                     </div>
                 </header>
             )}
 
-            <main>{children}</main>
+            <main className={user.is_admin ? 'admin-workspace' : ''}>{children}</main>
         </div>
     );
 }

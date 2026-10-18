@@ -41,7 +41,7 @@ function PulseraChip({ pulsera }) {
   );
 }
 
-function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulserasMaletaDisponibles }) {
+export function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulserasMaletaDisponibles }) {
   const estaVinculado = participante.estado === 'vinculado';
   const subgrupoActual = participante.subgrupo_operativo;
   const pulseraActual = estaVinculado
