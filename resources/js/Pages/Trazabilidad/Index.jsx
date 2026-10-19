@@ -88,13 +88,8 @@ const SubgrupoCard = ({ subgrupo, onClick, textoAccion = 'Clic para enviar mensa
 
       <div className="mt-5 border-t border-red-100 pt-4 lg:mt-6">
         <div className="flex items-center justify-between">
-<<<<<<< HEAD
-          <span className="text-xs lg:text-sm text-gray-500 font-medium">Clic para enviar mensaje a padres</span>
-          <div className="flex items-center font-semibold text-[#b9272d] transition-transform duration-200 group-hover:translate-x-1">
-=======
           <span className="text-xs lg:text-sm text-gray-500 font-medium">{textoAccion}</span>
-          <div className="flex items-center text-blue-500 group-hover:translate-x-1 transition-transform duration-200">
->>>>>>> origin/test
+          <div className="flex items-center font-semibold text-[#b9272d] transition-transform duration-200 group-hover:translate-x-1">
             <span className="hidden lg:inline text-sm font-medium mr-2">Enviar</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

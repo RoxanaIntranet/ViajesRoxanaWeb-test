@@ -59,14 +59,9 @@ class PerfilHijoController extends Controller
             'contactos_emergencia.*.es_principal' => 'sometimes|boolean',
         ], [
             'genero.in' => 'Selecciona un género válido',
-<<<<<<< HEAD
-            'celular.regex' => 'El celular del estudiante solo admite números',
-            'contactos_emergencia.max' => 'Puede agregar hasta 5 contactos de emergencia',
-=======
             'celular.regex' => 'El celular del estudiante solo admite números. Ejemplo: 912345678',
             'celular_country_code.regex' => 'Selecciona un código de país válido',
-            'contactos_emergencia.max' => 'Máximo 1 contacto de emergencia extra permitido',
->>>>>>> origin/test
+            'contactos_emergencia.max' => 'Puede agregar hasta 5 contactos de emergencia',
             'contactos_emergencia.*.nombre.required' => 'El nombre del contacto es obligatorio',
             'contactos_emergencia.*.parentesco.required' => 'Selecciona el parentesco del contacto',
             'contactos_emergencia.*.parentesco.in' => 'Selecciona un parentesco válido',
