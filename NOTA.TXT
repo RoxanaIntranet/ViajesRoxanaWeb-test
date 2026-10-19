@@ -1,0 +1,254 @@
+-- phpMyAdmin SQL Dump
+-- version 5.2.1
+-- https://www.phpmyadmin.net/
+--
+-- Servidor: 127.0.0.1
+-- Tiempo de generación: 16-10-2026 a las 19:02:07
+-- Versión del servidor: 10.4.32-MariaDB
+-- Versión de PHP: 8.2.12
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- Base de datos: `viajesroxana`
+--
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `participantes`
+--
+
+CREATE TABLE `participantes` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `grupo_id` bigint(20) UNSIGNED NOT NULL,
+  `paquete_id` bigint(20) UNSIGNED NOT NULL,
+  `subgrupo_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `doc_tipo` varchar(255) NOT NULL DEFAULT 'DNI',
+  `doc_numero` varchar(255) NOT NULL,
+  `nombres` varchar(255) NOT NULL,
+  `fecha_nacimiento` date DEFAULT NULL,
+  `grado` varchar(255) DEFAULT NULL,
+  `seccion` varchar(255) DEFAULT NULL,
+  `genero` varchar(255) DEFAULT NULL,
+  `pasaporte` varchar(255) DEFAULT NULL,
+  `estado` varchar(255) NOT NULL DEFAULT 'pendiente',
+  `hijo_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `inscripcion_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `vinculado_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `participantes`
+--
+
+INSERT INTO `participantes` (`id`, `grupo_id`, `paquete_id`, `subgrupo_id`, `doc_tipo`, `doc_numero`, `nombres`, `fecha_nacimiento`, `grado`, `seccion`, `genero`, `pasaporte`, `estado`, `hijo_id`, `usuario_id`, `inscripcion_id`, `vinculado_at`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, NULL, 'DNI', '73296591', 'ANDRÉ LEONARDO ANGO PARES', '2009-04-27', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(2, 1, 1, NULL, 'DNI', '73296356', 'VALERIA MARILYN ANYAIPOMA SANDOVAL', '2009-05-01', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(3, 1, 1, NULL, 'DNI', '61995655', 'MIRANDA LUANA BEHERENDZON UCHIMA', '2009-05-23', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(4, 1, 1, NULL, 'DNI', '73402777', 'GABRIELA ABIGAIL BERNUY AURIS', '2009-06-14', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(5, 1, 1, NULL, 'DNI', '73726137', 'OCTAVIO SEBASTIÁN CALDAS BULEJE', '2009-09-16', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(6, 1, 1, NULL, 'DNI', '62543404', 'ERICK ANTONIO CONTRERAS ROMERO', '2009-11-22', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(7, 1, 1, NULL, 'DNI', '73727892', 'MATIAS DAVID CORNEJO JIMENEZ', '2009-08-25', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(8, 1, 1, NULL, 'DNI', '61870871', 'TIRSA KAORI COSCO MORALES', '2010-03-23', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(9, 1, 1, NULL, 'DNI', '62577830', 'FABRIBZIO ANTHONEL CURAY VALVERDE', '2010-02-11', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(10, 1, 1, NULL, 'DNI', '74008944', 'YUMIRA EMY ICHIPARRA ORTEGA', '2010-01-06', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(11, 1, 1, NULL, 'DNI', '73296073', 'JARELY IVONNE LAVADO MARREROS', '2009-05-02', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(12, 1, 1, NULL, 'DNI', '73549333', 'LUHANA NARVAEZ VERA', '2009-06-17', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(13, 1, 1, NULL, 'DNI', '62065283', 'GRECIA ALMODENA PACHECO TABOADA', '2009-10-22', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(14, 1, 1, NULL, 'DNI', '73561332', 'ADRIANA CAROLINA PAJARES MONCADA', '2009-07-24', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(15, 1, 1, NULL, 'DNI', '74103352', 'ALVARO FERNANDO PARIONA JUAREZ', '2010-02-18', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(16, 1, 1, NULL, 'DNI', '73718672', 'MASSIEL STEPHANIE PORLLES FERNANDEZ', '2009-08-14', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(17, 1, 1, NULL, 'DNI', '73733329', 'LUCIANA RAMIREZ ANCHANTE', '2009-10-03', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(18, 1, 1, NULL, 'DNI', '73928253', 'ANGEL ADRIANO REJAS ORE', '2010-01-06', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(19, 1, 1, NULL, 'DNI', '73914905', 'SEBASTIAN ESAU RODAS ROMERO', '2009-11-27', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(20, 1, 1, NULL, 'DNI', '73716131', 'THEO ALFREDO SANTOS CARBAJAL', '2009-08-11', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(21, 1, 1, NULL, 'DNI', '73916789', 'JEREMY YOSHIRO VASQUEZ MINAYA', '2009-11-24', '5', 'E', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(22, 1, 1, NULL, 'DNI', '74014777', 'CAROLINA XIMENA SAENZ ALAYA', '2010-02-06', '5', 'E', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(23, 1, 1, NULL, 'DNI', '61909012', 'MATHIAS OLIVERA CUADROS', '2009-10-11', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(24, 1, 1, NULL, 'DNI', '61982128', 'RODRIGO AARON VERA ANGULO', '2009-06-30', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(25, 1, 1, NULL, 'DNI', '74186137', 'ANDREA LUCÍA MORI FLORES', '2010-03-30', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(26, 1, 1, NULL, 'DNI', '73916870', 'MICAELA FABIANA VALENCIA SILVA', '2009-11-17', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(27, 1, 1, NULL, 'DNI', '73286657', 'LUCIANA MÍA FERNANDEZ PIZARRO', '2009-04-22', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:02', '2026-10-16 16:49:02'),
+(28, 1, 1, NULL, 'DNI', '62373607', 'ORLANDO ALESSIO DÍAZ ESCATE', '2009-12-18', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(29, 1, 1, NULL, 'DNI', '73909166', 'SOFIA REBECA PAREDES NEIRA', '2009-11-20', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(30, 1, 1, NULL, 'DNI', '61913148', 'BRUNO NICOLAS HUAMAN PAYBA', '2009-12-04', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(31, 1, 1, NULL, 'DNI', '73723697', 'IBRAHIM KHALID GUTIERREZ BASTIDAS', '2009-08-19', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(32, 1, 1, NULL, 'DNI', '73733436', 'VALENTINO FRANCO SALAS RONDÁN', '2009-09-16', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(33, 1, 1, NULL, 'DNI', '77249413', 'ANDREA CRISTINA BENITES PEÑA', '2009-09-26', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(34, 1, 1, NULL, 'DNI', '61967516', 'ANDREA CAMILA REYNOSO LEON', '2009-04-22', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(35, 1, 1, NULL, 'DNI', '73555942', 'CAMILA ELIZABETH PÉREZ DELGADILLO', '2009-07-21', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(36, 1, 1, NULL, 'DNI', '61868374', 'MATHIAS NICOLAS MOTTA DALL\'ORSO', '2009-09-04', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(37, 1, 1, NULL, 'DNI', '77251519', 'NATSUMI FERNANDA CALDERÓN ZEGARRA', '2009-08-20', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(38, 1, 1, NULL, 'DNI', '73394400', 'MATÍAS ALESSANDRO RAMOS LOPEZ', '2009-05-26', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(39, 1, 1, NULL, 'DNI', '74117167', 'LUANA MIKEILA ZUÑIGA LABERIAN', '2010-03-11', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(40, 1, 1, NULL, 'DNI', '74101618', 'EMILY ROCIO DEL PILAR ARCE PANDURO', '2010-01-02', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(41, 1, 1, NULL, 'DNI', '73566082', 'PEDRO RODRIGO GUEVARA MUÑANTE', '2009-07-31', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(42, 1, 1, NULL, 'DNI', '73850326', 'RODRIGO RAUL CARDENAS RONCAGLIOLO', '2009-11-14', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(43, 1, 1, NULL, 'DNI', '73397802', 'CLAUDIA REBECA ALARCON URBINA', '2009-05-14', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(44, 1, 1, NULL, 'DNI', '73395492', 'MATIAS LEONARDO LAMA ZEGARRA', '2009-05-28', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(45, 1, 1, NULL, 'DNI', '73547942', 'MIA VALENTINA SERRA BECERRA', '2009-07-04', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(46, 1, 1, NULL, 'DNI', '73557884', 'FRANCISCO GAEL PELAEZ MINAYA', '2009-08-01', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(47, 1, 1, NULL, 'DNI', '73168712', 'LUANNA ANDREA MEJIA CORTEZ', '2009-04-04', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(48, 1, 1, NULL, 'DNI', '61822322', 'LUCIANA CAMILA LLENQUE VALERA', '2009-07-13', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(49, 1, 1, NULL, 'DNI', '73410526', 'GERSON MIGUEL DELGADO RAMIREZ', '2009-06-27', '5', 'A', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(50, 1, 1, NULL, 'DNI', '74104716', 'GORGANA MERCEDES LECCA ARAKAKI', '2010-02-12', '5', 'A', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(51, 1, 1, NULL, 'DNI', '73916622', 'CESAR MATIAS ALVITES CANDELA', '2009-12-07', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(52, 1, 1, NULL, 'DNI', '73401059', 'NICOLAS JEFFERSON COLLANTES ARANDA', '2009-06-13', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(53, 1, 1, NULL, 'DNI', '73722470', 'GAEL ADRIEN COLQUICOCHA DAVILA', '2009-09-01', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(54, 1, 1, NULL, 'DNI', '73397523', 'ALONSO ENRIQUE CUADRADO LEON', '2009-05-19', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(55, 1, 1, NULL, 'DNI', '73407586', 'GABRIEL GIOVANNI ESPINOZA SULLCA', '2009-04-29', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(56, 1, 1, NULL, 'DNI', '61807187', 'GABRIEL GERRIK GESTRO TAPIA', '2009-07-18', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(57, 1, 1, NULL, 'DNI', '73724512', 'GONZALO GABRIEL JUAREZ CHUCTAYA', '2009-09-14', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(58, 1, 1, NULL, 'DNI', '73281088', 'HAYLA MARÍA LARA MOTT', '2009-04-10', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(59, 1, 1, NULL, 'DNI', '73732589', 'CALEB LEON LOPEZ', '2009-10-03', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(60, 1, 1, NULL, 'DNI', '61876659', 'ADRIANA THAIS LOPEZ FERNANDEZ', '2009-08-23', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(61, 1, 1, NULL, 'DNI', '74104851', 'MARIA PAULA MARTINEZ GARCIA', '2010-02-15', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(62, 1, 1, NULL, 'DNI', '62376872', 'MARIA FERNANDA MORILLO RODRIGUEZ', '2010-02-17', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(63, 1, 1, NULL, 'DNI', '73397921', 'LUIS GUILLERMO NAVARRO CERVANTES', '2009-06-01', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(64, 1, 1, NULL, 'DNI', '62600318', 'ANTONELLA FRANCHEZKA PALACIOS HUAYANAY', '2010-03-08', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(65, 1, 1, NULL, 'DNI', '61966087', 'LUANA VICTORIA PARHUANA QUISPE', '2009-04-28', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(66, 1, 1, NULL, 'DNI', '73394622', 'OSCAR MATHÍAS PIZARRO SALAS', '2009-05-21', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(67, 1, 1, NULL, 'DNI', '73291258', 'VALERY YAZMIN PROAÑO ZARATE', '2009-05-04', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(68, 1, 1, NULL, 'DNI', '61995471', 'IANINA LUCIANA ROGGERO MEZA', '2009-05-21', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(69, 1, 1, NULL, 'DNI', '61791306', 'MASSIMO ALESSIO TORRES BARRAGAN', '2009-04-27', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(70, 1, 1, NULL, 'DNI', '73926090', 'STEPHANIE MASSIEL VILCATOMA DONAYRE', '2009-12-21', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(71, 1, 1, NULL, 'DNI', '73398372', 'ALISSON DAYANA VILCHEZ HUANCA', '2009-05-28', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(72, 1, 1, NULL, 'DNI', '73553887', 'LUCIANA VALENTINA YNCA SANCHEZ', '2009-07-08', '5', 'B', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(73, 1, 1, NULL, 'DNI', '73923634', 'GONZALO EDUARDO YSIQUE CORNEJO', '2009-12-26', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(74, 1, 1, NULL, 'DNI', '62375006', 'GABRIEL ENRIQUE PEREZ SENMACHE', '2010-01-15', '5', 'B', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(75, 1, 1, NULL, 'DNI', '73413440', 'SEBASTIAN AINY HUAYAPA', '2009-07-10', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(76, 1, 1, NULL, 'DNI', '73397806', 'JIMENA GUADALUPE ALARCON URBINA', '2009-05-14', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(77, 1, 1, NULL, 'DNI', '61912311', 'JEREMY EDUARDO APONTE NICHO', '2009-10-10', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(78, 1, 1, NULL, 'DNI', '73410764', 'CARLOS RAFAEL BARRENA LAPA', '2009-06-22', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(79, 1, 1, NULL, 'DNI', '73286800', 'ROMINA VALERIA BRICEÑO VEGA', '2009-04-06', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(80, 1, 1, NULL, 'DNI', '61851564', 'FABIANA ALEJANDRA CHAVEZ RUIDIAS', '2009-07-31', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(81, 1, 1, NULL, 'DNI', '61843435', 'LEONARDO ANTONIO CORAL SANTE', '2009-07-18', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(82, 1, 1, NULL, 'DNI', '61670215', 'LUCAS FABIANESSI DOROTEO BARBA', '2009-04-21', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(83, 1, 1, NULL, 'DNI', '73396291', 'PIERO ALBERTO FERNANDEZ ASMAT', '2009-05-29', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(84, 1, 1, NULL, 'DNI', '73724644', 'PERCY FABRICIO FLORES BURGOS', '2009-09-05', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(85, 1, 1, NULL, 'DNI', '73840772', 'DANNIELYNN JULIE FLORES GROSSO', '2009-10-26', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(86, 1, 1, NULL, 'DNI', '73563249', 'LUANA MEILYN FLORES MONTOYA', '2009-08-15', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(87, 1, 1, NULL, 'DNI', '61910518', 'HELEN ANDREA FONSECA CERNA', '2009-11-08', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(88, 1, 1, NULL, 'DNI', '74107142', 'KARLA FERNANDA GOICOCHEA PACCO', '2010-01-14', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(89, 1, 1, NULL, 'DNI', '74015810', 'EDMUNDO KIOCHY GONZALES RODRIGUEZ', '2010-01-29', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(90, 1, 1, NULL, 'DNI', '61851704', 'LUCIANA CARMEN ANDREA HUARAC FERNANDEZ', '2009-08-06', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(91, 1, 1, NULL, 'DNI', '78212920', 'ANAHIS FERNANDA MALDONADO NUÑEZ', '2010-02-17', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(92, 1, 1, NULL, 'DNI', '62642348', 'ABRAHAM MIGUEL MARIN LINARES', '2010-03-12', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(93, 1, 1, NULL, 'DNI', '74014313', 'LEONARDO ANDRÉ PALACIN URQUIZO', '2010-01-28', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(94, 1, 1, NULL, 'DNI', '74012244', 'ALONSO MATIAS JARAMILLO LINARES', '2010-01-15', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(95, 1, 1, NULL, 'DNI', '73915065', 'DAVID JOSUE PONCE PEREZ', '2009-11-09', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(96, 1, 1, NULL, 'DNI', '61862407', 'CARLA LEONELA RAMIREZ YPINCE', '2009-08-06', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(97, 1, 1, NULL, 'DNI', '73844783', 'WILSON ATTIS ROJAS HUAROTE', '2009-10-25', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(98, 1, 1, NULL, 'DNI', '75606730', 'BHELEN ROSSIO SALVATIERRA BAUTISTA', '2009-11-05', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(99, 1, 1, NULL, 'DNI', '62591656', 'FABRIZZIO MANUEL TRIGOS POMALAZA', '2010-03-30', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(100, 1, 1, NULL, 'DNI', '74185518', 'MELISSA ALEXANDRA UZURIAGA RODRIGUEZ', '2010-03-20', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(101, 1, 1, NULL, 'DNI', '74008565', 'DASHA ALESSANDRA VASQUEZ CASTILLO', '2010-01-17', '5', 'C', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(102, 1, 1, NULL, 'DNI', '73927873', 'SHATNER ESTEBAN ZARRIA PERALES', '2009-12-15', '5', 'C', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(103, 1, 1, NULL, 'DNI', '74015048', 'FAVIO MICHAEL AMETH ANGELES NARVAEZ', '2010-01-20', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(104, 1, 1, NULL, 'DNI', '73715701', 'CIELO AYMAR CAPCHA CASTRO', '2009-08-11', '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(105, 1, 1, NULL, 'DNI', '61906852', 'SANTIAGO MATHIAS CASTILLO DORADO', NULL, '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(106, 1, 1, NULL, 'DNI', '62600291', 'MATEO JESUS CAYO MENDEZ', '2010-03-03', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(107, 1, 1, NULL, 'DNI', '74003680', 'LUZ ARIANA LUNA CABALLERO', NULL, '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(108, 1, 1, NULL, 'DNI', '73404051', 'MATÍAS SEBASTIÁN MARCA SULLCA', '2009-06-09', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(109, 1, 1, NULL, 'DNI', '74017853', 'HEIDI CAMILA MEDINA VELIZ', '2010-01-17', '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(110, 1, 1, NULL, 'DNI', '73413678', 'GABRIEL SEBASTIAN MITAC CASTRO', '2009-06-17', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(111, 1, 1, NULL, 'DNI', '61843966', 'MARIA FERNANDA NOEL GARAY', NULL, '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(112, 1, 1, NULL, 'DNI', '61860353', 'PALOMA LUCÍA OROZCO TRILLO', NULL, '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(113, 1, 1, NULL, 'DNI', '61830558', 'CARLOS EDUARDO PALACIOS RAMIREZ', '2009-06-18', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(114, 1, 1, NULL, 'DNI', '73413873', 'SANTIAGO ARMANDO PONCE TRUJILLO', '2009-07-09', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(115, 1, 1, NULL, 'DNI', '74099279', 'LUANA ALEXANDRA SUAREZ GONZALES', '2010-02-03', '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(116, 1, 1, NULL, 'DNI', '73284610', 'HERNAN ALONSO VEGA CASTILLON', '2009-04-07', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(117, 1, 1, NULL, 'DNI', '74010916', 'FERNANDO ALONSO VILLEGAS ORTIZ', '2010-01-20', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(118, 1, 1, NULL, 'DNI', '73556464', 'HARRY GAEL MONTIEL LAZARO', '2009-07-19', '5', 'D', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(119, 1, 1, NULL, 'DNI', '73403927', 'NADIUSKA MICHELLE CHAVEZ OLIVAS', '2009-05-24', '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(120, 1, 1, NULL, 'DNI', '74114006', 'ANGELA ESTEPHANY JIMENEZ RODRIGUEZ', '2010-03-18', '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(121, 1, 1, NULL, 'DNI', '73561424', 'CAROLINE THAIS GARRO LLANOS', '2009-07-21', '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(122, 1, 1, NULL, 'DNI', '73923346', 'ANA CRISTINA MELGAREJO ROMAN', '2009-12-28', '5', 'D', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(123, 1, 1, NULL, 'DNI', '74019059', 'DELIA ANGELINA ALVA LOPEZ', '2010-01-26', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(124, 1, 1, NULL, 'DNI', '61852330', 'DIEGO MARCELO BARRERA PEREZ', '2009-09-18', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(125, 1, 1, NULL, 'DNI', '74100244', 'LUANNA VANESSA BENITES FERNANDEZ', '2010-01-05', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(126, 1, 1, NULL, 'DNI', '73915319', 'RODRIGO MARTIN BORJAS BONIFACIO', '2009-11-24', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(127, 1, 1, NULL, 'DNI', '61845134', 'DERY LUANA CHAVEZ VALENCIA', '2009-10-11', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(128, 1, 1, NULL, 'DNI', '73284387', 'MANUEL HUMBERTO CLAVIJO RUIZ', '2009-04-24', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(129, 1, 1, NULL, 'DNI', '73842491', 'LUCIA ALEJANDRA DAVILA ROSAS', '2009-10-30', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(130, 1, 1, NULL, 'DNI', '73718810', 'SANTIAGO JOSUE FELIPA LABERIAN', '2009-08-09', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(131, 1, 1, NULL, 'DNI', '73726485', 'VALENTINA DANAE LOPEZ CUETO', '2009-08-30', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(132, 1, 1, NULL, 'DNI', '61862500', 'SAMANTHA MILAGROS MENDOZA MUÑOZ', '2009-08-26', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(133, 1, 1, NULL, 'DNI', '74106865', 'LUIS MATIAS ORMEÑO YALAN', '2010-02-23', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(134, 1, 1, NULL, 'DNI', '73282982', 'FAVIANNA HILDA ORTIZ JURADO', '2009-04-08', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(135, 1, 1, NULL, 'DNI', '73849419', 'LUHANNA STEPHANIA PACHECO VENTURA', '2009-11-11', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(136, 1, 1, NULL, 'DNI', '61912237', 'JEFFREY WILLIAM PAJUELO SANTOS', '2009-10-02', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(137, 1, 1, NULL, 'DNI', '74116072', 'DIEGO ALONSO PERALTA CAMACHO', '2010-03-26', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(138, 1, 1, NULL, 'DNI', '77607740', 'FABRICIO ENRIQUE QUISPE PEREZ', '2009-06-10', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(139, 1, 1, NULL, 'DNI', '73914753', 'JOAQUIN FABRIZIO QUISPE VASQUEZ', '2009-11-23', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(140, 1, 1, NULL, 'DNI', '73561386', 'ALEXANDRA VALEZKA RAMIREZ LEON', '2009-07-29', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(141, 1, 1, NULL, 'DNI', '61783142', 'DAYANA MILAGROS ROJAS TORPOCO', '2009-02-15', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(142, 1, 1, NULL, 'DNI', '73289174', 'ANGELA CRISTINA SILVA TORRES', '2009-04-13', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(143, 1, 1, NULL, 'DNI', '73566689', 'LUCIANA MILENA SOLORZANO GONZALES', '2009-08-02', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(144, 1, 1, NULL, 'DNI', '73293143', 'ANTUANETTE MARÌA TORREBLANCA HERNANDEZ', '2009-04-28', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(145, 1, 1, NULL, 'DNI', '73292111', 'MATIAS RODRIGO VASQUEZ BETETA', '2009-05-09', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(146, 1, 1, NULL, 'DNI', '73553624', 'JIMMY ANDREE VASQUEZ ZAMBRANO', '2009-07-06', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(147, 1, 1, NULL, 'DNI', '62376271', 'JOZAFATH NICOLAS VEGA GUEVARA', '2010-01-18', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(148, 1, 1, NULL, 'DNI', '74012474', 'MATHÌAS GONZALO VERA NUÑEZ', '2010-02-03', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(149, 1, 1, NULL, 'DNI', '73403119', 'STEPHANIE BRIGITTE ZAVALA VILLANUEVA', '2009-06-12', '5', 'F', 'femenino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03'),
+(150, 1, 1, NULL, 'DNI', '73918995', 'GIANCARLO ANDRÉ FLORES SILVA', '2009-12-02', '5', 'F', 'masculino', NULL, 'pendiente', NULL, NULL, NULL, NULL, '2026-10-16 16:49:03', '2026-10-16 16:49:03');
+
+--
+-- Índices para tablas volcadas
+--
+
+--
+-- Indices de la tabla `participantes`
+--
+ALTER TABLE `participantes`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `participantes_grupo_id_doc_numero_unique` (`grupo_id`,`doc_numero`),
+  ADD KEY `participantes_paquete_id_foreign` (`paquete_id`),
+  ADD KEY `participantes_hijo_id_foreign` (`hijo_id`),
+  ADD KEY `participantes_usuario_id_foreign` (`usuario_id`),
+  ADD KEY `participantes_inscripcion_id_foreign` (`inscripcion_id`),
+  ADD KEY `participantes_doc_numero_estado_index` (`doc_numero`,`estado`),
+  ADD KEY `participantes_subgrupo_id_foreign` (`subgrupo_id`),
+  ADD KEY `participantes_grupo_id_subgrupo_id_estado_index` (`grupo_id`,`subgrupo_id`,`estado`);
+
+--
+-- AUTO_INCREMENT de las tablas volcadas
+--
+
+--
+-- AUTO_INCREMENT de la tabla `participantes`
+--
+ALTER TABLE `participantes`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=151;
+
+--
+-- Restricciones para tablas volcadas
+--
+
+--
+-- Filtros para la tabla `participantes`
+--
+ALTER TABLE `participantes`
+  ADD CONSTRAINT `participantes_grupo_id_foreign` FOREIGN KEY (`grupo_id`) REFERENCES `grupos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `participantes_hijo_id_foreign` FOREIGN KEY (`hijo_id`) REFERENCES `hijos` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `participantes_inscripcion_id_foreign` FOREIGN KEY (`inscripcion_id`) REFERENCES `inscripciones` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `participantes_paquete_id_foreign` FOREIGN KEY (`paquete_id`) REFERENCES `paquetes` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `participantes_subgrupo_id_foreign` FOREIGN KEY (`subgrupo_id`) REFERENCES `subgrupos` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `participantes_usuario_id_foreign` FOREIGN KEY (`usuario_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

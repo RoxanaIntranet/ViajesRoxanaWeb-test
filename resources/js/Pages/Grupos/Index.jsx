@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import {
+  CalendarClock,
   ClipboardList,
   Clock3,
   Copy,
@@ -142,6 +143,9 @@ function GrupoActionsMenu({ grupo, onDelete, dropUp = false }) {
         </Dropdown.Link>
         <Dropdown.Link href={route('grupos.itinerario.index', grupo.id)} icon={<Clock3 className={iconClass} />}>
           Itinerario
+        </Dropdown.Link>
+        <Dropdown.Link href={route('grupos.cronograma.index', grupo.id)} icon={<CalendarClock className={iconClass} />}>
+          Cronograma
         </Dropdown.Link>
         <Dropdown.Link href={route('grupos.edit', grupo.id)} icon={<Pencil className={iconClass} />}>
           Editar grupo

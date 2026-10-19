@@ -17,9 +17,11 @@ use App\Http\Controllers\EquipajeController;
 use App\Http\Controllers\FichaPublicaNfcController;
 use App\Http\Controllers\GeolocalizacionController;
 use App\Http\Controllers\GrupoController;
+use App\Http\Controllers\GrupoCronogramaController;
 use App\Http\Controllers\GrupoItinerarioController;
 use App\Http\Controllers\HijoController;
 use App\Http\Controllers\InscripcionController;
+use App\Http\Controllers\MensajeAlumnoController;
 use App\Http\Controllers\MisViajesController;
 use App\Http\Controllers\NfcModeController;
 use App\Http\Controllers\NotificacionController;
@@ -240,6 +242,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::post('/grupos/{grupo}/itinerario', [GrupoItinerarioController::class, 'store'])->name('grupos.itinerario.store');
         Route::put('/grupos/{grupo}/itinerario/{grupoItinerario}', [GrupoItinerarioController::class, 'update'])->name('grupos.itinerario.update');
         Route::delete('/grupos/{grupo}/itinerario/{grupoItinerario}', [GrupoItinerarioController::class, 'destroy'])->name('grupos.itinerario.destroy');
+        Route::get('/grupos/{grupo}/cronograma', [GrupoCronogramaController::class, 'index'])->name('grupos.cronograma.index');
+        Route::post('/grupos/{grupo}/cronograma', [GrupoCronogramaController::class, 'store'])->name('grupos.cronograma.store');
+        Route::put('/grupos/{grupo}/cronograma/{grupoCronograma}', [GrupoCronogramaController::class, 'update'])->name('grupos.cronograma.update');
+        Route::delete('/grupos/{grupo}/cronograma/{grupoCronograma}', [GrupoCronogramaController::class, 'destroy'])->name('grupos.cronograma.destroy');
         Route::patch('/grupos/{grupo}/toggle-ver-fichas', [GrupoController::class, 'toggleVerFichas'])->name('grupos.toggle-ver-fichas');
         Route::patch('/grupos/{grupo}/toggle-status', [GrupoController::class, 'toggleStatus'])->name('grupos.toggle-status');
         Route::resource('grupos', GrupoController::class);
@@ -259,6 +265,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('trazabilidad', [TrazabilidadController::class, 'index'])->name('trazabilidad.index');
         Route::get('trazabilidad/mensaje/{subgrupo}', [TrazabilidadController::class, 'mensaje'])->name('trazabilidad.mensaje');
         Route::post('trazabilidad/mensaje/{subgrupo}', [TrazabilidadController::class, 'enviarMensaje'])->name('trazabilidad.enviar-mensaje');
+
+        Route::get('mensajes-alumnos', [MensajeAlumnoController::class, 'index'])->name('mensajes-alumnos.index');
+        Route::get('mensajes-alumnos/{subgrupo}', [MensajeAlumnoController::class, 'mensaje'])->name('mensajes-alumnos.mensaje');
+        Route::post('mensajes-alumnos/{subgrupo}', [MensajeAlumnoController::class, 'enviar'])->name('mensajes-alumnos.enviar');
 
         Route::resource('notificaciones', NotificacionController::class)->parameters(['notificaciones' => 'notificacion']);
 

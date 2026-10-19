@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import {
+<<<<<<< HEAD
     AlertCircle,
     FileText,
     Info,
@@ -10,6 +11,19 @@ import {
 } from 'lucide-react';
 import ContactosEmergencia from '@/Pages/PerfilHijo/ContactosEmergencia';
 import './formDatosPersonales.css';
+=======
+    Field,
+    FormFooter,
+    FormSelect,
+    FormTextarea,
+    IdentitySummary,
+    PhoneWithCountryInput,
+    SectionCard,
+} from '@/Pages/PerfilHijo/formUi';
+import ContactosEmergencia from '@/Pages/PerfilHijo/ContactosEmergencia';
+import { formatDateSafe } from '@/utils/dateUtils';
+import { splitStoredPhone } from '@/utils/phoneCountry';
+>>>>>>> origin/test
 import {
     formatMissingHint,
     hasFormError,
@@ -19,7 +33,16 @@ import {
 } from '@/Pages/PerfilHijo/utils';
 
 const CONTACTO_PHONE_PATTERN = /^\d{6,15}$/;
-const CELULAR_PATTERN = /^[\d\s+\-()]+$/;
+
+/** El celular se guarda con código (51912345678). El formulario lo muestra separado, como el familiar de aviso. */
+function celularParaFormulario(celular, fallbackCountry = '51') {
+    const split = splitStoredPhone(celular, fallbackCountry);
+
+    return {
+        celular: split.phone,
+        celular_country_code: split.countryCode,
+    };
+}
 
 function isEmptyContacto(contacto) {
     const nombre = String(contacto?.nombre || '').trim();
@@ -28,12 +51,18 @@ function isEmptyContacto(contacto) {
     return nombre === '' && parentesco === '' && telefono === '';
 }
 function firstErrorFieldId(fieldErrors) {
+<<<<<<< HEAD
     const contactError = Object.keys(fieldErrors).find((key) => key.startsWith('contactos_emergencia.'));
     if (contactError) {
         const [, index, field] = contactError.split('.');
         return `contacto-${field}-${index}`;
     }
     if (fieldErrors.celular) return 'celular';
+=======
+    if (fieldErrors.genero) return 'genero';
+    if (fieldErrors.pais_origen) return 'pais_origen';
+    if (fieldErrors.celular || fieldErrors.celular_country_code) return 'celular';
+>>>>>>> origin/test
     if (fieldErrors.nombre) return 'contacto-nombre-0';
     if (fieldErrors.parentesco) return 'contacto-parentesco-0';
     if (fieldErrors.telefono) return 'contacto-telefono-0';
@@ -101,8 +130,15 @@ const inputClass =
     'block h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm shadow-slate-100/40 outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-100 disabled:opacity-60';
 
 export default function FormDatosPersonales({ hijo, onProgressChange }) {
+<<<<<<< HEAD
     const { data, setData, post, processing, errors, transform, isDirty, recentlySuccessful, defaults } = useForm({
         celular: hijo?.celular || '',
+=======
+    const { data, setData, post, processing, errors, transform } = useForm({
+        genero: hijo?.genero || '',
+        pais_origen: hijo?.pais_origen || 'Perú',
+        ...celularParaFormulario(hijo?.celular),
+>>>>>>> origin/test
         informacion_adicional: hijo?.informacion_adicional || '',
         contactos_emergencia: normalizeContactosEmergencia(hijo),
     });
@@ -153,6 +189,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
     // Solo enviamos los campos que el familiar puede actualizar aquí.
     transform((formData) => ({
         celular: formData.celular,
+        celular_country_code: formData.celular_country_code,
         informacion_adicional: formData.informacion_adicional,
         contactos_emergencia: formData.contactos_emergencia
             .filter((contacto) => !isEmptyContacto(contacto))
@@ -168,8 +205,13 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         const celular = String(data.celular || '').trim();
         const fieldErrors = {};
 
+<<<<<<< HEAD
         if (celular !== '' && (!CELULAR_PATTERN.test(celular) || !/\d/.test(celular))) {
             fieldErrors.celular = 'Ingrese un teléfono válido. Puede incluir +, espacios, guiones o paréntesis.';
+=======
+        if (celular !== '' && !CONTACTO_PHONE_PATTERN.test(celular)) {
+            fieldErrors.celular = 'El celular debe tener solo números. Ejemplo: 912345678.';
+>>>>>>> origin/test
         }
 
         contactos.forEach((contacto, index) => {
@@ -210,10 +252,22 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                 setIncompleteHint('Añade un familiar de aviso para completar el perfil.');
                 if (response?.props?.flash?.hijo) {
                     const hijoActualizado = response.props.flash.hijo;
+<<<<<<< HEAD
                     const savedData = {
                         ...data,
                         celular: hijoActualizado.celular ?? data.celular,
                         informacion_adicional: hijoActualizado.informacion_adicional ?? data.informacion_adicional,
+=======
+                    setData((prevData) => ({
+                        ...prevData,
+                        genero: hijoActualizado.genero ?? prevData.genero,
+                        pais_origen: hijoActualizado.pais_origen || prevData.pais_origen,
+                        ...celularParaFormulario(
+                            hijoActualizado.celular,
+                            prevData.celular_country_code
+                        ),
+                        informacion_adicional: hijoActualizado.informacion_adicional || prevData.informacion_adicional,
+>>>>>>> origin/test
                         contactos_emergencia: normalizeContactosEmergencia(hijoActualizado),
                     };
                     setData(savedData);
@@ -223,7 +277,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                 }
             },
             onError: (formErrors) => {
-                if (hasFormError(formErrors, ['celular'])) {
+                if (hasFormError(formErrors, ['celular', 'celular_country_code'])) {
                     scrollToField('celular');
                     return;
                 }
@@ -271,6 +325,7 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                 />
             </section>
 
+<<<<<<< HEAD
             {/* Información extra: secundaria y opcional. */}
             <section aria-labelledby="notas-extra" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/30 sm:p-6">
                 <div id="notas-extra">
@@ -280,6 +335,68 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
                     <textarea
                         aria-invalid={Boolean(clientErrors.informacion_adicional || errors.informacion_adicional)}
                         aria-describedby={clientErrors.informacion_adicional || errors.informacion_adicional ? "informacion_adicional-error" : undefined}
+=======
+                <Field label="País de origen" htmlFor="pais_origen" error={errors.pais_origen}>
+                    <FormSelect
+                        id="pais_origen"
+                        value={data.pais_origen}
+                        onChange={(e) => setData('pais_origen', e.target.value)}
+                    >
+                        {PAISES_ORIGEN.map((pais) => (
+                            <option key={pais} value={pais}>
+                                {pais}
+                            </option>
+                        ))}
+                    </FormSelect>
+                </Field>
+
+                <Field
+                    label="Celular del estudiante"
+                    htmlFor="celular"
+                    optional
+                    hint="El alumno recibirá notificaciones sobre el recorrido y las actividades del viaje."
+                    error={clientErrors.celular || errors.celular || errors.celular_country_code}
+                >
+                    <PhoneWithCountryInput
+                        id="celular"
+                        countryCode={data.celular_country_code || '51'}
+                        phone={data.celular}
+                        placeholder="912 345 678"
+                        onChange={({ telefono_country_code, telefono }) => {
+                            // El componente habla en claves del familiar; aquí son el celular del estudiante.
+                            setData({
+                                ...data,
+                                celular_country_code: telefono_country_code,
+                                celular: telefono,
+                            });
+                        }}
+                    />
+                </Field>
+            </SectionCard>
+
+            <ContactosEmergencia
+                contactos={data.contactos_emergencia}
+                padre={hijo?.padre}
+                estudianteNombre={hijo?.nombres}
+                errors={errors}
+                clientErrors={clientErrors}
+                onChange={(contactos) => {
+                    setClientErrors({});
+                    setIncompleteHint(null);
+                    setData('contactos_emergencia', contactos);
+                }}
+            />
+
+            <SectionCard title="Indicación para una emergencia">
+                <Field
+                    label="Información adicional"
+                    htmlFor="informacion_adicional"
+                    optional
+                    hint="No escribas alergias ni medicinas. Eso va en la ficha médica."
+                    error={clientErrors.informacion_adicional || errors.informacion_adicional}
+                >
+                    <FormTextarea
+>>>>>>> origin/test
                         id="informacion_adicional"
                         rows={3}
                         maxLength={1000}
