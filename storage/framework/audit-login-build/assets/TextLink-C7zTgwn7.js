@@ -1,1 +1,0 @@
-import{j as o,L as a}from"./app-BXNrv5A5.js";function i({href:t,className:r="",children:e,...n}){return o.jsx(a,{href:t,className:`text-brand-dark font-bold hover:text-red-700 hover:underline transition-colors duration-200 ${r}`,...n,children:e})}export{i as T};

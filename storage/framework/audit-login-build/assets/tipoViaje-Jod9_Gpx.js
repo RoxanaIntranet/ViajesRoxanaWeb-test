@@ -1,1 +1,0 @@
-const i=3,l=[{value:"1",label:"Viaje de promoción"},{value:"2",label:"Viaje de estudio"},{value:"3",label:"Viaje full day"},{value:"4",label:"Viaje city"}],t=a=>l.find(e=>e.value===String(a))?.label??"—";export{l as T,i as a,t};

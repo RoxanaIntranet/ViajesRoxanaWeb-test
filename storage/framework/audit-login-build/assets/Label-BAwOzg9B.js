@@ -1,1 +1,0 @@
-import{j as e}from"./app-BXNrv5A5.js";function x({htmlFor:s,value:a,required:t=!1,className:l="",children:r,...n}){return e.jsxs("label",{...n,htmlFor:s,className:`block mb-2 text-lg font-semibold text-gray-800 ${l}`,children:[a??r,t&&e.jsx("span",{className:"text-brand-dark",children:"*"})]})}export{x as L};
