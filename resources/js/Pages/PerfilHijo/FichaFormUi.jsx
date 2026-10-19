@@ -1,7 +1,5 @@
 import { Children, cloneElement, isValidElement, useId } from 'react';
-import { CircleHelp, LockKeyhole, LoaderCircle, Save, ShieldCheck, UserRound } from 'lucide-react';
-import { formatDateSafe } from '@/utils/dateUtils';
-import { getInitials } from '@/Pages/PerfilHijo/utils';
+import { CircleHelp, LockKeyhole, LoaderCircle, Save, ShieldCheck } from 'lucide-react';
 import './fichaForms.css';
 
 export function SectionCard({ icon: Icon, title, description, children }) {
@@ -102,26 +100,13 @@ export function SecurityFaq({ className = 'vf-help' }) {
     );
 }
 
-export function FichaLayout({ hijo, children, onSubmit, processing }) {
-    const documentLabel = hijo?.doc_numero ? `${hijo.doc_tipo || 'DNI'} ${hijo.doc_numero}` : 'Por confirmar';
-
+export function FichaLayout({ children, onSubmit, processing }) {
     return (
         <form onSubmit={onSubmit} className="vf-page" aria-busy={processing}>
             <div className="vf-layout">
-                <section className="vf-student" aria-label="Información del estudiante">
-                    <div className="vf-identity-heading">
-                        <span className="vf-avatar" aria-hidden="true">{getInitials(hijo?.nombres) || <UserRound size={26} />}</span>
-                        <div><p className="vf-eyebrow">ESTUDIANTE</p><h2>{hijo?.nombres || 'Estudiante'}</h2></div>
-                    </div>
-                    <dl className="vf-identity">
-                        <div><dt>Documento</dt><dd>{documentLabel}</dd></div>
-                        <div><dt>Fecha de nacimiento</dt><dd>{hijo?.fecha_nacimiento ? formatDateSafe(hijo.fecha_nacimiento, 'es-PE') : 'Por confirmar'}</dd></div>
-                    </dl>
-                </section>
                 <div className="vf-main">
                     {children}
                 </div>
-                <SecurityFaq />
             </div>
         </form>
     );

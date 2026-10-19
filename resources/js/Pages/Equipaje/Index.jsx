@@ -28,7 +28,7 @@ import {
     Tag,
 } from 'lucide-react';
 
-const CARACTERISTICAS_MAX = 120;
+const CARACTERISTICAS_MAX = 500;
 
 function emptyPhotos() {
     return { images: null, images1: null, images2: null };
@@ -456,6 +456,74 @@ function MaletaFields({
     );
 }
 
+function SimpleEquipajeFields({
+    idPrefix, data, setData, errors, previews, existingUrl, compressing, onImage,
+    showStudentSelect = false, hijos = [], photoError,
+}) {
+    const cameraRef = useRef(null);
+    const galleryRef = useRef(null);
+    const photoUrl = previews.images || existingUrl;
+    const selectPhoto = (event) => {
+        onImage('images', event.target.files?.[0] || null);
+        event.target.value = '';
+    };
+
+    return (
+        <div className="space-y-4">
+            {showStudentSelect && <Field label="Estudiante" htmlFor={`${idPrefix}-hijo_id`} error={errors.hijo_id}>
+                <FormSelect id={`${idPrefix}-hijo_id`} value={data.hijo_id || ''} onChange={(event) => setData('hijo_id', event.target.value)} required>
+                    <option value="">Seleccione al estudiante</option>
+                    {hijos.map((hijo) => <option key={hijo.id} value={hijo.id}>{hijo.nombres}</option>)}
+                </FormSelect>
+            </Field>}
+
+            <section className="rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
+                <fieldset id={`${idPrefix}-tipo`} className="mb-5">
+                    <legend className="mb-2 font-semibold text-gray-900">¿La maleta es de mano o grande? *</legend>
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                        {TIPOS_MALETA.map((tipo) => {
+                            const selected = data.tip_maleta === tipo.value;
+                            return <button key={tipo.value} type="button" aria-pressed={selected} onClick={() => setData('tip_maleta', tipo.value)} className={`min-h-14 rounded-xl border px-2 py-3 text-center font-semibold transition-colors sm:px-4 ${selected ? 'border-brand bg-red-50 text-brand-dark ring-1 ring-brand' : 'border-gray-300 bg-white text-gray-900 hover:border-brand'}`}>
+                                {tipo.title}
+                            </button>;
+                        })}
+                    </div>
+                    <FormError message={errors.tip_maleta} className="mt-2" />
+                </fieldset>
+
+                <Field label="Descripción del equipaje *" htmlFor={`${idPrefix}-caracteristicas`} error={errors.caracteristicas}>
+                    <p className="mb-2 text-sm leading-snug text-gray-600">Detalla artículos, cantidades y señas para reconocerla.</p>
+                    <FormTextarea
+                        id={`${idPrefix}-caracteristicas`}
+                        value={data.caracteristicas || ''}
+                        onChange={(event) => setData('caracteristicas', event.target.value.slice(0, CARACTERISTICAS_MAX))}
+                        rows={5}
+                        minLength={20}
+                        maxLength={CARACTERISTICAS_MAX}
+                        required
+                        placeholder="Ej.: 5 polos, 2 pantalones y 1 casaca. Maleta azul con cinta roja en el asa y etiqueta con el nombre."
+                        className="min-h-32"
+                    />
+                </Field>
+
+                <div id={`${idPrefix}-fotos`} className="mt-6 border-t border-gray-100 pt-5">
+                    <p className="font-semibold text-gray-900">Foto de la maleta *</p>
+                    <p className="mt-1 text-sm text-gray-600">Foto completa de la maleta.</p>
+                    {photoUrl && <img src={photoUrl} alt="Vista previa de la maleta" className="mt-3 h-44 w-full rounded-xl border border-gray-200 object-contain bg-gray-50" />}
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                        <button type="button" onClick={() => cameraRef.current?.click()} disabled={compressing.images} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-60"><Camera size={18} /> Tomar foto</button>
+                        <button type="button" onClick={() => galleryRef.current?.click()} disabled={compressing.images} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand px-4 py-2 font-semibold text-brand hover:bg-red-50 disabled:opacity-60">Elegir imagen</button>
+                    </div>
+                    <input ref={cameraRef} id={`${idPrefix}-foto-camara`} type="file" accept="image/*" capture="environment" className="hidden" onChange={selectPhoto} />
+                    <input ref={galleryRef} id={`${idPrefix}-foto-galeria`} type="file" accept="image/*" className="hidden" onChange={selectPhoto} />
+                    {compressing.images && <p role="status" className="mt-2 text-center text-sm text-gray-600">Preparando la foto…</p>}
+                    <FormError message={photoError || errors.images} className="mt-2 text-center" />
+                </div>
+            </section>
+        </div>
+    );
+}
+
 function BagCard({ equipaje, onEdit, onDelete, deleting, compact = false }) {
     const tipo = tipoMaleta(equipaje.tip_maleta);
 
@@ -477,6 +545,9 @@ function BagCard({ equipaje, onEdit, onDelete, deleting, compact = false }) {
                     Registrada
                 </span>
             </div>
+
+            {equipaje.images_url && <img src={equipaje.images_url} alt={`Foto de ${tipo?.title?.toLowerCase() || 'la maleta'}`} className="mt-3 h-36 w-full rounded-xl border border-gray-200 bg-gray-50 object-contain" />}
+            {equipaje.caracteristicas && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-700">{equipaje.caracteristicas}</p>}
 
             <ul className="mt-3 space-y-1.5 text-sm text-gray-600">
                 {equipaje.color && (
@@ -539,17 +610,17 @@ function BagCard({ equipaje, onEdit, onDelete, deleting, compact = false }) {
     );
 }
 
-function SubmitBar({ processing, compressing, label, onDownload, canDownload }) {
+function SubmitBar({ processing, compressing, label, onDownload, canDownload, simple = false }) {
     const busy = processing || compressing;
     const text = processing ? 'Guardando...' : compressing ? 'Cargando fotos...' : label;
 
     return (
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:p-5">
+        <div className={simple ? 'mt-5 flex justify-center' : 'mt-5 flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5'}>
             <Button
                 type="submit"
                 loading={busy}
                 loadingText={text}
-                className="min-h-[60px] w-full min-w-0 gap-2 px-4 text-lg sm:flex-1 sm:px-6"
+                className={simple ? 'min-h-12 min-w-[190px] gap-2 px-6' : 'min-h-[56px] w-full min-w-0 gap-2 px-4 text-lg sm:max-w-[320px] sm:px-6'}
             >
                 <Briefcase className="h-5 w-5" strokeWidth={2} />
                 {label}
@@ -560,7 +631,7 @@ function SubmitBar({ processing, compressing, label, onDownload, canDownload }) 
                     variant="outline"
                     onClick={onDownload}
                     disabled={busy}
-                    className="min-h-[60px] w-full shrink-0 gap-2 px-4 text-base sm:w-auto sm:px-5"
+                    className="min-h-[52px] w-full shrink-0 gap-2 px-4 text-base sm:w-auto sm:px-5"
                 >
                     <FileText className="h-4 w-4" strokeWidth={1.75} />
                     Descargar ficha de equipaje
@@ -596,7 +667,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         reset,
     } = useForm({
         hijo_id: initialHijoId,
-        tip_maleta: 'Maleta de 8 kg',
+        tip_maleta: isTc ? 'Maleta de 8 kg' : '',
         num_etiqueta: '',
         color: '',
         caracteristicas: '',
@@ -628,7 +699,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         ? (subgrupoParam
             ? route('dashboard-tc.subgrupo.show', subgrupoParam)
             : route('dashboard-tc'))
-        : '/';
+        : `/?tab=datos${hijoParam ? `&hijo=${encodeURIComponent(hijoParam)}` : ''}`;
 
     const locationHijo = selectedHijo
         || hijos.find((hijo) => String(hijo.id) === String(data.hijo_id))
@@ -655,7 +726,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
     const isCompressingCreate = Object.values(createCompressing).some(Boolean);
     const isCompressingEdit = Object.values(editCompressing).some(Boolean);
     const hasBags = sidebarEquipajes.length > 0;
-    const submitLabel = hasBags ? 'Registrar otra maleta' : 'Registrar maleta';
+    const submitLabel = isTc ? (hasBags ? 'Registrar otra maleta' : 'Registrar maleta') : 'Guardar equipaje';
 
     const resetCreateForm = () => {
         reset();
@@ -722,6 +793,18 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
     const handleSubmit = (event) => {
         event.preventDefault();
 
+        if (!data.tip_maleta) {
+            showError('Falta el tipo de maleta', 'Indique si es de mano o grande.');
+            scrollToId('create-tipo');
+            return;
+        }
+
+        if (!isTc && String(data.caracteristicas || '').trim().length < 20) {
+            showError('Descripción incompleta', 'Escriba los artículos y detalles para reconocer la maleta (mínimo 20 caracteres).');
+            scrollToId('create-caracteristicas');
+            return;
+        }
+
         if (!data.hijo_id && !selectedHijo && !hijoParam) {
             showError('Falta elegir al hijo', 'Elija a qué hijo(a) pertenece esta maleta.');
             scrollToId('create-hijo_id');
@@ -733,9 +816,10 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
             return;
         }
 
-        const missingPhotos = FOTO_SLOTS.some(({ field }) => !(data[field] instanceof File));
+        const requiredPhotos = isTc ? FOTO_SLOTS : FOTO_SLOTS.slice(0, 1);
+        const missingPhotos = requiredPhotos.some(({ field }) => !(data[field] instanceof File));
         if (missingPhotos) {
-            setCreatePhotoError('Faltan fotos. Toca los 3 recuadros: frente, lado y cierre.');
+            setCreatePhotoError(isTc ? 'Faltan fotos. Toca los 3 recuadros: frente, lado y cierre.' : 'Agregue una foto clara de la maleta.');
             scrollToId('create-fotos');
             return;
         }
@@ -767,6 +851,12 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
 
     const handleEditSubmit = (event) => {
         event.preventDefault();
+
+        if (!isTc && String(editForm.data.caracteristicas || '').trim().length < 20) {
+            showError('Descripción incompleta', 'Escriba los artículos y detalles para reconocer la maleta (mínimo 20 caracteres).');
+            scrollToId('edit-caracteristicas');
+            return;
+        }
 
         if (isCompressingEdit) {
             showError('Fotos en proceso', 'Espera a que terminen de cargar las fotos.');
@@ -862,27 +952,26 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
 
     return (
         <AuthenticatedLayout>
-            <Head title="Registrar maleta" />
+            <Head title="Equipaje" />
 
-            <div className="min-h-[calc(100vh-4rem)] bg-gray-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-                <div className="mx-auto max-w-7xl">
+            <div className="min-h-[calc(100vh-4rem)] bg-rose-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                <div className={isTc ? 'mx-auto max-w-7xl' : 'mx-auto max-w-[760px]'}>
                 <Link
                     href={volverHref}
                     className="mb-4 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-brand transition-colors hover:text-brand-dark"
                 >
                     <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
-                    Volver
+                    {isTc ? 'Volver' : 'Volver al panel'}
                 </Link>
 
                 <div>
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-gray-950 sm:text-4xl">
-                            {studentName ? `Maleta de ${studentName}` : 'Registrar maleta'}
-                        </h1>
-                        <p className="mt-2 max-w-2xl text-base leading-relaxed text-gray-700 sm:text-lg">
-                            Las fotos ayudan a identificar la maleta si se extravía.
-                        </p>
-                    </div>
+                    {!isTc && <p className="text-xs font-bold uppercase tracking-[.12em] text-brand">FORMULARIOS · {studentName || 'Estudiante'}</p>}
+                    <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">
+                        {isTc ? (studentName ? `Maleta de ${studentName}` : 'Registrar maleta') : 'Equipaje'}
+                    </h1>
+                    <p className="mt-1 text-base leading-relaxed text-gray-700">
+                        {isTc ? 'Las fotos ayudan a identificar la maleta si se extravía.' : 'Artículos que llevará al viaje.'}
+                    </p>
                 </div>
 
                 {hijos.length === 0 ? (
@@ -898,32 +987,24 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                         </Link>
                     </div>
                 ) : (
-                    <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
-                        {hasBags && (
+                    <div className={isTc ? 'mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3' : 'mt-5 space-y-5'}>
+                        {isTc && hasBags && (
                             <div className="lg:col-start-3 lg:row-start-1">
                                 {bagsBlock}
                             </div>
                         )}
 
-                        <div className={hasBags ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-2'}>
+                        <div className={isTc ? (hasBags ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-2') : ''}>
                             <form
                                 onSubmit={handleSubmit}
                                 encType="multipart/form-data"
                                 className="rounded-2xl"
                             >
-                                <div className="mb-5 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 sm:p-5">
-                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-brand shadow-sm">
-                                        <Briefcase className="h-6 w-6" strokeWidth={2} />
-                                    </span>
-                                    <div>
-                                        <h2 className="text-xl font-bold text-gray-950">Complete estos 4 pasos</h2>
-                                        <p className="mt-1 text-base leading-relaxed text-gray-700">
-                                            Lee cada bloque con calma. Los campos marcados como opcionales pueden dejarse vacíos.
-                                        </p>
-                                    </div>
-                                </div>
+                                {isTc && <p className="mb-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-gray-700">
+                                    Puede subir hasta tres fotos de la maleta para facilitar su identificación.
+                                </p>}
 
-                                <MaletaFields
+                                {isTc ? <MaletaFields
                                     idPrefix="create"
                                     data={data}
                                     setData={setData}
@@ -941,23 +1022,36 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                     hijos={hijos}
                                     isTc={isTc}
                                     photoError={createPhotoError}
-                                />
+                                /> : <SimpleEquipajeFields
+                                    idPrefix="create"
+                                    data={data}
+                                    setData={setData}
+                                    errors={errors}
+                                    previews={createPreviews}
+                                    compressing={createCompressing}
+                                    onImage={(field, file) => handleImageChange(field, file, setData, setCreatePreviews, setCreateCompressing)}
+                                    showStudentSelect={!selectedHijo && hijos.length > 1}
+                                    hijos={hijos}
+                                    photoError={createPhotoError}
+                                />}
 
                                 <SubmitBar
                                     processing={processing}
                                     compressing={isCompressingCreate}
                                     label={submitLabel}
                                     onDownload={openPdf}
-                                    canDownload={hasBags}
+                                    canDownload={isTc && hasBags}
+                                    simple={!isTc}
                                 />
                             </form>
                         </div>
 
-                        {!hasBags && (
+                        {isTc && !hasBags && (
                             <div className="hidden lg:block">
                                 {bagsBlock}
                             </div>
                         )}
+                        {!isTc && hasBags && bagsBlock}
                     </div>
                 )}
             </div>
@@ -973,7 +1067,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                     </p>
 
                     <div className="mt-5">
-                        <MaletaFields
+                        {isTc ? <MaletaFields
                             idPrefix="edit"
                             data={editForm.data}
                             setData={editForm.setData}
@@ -993,10 +1087,20 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                 setEditCompressing,
                             )}
                             photoError={editPhotoError}
-                        />
+                        /> : <SimpleEquipajeFields
+                            idPrefix="edit"
+                            data={editForm.data}
+                            setData={editForm.setData}
+                            errors={editForm.errors}
+                            previews={editPreviews}
+                            existingUrl={selectedEquipaje?.images_url || null}
+                            compressing={editCompressing}
+                            onImage={(field, file) => handleImageChange(field, file, editForm.setData, setEditPreviews, setEditCompressing)}
+                            photoError={editPhotoError}
+                        />}
                     </div>
 
-                    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <div className="mt-6 flex flex-col-reverse justify-center gap-2 sm:flex-row">
                         <Button
                             type="button"
                             variant="secondary"

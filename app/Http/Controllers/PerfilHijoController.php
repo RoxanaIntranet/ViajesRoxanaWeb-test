@@ -49,7 +49,7 @@ class PerfilHijoController extends Controller
             'pais_origen' => 'nullable|string|max:100',
             'celular' => 'nullable|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
             'informacion_adicional' => 'nullable|string|max:1000',
-            'contactos_emergencia' => 'nullable|array|max:1',
+            'contactos_emergencia' => 'nullable|array|max:5',
             'contactos_emergencia.*.nombre' => 'required|string|max:120',
             'contactos_emergencia.*.parentesco' => 'required|string|in:' . implode(',', ContactoEmergencia::PARENTESCOS),
             'contactos_emergencia.*.telefono_country_code' => 'nullable|regex:/^\d{1,4}$/',
@@ -59,7 +59,7 @@ class PerfilHijoController extends Controller
         ], [
             'genero.in' => 'Selecciona un género válido',
             'celular.regex' => 'El celular del estudiante solo admite números',
-            'contactos_emergencia.max' => 'Máximo 1 contacto de emergencia extra permitido',
+            'contactos_emergencia.max' => 'Puede agregar hasta 5 contactos de emergencia',
             'contactos_emergencia.*.nombre.required' => 'El nombre del contacto es obligatorio',
             'contactos_emergencia.*.parentesco.required' => 'Selecciona el parentesco del contacto',
             'contactos_emergencia.*.parentesco.in' => 'Selecciona un parentesco válido',
@@ -411,7 +411,7 @@ class PerfilHijoController extends Controller
             return redirect('/')->with('ficha_toast', $tipo);
         }
 
-        return redirect()->route('perfil.hijo', $hijo)->with('ficha_toast', $tipo);
+        return redirect()->to(route('perfil.hijo', $hijo).'#'.$tipo)->with('ficha_toast', $tipo);
     }
 
     /**
@@ -534,18 +534,21 @@ class PerfilHijoController extends Controller
         $hijo->loadMissing('user:id,phone');
         $telefonoPadre = WhatsAppService::formatPhoneE164((string) ($hijo->user?->phone ?? ''));
 
-        if ($telefonoPadre === '') {
-            return null;
-        }
-
+        $telefonosVistos = [];
         foreach (array_values($contactos) as $index => $contacto) {
             $telefono = $this->telefonoCompleto($contacto);
 
-            if ($telefono !== '' && $telefono === $telefonoPadre) {
+            if ($telefono !== '' && $telefonoPadre !== '' && $telefono === $telefonoPadre) {
                 return [
                     "contactos_emergencia.{$index}.telefono" =>
                         'Este número ya recibe avisos porque es el de tu cuenta. Agrega un familiar distinto.',
                 ];
+            }
+            if ($telefono !== '' && in_array($telefono, $telefonosVistos, true)) {
+                return ["contactos_emergencia.{$index}.telefono" => 'Este número ya está en otro contacto.'];
+            }
+            if ($telefono !== '') {
+                $telefonosVistos[] = $telefono;
             }
         }
 
@@ -597,10 +600,7 @@ class PerfilHijoController extends Controller
                 'nombre' => $nombre,
                 'parentesco' => trim((string) ($contacto['parentesco'] ?? 'Otros')),
                 'telefono' => $telefono,
-                'recibe_notificaciones' => filter_var(
-                    $contacto['recibe_notificaciones'] ?? true,
-                    FILTER_VALIDATE_BOOLEAN
-                ),
+                'recibe_notificaciones' => true,
                 'es_principal' => $index === 0,
             ]);
 

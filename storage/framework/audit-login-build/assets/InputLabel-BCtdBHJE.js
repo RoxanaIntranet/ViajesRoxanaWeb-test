@@ -1,0 +1,1 @@
+import{j as s}from"./app-BXNrv5A5.js";function n({value:t,className:e="",children:o,...r}){return s.jsx("label",{...r,className:"block mb-2 text-lg font-semibold text-gray-800 "+e,children:t||o})}export{n as I};

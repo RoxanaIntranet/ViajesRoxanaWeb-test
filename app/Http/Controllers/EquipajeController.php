@@ -73,7 +73,7 @@ class EquipajeController extends Controller
             ]);
         }
 
-        $request->validate($this->maletaRules(true), $this->maletaMessages());
+        $request->validate($this->maletaRules(true, $user->isTc(), ! $user->isTc()), $this->maletaMessages());
 
         $imagePaths = [];
 
@@ -183,7 +183,7 @@ class EquipajeController extends Controller
         $request->validate(
             array_merge(
                 ['hijo_id' => 'sometimes|exists:hijos,id'],
-                $this->maletaRules(false)
+                $this->maletaRules(false, false, ! $user->isTc())
             ),
             $this->maletaMessages()
         );
@@ -376,20 +376,22 @@ class EquipajeController extends Controller
     /**
      * El front comprime a ~280 KB; 2048 KB queda como tope de seguridad por archivo.
      */
-    private function maletaRules(bool $imagesRequired): array
+    private function maletaRules(bool $imagesRequired, bool $allImagesRequired = false, bool $descriptionRequired = false): array
     {
-        $imageRule = ($imagesRequired ? 'required' : 'nullable')
+        $mainImageRule = ($imagesRequired ? 'required' : 'nullable')
+            . '|image|mimes:jpeg,png,jpg,gif,webp|max:2048';
+        $additionalImageRule = ($imagesRequired && $allImagesRequired ? 'required' : 'nullable')
             . '|image|mimes:jpeg,png,jpg,gif,webp|max:2048';
 
         return [
             'tip_maleta' => 'required|string|in:Maleta de 8 kg,Maleta de 23 kg',
             'num_etiqueta' => 'nullable|string|max:100',
             'color' => 'nullable|string|max:50',
-            'caracteristicas' => 'nullable|string|max:120',
+            'caracteristicas' => ($descriptionRequired ? 'required|string|min:20' : 'nullable|string').'|max:500',
             'marca' => 'nullable|string|max:100',
-            'images' => $imageRule,
-            'images1' => $imageRule,
-            'images2' => $imageRule,
+            'images' => $mainImageRule,
+            'images1' => $additionalImageRule,
+            'images2' => $additionalImageRule,
             'lugar_regis' => 'nullable|string|max:255',
         ];
     }
@@ -408,7 +410,9 @@ class EquipajeController extends Controller
             'images.max' => 'La foto de frente es muy pesada. Tómalas de nuevo.',
             'images1.max' => 'La foto del lado es muy pesada. Tómalas de nuevo.',
             'images2.max' => 'La foto del cierre es muy pesada. Tómalas de nuevo.',
-            'caracteristicas.max' => 'Las señas particulares no pueden pasar de 120 caracteres.',
+            'caracteristicas.required' => 'Describa los artículos y cómo reconocer la maleta.',
+            'caracteristicas.min' => 'Agregue más detalles para evitar confusiones (mínimo 20 caracteres).',
+            'caracteristicas.max' => 'La descripción no puede pasar de 500 caracteres.',
         ];
     }
 

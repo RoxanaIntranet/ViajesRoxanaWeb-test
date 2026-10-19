@@ -107,6 +107,25 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $this->assertSame('Llamar primero a Rosa.', $hijo->informacion_adicional);
     }
 
+    public function test_guarda_varios_contactos_con_notificaciones_por_whatsapp(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo();
+
+        $this->actingAs($padre)
+            ->post(route('perfil.hijo.update', $hijo), [
+                'pais_origen' => 'Perú',
+                'contactos_emergencia' => [
+                    ['nombre' => 'Rosa Pérez', 'parentesco' => 'Abuelo(a)', 'telefono' => '912345678', 'recibe_notificaciones' => false],
+                    ['nombre' => 'Ana Torres', 'parentesco' => 'Tío(a)', 'telefono' => '923456789', 'recibe_notificaciones' => false],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('contactos_emergencia', 2);
+        $this->assertDatabaseHas('contactos_emergencia', ['hijo_id' => $hijo->id, 'nombre' => 'Rosa Pérez', 'recibe_notificaciones' => 1]);
+        $this->assertDatabaseHas('contactos_emergencia', ['hijo_id' => $hijo->id, 'nombre' => 'Ana Torres', 'recibe_notificaciones' => 1]);
+    }
+
     public function test_padre_puede_corregir_genero_pais_y_celular(): void
     {
         [$padre, $hijo] = $this->padreConHijo([
@@ -237,7 +256,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'informacion_adicional' => '',
                 'archivo_adjunto' => UploadedFile::fake()->create('receta.pdf', 100, 'application/pdf'),
             ])
-            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertRedirect(route('perfil.hijo', $hijo).'#salud')
             ->assertSessionHas('ficha_toast', 'salud');
 
         $ruta = SaludFicha::where('hijo_id', $hijo->id)->first()->archivos_adjuntos;
@@ -251,7 +270,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'tiene_seguro_particular' => 'No',
                 'informacion_adicional' => '',
             ])
-            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertRedirect(route('perfil.hijo', $hijo).'#salud')
             ->assertSessionHas('ficha_toast', 'salud');
 
         $this->assertSame($ruta, SaludFicha::where('hijo_id', $hijo->id)->first()->archivos_adjuntos);
@@ -269,7 +288,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'tiene_alergia_alimentaria' => 'No',
                 'especificar_dieta' => 'Omnívora',
             ])
-            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertRedirect(route('perfil.hijo', $hijo).'#nutricion')
             ->assertSessionHas('ficha_toast', 'nutricion')
             ->assertSessionHasNoErrors();
 

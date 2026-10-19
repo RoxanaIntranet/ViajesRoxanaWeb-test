@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Grupo;
+use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\Paquete;
@@ -72,6 +73,46 @@ class MisViajesTest extends TestCase
                         'documento' => 0,
                     ])
                 )
+            );
+    }
+
+    public function test_muestra_itinerario_del_estudiante_seleccionado(): void
+    {
+        $padre = User::factory()->create(['rol' => 1]);
+        $primero = Hijo::factory()->for($padre)->create();
+        $segundo = Hijo::factory()->for($padre)->create();
+        $paquete = Paquete::create(['nombre' => 'Viaje Cartagena', 'destino' => 'Cartagena', 'activo' => true]);
+
+        foreach ([$primero, $segundo] as $index => $hijo) {
+            $grupo = Grupo::create([
+                'paquete_id' => $paquete->id,
+                'nombre' => 'Grupo '.($index + 1),
+                'fecha_inicio' => now()->addWeek()->toDateString(),
+                'fecha_fin' => now()->addWeeks(2)->toDateString(),
+                'activo' => true,
+            ]);
+            Inscripcion::create([
+                'hijo_id' => $hijo->id,
+                'paquete_id' => $paquete->id,
+                'grupo_id' => $grupo->id,
+                'usuario_id' => $padre->id,
+            ]);
+            GrupoItinerario::create([
+                'grupo_id' => $grupo->id,
+                'fecha' => now()->addWeek()->toDateString(),
+                'hora' => '08:00',
+                'mensaje' => 'Actividad del grupo '.($index + 1),
+            ]);
+        }
+
+        $this->actingAs($padre)
+            ->get(route('mis-viajes.index', ['hijo' => $segundo->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('MisViajes')
+                ->where('estudiante.id', $segundo->id)
+                ->has('viajes', 1)
+                ->where('viajes.0.itinerario.0.mensaje', 'Actividad del grupo 2')
             );
     }
 

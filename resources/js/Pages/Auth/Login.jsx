@@ -40,6 +40,7 @@ const OTP_RESEND_SECONDS = 60;
 const OTP_STEP = {
     LOGIN: 'login',
     FORGOT_CHOICE: 'forgot_choice',
+    RESET_PASSWORD: 'reset_password',
     VERIFY: 'verify',
 };
 
@@ -670,11 +671,8 @@ export default function Login({
                     {otpStep === OTP_STEP.FORGOT_CHOICE && (
                         <div className="pb-16 text-center sm:pb-8">
                             <h1 className="text-2xl font-bold leading-tight text-gray-900">
-                                ¿Cómo desea ingresar a su cuenta?
+                                ¿Dónde desea recibir su código?
                             </h1>
-                            <p className="mt-2 text-base font-semibold text-gray-700">
-                                Ingresar con un código
-                            </p>
 
                             <div className="mt-6 text-left">
                             <div className="space-y-3" role="radiogroup" aria-label="Elegir una forma de ingreso">
@@ -763,13 +761,34 @@ export default function Login({
                                 El código vence en 5 minutos. Podrás solicitar otro después de 60 segundos.
                             </p>
                             {canResetPassword && (
+                                <button
+                                    type="button"
+                                    onClick={() => setOtpStep(OTP_STEP.RESET_PASSWORD)}
+                                    className="mt-7 min-h-[44px] text-base font-semibold text-red-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
+                                >
+                                    ¿Desea restablecer su contraseña?
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                className="mt-6 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
+                                onClick={() => setOtpStep(OTP_STEP.LOGIN)}
+                            >
+                                <ArrowLeft className="h-4 w-4" /> Volver al inicio de sesión
+                            </button>
+                        </div>
+                    )}
+
+                    {otpStep === OTP_STEP.RESET_PASSWORD && canResetPassword && (
+                        <div className="text-center">
                                 <div className="mt-7 rounded-xl border border-gray-200 bg-gray-50 p-4 text-left">
                                     <div className="mb-4 flex items-start gap-3">
                                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-800 text-white">
                                             <Lock className="h-4 w-4" aria-hidden="true" />
                                         </span>
                                         <div>
-                                            <h2 className="text-base font-bold text-gray-950">Otra opción: cambiar su contraseña</h2>
+                                            <h2 className="text-base font-bold text-gray-950">Restablecer su contraseña</h2>
                                             <p className="mt-1 text-sm leading-5 text-gray-600">Recibirá un enlace en este correo:</p>
                                         </div>
                                     </div>
@@ -788,7 +807,6 @@ export default function Login({
                                         Enviaremos un enlace a su correo para restablecer la contraseña si la cuenta está registrada.
                                     </p>
                                 </div>
-                            )}
 
                             <button
                                 type="button"

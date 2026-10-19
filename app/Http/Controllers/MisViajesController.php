@@ -15,16 +15,16 @@ class MisViajesController extends Controller
 {
     public function index()
     {
-        // Obtener los IDs de los hijos del usuario autenticado
-        $hijosIds = auth()->user()->hijos()->pluck('id');
+        $hijos = auth()->user()->hijos()->select('id', 'nombres')->get();
+        $hijo = $hijos->firstWhere('id', request()->query('hijo')) ?? $hijos->first();
 
-        // Obtener los IDs de grupos únicos donde están inscritos los hijos
-        $gruposIds = Inscripcion::whereIn('hijo_id', $hijosIds)
+        // La vista muestra los viajes del estudiante seleccionado en el panel.
+        $gruposIds = Inscripcion::where('hijo_id', $hijo?->id ?? 0)
             ->pluck('grupo_id')
             ->unique();
 
         // Obtener solo los grupos donde están inscritos los hijos del usuario
-        $grupos = Grupo::with('paquete')
+        $grupos = Grupo::with(['paquete', 'itinerarios'])
             ->whereIn('id', $gruposIds)
             ->where('activo', true)
             ->orderBy('fecha_inicio', 'asc')
@@ -32,9 +32,9 @@ class MisViajesController extends Controller
 
         // Agregar el status calculado a cada grupo
         $viajes = $grupos->map(function ($grupo) {
-            $today = Carbon::now();
-            $fechaInicio = Carbon::parse($grupo->fecha_inicio);
-            $fechaFin = Carbon::parse($grupo->fecha_fin);
+            $today = Carbon::today();
+            $fechaInicio = Carbon::parse($grupo->fecha_inicio)->startOfDay();
+            $fechaFin = Carbon::parse($grupo->fecha_fin)->startOfDay();
 
             if ($fechaInicio <= $today && $today <= $fechaFin) {
                 $status = 'en_curso';
@@ -53,6 +53,7 @@ class MisViajesController extends Controller
                 'activo' => $grupo->activo,
                 'status' => $status,
                 'documentos_links' => $this->documentosParaDescarga($grupo),
+                'itinerario' => $grupo->itinerarios->map(fn ($item) => $item->toListado())->values(),
                 'paquete' => [
                     'id' => $grupo->paquete->id,
                     'nombre' => $grupo->paquete->nombre,
@@ -64,7 +65,8 @@ class MisViajesController extends Controller
         });
 
         return Inertia::render('MisViajes', [
-            'viajes' => $viajes
+            'viajes' => $viajes,
+            'estudiante' => $hijo ? ['id' => $hijo->id, 'nombres' => $hijo->nombres] : null,
         ]);
     }
 

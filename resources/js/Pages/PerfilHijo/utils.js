@@ -142,7 +142,7 @@ export function parentescoChipOptions(currentValue = '') {
     return options;
 }
 
-export const MAX_CONTACTOS_EMERGENCIA = 1;
+export const MAX_CONTACTOS_EMERGENCIA = 5;
 
 export function normalizeTelefono(telefono) {
     return String(telefono || '').replace(/\D+/g, '');

@@ -1,0 +1,1 @@
+const r=(t,n="es-ES")=>{if(!t)return"No definida";if(t.match(/^\d{4}-\d{2}-\d{2}$/)){const[o,e,a]=t.split("-");return new Date(o,e-1,a).toLocaleDateString(n)}return new Date(t).toLocaleDateString(n)},d=(t,n,o="es-ES")=>{const e=r(t,o),a=r(n,o);return e==="No definida"&&a==="No definida"?"Fechas no definidas":e===a?e:`${e} → ${a}`};export{d as a,r as f};

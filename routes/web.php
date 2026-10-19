@@ -54,7 +54,13 @@ Route::get('/', function () {
             return redirect()->route('dashboard-doctor');
         }
 
-        $userData = $user->load(['hijos.inscripciones.grupo.paquete', 'hijos.inscripciones.subgrupo.tc']);
+        $userData = $user->load([
+            'hijos.inscripciones.grupo.paquete',
+            'hijos.inscripciones.subgrupo.tc',
+            'hijos.saludFicha:id,hijo_id,porcentaje_salud',
+            'hijos.nutricionFicha:id,hijo_id,porcentaje_nutricion',
+            'hijos.equipajes:id,hijo_id',
+        ]);
     }
 
     return Inertia::render('Welcome', [

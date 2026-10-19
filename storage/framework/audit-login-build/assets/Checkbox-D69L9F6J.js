@@ -1,0 +1,1 @@
+import{j as o}from"./app-BXNrv5A5.js";function n({className:r="",...e}){return o.jsx("input",{...e,type:"checkbox",className:`h-4 w-4 rounded border-gray-300 text-brand focus:ring-red-500 ${r}`})}export{n as C};

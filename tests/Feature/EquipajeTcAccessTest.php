@@ -123,15 +123,16 @@ class EquipajeTcAccessTest extends TestCase
                 'hijo_id' => $hijo->id,
                 'tip_maleta' => 'Maleta de 8 kg',
                 'color' => 'Negro',
+                'caracteristicas' => 'Tres polos y una casaca. Maleta negra con cinta roja en el asa.',
                 'images' => UploadedFile::fake()->image('frontal.jpg'),
-                'images1' => UploadedFile::fake()->image('lateral.jpg'),
-                'images2' => UploadedFile::fake()->image('cierre.jpg'),
             ])
             ->assertRedirect();
 
         $this->assertDatabaseHas('equipajes', [
             'hijo_id' => $hijo->id,
             'color' => 'Negro',
+            'images1' => null,
+            'images2' => null,
         ]);
     }
 
@@ -152,6 +153,22 @@ class EquipajeTcAccessTest extends TestCase
             Equipaje::query()->where('hijo_id', $hijo->id)->value('id'),
             $pulsera->fresh()->equipaje_id
         );
+    }
+
+    public function test_parent_must_describe_the_luggage_to_avoid_confusion(): void
+    {
+        $padre = User::factory()->create(['rol' => 1]);
+        $hijo = Hijo::factory()->for($padre)->create();
+
+        $this->actingAs($padre)
+            ->post(route('equipaje.store'), [
+                'hijo_id' => $hijo->id,
+                'tip_maleta' => 'Maleta de 23 kg',
+                'images' => UploadedFile::fake()->image('maleta.jpg'),
+            ])
+            ->assertSessionHasErrors('caracteristicas');
+
+        $this->assertDatabaseCount('equipajes', 0);
     }
 
     public function test_parent_registration_does_not_guess_when_another_bag_is_already_unlinked(): void
@@ -194,6 +211,7 @@ class EquipajeTcAccessTest extends TestCase
             'hijo_id' => $hijoId,
             'tip_maleta' => $tipo,
             'color' => 'Negro',
+            'caracteristicas' => 'Tres polos y una casaca. Maleta negra con cinta roja en el asa.',
             'images' => UploadedFile::fake()->image('frontal.jpg'),
             'images1' => UploadedFile::fake()->image('lateral.jpg'),
             'images2' => UploadedFile::fake()->image('cierre.jpg'),
