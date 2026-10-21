@@ -10,6 +10,7 @@ import {
     FormSelect,
     FormTextarea,
 } from '@/Pages/PerfilHijo/formUi';
+import { notifyMissingField } from '@/Pages/PerfilHijo/utils';
 import { showDelete, showSuccess, showToast } from '@/utils/swal';
 import {
     compressImageToMaxSize,
@@ -45,7 +46,7 @@ const TIPOS_MALETA = [
     {
         value: 'Maleta de 8 kg',
         title: 'Maleta de cabina',
-        hint: 'Carry-on',
+        hint: '10 kg',
     },
     {
         value: 'Maleta de 23 kg',
@@ -494,14 +495,14 @@ function SimpleEquipajeFields({
                             </button>;
                         })}
                     </div>
-                    {availableTypes.length === 0 && <p className="rounded-xl bg-red-50 p-3 text-sm text-brand-dark">Ya registró su carry-on y su maleta de 23 kg. No hay más tipos disponibles.</p>}
+                    {availableTypes.length === 0 && <p className="rounded-xl bg-red-50 p-3 text-sm text-brand-dark">Ya registró su maleta de cabina y su maleta de bodega. No hay más tipos disponibles.</p>}
                     {data.tip_maleta === 'Maleta de 8 kg' && (
                         <p className="mt-2 text-sm text-gray-600">Confirme el peso permitido en su pasaje o con la agencia.</p>
                     )}
                     <FormError message={errors.tip_maleta} className="mt-2" />
                 </fieldset>}
 
-                <Field label={`${fixedType ? (data.tip_maleta === 'Maleta de 8 kg' ? 'Descripción del carry-on' : 'Descripción de la maleta de bodega') : 'Descripción del equipaje'} *`} htmlFor={`${idPrefix}-caracteristicas`} error={errors.caracteristicas}>
+                <Field label={`${fixedType ? (data.tip_maleta === 'Maleta de 8 kg' ? 'Descripción de la maleta de cabina' : 'Descripción de la maleta de bodega') : 'Descripción del equipaje'} *`} htmlFor={`${idPrefix}-caracteristicas`} error={errors.caracteristicas}>
                     <p className="mb-2 text-sm leading-snug text-gray-600">Describa el color, tamaño y características distintivas de la maleta.</p>
                     <FormTextarea
                         id={`${idPrefix}-caracteristicas`}
@@ -546,7 +547,7 @@ function SimpleEquipajeFields({
                 </div>
             </section>
             <section className="rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
-                <fieldset>
+                <fieldset id={`${idPrefix}-comprobante`}>
                     <legend className="font-semibold text-gray-900">Comprobante de compra</legend>
                     <p className="mt-2 text-sm text-gray-600">¿Tiene boleta, factura o recibo de compra de su maleta?</p>
                     <div className="mt-3 grid grid-cols-2 gap-3">
@@ -555,7 +556,7 @@ function SimpleEquipajeFields({
                         </label>)}
                     </div>
                     <p className="mt-2 text-xs text-gray-600">Este documento puede servir como respaldo ante un reclamo.</p>
-                    {data.tiene_comprobante === 'si' && <div className="mt-4">
+                    {data.tiene_comprobante === 'si' && <div id={`${idPrefix}-comprobante-foto`} className="mt-4">
                         {(previews.comprobante || receiptUrl) && <img src={previews.comprobante || receiptUrl} alt="Comprobante de compra de la maleta" className="mb-3 h-44 w-full rounded-xl border border-red-100 object-contain" />}
                         <div className="flex flex-wrap justify-center gap-2">
                             <button type="button" onClick={() => receiptGalleryRef.current?.click()} disabled={compressing.comprobante} className="min-h-11 rounded-xl border border-brand px-4 py-2 font-semibold text-brand hover:bg-red-50">Subir imagen</button>
@@ -568,9 +569,9 @@ function SimpleEquipajeFields({
                     </div>}
                 </fieldset>
             </section>
-            {showConfirmation && <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm leading-relaxed text-gray-800 has-[:checked]:border-brand">
+            {showConfirmation && <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-300 bg-white p-3 text-sm leading-relaxed text-gray-800 has-[:checked]:border-brand">
                 <input type="checkbox" checked={Boolean(data.conformidad)} onChange={(event) => setData('conformidad', event.target.checked)} required className="mt-1 rounded border-gray-300 text-brand focus:ring-brand" />
-                <span><strong className="block text-brand-dark">Confirmo la información de mi maleta</strong><span className="mt-1 block">La descripción, el estado y las fotos que registré corresponden a la maleta que entregaré para el viaje. El personal revisará la maleta al recibirla.</span></span>
+                <span>Declaro que la información y las fotos corresponden a la maleta que entregaré. Registrar datos falsos puede impedir su recepción y dificultar cualquier reclamo.</span>
             </label>}
             <FormError message={errors.conformidad} />
         </div>
@@ -578,6 +579,66 @@ function SimpleEquipajeFields({
 }
 
 const newBag = (type) => ({ tip_maleta: type, caracteristicas: '', estado_maleta: '', images: null, tiene_comprobante: '', comprobante: null });
+
+function missingBagFields(bag, busy = {}, index = 0) {
+    const missing = [];
+    if (String(bag.caracteristicas || '').trim().length < 20) missing.push('descripción de al menos 20 caracteres');
+    if (!['sin_danos', 'con_danos'].includes(bag.estado_maleta)) missing.push('estado actual');
+    if (!(bag.images instanceof File)) missing.push('foto de la maleta');
+    if (!['si', 'no'].includes(bag.tiene_comprobante)) missing.push('indicar si tiene comprobante');
+    if (bag.tiene_comprobante === 'si' && !(bag.comprobante instanceof File)) missing.push('foto del comprobante');
+    if (busy[`${index}-images`] || busy[`${index}-comprobante`]) missing.push('esperar a que termine la carga');
+    return missing;
+}
+
+function firstMissingBagField(bag, busy = {}, index = 0) {
+    const prefix = `maleta-${index}`;
+
+    if (String(bag.caracteristicas || '').trim().length < 20) {
+        return {
+            id: `${prefix}-caracteristicas`,
+            title: 'Descripción incompleta',
+            text: 'Describa la maleta con al menos 20 caracteres.',
+        };
+    }
+    if (!['sin_danos', 'con_danos'].includes(bag.estado_maleta)) {
+        return {
+            id: `${prefix}-estado`,
+            title: 'Falta el estado de la maleta',
+            text: 'Indique si la maleta tiene daños o desgaste.',
+        };
+    }
+    if (!(bag.images instanceof File)) {
+        return {
+            id: `${prefix}-fotos`,
+            title: 'Falta la foto de la maleta',
+            text: 'Tome una foto o elija una imagen de la maleta completa.',
+        };
+    }
+    if (!['si', 'no'].includes(bag.tiene_comprobante)) {
+        return {
+            id: `${prefix}-comprobante`,
+            title: 'Falta una respuesta',
+            text: 'Indique si tiene comprobante de compra de la maleta.',
+        };
+    }
+    if (bag.tiene_comprobante === 'si' && !(bag.comprobante instanceof File)) {
+        return {
+            id: `${prefix}-comprobante-foto`,
+            title: 'Falta el comprobante',
+            text: 'Suba o tome una foto del comprobante de compra.',
+        };
+    }
+    if (busy[`${index}-images`] || busy[`${index}-comprobante`]) {
+        return {
+            id: busy[`${index}-comprobante`] ? `${prefix}-comprobante-foto` : `${prefix}-fotos`,
+            title: 'La imagen todavía está cargando',
+            text: 'Espere un momento antes de guardar el equipaje.',
+        };
+    }
+
+    return null;
+}
 
 function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
     const form = useForm({ hijo_id: String(selectedHijo?.id || (hijos.length === 1 ? hijos[0].id : '')), maletas: [], conformidad: false });
@@ -588,9 +649,9 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
     const student = hijos.find((child) => String(child.id) === String(form.data.hijo_id));
     const registered = student?.equipajes || [];
     const choices = [
-        { title: '1 maleta carry-on', types: ['Maleta de 8 kg'] },
-        { title: '1 maleta de bodega', types: ['Maleta de 23 kg'] },
-        { title: '2 maletas (carry-on + bodega)', types: ['Maleta de 8 kg', 'Maleta de 23 kg'] },
+        { title: '1 maleta de cabina (10 kg)', types: ['Maleta de 8 kg'] },
+        { title: '1 maleta de bodega (23 kg)', types: ['Maleta de 23 kg'] },
+        { title: '2 maletas: cabina + bodega', types: ['Maleta de 8 kg', 'Maleta de 23 kg'] },
     ].filter(({ types }) => types.every((type) => !registered.some((bag) => bag.tip_maleta === type)));
     const updateBag = (index, field, value) => form.setData((previous) => ({ ...previous, conformidad: false, maletas: previous.maletas.map((bag, i) => i === index ? { ...bag, [field]: value } : bag) }));
     const upload = async (index, field, file) => {
@@ -615,11 +676,8 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
         }
     };
     const uploading = Object.values(busy).some(Boolean);
-    const pendingBags = form.data.maletas.filter((bag, index) => !(bag.caracteristicas.trim().length >= 20
-            && ['sin_danos', 'con_danos'].includes(bag.estado_maleta) && bag.images instanceof File
-            && ['si', 'no'].includes(bag.tiene_comprobante)
-            && (bag.tiene_comprobante === 'no' || bag.comprobante instanceof File)
-            && !busy[`${index}-images`] && !busy[`${index}-comprobante`]));
+    const bagRequirements = form.data.maletas.map((bag, index) => ({ bag, missing: missingBagFields(bag, busy, index) }));
+    const pendingBags = bagRequirements.filter(({ missing }) => missing.length > 0).map(({ bag }) => bag);
     const complete = Boolean(student && form.data.maletas.length && form.data.conformidad && !uploading
         && pendingBags.length === 0
         && form.data.maletas.every((bag) => !registered.some((existing) => existing.tip_maleta === bag.tip_maleta)));
@@ -639,28 +697,80 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
 
     return <form className="space-y-5" noValidate onSubmit={(event) => {
         event.preventDefault();
-        if (!complete || form.processing) return;
+        if (form.processing) return;
+
+        if (!student) {
+            notifyMissingField('family-luggage-student', 'Falta elegir al estudiante', 'Seleccione a qué estudiante pertenece el equipaje.');
+            return;
+        }
+
+        if (!form.data.maletas.length) {
+            notifyMissingField('family-luggage-choice', 'Falta elegir el equipaje', 'Elija si registrará una maleta de cabina, de bodega o ambas.');
+            return;
+        }
+
+        const firstMissing = form.data.maletas
+            .map((bag, index) => firstMissingBagField(bag, busy, index))
+            .find(Boolean);
+
+        if (firstMissing) {
+            notifyMissingField(firstMissing.id, firstMissing.title, firstMissing.text);
+            return;
+        }
+
+        if (!form.data.conformidad) {
+            notifyMissingField('family-luggage-confirmation', 'Falta confirmar la información', 'Marque la declaración para guardar el equipaje.');
+            return;
+        }
+
+        if (!complete) return;
         form.post(route('equipaje.store', queryParams), {
             forceFormData: true, preserveScroll: true,
             onSuccess: () => { form.setData((previous) => ({ ...previous, maletas: [], conformidad: false })); setPreviews({}); showSuccess('Equipaje registrado', 'Las maletas se guardaron correctamente.'); },
+            onError: (serverErrors) => {
+                const firstKey = Object.keys(serverErrors || {})[0] || '';
+                const match = firstKey.match(/^maletas\.(\d+)\.(caracteristicas|estado_maleta|images|tiene_comprobante|comprobante)$/);
+                const fieldIds = {
+                    caracteristicas: 'caracteristicas',
+                    estado_maleta: 'estado',
+                    images: 'fotos',
+                    tiene_comprobante: 'comprobante',
+                    comprobante: 'comprobante-foto',
+                };
+                const id = match
+                    ? `maleta-${match[1]}-${fieldIds[match[2]]}`
+                    : firstKey === 'hijo_id'
+                        ? 'family-luggage-student'
+                        : firstKey === 'conformidad'
+                            ? 'family-luggage-confirmation'
+                            : 'family-luggage-choice';
+                notifyMissingField(id, 'Revise los datos del equipaje', serverErrors[firstKey] || 'Complete el campo indicado.');
+            },
         });
     }}>
         <section className="rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
-            {!selectedHijo && hijos.length > 1 && <Field label="Estudiante" error={form.errors.hijo_id}>
-                <FormSelect value={form.data.hijo_id} onChange={(event) => { form.setData({ hijo_id: event.target.value, maletas: [], conformidad: false }); setPreviews({}); }} disabled={uploading || form.processing}>
+            {!selectedHijo && hijos.length > 1 && <Field label="Estudiante" htmlFor="family-luggage-student" error={form.errors.hijo_id}>
+                <FormSelect id="family-luggage-student" value={form.data.hijo_id} onChange={(event) => { form.setData({ hijo_id: event.target.value, maletas: [], conformidad: false }); setPreviews({}); }} disabled={uploading || form.processing}>
                     <option value="">Seleccione al estudiante</option>
                     {hijos.map((child) => <option key={child.id} value={child.id}>{child.nombres}</option>)}
                 </FormSelect>
             </Field>}
-            <fieldset className="mt-2" aria-describedby="luggage-choice-help" disabled={!student || uploading || form.processing}>
+            <fieldset id="family-luggage-choice" className="mt-2" aria-describedby="luggage-choice-help" disabled={!student || uploading || form.processing}>
                 <legend className="mb-2 font-semibold text-gray-900">¿Qué equipaje llevará al viaje? *</legend>
                 <p id="luggage-choice-help" className="mb-4 text-sm leading-relaxed text-gray-600">{form.data.maletas.length && !changingChoice ? 'Complete los datos de su equipaje a continuación.' : 'Elija una opción. Debajo aparecerán los datos que debe completar para cada maleta.'}</p>
                 <div className={`grid gap-3 ${!form.data.maletas.length || changingChoice ? 'sm:grid-cols-3' : ''}`}>{choices.filter(({ types }) => changingChoice || !form.data.maletas.length || form.data.maletas.map((bag) => bag.tip_maleta).join() === types.join()).map(({ title, types }) => {
                     const selected = form.data.maletas.map((bag) => bag.tip_maleta).join() === types.join();
                     return <label key={title} className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border px-4 py-4 text-sm font-semibold transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${selected ? 'border-brand bg-red-50 text-brand-dark ring-1 ring-brand' : 'border-gray-300 text-gray-900 hover:border-brand hover:bg-red-50'}`}>
-                        <input type="radio" name="luggage-choice" value={types.join(',')} checked={selected} required className="h-5 w-5 shrink-0 border-gray-400 text-brand focus:ring-brand disabled:cursor-not-allowed" onChange={() => {
+                        <input type="radio" name="luggage-choice" value={types.join(',')} checked={selected} readOnly required className="h-5 w-5 shrink-0 border-gray-400 text-brand focus:ring-brand disabled:cursor-not-allowed" onClick={() => {
+                        const restartSelectedOption = changingChoice && selected;
                         setChangingChoice(false);
-                        if (selected) return;
+                        if (selected && !restartSelectedOption) return;
+                        if (restartSelectedOption) {
+                            form.setData((previous) => ({ ...previous, conformidad: false, maletas: types.map((type) => newBag(type)) }));
+                            setPreviews({});
+                            setPhotoErrors({});
+                            return;
+                        }
                         const nextPreviews = {};
                         types.forEach((type, index) => {
                             const oldIndex = form.data.maletas.findIndex((bag) => bag.tip_maleta === type);
@@ -671,13 +781,13 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
                     }} /><span>{title}</span></label>;
                 })}</div>
                 {form.data.maletas.length > 0 && !changingChoice && <button type="button" onClick={() => setChangingChoice(true)} className="mt-2 min-h-11 rounded-lg px-2 text-sm font-semibold text-brand underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">Cambiar opción</button>}
-                {!choices.length && <p className="rounded-xl bg-red-50 p-3 text-sm text-brand-dark">Ya registró su carry-on y su maleta de bodega. Puede revisar o editar sus maletas abajo.</p>}
+                {!choices.length && <p className="rounded-xl bg-red-50 p-3 text-sm text-brand-dark">Ya registró su maleta de cabina y su maleta de bodega. Puede revisar o editar sus maletas abajo.</p>}
             </fieldset>
             <p role="status" className="mt-3 text-sm text-gray-600">{form.data.maletas.length > 0 ? `Complete ${form.data.maletas.length === 1 ? 'los datos de su maleta' : 'los datos de sus dos maletas'} a continuación.` : ''}</p>
             <FormError message={form.errors.hijo_id || form.errors.maletas} />
         </section>
         {form.data.maletas.map((bag, index) => <div key={bag.tip_maleta} className="space-y-3">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-brand-dark"><Briefcase size={22} />{index + 1}. {bag.tip_maleta === 'Maleta de 8 kg' ? 'Maleta carry-on' : 'Maleta de bodega (23 kg)'}</h3>
+            <h3 className="flex items-center gap-2 text-lg font-bold text-brand-dark"><Briefcase size={22} />{index + 1}. {bag.tip_maleta === 'Maleta de 8 kg' ? 'Maleta de cabina (10 kg)' : 'Maleta de bodega (23 kg)'}</h3>
             <FormError message={form.errors[`maletas.${index}.tip_maleta`]} />
             <SimpleEquipajeFields idPrefix={`maleta-${index}`} fixedType showConfirmation={false} data={bag}
                 setData={(field, value) => updateBag(index, field, value)}
@@ -688,18 +798,12 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
             <FormError message={photoErrors[`${index}-comprobante`]} />
         </div>)}
         {form.data.maletas.length > 0 && <>
-            <p role="status" className="rounded-xl border border-red-100 bg-white px-4 py-3 text-sm font-semibold text-brand-dark">
-                {pendingBags.length > 0
-                    ? `Falta completar ${pendingBags.length === 1 ? '1 maleta' : '2 maletas'}: ${pendingBags.map((bag) => bag.tip_maleta === 'Maleta de 8 kg' ? 'carry-on' : 'bodega').join(' y ')}.`
-                    : 'Todas las maletas están completas. Confirme los datos para guardar.'}
-            </p>
-            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm leading-relaxed text-gray-800">
+            <label id="family-luggage-confirmation" className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-300 bg-white p-3 text-sm leading-relaxed text-gray-800">
                 <input type="checkbox" checked={form.data.conformidad} onChange={(event) => form.setData('conformidad', event.target.checked)} className="mt-1 rounded border-gray-300 text-brand focus:ring-brand" />
-                <span><strong className="block text-brand-dark">Confirmo los datos de mi equipaje</strong>Las descripciones, los estados y las fotos corresponden a las maletas que entregaré para el viaje. Entiendo que el personal las revisará al recibirlas.</span>
+                <span>Declaro que la información y las fotos corresponden a las maletas que entregaré. Registrar datos falsos puede impedir su recepción y dificultar cualquier reclamo.</span>
             </label>
             <FormError message={form.errors.conformidad} />
-            {!complete && <p className="text-center text-sm text-gray-600">Complete cada maleta, adjunte el comprobante si indicó que lo tiene y confirme los datos para guardar.</p>}
-            <SubmitBar label="Guardar y confirmar equipaje" processing={form.processing} compressing={uploading} disabled={!complete} simple />
+            <SubmitBar label="Guardar y confirmar equipaje" processing={form.processing} compressing={uploading} simple />
         </>}
     </form>;
 }
@@ -1174,19 +1278,21 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
 
             <div className="min-h-[calc(100vh-4rem)] bg-rose-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
                 <div className={isTc ? 'mx-auto max-w-7xl' : 'mx-auto max-w-[760px]'}>
-                <Link
-                    href={volverHref}
-                    className="mb-4 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-brand transition-colors hover:text-brand-dark"
-                >
-                    <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
-                    {isTc ? 'Volver' : 'Volver al inicio'}
-                </Link>
-
-                <div>
-                    {!isTc && <p className="text-xs font-bold uppercase tracking-[.12em] text-brand">FORMULARIO · {studentName || 'Estudiante'}</p>}
-                    <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">
-                        {isTc ? (studentName ? `Maleta de ${studentName}` : 'Registrar maleta') : 'Equipaje'}
-                    </h1>
+                <div className="flex items-end justify-between gap-4">
+                    <div className="min-w-0">
+                        {!isTc && <p className="text-xs font-bold uppercase tracking-[.12em] text-brand">FORMULARIO · {studentName || 'Estudiante'}</p>}
+                        <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">
+                            {isTc ? (studentName ? `Maleta de ${studentName}` : 'Registrar maleta') : 'Equipaje'}
+                        </h1>
+                    </div>
+                    <Link
+                        href={volverHref}
+                        replace
+                        className="inline-flex min-h-[44px] shrink-0 items-center gap-2 text-base font-semibold text-brand transition-colors hover:text-brand-dark"
+                    >
+                        <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
+                        {isTc ? 'Volver' : <><span className="hidden sm:inline">Volver al inicio</span><span className="sm:hidden">Volver</span></>}
+                    </Link>
                 </div>
 
                 {hijos.length === 0 ? (

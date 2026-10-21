@@ -6,6 +6,7 @@ use App\Models\Grupo;
 use App\Models\Participante;
 use App\Models\Subgrupo;
 use App\Models\Paquete;
+use App\Services\ImageStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -14,10 +15,27 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Throwable;
 
 class GrupoController extends Controller
 {
+    private const IMAGEN_DIR = 'grupos';
+
+    public function __construct(private ImageStorageService $imageStorage)
+    {
+    }
+
     // Disco `local` = storage/app/private. Los padres descargan por ruta autenticada.
+    private function validateGpsDevice($id, $previous = null): void
+    {
+        if (!$id || (string) $id === (string) $previous) return;
+        try { $devices = app(\App\Services\GpsService::class)->devices(); }
+        catch (\Throwable) { throw ValidationException::withMessages(['gps_device_id' => 'No se pudo verificar el GPS. Intenta nuevamente.']); }
+        if (!collect($devices)->contains('id', (int) $id)) {
+            throw ValidationException::withMessages(['gps_device_id' => 'Selecciona un dispositivo disponible.']);
+        }
+    }
+
     private const DOCUMENTOS_DIR = 'documentos/grupos';
 
     /**
@@ -94,11 +112,13 @@ class GrupoController extends Controller
     {
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
+            'gps_device_id' => ['nullable', 'integer', 'min:1'],
             'doctor_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 4),
             ],
             'nombre' => 'required|string|max:255',
+            'imagen' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'codigo_vuelo' => 'nullable|string|max:255',
             'aerolinea' => 'nullable|string|max:255',
             'fecha_inicio' => 'required|date|after_or_equal:today',
@@ -142,11 +162,15 @@ class GrupoController extends Controller
             ...$this->documentosLinksRules(),
         ]);
 
+        $this->validateGpsDevice($validated['gps_device_id'] ?? null);
         $validated['activo'] = $request->boolean('activo', true);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', true);
         $validated['documentos_links'] = $this->persistirDocumentos($request);
+        $newImagePath = $this->imageStorage->store($request->file('imagen'), self::IMAGEN_DIR);
+        $validated['imagen'] = $newImagePath;
 
-        DB::transaction(function () use ($validated, $request) {
+        try {
+            DB::transaction(function () use ($validated) {
             // Extract subgroups data before creating the group
             $subgruposData = $validated['subgrupos'] ?? [];
             unset($validated['subgrupos']);
@@ -169,7 +193,11 @@ class GrupoController extends Controller
                     Subgrupo::create($subgrupoData);
                 }
             }
-        });
+            });
+        } catch (Throwable $e) {
+            $this->imageStorage->delete($newImagePath);
+            throw $e;
+        }
 
         return Redirect::route('grupos.index')
             ->with('success', 'Grupo creado exitosamente.');
@@ -229,11 +257,13 @@ class GrupoController extends Controller
     {
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
+            'gps_device_id' => ['nullable', 'integer', 'min:1'],
             'doctor_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 4),
             ],
             'nombre' => 'required|string|max:255',
+            'imagen' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'codigo_vuelo' => 'nullable|string|max:255',
             'aerolinea' => 'nullable|string|max:255',
             'fecha_inicio' => 'required|date',
@@ -245,11 +275,27 @@ class GrupoController extends Controller
             ...$this->documentosLinksRules(),
         ]);
 
+        $this->validateGpsDevice($validated['gps_device_id'] ?? null, $grupo->gps_device_id);
         $validated['activo'] = $request->boolean('activo', $grupo->activo);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', $grupo->ver_fichas);
         $validated['documentos_links'] = $this->persistirDocumentos($request, $grupo);
+        $newImagePath = null;
+        $oldImagePath = null;
+        if ($request->hasFile('imagen')) {
+            $newImagePath = $this->imageStorage->store($request->file('imagen'), self::IMAGEN_DIR);
+            $oldImagePath = $grupo->imagen;
+            $validated['imagen'] = $newImagePath;
+        } else {
+            unset($validated['imagen']);
+        }
 
-        $grupo->update($validated);
+        try {
+            $grupo->update($validated);
+        } catch (Throwable $e) {
+            $this->imageStorage->delete($newImagePath);
+            throw $e;
+        }
+        $this->imageStorage->delete($oldImagePath);
 
         return Redirect::route('grupos.index')
             ->with('success', 'Grupo actualizado exitosamente.');
@@ -267,6 +313,7 @@ class GrupoController extends Controller
         }
 
         $this->eliminarArchivosDocumentos($grupo->documentos_links ?? []);
+        $this->imageStorage->delete($grupo->imagen);
         $grupo->delete();
 
         return Redirect::route('grupos.index')

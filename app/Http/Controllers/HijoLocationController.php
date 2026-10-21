@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Hijo;
 use App\Models\Geolocalizacion;
-use App\Models\Trazabilidad;
-use App\Services\GeolocalizacionRedisService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -15,36 +13,27 @@ class HijoLocationController extends Controller
     public function getCheckpoints(Request $request, Hijo $hijo): JsonResponse
     {
         abort_unless(auth()->user()?->canManageHijoEquipaje($hijo), 403);
-        $validated = $request->validate(['grupo_id' => 'nullable|integer']);
-        $enrollment = isset($validated['grupo_id'])
-            ? $hijo->inscripciones()->where('grupo_id', $validated['grupo_id'])->with('grupo')->first()
-            : null;
-        // La página puede seguir abierta después de cambiar la inscripción de grupo.
-        $enrollment ??= $hijo->inscripciones()->whereHas('grupo', fn ($query) => $query
-            ->whereDate('fecha_inicio', '<=', today())->whereDate('fecha_fin', '>=', today()))
-            ->with('grupo')->first();
-        $enrollment ??= $hijo->inscripciones()->with('grupo')->latest('id')->first();
-        abort_unless($enrollment, 404);
-        $group = $enrollment->grupo;
-        $points = Trazabilidad::where('hijo_id', $hijo->id)->where('grupo_id', $group->id)->with('subgrupo.tc:id,name')
-            ->when($group->fecha_inicio, fn ($query) => $query->where('created_at', '>=', Carbon::parse($group->fecha_inicio)->startOfDay()))
-            ->when($group->fecha_fin, fn ($query) => $query->where('created_at', '<=', Carbon::parse($group->fecha_fin)->endOfDay()))
-            ->where('created_at', '<=', now())->orderByDesc('created_at')->orderByDesc('id')->get();
-        return response()->json(['group' => $group, 'checkpoints' => $points->map(fn ($point) => [
-            'id' => $point->id, 'description' => $point->descripcion,
-            'timestamp' => $point->created_at->toISOString(), 'simulated' => $point->simulado,
-            'verified_by' => $point->subgrupo?->tc?->name
-                ?? ($point->simulado && $group->codigo === 'demo-angelito-20261020' ? 'Carlos Ramírez' : null),
-        ])]);
+        $validated = $request->validate(['grupo_id' => 'nullable|integer', 'visibility' => 'nullable|in:child,luggage']);
+        $tracking = app(\App\Services\TripTrackingService::class);
+        $enrollment = $tracking->enrollment($hijo, $validated['grupo_id'] ?? null);
+        return response()->json([
+            'group' => $enrollment?->grupo,
+            'checkpoints' => $enrollment ? $tracking->checkpoints($hijo, $enrollment->grupo_id, $validated['visibility'] ?? 'child') : [],
+        ]);
     }
 
     public function exportCheckpoints(Request $request, Hijo $hijo)
     {
-        $data = $this->getCheckpoints($request, $hijo)->getData(true);
-        abort_unless(!empty($data['group']['fecha_fin']) && Carbon::parse($data['group']['fecha_fin'])->endOfDay()->isPast(), 403, 'El reporte estará disponible al finalizar el viaje.');
-        $data['checkpoints'] = array_reverse($data['checkpoints']);
+        abort_unless(auth()->user()?->canManageHijoEquipaje($hijo), 403);
+        $validated = $request->validate(['grupo_id' => 'nullable|integer']);
+        $tracking = app(\App\Services\TripTrackingService::class);
+        $enrollment = $tracking->enrollment($hijo, $validated['grupo_id'] ?? null);
+        abort_unless($enrollment?->grupo?->fecha_inicio, 403, 'El reporte estará disponible cuando se confirmen las fechas del viaje.');
+        $firstDayFinished = Carbon::parse($enrollment->grupo->fecha_inicio, 'America/Lima')->endOfDay();
+        abort_unless(now('America/Lima')->greaterThan($firstDayFinished), 403, 'El reporte estará disponible al terminar el primer día del viaje.');
+        $points = $tracking->checkpoints($hijo, $enrollment->grupo_id, 'child');
         return \Barryvdh\DomPDF\Facade\Pdf::loadView('seguimiento.pdf', [
-            'hijo' => $hijo, 'group' => $data['group'], 'points' => $data['checkpoints'],
+            'hijo' => $hijo, 'group' => $enrollment->grupo, 'points' => $points,
         ])->setPaper('a4')->download('seguimiento-'.$hijo->id.'.pdf');
     }
 
@@ -53,127 +42,20 @@ class HijoLocationController extends Controller
      */
     public function getLastLocation(Hijo $hijo): JsonResponse
     {
-        $user = auth()->user();
-
-        // Padre del alumno o TC del subgrupo (mismo criterio que el módulo de equipaje).
-        if (!$user || !$user->canManageHijoEquipaje($hijo)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No tienes permisos para ver la ubicación de este hijo'
-            ], 403);
-        }
-
+        abort_unless(auth()->user()?->canManageHijoEquipaje($hijo), 403);
+        $enrollment = app(\App\Services\TripTrackingService::class)->enrollment($hijo);
         try {
-            // El parte del coordinador es la fuente del modal "Ver ubicación".
-            // Redis solo se usa si aún no hubo primer envío de trazabilidad.
-            $trazabilidad = Trazabilidad::where('hijo_id', $hijo->id)
-                ->with(['paquete:id,nombre,destino'])
-                ->orderBy('created_at', 'desc')
-                ->first();
-
-            if ($this->hasCoordinates($trazabilidad?->latitud, $trazabilidad?->longitud)) {
-                return response()->json([
-                    'success' => true,
-                    'location' => $this->formatLocationPayload(
-                        (float) $trazabilidad->latitud,
-                        (float) $trazabilidad->longitud,
-                        $trazabilidad->descripcion,
-                        $trazabilidad->created_at
-                    ),
-                    'hijo' => $this->hijoPayload($hijo),
-                    'paquete' => $this->paquetePayload($trazabilidad->paquete),
-                ]);
-            }
-
-            $redisLocation = $this->redisLocationOrNull($hijo->id);
-            if ($redisLocation && $this->hasCoordinates($redisLocation['latitud'] ?? null, $redisLocation['longitud'] ?? null)) {
-                return response()->json([
-                    'success' => true,
-                    'location' => $this->formatLocationPayload(
-                        (float) $redisLocation['latitud'],
-                        (float) $redisLocation['longitud'],
-                        $trazabilidad?->descripcion,
-                        Carbon::parse($redisLocation['timestamp'] ?? now())
-                    ),
-                    'hijo' => $this->hijoPayload($hijo),
-                    'paquete' => $this->paquetePayload($trazabilidad?->paquete),
-                ]);
-            }
-
-            // Sin primer envío: 200 controlado. Un 404/500 se veía como error alarmante en el modal.
-            return $this->emptyLocationResponse($hijo);
-        } catch (\Throwable $e) {
-            \Log::error('Error obteniendo ubicación del hijo: ' . $e->getMessage());
-
-            return $this->emptyLocationResponse($hijo);
+            $device = app(\App\Services\GpsService::class)->forGroup($enrollment?->grupo);
+        } catch (\Throwable) {
+            return response()->json(['success' => false, 'location' => null, 'message' => 'No se pudo consultar el GPS.'], 503);
         }
-    }
-
-    private function emptyLocationResponse(Hijo $hijo): JsonResponse
-    {
-        return response()->json([
-            'success' => true,
-            'location' => null,
-            'message' => 'Ubicación aún no registrada',
-            'hijo' => [
-                'id' => $hijo->id,
-                'nombres' => $hijo->nombres,
-            ],
-        ]);
-    }
-
-    private function redisLocationOrNull(int $hijoId): ?array
-    {
-        try {
-            return app(GeolocalizacionRedisService::class)->getLocation($hijoId);
-        } catch (\Throwable $e) {
-            \Log::error('Error obteniendo ubicación Redis del hijo: ' . $e->getMessage());
-
-            return null;
-        }
-    }
-
-    private function hasCoordinates(mixed $latitud, mixed $longitud): bool
-    {
-        return $latitud !== null && $latitud !== '' && $longitud !== null && $longitud !== '';
-    }
-
-    private function formatLocationPayload(float $latitud, float $longitud, ?string $descripcion, $timestamp): array
-    {
-        $time = $timestamp instanceof Carbon ? $timestamp : Carbon::parse($timestamp);
-
-        return [
-            'latitude' => $latitud,
-            'longitude' => $longitud,
-            'descripcion' => $descripcion,
-            'timestamp' => $time->toISOString(),
-            'formatted_time' => $time->format('Y-m-d H:i:s'),
-            'minutes_ago' => $time->diffInMinutes(now()),
-            'human_time' => $time->diffForHumans(),
-        ];
-    }
-
-    private function hijoPayload(Hijo $hijo): array
-    {
-        return [
-            'id' => $hijo->id,
-            'nombres' => $hijo->nombres,
-            'doc_tipo' => $hijo->doc_tipo,
-            'doc_numero' => $hijo->doc_numero,
-        ];
-    }
-
-    private function paquetePayload($paquete): ?array
-    {
-        if (!$paquete) {
-            return null;
-        }
-
-        return [
-            'id' => $paquete->id,
-            'nombre' => $paquete->nombre,
-            'destino' => $paquete->destino,
-        ];
+        $location = isset($device['lat'], $device['lng']) ? [
+            'latitude' => $device['lat'], 'longitude' => $device['lng'],
+            'timestamp' => $device['timestamp'], 'status' => $device['status'],
+            'descripcion' => $device['name'],
+        ] : null;
+        return response()->json(['success' => true, 'location' => $location, 'group_id' => $enrollment?->grupo_id,
+            'message' => $location ? null : 'Ubicación aún no registrada']);
     }
 
     /**
@@ -326,69 +208,4 @@ class HijoLocationController extends Controller
         }
     }
 
-    /**
-     * Simula actualización de ubicación para pruebas
-     * (En producción esto vendría de un dispositivo GPS real)
-     */
-    public function simulateLocationUpdate(Request $request, Hijo $hijo): JsonResponse
-    {
-        // Endpoint de prueba: un padre no debe poder escribir GPS en producción.
-        if (!auth()->user()?->is_admin) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No tienes permisos para actualizar la ubicación de este hijo'
-            ], 403);
-        }
-
-        // Verificar que el hijo pertenece al usuario autenticado
-        if ($hijo->user_id !== auth()->id()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No tienes permisos para actualizar la ubicación de este hijo'
-            ], 403);
-        }
-
-        $request->validate([
-            'latitude' => 'required|numeric|between:-90,90',
-            'longitude' => 'required|numeric|between:-180,180',
-            'paquete_id' => 'nullable|exists:paquetes,id'
-        ]);
-
-        try {
-            // Obtener paquete activo si no se especifica
-            $paqueteId = $request->paquete_id;
-            if (!$paqueteId) {
-                $lastLocation = Geolocalizacion::where('hijo_id', $hijo->id)
-                    ->orderBy('created_at', 'desc')
-                    ->first();
-                $paqueteId = $lastLocation?->paquete_id ?? 1;
-            }
-
-            $location = Geolocalizacion::create([
-                'hijo_id' => $hijo->id,
-                'paquete_id' => $paqueteId,
-                'latitud' => $request->latitude,
-                'longitud' => $request->longitude
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Ubicación actualizada correctamente',
-                'location' => [
-                    'id' => $location->id,
-                    'latitude' => (float) $location->latitud,
-                    'longitude' => (float) $location->longitud,
-                    'timestamp' => $location->created_at->toISOString()
-                ]
-            ]);
-
-        } catch (\Exception $e) {
-            \Log::error('Error simulando actualización de ubicación: ' . $e->getMessage());
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Error interno del servidor al actualizar la ubicación'
-            ], 500);
-        }
-    }
 }

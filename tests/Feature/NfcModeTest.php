@@ -17,6 +17,87 @@ class NfcModeTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_automatic_mode_only_notifies_parent_and_first_additional_contact(): void
+    {
+        Bus::fake();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $parent = User::factory()->create(['phone' => '987654321']);
+        $child = Hijo::factory()->for($parent)->create(['nums_emergencia' => ['911111111', '922222222']]);
+        $child->contactosEmergencia()->createMany([
+            ['nombre' => 'Primero', 'telefono' => '911111111', 'parentesco' => 'Abuelo(a)', 'recibe_notificaciones' => true, 'es_principal' => true],
+            ['nombre' => 'Segundo', 'telefono' => '922222222', 'parentesco' => 'Tío(a)', 'recibe_notificaciones' => true, 'es_principal' => false],
+        ]);
+        $bracelet = PulseraNfc::factory()->asignada()->create(['hijo_id' => $child->id]);
+        NfcMode::create(['name' => 'Llegada', 'type' => 'arrival', 'color' => 'green', 'message' => 'Hola {padre}', 'is_active' => true, 'visibility' => 'child']);
+
+        app(\App\Services\NfcAutomaticModeService::class)->handle($bracelet, $admin);
+
+        Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 2);
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => $job->telefono === '51987654321');
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => $job->telefono === '51911111111');
+        Bus::assertNotDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => $job->telefono === '51922222222');
+    }
+
+    public function test_admin_can_reorder_modes(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $first = NfcMode::create(['name' => 'Primero', 'type' => 'custom', 'color' => 'red', 'message' => '1', 'sort_order' => 1]);
+        $second = NfcMode::create(['name' => 'Segundo', 'type' => 'custom', 'color' => 'red', 'message' => '2', 'sort_order' => 2]);
+        $third = NfcMode::create(['name' => 'Tercero', 'type' => 'custom', 'color' => 'red', 'message' => '3', 'sort_order' => 3]);
+
+        $this->actingAs($admin)->patch(route('nfc-modes.reorder'), [
+            'mode_ids' => [$third->id, $first->id, $second->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame([$third->id, $first->id, $second->id], NfcMode::query()->orderBy('sort_order')->pluck('id')->all());
+    }
+
+    public function test_emergency_contacts_are_deduplicated_and_map_has_fallback(): void
+    {
+        Bus::fake();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $parent = User::factory()->create(['phone' => '']);
+        $child = Hijo::factory()->for($parent)->create(['nums_emergencia' => ['51987654321', '+51 987654321']]);
+        $child->contactosEmergencia()->create(['nombre' => 'Rosa', 'telefono' => '51987654321', 'parentesco' => 'Madre', 'recibe_notificaciones' => true]);
+        $bracelet = PulseraNfc::factory()->asignada()->create(['hijo_id' => $child->id]);
+        NfcMode::create(['name' => 'Llegada', 'type' => 'arrival', 'color' => 'green', 'message' => 'Hola {padre} {mapa}', 'is_active' => true, 'visibility' => 'child']);
+        $service = app(\App\Services\NfcAutomaticModeService::class);
+        $this->assertSame('queued', $service->handle($bracelet, $admin)['status']);
+        Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => $job->telefono === '51987654321' && str_contains($job->mensajeWhatsApp, 'Hola Rosa https://gps.viajesroxana.com/ui/map/objects/list'));
+        $this->assertDatabaseHas('nfc_mode_scans', ['hijo_id' => $child->id, 'visibility' => 'child', 'checkpoint_name' => 'Llegada']);
+    }
+
+    public function test_admin_can_save_map_variable_and_three_state_visibility(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin)->post(route('nfc-modes.store'), [
+            'name' => 'Maletas', 'type' => 'custom', 'color' => 'red', 'message' => '{hijo} {mapa}', 'visibility' => 'luggage',
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('nfc_modes', ['visibility' => 'luggage', 'message' => '{hijo} {mapa}']);
+    }
+
+    public function test_luggage_scan_records_checkpoint_even_without_recipients(): void
+    {
+        Bus::fake();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $parent = User::factory()->create(['phone' => '']);
+        $child = Hijo::factory()->for($parent)->create(['nums_emergencia' => []]);
+        $bracelet = PulseraNfc::factory()->asignada()->create(['hijo_id' => $child->id, 'tipo' => PulseraNfc::TIPO_MALETA]);
+        NfcMode::create(['name' => 'Maleta recibida', 'type' => 'custom', 'color' => 'red', 'message' => '{mapa}', 'is_active' => true, 'visibility' => 'luggage']);
+        $this->assertSame('skipped', app(\App\Services\NfcAutomaticModeService::class)->handle($bracelet, $admin)['status']);
+        $this->assertDatabaseHas('nfc_mode_scans', ['hijo_id' => $child->id, 'visibility' => 'luggage', 'checkpoint_name' => 'Maleta recibida']);
+        Bus::assertNothingDispatched();
+    }
+
+
+    public function test_bracelet_url_uses_configured_base_instead_of_request_host(): void
+    {
+        config(['nfc.base_url' => 'https://test.example/nfc']);
+        $bracelet = new PulseraNfc(['tipo' => PulseraNfc::TIPO_ALUMNO, 'token' => 'ABC123']);
+        $this->assertSame('https://test.example/nfc'.route('ficha-publica.show', ['token' => 'ABC123'], false), $bracelet->url_publica);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -70,7 +151,7 @@ class NfcModeTest extends TestCase
             'is_admin' => false,
             'estado' => true,
         ]);
-        $hijo = Hijo::factory()->for($parent, 'user')->create(['nombres' => 'Ana López']);
+        $hijo = Hijo::factory()->for($parent, 'user')->create(['nombres' => 'Ana López', 'nums_emergencia' => []]);
         $pulsera = PulseraNfc::factory()->asignada()->create([
             'hijo_id' => $hijo->id,
             'tipo' => PulseraNfc::TIPO_ALUMNO,

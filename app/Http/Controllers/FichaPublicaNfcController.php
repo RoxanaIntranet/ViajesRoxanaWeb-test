@@ -225,6 +225,7 @@ class FichaPublicaNfcController extends Controller
 
         return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
             'disponible' => true,
+            'automatic_mode_result' => $this->automaticMode->handle($pulsera, Auth::user()),
             'puede_enviar_whatsapp' => $this->puedeEnviarWhatsAppFamilia() && ! ($ficha['vinculacion_pendiente'] ?? false),
             'token' => strtoupper($token),
             'ficha' => $ficha,

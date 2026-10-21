@@ -6,6 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class Trazabilidad extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope('real', fn ($query) => $query->where(fn ($query) => $query
+            ->where('simulado', false)->orWhereNull('simulado')));
+    }
+
     protected $table = 'trazabilidad';
 
     protected $fillable = [

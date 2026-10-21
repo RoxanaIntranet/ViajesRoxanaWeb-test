@@ -152,7 +152,11 @@ export default function FormDatosPersonales({ hijo, onProgressChange }) {
         informacion_adicional: formData.informacion_adicional,
         contactos_emergencia: formData.contactos_emergencia
             .filter((contacto) => !isEmptyContacto(contacto))
-            .map((contacto) => ({ ...contacto, recibe_notificaciones: true })),
+            .map((contacto, index) => ({
+                ...contacto,
+                recibe_notificaciones: index === 0,
+                es_principal: index === 0,
+            })),
     }));
 
     const handleSubmit = (e) => {

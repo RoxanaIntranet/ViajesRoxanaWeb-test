@@ -22,7 +22,7 @@ class NfcAutomaticModeService
      */
     public function handle(PulseraNfc $pulsera, ?User $scanner): ?array
     {
-        if (! $scanner?->isAdmin() || $pulsera->esMaleta() || ! Schema::hasTable('nfc_modes')) {
+        if (! $scanner?->isAdmin() || ! Schema::hasTable('nfc_modes')) {
             return null;
         }
 
@@ -43,99 +43,47 @@ class NfcAutomaticModeService
             ];
         }
 
-        $hijo = $pulsera->hijo()
-            ->with([
-                'user:id,name,phone',
-                'inscripciones' => fn ($query) => $query
-                    ->latest()
-                    ->limit(1)
-                    ->with(['grupo:id,nombre', 'subgrupo:id,nombre']),
-            ])
-            ->first();
-
-        if (! $hijo?->user || ! filled($hijo->user->phone)) {
-            $this->record($mode, $pulsera, $hijo?->id, $scanner, 'skipped', 0, 'Sin teléfono del padre');
-
-            return [
-                'status' => 'skipped',
-                'mode' => $modeData,
-                'message' => 'No se envió: el estudiante no tiene un teléfono de padre disponible.',
-            ];
-        }
-
-        $telefono = WhatsAppService::formatPhoneE164((string) $hijo->user->phone);
-        if ($telefono === '') {
-            $this->record($mode, $pulsera, $hijo->id, $scanner, 'skipped', 0, 'Teléfono no válido');
-
-            return [
-                'status' => 'skipped',
-                'mode' => $modeData,
-                'message' => 'No se envió: el teléfono registrado no es válido.',
-            ];
-        }
-
-        $inscripcion = $hijo->inscripciones->first();
-        $mensajeWhatsApp = WhatsAppService::armarMensajeSeguimiento(
-            $mode->message,
-            $hijo->user->name ?: 'apoderado',
-            (string) $hijo->nombres,
-            (string) ($inscripcion?->grupo?->nombre ?? 'Viaje'),
-            (string) ($inscripcion?->subgrupo?->nombre ?? ''),
-            '',
-        );
-
-        try {
-            SendTrazabilidadWhatsAppJob::enqueue(
-                $hijo->id,
-                (int) $hijo->user_id,
-                $telefono,
-                $mode->message,
-                $mensajeWhatsApp,
-                'ficha-publica-nfc',
-            );
-
-            $this->record($mode, $pulsera, $hijo->id, $scanner, 'queued', 1, 'WhatsApp en cola');
-
-            return [
-                'status' => 'queued',
-                'mode' => $modeData,
-                'message' => "Aviso de {$mode->name} enviado al padre de {$hijo->nombres}.",
-            ];
-        } catch (Throwable $exception) {
-            Cache::forget($lockKey);
-            $this->record($mode, $pulsera, $hijo->id, $scanner, 'failed', 0, 'No se pudo encolar');
-            Log::error('No se pudo procesar el modo NFC automático.', [
-                'mode_id' => $mode->id,
-                'pulsera_id' => $pulsera->id,
-                'hijo_id' => $hijo->id,
-                'error' => $exception->getMessage(),
-            ]);
-
-            return [
-                'status' => 'failed',
-                'mode' => $modeData,
-                'message' => 'No se pudo enviar el aviso automático. Puedes usar el envío manual.',
-            ];
-        }
-    }
-
-    private function record(
-        NfcMode $mode,
-        PulseraNfc $pulsera,
-        ?int $hijoId,
-        User $scanner,
-        string $status,
-        int $recipients,
-        string $detail,
-    ): void {
-        NfcModeScan::create([
-            'nfc_mode_id' => $mode->id,
-            'pulsera_nfc_id' => $pulsera->id,
-            'hijo_id' => $hijoId,
-            'scanned_by' => $scanner->id,
-            'status' => $status,
-            'recipients' => $recipients,
-            'detail' => $detail,
+        $hijo = $pulsera->hijo ?? $pulsera->equipaje?->hijo;
+        if (!$hijo) return null;
+        $inscripcion = app(TripTrackingService::class)->enrollment($hijo);
+        $scan = NfcModeScan::create([
+            'nfc_mode_id' => $mode->id, 'pulsera_nfc_id' => $pulsera->id,
+            'hijo_id' => $hijo->id, 'grupo_id' => $inscripcion?->grupo_id,
+            'visibility' => $mode->visibility ?? 'internal', 'checkpoint_name' => $mode->name,
+            'scanned_by' => $scanner->id, 'status' => 'recorded', 'recipients' => 0,
+            'detail' => 'Escaneo registrado',
         ]);
+        $recipients = collect();
+        $add = function ($phone, $name) use ($recipients) {
+            $phone = WhatsAppService::formatPhoneE164((string) $phone);
+            if ($phone !== '' && !$recipients->has($phone)) $recipients->put($phone, $name);
+        };
+        $add($hijo->user?->phone, $hijo->user?->name ?: 'apoderado');
+        // Los avisos automáticos se limitan al titular y al contacto adicional 1.
+        // Los demás números quedan disponibles para llamadas si los anteriores no responden.
+        $firstEmergencyContact = $hijo->contactosEmergencia->first();
+        if ($firstEmergencyContact) {
+            $add($firstEmergencyContact->telefono, $firstEmergencyContact->nombre);
+        } elseif ($legacyPhone = collect($hijo->nums_emergencia ?? [])->first()) {
+            $add($legacyPhone, 'contacto adicional 1');
+        }
+        $mapUrl = app(GpsService::class)->mapUrl($inscripcion?->grupo);
+        $sent = 0;
+        foreach ($recipients as $phone => $name) {
+            try {
+                $message = WhatsAppService::armarMensajeSeguimiento(
+                    $mode->message, $name, $hijo->nombres,
+                    $inscripcion?->grupo?->nombre ?? '', $inscripcion?->subgrupo?->nombre ?? '', $mapUrl,
+                );
+                SendTrazabilidadWhatsAppJob::enqueue($hijo->id, $hijo->user_id, (string) $phone, $mode->message, $message, 'ficha-publica-nfc');
+                $sent++;
+            } catch (Throwable) {
+                Log::warning('No se pudo encolar un aviso NFC.', ['scan_id' => $scan->id]);
+            }
+        }
+        $status = $recipients->isEmpty() ? 'skipped' : ($sent === $recipients->count() ? 'queued' : 'failed');
+        $scan->update(['status' => $status, 'recipients' => $sent, 'detail' => $sent.' avisos en cola']);
+        return ['status' => $status, 'mode' => $modeData,
+            'message' => $sent ? "Escaneo registrado. {$sent} avisos en cola para la familia." : 'Escaneo registrado; no se pudo encolar ningún aviso.'];
     }
 }

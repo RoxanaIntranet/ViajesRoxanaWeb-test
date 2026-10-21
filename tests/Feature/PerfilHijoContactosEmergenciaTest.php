@@ -30,7 +30,12 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
 
     public function test_pdf_solo_se_descarga_con_fichas_completas_y_por_el_padre(): void
     {
-        [$padre, $hijo] = $this->padreConHijo(['porcentaje_perfil' => 100]);
+        [$padre, $hijo] = $this->padreConHijo([
+            'porcentaje_perfil' => 100,
+            'genero' => 'masculino',
+            'pais_origen' => 'Perú',
+            'celular' => '+51987654321',
+        ]);
         $subgrupo = $this->subgrupoActivoConInscripcion($padre, $hijo);
         $grupo = $subgrupo->grupo;
         $grupo->update(['tipo_viaje' => Grupo::TIPO_VIAJE_FULL_DAY, 'ver_fichas' => true]);

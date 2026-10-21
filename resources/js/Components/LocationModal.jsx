@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Download, MapPin, RefreshCw, Satellite, ShieldCheck, X } from 'lucide-react';
+import { Check, Clock, Download, MapPin, RefreshCw, Satellite, ShieldCheck, X } from 'lucide-react';
 import InteractiveMap from '@/Components/InteractiveMap';
 import ErrorBoundary from '@/Components/ErrorBoundary';
 import mapboxService from '@/services/mapboxService';
 import { hasLocationCoords, readLastLocationResponse } from '@/utils/locationHelpers';
-import { locationWithinTrip, monitoringStatus } from '@/utils/monitoringStatus';
+import { canExportDailyTracking, locationWithinTrip, monitoringStatus } from '@/utils/monitoringStatus';
 import { relevantEnrollment, tripDateRange } from '@/utils/tripPresentation';
 
 const STATUS_COPY = {
@@ -68,6 +68,7 @@ export default function LocationModal({
   const showMap = (status === 'active' || status === 'no-signal' || status === 'finished')
     && locationWithinTrip(group, lastLocation);
   const canRefresh = status === 'active' || status === 'no-signal';
+  const canExportTracking = canExportDailyTracking(group, now);
   const childName = selectedChild?.nombres || 'el estudiante';
   const lastSeen = locationTime(lastLocation, lastUpdate);
 
@@ -93,7 +94,7 @@ export default function LocationModal({
     };
     setCheckpoints([]);
     fetchCheckpoints();
-    const timer = window.setInterval(fetchCheckpoints, 60_000);
+    const timer = window.setInterval(fetchCheckpoints, 5_000);
     return () => { controller.abort(); window.clearInterval(timer); };
   }, [isOpen, selectedChild?.id, group?.id]);
 
@@ -211,21 +212,21 @@ export default function LocationModal({
 
           <section className="mt-6 border-t border-gray-200 pt-5 text-left" aria-labelledby="trip-checkpoints-title">
             <h3 id="trip-checkpoints-title" className="text-lg font-bold text-gray-950">Recorrido</h3>
-            {checkpointError ? <p role="status" className="mt-4 text-sm text-gray-700">No se pudo cargar el seguimiento. Se volverá a consultar en un minuto.</p>
+            {checkpointError ? <p role="status" className="mt-4 text-sm text-gray-700">No se pudo cargar el seguimiento. Se volverá a consultar en unos segundos.</p>
               : !checkpoints.length ? <p role="status" className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">{checkpointLoading ? 'Consultando puntos de control…' : 'Todavía no hay puntos de control registrados para este viaje.'}</p>
               : <ol className="mt-5 space-y-0">{checkpoints.map((point, index) => <li key={point.id} className="relative flex gap-3 pb-6 last:pb-0">
                 {index < checkpoints.length - 1 && <span className="absolute bottom-0 left-[15px] top-8 w-0.5 bg-red-100" aria-hidden="true" />}
-                <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${index === 0 ? 'bg-brand text-white' : 'bg-red-50 text-brand'}`} aria-hidden="true"><Check size={17} /></span>
+                <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${point.status === 'pending' ? 'bg-gray-100 text-gray-500' : 'bg-brand text-white'}`} aria-hidden="true">{point.status === 'pending' ? <Clock size={17} /> : <Check size={17} />}</span>
                 <div className="min-w-0 flex-1">
                   <p className={`break-words text-base ${index === 0 ? 'font-bold text-gray-950' : 'font-medium text-gray-800'}`}>{point.description || 'Punto de control registrado'}</p>
-                  <time dateTime={point.timestamp} className="mt-1 block text-sm text-gray-600">{new Date(point.timestamp).toLocaleString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>
-                  {point.verified_by && <p className="mt-2 flex items-center gap-1.5 text-sm text-green-800"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />Verificado por su TC: {point.verified_by}</p>}
-                  {index === 0 && <span className="mt-1 inline-block text-xs font-semibold text-brand">Última actualización</span>}
+                  {point.timestamp ? <time dateTime={point.timestamp} className="mt-1 block text-sm text-gray-600">{new Date(point.timestamp).toLocaleString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time> : <p className="mt-1 text-sm text-gray-600">Pendiente de escaneo</p>}
+                  {point.verified_by && <p className="mt-2 flex items-center gap-1.5 text-sm text-green-800"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />Verificado por: {point.verified_by}</p>}
+                  <span className="mt-1 inline-block text-xs font-semibold text-brand">Punto de control {index + 1}</span>
                 </div>
               </li>)}</ol>}
           </section>
-          {status === 'finished' && !checkpointError && checkpoints.length > 0 && <a href={`/hijo-location/${selectedChild.id}/checkpoints/pdf?grupo_id=${group.id}`} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Download size={20} aria-hidden="true" />Descargar seguimiento en PDF</a>}
-          <p className="mt-5 border-t border-gray-200 pt-4 text-sm leading-relaxed text-gray-600">Este servicio muestra la ubicación del grupo o vehículo cuando está disponible. No es una ubicación individual del estudiante.</p>
+          {canExportTracking && !checkpointError && <a href={`/hijo-location/${selectedChild.id}/checkpoints/pdf?grupo_id=${group.id}`} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Download size={20} aria-hidden="true" />Descargar seguimiento en PDF</a>}
+          {!canExportTracking && <p className="mt-5 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">El reporte estará disponible al terminar el primer día del viaje. Después se actualiza con el recorrido acumulado de cada día y queda disponible al finalizar el viaje.</p>}
         </section>
       </div>
     </div>

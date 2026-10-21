@@ -361,7 +361,13 @@ class EquipajeController extends Controller
             $selectedHijo->setRelation('equipajes', $selectedHijo->equipajes->where('tip_maleta', 'Maleta de 23 kg')->values());
         }
         abort_unless($selectedHijo && $selectedHijo->equipajes->isNotEmpty(), 404);
-        return Pdf::loadView('equipaje.seguimiento-pdf', ['hijo' => $selectedHijo])
+        $tracking = app(\App\Services\TripTrackingService::class);
+        $enrollment = $tracking->enrollment($selectedHijo);
+        abort_unless($enrollment?->grupo?->fecha_inicio, 403, 'El reporte estará disponible cuando se confirmen las fechas del viaje.');
+        $firstDayFinished = \Carbon\Carbon::parse($enrollment->grupo->fecha_inicio, 'America/Lima')->endOfDay();
+        abort_unless(now('America/Lima')->greaterThan($firstDayFinished), 403, 'El reporte estará disponible al terminar el primer día del viaje.');
+        $points = $tracking->checkpoints($selectedHijo, $enrollment->grupo_id, 'luggage');
+        return Pdf::loadView('equipaje.seguimiento-pdf', ['hijo' => $selectedHijo, 'points' => $points, 'group' => $enrollment->grupo])
             ->setPaper('a4')->download('seguimiento-equipaje-'.$selectedHijo->id.'.pdf');
     }
 

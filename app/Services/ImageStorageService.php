@@ -3,13 +3,30 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ImageStorageService
 {
     public function store(UploadedFile $file, string $directory): string
     {
-        return $file->store($directory, 'public');
+        $directory = trim($directory, '/');
+        $relativeDirectory = 'img/'.$directory;
+        $destination = public_path($relativeDirectory);
+        File::ensureDirectoryExists($destination);
+
+        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
+        $filename = Str::uuid()->toString().'.'.$extension;
+        $relativePath = $relativeDirectory.'/'.$filename;
+        $contents = (string) file_get_contents($file->getRealPath());
+
+        // La copia pública funciona sin `storage:link`; la copia del disco
+        // conserva compatibilidad con procesos y pruebas que leen ese disco.
+        File::put($destination.DIRECTORY_SEPARATOR.$filename, $contents);
+        Storage::disk('public')->put($relativePath, $contents);
+
+        return $relativePath;
     }
 
     public function url(?string $path): ?string
@@ -85,6 +102,8 @@ class ImageStorageService
                 unlink($fullPath);
             }
 
+            Storage::disk('public')->delete($path);
+
             return;
         }
 
@@ -147,7 +166,7 @@ class ImageStorageService
         }
 
         return is_file(public_path($this->legacyPublicPath($path)))
-            && ! Storage::disk('public')->exists($path);
+            || ! Storage::disk('public')->exists($path);
     }
 
     private function legacyPublicPath(string $path): string

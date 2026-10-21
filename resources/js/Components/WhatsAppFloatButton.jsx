@@ -21,9 +21,11 @@ export default function WhatsAppFloatButton() {
         return null;
     }
 
-    const href = `https://wa.me/${phone}?text=${encodeURIComponent(
-        'Hola, necesito ayuda con la intranet de Viajes Roxana.',
-    )}`;
+    const message = encodeURIComponent('Hola, necesito ayuda con la intranet de Viajes Roxana.');
+    const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const href = isMobile
+        ? `https://wa.me/${phone}?text=${message}`
+        : `https://web.whatsapp.com/send?phone=${phone}&text=${message}`;
 
     const startDrag = (event) => {
         const rect = event.currentTarget.getBoundingClientRect();

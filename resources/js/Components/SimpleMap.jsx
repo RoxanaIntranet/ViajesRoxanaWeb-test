@@ -5,8 +5,8 @@ import React, { useState, useEffect } from 'react';
  * Sin dependencias pesadas como Mapbox GL JS
  */
 const SimpleMap = ({ 
-    latitude = 4.6097, 
-    longitude = -74.0817, 
+    latitude,
+    longitude,
     zoom = 13,
     width = '100%', 
     height = '400px',
@@ -16,7 +16,7 @@ const SimpleMap = ({
     className = ''
 }) => {
     const [currentZoom, setCurrentZoom] = useState(zoom);
-    const [center, setCenter] = useState({ lat: latitude, lng: longitude });
+    const [center, setCenter] = useState({ lat: latitude,lng: longitude });
     const [mapError, setMapError] = useState(false);
 
     // Función para generar URL de tile de OpenStreetMap
@@ -50,7 +50,7 @@ const SimpleMap = ({
         const centerLng = markers.length > 0 ? markers[0].longitude : center.lng;
         const centerLat = markers.length > 0 ? markers[0].latitude : center.lat;
 
-        return `${baseUrl}/${markersParam}${centerLng},${centerLat},${currentZoom}/800x600@2x?access_token=${window.mapboxToken || 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA'}`;
+        return `${baseUrl}/${markersParam}${centerLng},${centerLat},${currentZoom}/800x600@2x?access_token=${window.mapboxToken || ''}`;
     };
 
     // Función para generar mapa con OpenStreetMap (fallback)

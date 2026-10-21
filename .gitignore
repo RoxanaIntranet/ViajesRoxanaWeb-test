@@ -17,6 +17,8 @@
 /public/build
 /public/hot
 /public/storage
+/public/img/equipajes/
+/public/img/grupos/
 /storage/*.key
 /storage/pail
 /vendor

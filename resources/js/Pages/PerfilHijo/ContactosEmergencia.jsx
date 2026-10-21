@@ -16,9 +16,14 @@ export default function ContactosEmergencia({ contactos = [], padre, estudianteN
         || (index === 0 ? clientErrors[field] : null)
         || errors[`contactos_emergencia.${index}.${field}`];
 
-    const update = (index, patch) => onChange(items.map((item, current) => current === index
-        ? { ...item, ...patch, recibe_notificaciones: true }
-        : item));
+    const normalizeNotificationOrder = (contacts) => contacts.map((item, current) => ({
+        ...item,
+        recibe_notificaciones: current === 0,
+        es_principal: current === 0,
+    }));
+    const update = (index, patch) => onChange(normalizeNotificationOrder(items.map((item, current) => current === index
+        ? { ...item, ...patch }
+        : item)));
     const contactReady = (contacto) => Boolean(String(contacto.nombre || '').trim())
         && PARENTESCOS_CONTACTO.includes(contacto.parentesco)
         && /^\d{6,15}$/.test(String(contacto.telefono || '').trim());
@@ -26,11 +31,11 @@ export default function ContactosEmergencia({ contactos = [], padre, estudianteN
     const canAdd = incompleteIndex === -1 && items.length < MAX_CONTACTOS_EMERGENCIA;
     const add = () => {
         if (!canAdd) return;
-        onChange([...items, emptyContactoEmergencia(false, { recibe_notificaciones: true })]);
+        onChange(normalizeNotificationOrder([...items, emptyContactoEmergencia(false, { recibe_notificaciones: false })]));
     };
     const remove = (index) => {
         const remaining = items.filter((_, current) => current !== index);
-        onChange(remaining.length ? remaining : [emptyContactoEmergencia(false, { recibe_notificaciones: true })]);
+        onChange(normalizeNotificationOrder(remaining.length ? remaining : [emptyContactoEmergencia(false, { recibe_notificaciones: true })]));
     };
 
     return (
@@ -71,7 +76,9 @@ export default function ContactosEmergencia({ contactos = [], padre, estudianteN
                                 </Field>
                             </div>
                         </div>
-                        <p className="vrx-whatsapp-note"><Bell size={16} aria-hidden="true" /> También recibirá avisos por WhatsApp.</p>
+                        <p className="vrx-whatsapp-note"><Bell size={16} aria-hidden="true" /> {index === 0
+                            ? 'Recibe los avisos por WhatsApp.'
+                            : 'No recibe WhatsApp. Lo llamaremos si los contactos anteriores no responden.'}</p>
                     </div>
                 ))}
                 {items.length < MAX_CONTACTOS_EMERGENCIA && <button type="button" onClick={add} disabled={!canAdd} className="vrx-add-contact inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-brand px-4 py-3 font-semibold text-brand hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-500"><Plus size={18} aria-hidden="true" /> Agregar otro contacto</button>}

@@ -51,7 +51,11 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
     const goHome = () => {
         window.sessionStorage.setItem('familyTab', 'datos');
         window.sessionStorage.setItem('familySelectedChildId', String(hijo.id));
-        router.visit(`/?tab=datos&hijo=${hijo.id}`);
+        router.visit(`/?tab=datos&hijo=${hijo.id}`, {
+            replace: true,
+            preserveState: false,
+            preserveScroll: false,
+        });
     };
 
     const form = screen === 'salud'

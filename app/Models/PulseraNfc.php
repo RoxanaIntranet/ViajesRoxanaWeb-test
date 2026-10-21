@@ -39,6 +39,8 @@ class PulseraNfc extends Model
 
     protected $table = 'pulseras_nfc';
 
+    protected $appends = ['url_publica'];
+
     protected $fillable = [
         'hijo_id',
         'participante_id',
@@ -59,9 +61,10 @@ class PulseraNfc extends Model
 
     public function getUrlPublicaAttribute(): string
     {
-        return $this->esMaleta()
-            ? route('ficha-publica.maleta', ['token' => $this->token])
-            : route('ficha-publica.show', ['token' => $this->token]);
+        return rtrim(config('nfc.base_url'), '/').route(
+            $this->esMaleta() ? 'ficha-publica.maleta' : 'ficha-publica.show',
+            ['token' => $this->token], false,
+        );
     }
 
     public function esMaleta(): bool

@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Equipaje;
 use App\Models\Hijo;
-use App\Models\User;
+use App\Models\{Grupo, Inscripcion, Paquete, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -118,12 +118,29 @@ class FamilyLuggageRegistrationTest extends TestCase
     {
         $parent = User::factory()->create(['rol' => 1]);
         $child = Hijo::factory()->for($parent)->create();
+        $package = Paquete::create(['nombre' => 'Viaje', 'destino' => 'Cusco', 'activo' => true]);
+        $group = Grupo::create(['paquete_id' => $package->id, 'nombre' => 'Grupo', 'activo' => true, 'fecha_inicio' => now()->subDay(), 'fecha_fin' => now()->addDay()]);
+        Inscripcion::create(['hijo_id' => $child->id, 'usuario_id' => $parent->id, 'paquete_id' => $package->id, 'grupo_id' => $group->id]);
         Equipaje::factory()->for($child)->create(['tip_maleta' => 'Maleta de 8 kg']);
         Equipaje::factory()->for($child)->create(['tip_maleta' => 'Maleta de 23 kg']);
         $url = route('equipaje.seguimiento-pdf', ['hijo' => $child->id]);
         $this->actingAs($parent)->get($url)->assertOk()->assertHeader('content-type', 'application/pdf');
         $other = User::factory()->create(['rol' => 1]);
         $this->actingAs($other)->get($url)->assertNotFound();
+    }
+
+    public function test_luggage_tracking_pdf_waits_until_the_first_trip_day_has_finished(): void
+    {
+        $parent = User::factory()->create(['rol' => 1]);
+        $child = Hijo::factory()->for($parent)->create();
+        Equipaje::factory()->for($child)->create(['tip_maleta' => 'Maleta de 23 kg']);
+        $package = Paquete::create(['nombre' => 'Viaje', 'destino' => 'Cusco', 'activo' => true]);
+        $group = Grupo::create(['paquete_id' => $package->id, 'nombre' => 'Grupo', 'activo' => true, 'fecha_inicio' => today(), 'fecha_fin' => today()->addDays(2)]);
+        Inscripcion::create(['hijo_id' => $child->id, 'usuario_id' => $parent->id, 'paquete_id' => $package->id, 'grupo_id' => $group->id]);
+        $url = route('equipaje.seguimiento-pdf', ['hijo' => $child->id]);
+        $this->actingAs($parent)->get($url)->assertForbidden();
+        $this->travel(1)->day();
+        $this->get($url)->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_combined_pdf_requires_both_bags_to_be_confirmed(): void

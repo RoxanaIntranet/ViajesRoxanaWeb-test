@@ -125,6 +125,18 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         } else if (window.sessionStorage.getItem('familyTab') === 'servicios') setFamilyTab('servicios');
     }, []);
 
+    useEffect(() => {
+        if (!selectedChild?.id) return;
+
+        window.sessionStorage.setItem('familySelectedChildId', String(selectedChild.id));
+        window.sessionStorage.setItem('familyTab', familyTab);
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', familyTab);
+        url.searchParams.set('hijo', String(selectedChild.id));
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    }, [selectedChild?.id, familyTab]);
+
     const changeTab = (nextTab) => {
         setFamilyTab(nextTab);
         window.sessionStorage.setItem('familyTab', nextTab);
@@ -133,6 +145,9 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     // Cargar última ubicación solo al abrir el mapa (evita Mapbox en cada visita al home)
     useEffect(() => {
         if (showLocationModal && selectedChild && selectedChild.id) {
+            const controller = new AbortController();
+            setLastLocation(null);
+            setLastUpdate(null);
             const fetchLastLocation = async () => {
                 setLocationLoading(true);
                 setLocationError(null);
@@ -144,10 +159,12 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                         },
-                        credentials: 'same-origin'
+                        credentials: 'same-origin',
+                        signal: controller.signal,
                     });
 
                     const { location } = await readLastLocationResponse(response);
+                    if (controller.signal.aborted) return;
 
                     if (location) {
                         setLastLocation(location);
@@ -158,10 +175,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                 location.longitude, 
                                 location.latitude
                             );
-                            setCurrentAddress(addressData.address);
+                            if (!controller.signal.aborted) setCurrentAddress(addressData.address);
                         } catch (geoError) {
                             console.error('Error en geocodificación inversa:', geoError);
-                            setCurrentAddress('Dirección no disponible');
+                            if (!controller.signal.aborted) setCurrentAddress('Dirección no disponible');
                         }
                     } else {
                         setLastLocation(null);
@@ -169,23 +186,22 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                         setLocationError(null);
                     }
                 } catch (error) {
+                    if (controller.signal.aborted) return;
                     console.error('Error cargando ubicación del hijo:', error);
                     setLocationError(null);
                     setCurrentAddress(EMPTY_LOCATION_TITLE);
                     setLastLocation(null);
                 } finally {
-                    setLocationLoading(false);
+                    if (!controller.signal.aborted) setLocationLoading(false);
                 }
             };
 
             fetchLastLocation();
+            const timer = window.setInterval(fetchLastLocation, 30_000);
+            return () => { controller.abort(); window.clearInterval(timer); };
         }
     }, [selectedChild, showLocationModal]);
 
-    // Asignar token globalmente para SimpleMap
-    useEffect(() => {
-        window.mapboxToken = 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA';
-    }, []);
 
     // Si no hay usuario, no renderizar nada mientras se redirige
     if (!user) {
@@ -202,8 +218,13 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const esFullDay = activeGrupo?.tipo_viaje === TIPO_VIAJE_FULL_DAY;
     const canSeeFichas = Boolean(activeGrupo?.ver_fichas);
     const tripLabel = tripHeading(activeGrupo);
+    const personalDataComplete = Boolean(
+        String(selectedChild?.genero || '').trim()
+        && String(selectedChild?.pais_origen || '').trim()
+        && String(selectedChild?.celular || '').trim()
+    );
     const formRows = [
-        { id: 'perfil', title: 'Datos personales', description: 'Identidad y datos opcionales del estudiante', icon: User, status: 'Opcional' },
+        { id: 'perfil', title: 'Datos personales', description: 'Identidad y datos del estudiante', icon: User, status: personalDataComplete ? 'Completado' : 'Pendiente' },
         { id: 'emergencia', title: 'Contactos de emergencia', description: 'Contactos e indicaciones para una emergencia', icon: ShieldCheck, status: formState(selectedChild?.porcentaje_perfil) },
         ...(canSeeFichas ? [
             { id: 'salud', title: 'Ficha médica', description: 'Salud, alergias y medicamentos', icon: HeartPulse, status: formState(selectedChild?.salud_ficha?.porcentaje_salud) },
@@ -212,7 +233,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         ...(!esFullDay ? [{ id: 'equipaje', title: 'Equipaje', description: 'Registro e identificación de la maleta', icon: Briefcase, status: (selectedChild?.equipajes?.length || 0) > 0 ? 'Completado' : 'Pendiente' }] : []),
     ];
     const completedForms = formRows.filter((item) => item.status === 'Completado').length;
-    const canExportPdf = formRows.every((item) => item.status === 'Opcional' || item.status === 'Completado');
+    const canExportPdf = formRows.every((item) => item.status === 'Completado');
 
 
     return (
@@ -357,7 +378,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                 </> : <h1>{selectedChild.nombres}</h1>}
                             </div>
                             <article className="family-trip-summary" aria-label={tripLabel}>
-                                <img src={activePaquete?.imagen_url || '/imgs/viajebaner.jpg'} alt={destinoLabel ? `Viaje a ${destinoLabel}` : 'Viaje de Viajes Roxana'} />
+                                <img src={activeGrupo?.imagen_url || activePaquete?.imagen_url || '/imgs/viajebaner.jpg'} alt={destinoLabel ? `Viaje a ${destinoLabel}` : 'Viaje de Viajes Roxana'} />
                                 <div className="family-trip-copy">
                                     <p className="family-trip-label">{tripLabel}</p>
                                     <h2>{activePaquete?.destino || destinoLabel || 'Destino por confirmar'}</h2>

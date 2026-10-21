@@ -17,8 +17,8 @@ class NfcModeController extends Controller
         $modes = NfcMode::query()
             ->with('creator:id,name')
             ->withCount('scans')
-            ->orderByDesc('is_active')
-            ->latest('updated_at')
+            ->orderBy('sort_order')
+            ->orderBy('id')
             ->get()
             ->map(fn (NfcMode $mode) => [
                 'id' => $mode->id,
@@ -26,6 +26,8 @@ class NfcModeController extends Controller
                 'type' => $mode->type,
                 'message' => $mode->message,
                 'color' => $mode->color,
+                'visibility' => $mode->visibility,
+                'sort_order' => $mode->sort_order,
                 'is_active' => $mode->is_active,
                 'activated_at' => $mode->activated_at?->toIso8601String(),
                 'creator' => $mode->creator?->name,
@@ -59,6 +61,7 @@ class NfcModeController extends Controller
         $validated = $this->validateMode($request);
         $validated['created_by'] = $request->user()->id;
         $validated['is_active'] = false;
+        $validated['sort_order'] = ((int) NfcMode::query()->max('sort_order')) + 1;
 
         NfcMode::create($validated);
 
@@ -96,6 +99,22 @@ class NfcModeController extends Controller
         return back()->with('success', 'Modo automático desactivado. Los escaneos vuelven a funcionar normalmente.');
     }
 
+    public function reorder(Request $request)
+    {
+        $validated = $request->validate([
+            'mode_ids' => ['required', 'array'],
+            'mode_ids.*' => ['required', 'integer', 'distinct', 'exists:nfc_modes,id'],
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            foreach ($validated['mode_ids'] as $index => $id) {
+                NfcMode::query()->whereKey($id)->update(['sort_order' => $index + 1]);
+            }
+        });
+
+        return back()->with('success', 'Orden de eventos actualizado.');
+    }
+
     public function destroy(NfcMode $nfcMode)
     {
         abort_if($nfcMode->is_active, 422, 'Desactiva el modo antes de eliminarlo.');
@@ -113,11 +132,9 @@ class NfcModeController extends Controller
                 'required',
                 'string',
                 'max:'.WhatsAppService::LIMITE_MENSAJE_SEGUIMIENTO,
-                'not_regex:/\{mapa\}/i',
             ],
             'color' => ['required', Rule::in(NfcMode::COLORS)],
-        ], [
-            'message.not_regex' => 'Los modos automáticos no admiten {mapa}; usa el envío manual para incluir ubicación.',
+            'visibility' => ['required', Rule::in(['child', 'luggage', 'internal'])],
         ]);
     }
 }

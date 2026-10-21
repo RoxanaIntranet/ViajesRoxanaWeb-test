@@ -1,145 +1,52 @@
 <?php
-
 namespace Tests\Feature;
-
-use App\Models\Grupo;
-use App\Models\Hijo;
-use App\Models\Paquete;
-use App\Models\Trazabilidad;
-use App\Models\User;
-use App\Services\GeolocalizacionRedisService;
+use App\Models\{Grupo, Hijo, Inscripcion, Paquete, User};
+use App\Services\GpsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-
 class HijoLocationTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_parent_without_trazabilidad_gets_friendly_empty_response(): void
+    private function family(): array
     {
-        [$padre, $hijo] = $this->padreConHijo();
-
-        $this->mock(GeolocalizacionRedisService::class, function ($mock) {
-            $mock->shouldReceive('getLocation')->andReturn(null);
+        $parent = User::factory()->create(['rol' => 1]);
+        $child = Hijo::factory()->for($parent)->create();
+        $package = Paquete::create(['nombre' => 'Viaje', 'destino' => 'Cusco', 'activo' => true]);
+        $group = Grupo::create(['nombre' => 'Grupo', 'activo' => true, 'paquete_id' => $package->id, 'gps_device_id' => 7, 'fecha_inicio' => now()->subDay(), 'fecha_fin' => now()->addDay()]);
+        Inscripcion::create(['hijo_id' => $child->id, 'usuario_id' => $parent->id, 'paquete_id' => $package->id, 'grupo_id' => $group->id]);
+        return [$parent, $child, $group];
+    }
+    public function test_parent_sees_only_assigned_group_device(): void
+    {
+        [$parent, $child, $group] = $this->family();
+        $this->mock(GpsService::class, function ($mock) use ($group) {
+            $mock->shouldReceive('forGroup')->once()->withArgs(fn ($value) => $value->id === $group->id)
+                ->andReturn(['lat' => -12.1, 'lng' => -77.2, 'timestamp' => now()->toISOString(), 'status' => 'online', 'name' => 'Bus']);
         });
-
-        $this->actingAs($padre)
-            ->getJson(route('web.hijo.location.last', $hijo))
-            ->assertOk()
-            ->assertJson([
-                'success' => true,
-                'location' => null,
-                'message' => 'Ubicación aún no registrada',
-            ]);
+        $this->actingAs($parent)->getJson(route('web.hijo.location.last', $child))->assertOk()
+            ->assertJsonPath('location.latitude', -12.1)->assertJsonPath('location.descripcion', 'Bus');
     }
-
-    public function test_parent_sees_latest_trazabilidad_coordinates_and_message(): void
+    public function test_no_device_returns_empty_and_outage_returns_unavailable(): void
     {
-        [$padre, $hijo, $paquete, $grupo] = $this->padreConHijo();
-
-        Trazabilidad::create([
-            'paquete_id' => $paquete->id,
-            'grupo_id' => $grupo->id,
-            'hijo_id' => $hijo->id,
-            'descripcion' => 'Llegamos al hotel',
-            'latitud' => '-13.1631',
-            'longitud' => '-72.5450',
-        ]);
-
-        $this->mock(GeolocalizacionRedisService::class, function ($mock) {
-            $mock->shouldReceive('getLocation')->never();
-        });
-
-        $this->actingAs($padre)
-            ->getJson(route('web.hijo.location.last', $hijo))
-            ->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('location.latitude', -13.1631)
-            ->assertJsonPath('location.longitude', -72.5450)
-            ->assertJsonPath('location.descripcion', 'Llegamos al hotel');
+        [$parent, $child, $group] = $this->family();
+        $group->update(['gps_device_id' => null]);
+        $this->actingAs($parent)->getJson(route('web.hijo.location.last', $child))->assertOk()->assertJsonPath('location', null);
+        $this->mock(GpsService::class, fn ($mock) => $mock->shouldReceive('forGroup')->andThrow(new \RuntimeException()));
+        $this->getJson(route('web.hijo.location.last', $child))->assertStatus(503)->assertJsonPath('location', null);
     }
-
-    public function test_trazabilidad_is_not_hidden_by_redis_live_gps(): void
+    public function test_other_parent_cannot_read_child_location(): void
     {
-        [$padre, $hijo, $paquete, $grupo] = $this->padreConHijo();
-
-        Trazabilidad::create([
-            'paquete_id' => $paquete->id,
-            'grupo_id' => $grupo->id,
-            'hijo_id' => $hijo->id,
-            'descripcion' => 'En el bus',
-            'latitud' => '-12.0464',
-            'longitud' => '-77.0428',
-        ]);
-
-        $this->mock(GeolocalizacionRedisService::class, function ($mock) use ($hijo) {
-            $mock->shouldReceive('getLocation')
-                ->with($hijo->id)
-                ->andReturn([
-                    'latitud' => -16.4090,
-                    'longitud' => -71.5375,
-                    'timestamp' => now()->toISOString(),
-                ]);
-        });
-
-        $this->actingAs($padre)
-            ->getJson(route('web.hijo.location.last', $hijo))
-            ->assertOk()
-            ->assertJsonPath('location.latitude', -12.0464)
-            ->assertJsonPath('location.longitude', -77.0428)
-            ->assertJsonPath('location.descripcion', 'En el bus');
+        [, $child] = $this->family();
+        $this->actingAs(User::factory()->create(['rol' => 1]))->getJson(route('web.hijo.location.last', $child))->assertForbidden();
     }
 
-    public function test_redis_outage_does_not_return_http_500(): void
+    public function test_device_list_is_admin_only_and_simulation_route_is_removed(): void
     {
-        [$padre, $hijo] = $this->padreConHijo();
-
-        $this->mock(GeolocalizacionRedisService::class, function ($mock) {
-            $mock->shouldReceive('getLocation')->andThrow(new \RuntimeException('Redis down'));
-        });
-
-        $this->actingAs($padre)
-            ->getJson(route('web.hijo.location.last', $hijo))
-            ->assertOk()
-            ->assertJson([
-                'success' => true,
-                'location' => null,
-                'message' => 'Ubicación aún no registrada',
-            ]);
+        [$parent, $child] = $this->family();
+        $this->actingAs($parent)->getJson(route('gps.devices'))->assertForbidden();
+        $this->postJson('/hijo-location/'.$child->id.'/simulate', [])->assertNotFound();
+        $this->mock(GpsService::class, fn ($mock) => $mock->shouldReceive('devices')->once()->andReturn([]));
+        $this->actingAs(User::factory()->create(['is_admin' => true]))->getJson(route('gps.devices'))->assertOk()->assertJsonPath('devices', []);
     }
 
-    public function test_other_parent_cannot_view_location(): void
-    {
-        [, $hijo] = $this->padreConHijo();
-        $otroPadre = User::factory()->create(['rol' => 1]);
-
-        $this->actingAs($otroPadre)
-            ->getJson(route('web.hijo.location.last', $hijo))
-            ->assertForbidden();
-    }
-
-    /**
-     * @return array{0: User, 1: Hijo, 2: Paquete, 3: Grupo}
-     */
-    private function padreConHijo(): array
-    {
-        $padre = User::factory()->create(['rol' => 1]);
-        $hijo = Hijo::factory()->for($padre)->create();
-
-        $paquete = Paquete::create([
-            'nombre' => 'Viaje Cusco',
-            'destino' => 'Cusco',
-            'activo' => true,
-        ]);
-
-        $grupo = Grupo::create([
-            'paquete_id' => $paquete->id,
-            'nombre' => 'Grupo A',
-            'fecha_inicio' => now()->subDay()->toDateString(),
-            'fecha_fin' => now()->addDay()->toDateString(),
-            'activo' => true,
-        ]);
-
-        return [$padre, $hijo, $paquete, $grupo];
-    }
 }

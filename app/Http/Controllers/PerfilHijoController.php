@@ -25,7 +25,8 @@ class PerfilHijoController extends Controller
             ->latest('id')->first();
         abort_if($request->filled('inscripcion') && !$inscripcion, 404);
         $grupo = $inscripcion?->grupo;
-        $completo = (int) $hijo->porcentaje_perfil >= 100;
+        $completo = $this->datosPersonalesCompletos($hijo)
+            && (int) $hijo->porcentaje_perfil >= 100;
         if ($grupo?->ver_fichas) {
             $completo = $completo
                 && (int) ($hijo->saludFicha?->porcentaje_salud ?? 0) >= 100
@@ -72,8 +73,8 @@ class PerfilHijoController extends Controller
         }
 
         $request->validate([
-            'genero' => 'nullable|string|in:masculino,femenino,otro',
-            'pais_origen' => 'nullable|string|max:100',
+            'genero' => 'required_if:seccion,datos_personales|nullable|string|in:masculino,femenino,otro',
+            'pais_origen' => 'required_if:seccion,datos_personales|nullable|string|max:100',
             'celular' => 'required_if:seccion,datos_personales|nullable|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
             'informacion_adicional' => 'nullable|string|max:1000',
             'contactos_emergencia' => 'nullable|array|max:5',
@@ -85,6 +86,8 @@ class PerfilHijoController extends Controller
             'contactos_emergencia.*.es_principal' => 'sometimes|boolean',
         ], [
             'genero.in' => 'Selecciona un género válido',
+            'genero.required_if' => 'Seleccione el género del estudiante.',
+            'pais_origen.required_if' => 'Ingrese el país de origen del estudiante.',
             'celular.required_if' => 'Ingrese el teléfono del estudiante.',
             'celular.regex' => 'El celular del estudiante solo admite números',
             'contactos_emergencia.max' => 'Puede agregar hasta 5 contactos de emergencia',
@@ -510,7 +513,7 @@ class PerfilHijoController extends Controller
             'nutricionFicha:id,hijo_id,porcentaje_nutricion',
         ]);
 
-        if ((int) $hijo->porcentaje_perfil !== 100) {
+        if (! $this->datosPersonalesCompletos($hijo) || (int) $hijo->porcentaje_perfil !== 100) {
             return false;
         }
 
@@ -646,7 +649,7 @@ class PerfilHijoController extends Controller
                 'nombre' => $nombre,
                 'parentesco' => trim((string) ($contacto['parentesco'] ?? 'Otros')),
                 'telefono' => $telefono,
-                'recibe_notificaciones' => true,
+                'recibe_notificaciones' => $index === 0,
                 'es_principal' => $index === 0,
             ]);
 
@@ -663,6 +666,13 @@ class PerfilHijoController extends Controller
             ->contains(fn ($numero) => $this->hasFilledValue($numero));
 
         return $hasEmergencyContact ? 100 : 0;
+    }
+
+    private function datosPersonalesCompletos(Hijo $hijo): bool
+    {
+        return $this->hasFilledValue($hijo->genero)
+            && $this->hasFilledValue($hijo->pais_origen)
+            && $this->hasFilledValue($hijo->celular);
     }
 
     private function calculateSaludPercentage(array $data): int

@@ -30,7 +30,7 @@ class GeolocalizacionSeeder extends Seeder
             'id' => 23
         ], [
             'user_id' => 1, // Asumiendo que existe user ID 1
-            'nombres' => 'Leonardo Calderon',
+            'nombres' => 'Angel Jimenez',
             'doc_tipo' => 'TI',
             'doc_numero' => '1234567890',
             'nums_emergencia' => json_encode(['3001234567', '3009876543']),
@@ -124,7 +124,7 @@ class GeolocalizacionSeeder extends Seeder
             ]);
         }
 
-        $this->command->info('✅ Datos específicos creados para hijo ID 23 (Leonardo Calderon)');
+        $this->command->info('✅ Datos específicos creados para hijo ID 23 (Angel Jimenez)');
         $this->command->info('📍 Total de puntos: ' . (count($locations) + count($recentLocations)));
         $this->command->info('🗺️ Última ubicación: ' . end($recentLocations)[2]);
     }

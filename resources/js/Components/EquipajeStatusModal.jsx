@@ -5,25 +5,38 @@ import Modal from '@/Components/Modal';
 import InteractiveMap from '@/Components/InteractiveMap';
 import ErrorBoundary from '@/Components/ErrorBoundary';
 import { readLastLocationResponse } from '@/utils/locationHelpers';
-import { monitoringStatus, locationWithinTrip } from '@/utils/monitoringStatus';
+import { canExportDailyTracking, monitoringStatus, locationWithinTrip } from '@/utils/monitoringStatus';
 import { relevantEnrollment } from '@/utils/tripPresentation';
 
 export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
     const [now, setNow] = useState(() => new Date());
     const [location, setLocation] = useState(null);
-    const controls = [
-        { title: 'Maleta recibida y verificada' },
-        { title: 'Maleta entregada en el counter' },
-        { title: 'Maleta recogida en Punta Cana' },
-        { title: `Maleta en camino con ${selectedChild?.nombres || 'el estudiante'}` },
-    ];
+    const [controls, setControls] = useState([]);
+    const [error, setError] = useState(false);
     useEffect(() => {
         if (!show || !selectedChild?.id) return undefined;
         const controller = new AbortController();
         setLocation(null);
-        fetch(`/hijo-location/${selectedChild.id}/last`, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal })
-            .then(readLastLocationResponse).then(({ location: latest }) => setLocation(latest)).catch(() => {});
-        return () => controller.abort();
+        setControls([]);
+        const refreshControls = async () => {
+            try {
+                const response = await fetch(`/hijo-location/${selectedChild.id}/checkpoints?visibility=luggage`, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal });
+                if (!response.ok) throw new Error();
+                const points = await response.json();
+                if (!controller.signal.aborted) { setControls(points.checkpoints || []); setError(false); }
+            } catch (error) { if (error.name !== 'AbortError') setError(true); }
+        };
+        const refreshLocation = async () => {
+            try {
+                const gps = await fetch(`/hijo-location/${selectedChild.id}/last`, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal }).then(readLastLocationResponse);
+                if (!controller.signal.aborted) setLocation(gps.location);
+            } catch { /* La ubicación no bloquea los controles. */ }
+        };
+        refreshControls();
+        refreshLocation();
+        const timer = window.setInterval(refreshControls, 5_000);
+        const locationTimer = window.setInterval(refreshLocation, 30_000);
+        return () => { controller.abort(); window.clearInterval(timer); window.clearInterval(locationTimer); };
     }, [show, selectedChild?.id]);
     useEffect(() => {
         if (!show) return undefined;
@@ -35,6 +48,7 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
     const status = monitoringStatus(group, null, now);
     const title = { pending: 'Viaje por confirmar', before: 'Antes del viaje', 'no-signal': 'Viaje en curso', finished: 'Viaje finalizado' }[status];
     const bags = (selectedChild?.equipajes || []).filter((bag) => bag.tip_maleta === 'Maleta de 23 kg');
+    const canExportTracking = canExportDailyTracking(group, now);
     return <Modal show={show} onClose={onClose} maxWidth="xl">
         <div className="bg-[#fff1f2] p-4 sm:p-6">
             <div className="flex items-center justify-between gap-3">
@@ -61,13 +75,15 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
                 {bags.length === 0 && <p className="mt-5 rounded-xl bg-gray-50 p-4 text-gray-700">No hay una maleta de bodega registrada. El seguimiento es solo para equipaje de bodega.</p>}
             </section>
             {bags.length > 0 && <section className="mt-3 rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
-                <div className="flex items-center justify-between gap-3"><h3 className="text-base font-bold text-gray-950">Recorrido de mi maleta</h3><span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-800">4 controles</span></div>
-                <ol className="mt-5">{controls.map((item, index) => <li key={`${index}-${item.title}`} className="relative flex gap-3 pb-6 last:pb-0">
+                <div className="flex items-center justify-between gap-3"><h3 className="text-base font-bold text-gray-950">Recorrido de mi maleta</h3><span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-800">{controls.length} controles</span></div>
+                <p role="status" className="mt-3 text-sm text-gray-600">{error ? 'No se pudo consultar el seguimiento.' : !controls.length ? 'Todavía no hay puntos de control registrados.' : ''}</p>
+                <ol className="mt-5">{controls.map((item, index) => <li key={`${index}-${item.description}`} className="relative flex gap-3 pb-6 last:pb-0">
                     {index < controls.length - 1 && <span className="absolute bottom-0 left-[15px] top-8 w-0.5 bg-red-100" aria-hidden="true" />}
                     <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-red-50 text-brand" aria-hidden="true"><Clock size={17} /></span>
-                    <div className="min-w-0 flex-1"><p className="break-words text-base font-medium text-gray-800">{item.title}</p><span className="mt-1 inline-block text-sm font-semibold text-brand">Por confirmar</span></div>
+                    <div className="min-w-0 flex-1"><p className="break-words text-base font-medium text-gray-800">{item.description}</p><span className="mt-1 inline-block text-sm font-semibold text-brand">{item.timestamp ? new Date(item.timestamp).toLocaleString('es-PE', { timeZone: 'America/Lima' }) : 'Pendiente de escaneo'}</span></div>
                 </li>)}</ol>
-                <a href={route('equipaje.seguimiento-pdf', { hijo: selectedChild.id })} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Download size={20} aria-hidden="true" />Exportar seguimiento a PDF</a>
+                {canExportTracking ? <a href={route('equipaje.seguimiento-pdf', { hijo: selectedChild.id })} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Download size={20} aria-hidden="true" />Exportar seguimiento a PDF</a>
+                    : <p className="mt-5 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">El reporte estará disponible al terminar el primer día del viaje. Después se actualiza con el recorrido acumulado de cada día y queda disponible al finalizar el viaje.</p>}
             </section>}
         </div>
     </Modal>;

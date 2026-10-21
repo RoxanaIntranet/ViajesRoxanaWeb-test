@@ -12,6 +12,8 @@ class NfcMode extends Model
 
     protected $fillable = [
         'name',
+        'visibility',
+        'sort_order',
         'type',
         'message',
         'color',
@@ -21,6 +23,7 @@ class NfcMode extends Model
     ];
 
     protected $casts = [
+        'sort_order' => 'integer',
         'is_active' => 'boolean',
         'activated_at' => 'datetime',
     ];

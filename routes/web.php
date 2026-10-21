@@ -199,9 +199,11 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/hijos', [HijoController::class, 'store'])->name('hijos.store');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/gps/devices', [App\Http\Controllers\GpsController::class, 'index'])->name('gps.devices');
         Route::get('/nfc-modes', [NfcModeController::class, 'index'])->name('nfc-modes.index');
         Route::post('/nfc-modes', [NfcModeController::class, 'store'])->name('nfc-modes.store');
         Route::put('/nfc-modes/{nfcMode}', [NfcModeController::class, 'update'])->name('nfc-modes.update');
+        Route::patch('/nfc-modes/reorder', [NfcModeController::class, 'reorder'])->name('nfc-modes.reorder');
         Route::patch('/nfc-modes/{nfcMode}/activate', [NfcModeController::class, 'activate'])->name('nfc-modes.activate');
         Route::patch('/nfc-modes/{nfcMode}/deactivate', [NfcModeController::class, 'deactivate'])->name('nfc-modes.deactivate');
         Route::delete('/nfc-modes/{nfcMode}', [NfcModeController::class, 'destroy'])->name('nfc-modes.destroy');
@@ -299,7 +301,6 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('/{hijo:id}/last', [App\Http\Controllers\HijoLocationController::class, 'getLastLocation'])->name('hijo.location.last');
         Route::get('/{hijo:id}/history', [App\Http\Controllers\HijoLocationController::class, 'getLocationHistory'])->name('hijo.location.history');
         Route::get('/{hijo:id}/stats', [App\Http\Controllers\HijoLocationController::class, 'getLocationStats'])->name('hijo.location.stats');
-        Route::post('/{hijo:id}/simulate', [App\Http\Controllers\HijoLocationController::class, 'simulateLocationUpdate'])->name('hijo.location.simulate');
     });
 
     // Rutas web para ubicación de hijos (para componentes frontend)
@@ -308,7 +309,6 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::get('/hijo-location/{hijo:id}/checkpoints/pdf', [App\Http\Controllers\HijoLocationController::class, 'exportCheckpoints'])->name('web.hijo.location.checkpoints.pdf');
     Route::get('/hijo-location/{hijo:id}/history', [App\Http\Controllers\HijoLocationController::class, 'getLocationHistory'])->name('web.hijo.location.history');
     Route::get('/hijo-location/{hijo:id}/stats', [App\Http\Controllers\HijoLocationController::class, 'getLocationStats'])->name('web.hijo.location.stats');
-    Route::post('/hijo-location/{hijo:id}/simulate', [App\Http\Controllers\HijoLocationController::class, 'simulateLocationUpdate'])->name('web.hijo.location.simulate');
 
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');

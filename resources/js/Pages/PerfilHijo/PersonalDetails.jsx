@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
-import { LockKeyhole, ShieldCheck, Save, UserRound, CircleHelp } from 'lucide-react';
+import { LockKeyhole, ShieldCheck, Save, CircleHelp, MessageCircle } from 'lucide-react';
 import './formDatosPersonales.css';
 import { PhoneWithCountryInput } from '@/Pages/PerfilHijo/formUi';
 import { resolvePhoneAutofill, splitStoredPhone } from '@/utils/phoneCountry';
@@ -38,26 +38,28 @@ export default function PersonalDetails({ hijo }) {
     };
     return <form onSubmit={submit} className="vrx-perfil vrx-personal space-y-5">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="identity-title">
-            <div className="flex items-center gap-3"><UserRound className="text-red-700" aria-hidden="true" /><h2 id="identity-title" className="font-bold">Identidad del estudiante</h2></div>
-            <p className="mt-2 inline-flex items-center gap-2 text-sm text-slate-600"><LockKeyhole size={16} aria-hidden="true" /> Solo lectura</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="identity-title" className="font-bold">Identidad del estudiante</h2>
+                <span className="inline-flex items-center gap-1 text-sm text-slate-600"><LockKeyhole size={14} aria-hidden="true" /> Solo lectura</span>
+            </div>
             <dl className="mt-5 grid gap-5 sm:grid-cols-2">
                 <div className="sm:col-span-2"><dt className="text-sm text-slate-600">Nombre completo</dt><dd className="mt-1 break-words text-lg font-semibold text-slate-900">{hijo.nombres || 'No registrado'}</dd></div>
                 <div><dt className="text-sm text-slate-600">Documento de identidad</dt><dd className="mt-1 break-words font-semibold text-slate-900">{hijo.doc_numero || 'No registrado'}</dd></div>
                 <div><dt className="text-sm text-slate-600">Fecha de nacimiento</dt><dd className="mt-1 font-semibold text-slate-900">{birthLabel}</dd></div>
             </dl>
-            <p className="mt-5 border-t border-slate-100 pt-4 text-sm text-slate-600">¿Hay un error? {agencyWhatsApp ? <a href={agencyWhatsApp} target="_blank" rel="noopener noreferrer" className="vrx-agency-whatsapp" aria-label="Contacte a la agencia por WhatsApp (abre en otra pestaña)">Contacte a la agencia</a> : 'Contacte a la agencia.'}</p>
+            <p className="mt-5 flex items-start gap-2 border-t border-slate-100 pt-4 text-sm text-slate-600"><MessageCircle size={17} className="mt-0.5 shrink-0 text-green-600" aria-hidden="true" /><span>¿Detectó un error? {agencyWhatsApp ? <a href={agencyWhatsApp} target="_blank" rel="noopener noreferrer" className="vrx-agency-whatsapp" aria-label="Escribir a la agencia por WhatsApp (abre en otra pestaña)">Escríbanos por WhatsApp para corregirlo.</a> : 'Comuníquese con la agencia para corregirlo.'}</span></p>
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="optional-title">
-            <h2 id="optional-title" className="font-bold">Datos adicionales del estudiante</h2>
-            <p id="optional-help" className="mt-2 text-slate-600">Género y país son opcionales.</p>
+            <h2 id="optional-title" className="font-bold">Datos del estudiante</h2>
+            <p id="optional-help" className="mt-2 text-slate-600">Complete estos datos para habilitar la exportación del PDF.</p>
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
-                <div><label htmlFor="genero" className="font-semibold">Género</label>
-                    <select id="genero" className={fieldClass} value={data.genero} onChange={e => setData('genero', e.target.value)} aria-invalid={!!errors.genero} aria-describedby={errors.genero ? 'genero-error' : 'optional-help'}>
-                        <option value="">Prefiero no indicarlo</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="otro">Otro</option>
+                <div><label htmlFor="genero" className="font-semibold">Género <span className="text-sm font-normal text-red-700">(obligatorio)</span></label>
+                    <select id="genero" required className={fieldClass} value={data.genero} onChange={e => setData('genero', e.target.value)} aria-invalid={!!errors.genero} aria-describedby={errors.genero ? 'genero-error' : 'optional-help'}>
+                        <option value="">Seleccione una opción</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="otro">Otro</option>
                     </select>{errors.genero && <p id="genero-error" role="alert" className="mt-2 text-red-700">{errors.genero}</p>}
                 </div>
-                <div><label htmlFor="pais_origen" className="font-semibold">País de origen</label>
-                    <input id="pais_origen" autoComplete="country-name" maxLength={100} className={fieldClass} value={data.pais_origen} placeholder="Ej.: Perú" onChange={e => setData('pais_origen', e.target.value)} aria-invalid={!!errors.pais_origen} aria-describedby={errors.pais_origen ? 'pais_origen-error' : undefined} />
+                <div><label htmlFor="pais_origen" className="font-semibold">País de origen <span className="text-sm font-normal text-red-700">(obligatorio)</span></label>
+                    <input id="pais_origen" required autoComplete="country-name" maxLength={100} className={fieldClass} value={data.pais_origen} placeholder="Ej.: Perú" onChange={e => setData('pais_origen', e.target.value)} aria-invalid={!!errors.pais_origen} aria-describedby={errors.pais_origen ? 'pais_origen-error' : undefined} />
                     {errors.pais_origen && <p id="pais_origen-error" role="alert" className="mt-2 text-red-700">{errors.pais_origen}</p>}
                 </div>
                 <div className="sm:col-span-2">

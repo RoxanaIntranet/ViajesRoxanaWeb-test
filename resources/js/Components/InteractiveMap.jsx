@@ -8,8 +8,8 @@ import MapControls from './MapControls';
  * Permite navegación completa, zoom, pan y marcadores interactivos
  */
 const InteractiveMap = ({
-    latitude = 4.6097,
-    longitude = -74.0817,
+    latitude,
+    longitude,
     zoom = 13,
     width = '100%',
     height = '400px',
@@ -30,10 +30,20 @@ const InteractiveMap = ({
     const [isRefreshing, setIsRefreshing] = useState(false);
 
     // Token de Mapbox
-    const token = accessToken || window.mapboxToken || 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA';
+    const [token, setToken] = useState(accessToken);
+    useEffect(() => {
+        if (accessToken) { setToken(accessToken); return; }
+        const controller = new AbortController();
+        fetch('/api/mapbox/token', { headers: { Accept: 'application/json' }, signal: controller.signal })
+            .then(response => response.json()).then(data => {
+                if (data.access_token) setToken(data.access_token);
+                else setMapError('El mapa no está configurado.');
+            }).catch(error => { if (error.name !== 'AbortError') setMapError('No se pudo cargar el mapa.'); });
+        return () => controller.abort();
+    }, [accessToken]);
 
     useEffect(() => {
-        if (map.current) return; // Inicializar mapa solo una vez
+        if (!token || !Number.isFinite(latitude) || !Number.isFinite(longitude) || map.current) return;
 
         try {
             mapboxgl.accessToken = token;
@@ -43,22 +53,12 @@ const InteractiveMap = ({
                 style: 'mapbox://styles/mapbox/streets-v12',
                 center: [longitude, latitude],
                 zoom: zoom,
-                attributionControl: false
+                attributionControl: true
             });
 
             if (showControls) {
                 map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
                 map.current.addControl(new mapboxgl.FullscreenControl(), 'top-right');
-                map.current.addControl(
-                    new mapboxgl.GeolocateControl({
-                        positionOptions: {
-                            enableHighAccuracy: true
-                        },
-                        trackUserLocation: true,
-                        showUserHeading: true
-                    }),
-                    'top-right'
-                );
             }
 
             // Evento cuando el mapa se carga completamente
@@ -86,9 +86,11 @@ const InteractiveMap = ({
             markersRef.current.forEach(marker => marker.remove());
             if (map.current) {
                 map.current.remove();
+                map.current = null;
+                setMapLoaded(false);
             }
         };
-    }, []);
+    }, [token]);
 
     // Actualizar centro del mapa cuando cambian las coordenadas
     useEffect(() => {
@@ -277,48 +279,11 @@ const InteractiveMap = ({
     };
 
     // Función para refrescar la ubicación
-    const handleRefreshLocation = () => {
-        setIsRefreshing(true);
-        
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    const { latitude: newLat, longitude: newLng } = position.coords;
-                    if (map.current) {
-                        // Actualizar vista del mapa
-                        map.current.flyTo({
-                            center: [newLng, newLat],
-                            zoom: 15,
-                            duration: 1000
-                        });
-                        
-                        // Actualizar marcador de ubicación actual
-                        if (currentLocationMarkerRef.current) {
-                            currentLocationMarkerRef.current.setLngLat([newLng, newLat]);
-                            
-                            // Actualizar popup con nuevas coordenadas
-                            const newPopup = new mapboxgl.Popup({ offset: 25 })
-                                .setHTML(`
-                                    <div class="p-3">
-                                        <h3 class="font-semibold text-blue-600 mb-1">📍 Su ubicación actual</h3>
-                                        <p class="text-sm text-gray-600">Lat: ${newLat.toFixed(6)}</p>
-                                        <p class="text-sm text-gray-600">Lng: ${newLng.toFixed(6)}</p>
-                                    </div>
-                                `);
-                            currentLocationMarkerRef.current.setPopup(newPopup);
-                        }
-                    }
-                    setIsRefreshing(false);
-                },
-                (error) => {
-                    console.error('Error obteniendo ubicación:', error);
-                    setIsRefreshing(false);
-                }
-            );
-        } else {
-            setIsRefreshing(false);
-        }
-    };
+    if (mapError && Number.isFinite(latitude) && Number.isFinite(longitude)) {
+        const bbox = [longitude - 0.015, latitude - 0.01, longitude + 0.015, latitude + 0.01].join(',');
+        return <iframe title="Ubicación GPS del grupo" className={`border-0 ${className}`} style={{ width, height }}
+            src={`https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${latitude},${longitude}`} />;
+    }
 
     if (mapError) {
         return (
@@ -351,7 +316,7 @@ const InteractiveMap = ({
                 <MapControls
                     onCenterLocation={handleCenterLocation}
                     onToggleStyle={handleToggleStyle}
-                    onRefreshLocation={handleRefreshLocation}
+                    onRefreshLocation={handleCenterLocation}
                     isLoading={isRefreshing}
                     hasLocation={latitude && longitude}
                 />

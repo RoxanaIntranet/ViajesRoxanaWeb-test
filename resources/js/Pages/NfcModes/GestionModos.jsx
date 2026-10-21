@@ -4,10 +4,13 @@ import {
     Activity,
     CheckCircle2,
     Clock3,
+    ChevronDown,
+    ChevronUp,
     Edit3,
     LogIn,
     LogOut,
     MessageCircle,
+    GripVertical,
     Plus,
     Power,
     Radio,
@@ -19,6 +22,7 @@ import {
 } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Modal from '@/Components/Modal';
+import { BotonesHuecosMensaje, useInsercionHueco } from '@/Components/HuecosMensaje';
 import { showToast } from '@/utils/swal';
 
 const TYPE_META = {
@@ -80,13 +84,14 @@ function formatDate(value) {
 }
 
 function ModeForm({ show, mode, onClose }) {
-    const initial = mode ?? { name: '', type: 'custom', color: 'red', message: '' };
+    const initial = mode ?? { name: '', type: 'custom', color: 'red', message: '', visibility: 'internal' };
     const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm(initial);
+    const messageInput = useInsercionHueco(data.message, value => setData('message', value));
 
     useEffect(() => {
         if (!show) return;
         clearErrors();
-        setData(mode ?? { name: '', type: 'custom', color: 'red', message: '' });
+        setData(mode ?? { name: '', type: 'custom', color: 'red', message: '', visibility: 'internal' });
     }, [show, mode?.id]);
 
     const submit = (event) => {
@@ -124,7 +129,7 @@ function ModeForm({ show, mode, onClose }) {
                                 {Object.entries(PRESETS).map(([key, preset]) => {
                                     const Icon = TYPE_META[key].icon;
                                     return (
-                                        <button key={key} type="button" onClick={() => setData(preset)} className={`group flex items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${COLOR_STYLES[preset.color].card}`}>
+                                        <button key={key} type="button" onClick={() => setData({ ...data, ...preset })} className={`group flex items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${COLOR_STYLES[preset.color].card}`}>
                                             <span className={`grid h-10 w-10 place-items-center rounded-xl ${COLOR_STYLES[preset.color].icon}`}><Icon className="h-5 w-5" /></span>
                                             <span><strong className="block text-sm text-gray-900">{preset.name}</strong><span className="text-xs text-gray-500">Mensaje listo para editar</span></span>
                                         </button>
@@ -163,11 +168,19 @@ function ModeForm({ show, mode, onClose }) {
                         </div>
                     </div>
 
+                    <fieldset>
+                        <legend className="text-sm font-semibold text-gray-800">Visibilidad del punto de control</legend>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            {[['child', 'Visualizar Hijo'], ['luggage', 'Visualizar Maleta'], ['internal', 'No visualizar']].map(([value, label]) => <button key={value} type="button" aria-pressed={data.visibility === value} onClick={() => setData('visibility', value)} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${data.visibility === value ? 'border-red-600 bg-red-50 text-red-700' : 'border-gray-200 bg-white text-gray-600'}`}>{label}</button>)}
+                        </div>
+                        {errors.visibility && <p className="mt-1 text-xs text-red-600">{errors.visibility}</p>}
+                    </fieldset>
                     <label className="block">
                         <span className="text-sm font-semibold text-gray-800">Mensaje de WhatsApp</span>
-                        <textarea value={data.message} onChange={(e) => setData('message', e.target.value)} rows={5} maxLength={1500} placeholder="Escribe el mensaje que recibirá cada padre…" className="mt-2 w-full resize-y rounded-xl border-gray-300 text-sm leading-6 focus:border-red-500 focus:ring-red-200" />
+                        <div className="mt-2"><BotonesHuecosMensaje onInsert={messageInput.insertar} disabled={processing} /></div>
+                        <textarea ref={messageInput.ref} value={data.message} onChange={(e) => setData('message', e.target.value)} rows={5} maxLength={1500} placeholder="Escribe el mensaje que recibirá la familia…" className="mt-2 w-full resize-y rounded-xl border-gray-300 text-sm leading-6 focus:border-red-500 focus:ring-red-200" />
                         <span className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs text-gray-500">
-                            <span>Variables: {'{padre}'} · {'{hijo}'} · {'{grupo}'} · {'{subgrupo}'} · {'{hora}'}</span>
+                            <span>Incluye los datos de la familia y el enlace al mapa.</span>
                             <span>{data.message.length}/1500</span>
                         </span>
                         {errors.message && <span className="mt-1 block text-xs text-red-600">{errors.message}</span>}
@@ -192,7 +205,11 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
     const { flash } = usePage().props;
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState(null);
+    const [orderedModes, setOrderedModes] = useState(modes);
+    const [draggedModeId, setDraggedModeId] = useState(null);
     const activeMode = useMemo(() => modes.find((mode) => mode.is_active), [modes]);
+
+    useEffect(() => setOrderedModes(modes), [modes]);
 
     useEffect(() => {
         if (flash?.success) showToast(flash.success, 'success', 'top-end');
@@ -208,6 +225,34 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
         router.delete(route('nfc-modes.destroy', mode.id), { preserveScroll: true });
     };
 
+    const persistOrder = (next) => {
+        setOrderedModes(next);
+        router.patch(route('nfc-modes.reorder'), { mode_ids: next.map((mode) => mode.id) }, {
+            preserveScroll: true,
+            onError: () => setOrderedModes(modes),
+        });
+    };
+
+    const moveMode = (index, direction) => {
+        const target = index + direction;
+        if (target < 0 || target >= orderedModes.length) return;
+        const next = [...orderedModes];
+        [next[index], next[target]] = [next[target], next[index]];
+        persistOrder(next);
+    };
+
+    const dropMode = (targetId) => {
+        if (!draggedModeId || draggedModeId === targetId) return setDraggedModeId(null);
+        const from = orderedModes.findIndex((mode) => mode.id === draggedModeId);
+        const to = orderedModes.findIndex((mode) => mode.id === targetId);
+        if (from < 0 || to < 0) return setDraggedModeId(null);
+        const next = [...orderedModes];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        setDraggedModeId(null);
+        persistOrder(next);
+    };
+
     return (
         <AuthenticatedLayout header="Modos NFC">
             <Head title="Modos NFC" />
@@ -221,7 +266,7 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
                             <div className="max-w-2xl">
                                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur"><Radio className="h-4 w-4" />Operación en tiempo real</div>
                                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Mensajes automáticos al escanear</h1>
-                                <p className="mt-3 max-w-xl text-sm leading-6 text-red-50/90 sm:text-base">Activa un evento y cada pulsera de estudiante escaneada por un administrador enviará el mensaje preparado a su padre.</p>
+                                <p className="mt-3 max-w-xl text-sm leading-6 text-red-50/90 sm:text-base">Activa un evento y cada pulsera de estudiante escaneada por un administrador enviará el mensaje preparado a su padre y contactos de emergencia.</p>
                             </div>
                             <button type="button" onClick={() => { setEditing(null); setFormOpen(true); }} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/60 bg-white px-5 text-sm font-bold text-[#9f252b] shadow-lg transition hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-xl">
                                 <Plus className="h-5 w-5" />Crear modo
@@ -251,21 +296,24 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
                     <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_360px]">
                         <section className="rounded-3xl border border-white/80 bg-white/55 p-4 shadow-sm backdrop-blur-sm sm:p-5">
                             <div className="mb-4 flex items-center justify-between">
-                                <div><h2 className="text-xl font-bold text-gray-950">Modos guardados</h2><p className="mt-1 text-sm text-gray-500">Solo uno puede estar activo a la vez.</p></div>
+                                <div><h2 className="text-xl font-bold text-gray-950">Modos guardados</h2><p className="mt-1 text-sm text-gray-500">Arrástrelos para definir el orden que verá el padre. Solo uno puede estar activo.</p></div>
                                 <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-gray-600 shadow-sm ring-1 ring-gray-200">{modes.length}</span>
                             </div>
                             {modes.length ? (
                                 <div className="grid gap-4 md:grid-cols-2">
-                                    {modes.map((mode) => {
+                                    {orderedModes.map((mode, index) => {
                                         const meta = TYPE_META[mode.type] ?? TYPE_META.custom;
                                         const Icon = meta.icon;
                                         const styles = COLOR_STYLES[mode.color] ?? COLOR_STYLES.red;
                                         return (
-                                            <article key={mode.id} className={`relative flex min-h-[280px] flex-col overflow-hidden rounded-2xl border p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg ${mode.is_active ? styles.card : 'border-gray-200 bg-white'}`}>
+                                            <article key={mode.id} draggable onDragStart={() => setDraggedModeId(mode.id)} onDragEnd={() => setDraggedModeId(null)} onDragOver={(event) => event.preventDefault()} onDrop={() => dropMode(mode.id)} className={`relative flex min-h-[280px] flex-col overflow-hidden rounded-2xl border p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg ${draggedModeId === mode.id ? 'opacity-50 ring-2 ring-red-300' : ''} ${mode.is_active ? styles.card : 'border-gray-200 bg-white'}`}>
                                                 <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${styles.accent}`} />
                                                 <div className="flex items-start justify-between gap-3">
                                                     <span className={`grid h-11 w-11 place-items-center rounded-xl ${styles.icon}`}><Icon className="h-5 w-5" /></span>
                                                     <div className="flex gap-1">
+                                                        <span className="grid h-9 w-9 cursor-grab place-items-center rounded-lg text-gray-400" title="Arrastrar para ordenar"><GripVertical className="h-4 w-4" /></span>
+                                                        <button type="button" disabled={index === 0} onClick={() => moveMode(index, -1)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-30" aria-label={`Subir ${mode.name}`}><ChevronUp className="h-4 w-4" /></button>
+                                                        <button type="button" disabled={index === orderedModes.length - 1} onClick={() => moveMode(index, 1)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-30" aria-label={`Bajar ${mode.name}`}><ChevronDown className="h-4 w-4" /></button>
                                                         <button type="button" onClick={() => { setEditing(mode); setFormOpen(true); }} className={`rounded-lg border p-2 transition hover:-translate-y-0.5 ${styles.soft}`} aria-label={`Editar ${mode.name}`}><Edit3 className="h-4 w-4" /></button>
                                                         <button type="button" disabled={mode.is_active} onClick={() => removeMode(mode)} className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30" aria-label={`Eliminar ${mode.name}`}><Trash2 className="h-4 w-4" /></button>
                                                     </div>
