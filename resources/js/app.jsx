@@ -1,4 +1,6 @@
 import '../css/app.css';
+import '../css/parent-view.css';
+import { useEffect } from 'react';
 import './bootstrap';
 
 import WhatsAppFloatButton from '@/Components/WhatsAppFloatButton';
@@ -15,6 +17,15 @@ window.addEventListener('pageshow', (event) => {
         window.location.reload();
     }
 });
+
+// Scope the family design to parent accounts, including dialogs rendered in portals.
+function ParentViewTheme({ children }) {
+    useEffect(() => {
+        document.body.classList.add('parent-view');
+        return () => document.body.classList.remove('parent-view');
+    }, []);
+    return children;
+}
 
 createInertiaApp({
     title: (title) => title || appName,
@@ -39,7 +50,9 @@ createInertiaApp({
 
                     return (
                         <>
-                            {content}
+                            {Number(pageProps.auth?.user?.rol) === 1 && !pageProps.auth?.user?.is_admin
+                                ? <ParentViewTheme>{content}</ParentViewTheme>
+                                : content}
                             <WhatsAppFloatButton />
                         </>
                     );

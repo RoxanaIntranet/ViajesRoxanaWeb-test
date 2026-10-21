@@ -18,6 +18,44 @@ class EquipajeTcAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_existing_luggage_type_cannot_be_registered_again(): void
+    {
+        [$tc, $hijo] = $this->tcWithEnrolledStudent();
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 23 kg']);
+
+        $this->actingAs($tc)->post(route('equipaje.store'), [
+            'hijo_id' => $hijo->id,
+            'tip_maleta' => 'Maleta de 23 kg',
+            'images' => UploadedFile::fake()->image('frente.jpg'),
+            'images1' => UploadedFile::fake()->image('lado.jpg'),
+            'images2' => UploadedFile::fake()->image('cierre.jpg'),
+        ])->assertSessionHasErrors('tip_maleta');
+
+        $this->assertSame(1, $hijo->equipajes()->count());
+    }
+
+    public function test_receipt_is_saved_and_preserved_when_editing_without_a_new_photo(): void
+    {
+        [$tc, $hijo] = $this->tcWithEnrolledStudent();
+        $equipaje = Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 8 kg']);
+
+        $this->actingAs($tc)->put(route('equipaje.update', $equipaje), [
+            'tip_maleta' => 'Maleta de 8 kg',
+            'tiene_comprobante' => 'si',
+            'comprobante' => UploadedFile::fake()->image('boleta.jpg'),
+        ])->assertSessionHasNoErrors();
+
+        $path = $equipaje->fresh()->comprobante;
+        $this->assertNotEmpty($path);
+        $this->assertTrue($equipaje->fresh()->tiene_comprobante);
+
+        $this->actingAs($tc)->put(route('equipaje.update', $equipaje), [
+            'tip_maleta' => 'Maleta de 8 kg',
+            'tiene_comprobante' => 'si',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($path, $equipaje->fresh()->comprobante);
+    }
+
     public function test_tc_can_view_luggage_of_student_in_assigned_subgrupo(): void
     {
         [$tc, $hijo] = $this->tcWithEnrolledStudent();

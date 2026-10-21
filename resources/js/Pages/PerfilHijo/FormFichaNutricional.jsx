@@ -4,7 +4,6 @@ import { Apple, Utensils } from 'lucide-react';
 import {
     Field,
     FichaLayout,
-    FormCheckbox,
     FormFooter,
     FormInput,
     FormSelect,
@@ -22,7 +21,7 @@ import {
 
 const DIETA_PRESETS = ['Omnívora', 'Vegetariana', 'Vegana'];
 const DIETA_OPTIONS = [
-    { value: 'Omnívora', label: 'Come de todo' },
+    { value: 'Omnívora', label: 'Variada (incluye carnes y vegetales)' },
     { value: 'Vegetariana', label: 'Vegetariana' },
     { value: 'Vegana', label: 'Vegana' },
     { value: 'Otra', label: 'Otra' },
@@ -44,6 +43,9 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
         tiene_alergia_alimentaria: nutricionFicha?.tiene_alergia_alimentaria || '',
         alimento_alergia: nutricionFicha?.alimento_alergia || '',
         reaccion_alergia: nutricionFicha?.reaccion_alergia || '',
+        indicaciones_reaccion: nutricionFicha?.indicaciones_reaccion || '',
+        alimentacion_medica: nutricionFicha?.alimentacion_medica || '',
+        indicaciones_alimentarias: nutricionFicha?.indicaciones_alimentarias || '',
         alimento_evitar: nutricionFicha?.alimento_evitar || '',
         especificar_dieta: nutricionFicha?.especificar_dieta || '',
         detalle_preferencia_alimentaria: notasIniciales,
@@ -91,6 +93,8 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
         ...form,
         alimento_alergia: form.tiene_alergia_alimentaria === 'Sí' ? form.alimento_alergia : '',
         reaccion_alergia: form.tiene_alergia_alimentaria === 'Sí' ? form.reaccion_alergia : '',
+        indicaciones_reaccion: form.tiene_alergia_alimentaria === 'Sí' ? form.indicaciones_reaccion : '',
+        indicaciones_alimentarias: form.alimentacion_medica === 'Sí' ? form.indicaciones_alimentarias : '',
         // Una sola nota extra: se guarda aquí y no se duplica en necesidades.
         necesidades_comidas: '',
     }));
@@ -129,14 +133,21 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             notifyMissingField(
                 dietaChip === 'Otra' ? 'especificar_dieta_otra' : 'especificar_dieta',
                 'Falta un dato',
-                'Indique cómo suele alimentarse su hijo(a).'
+                'Seleccione el tipo de alimentación de su hijo(a).'
             );
+            return;
+        }
+
+        if (data.alimentacion_medica === 'Sí' && !data.indicaciones_alimentarias.trim()) {
+            notifyMissingField('indicaciones_alimentarias', 'Falta un dato', 'Escriba las indicaciones alimentarias del médico.');
             return;
         }
 
         const tooLong = [
             data.alimento_alergia,
             data.reaccion_alergia,
+            data.indicaciones_reaccion,
+            data.indicaciones_alimentarias,
             data.alimento_evitar,
             data.especificar_dieta,
             data.restriccion_cultural,
@@ -170,7 +181,12 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                 }
 
                 if (hasFormError(formErrors, ['especificar_dieta'])) {
-                    notifyMissingField('especificar_dieta', 'Falta un dato', 'Indique cómo suele alimentarse su hijo(a).');
+                    notifyMissingField('especificar_dieta', 'Falta un dato', 'Seleccione el tipo de alimentación de su hijo(a).');
+                    return;
+                }
+
+                if (hasFormError(formErrors, ['indicaciones_alimentarias'])) {
+                    notifyMissingField('indicaciones_alimentarias', 'Revise las indicaciones', formErrors.indicaciones_alimentarias);
                     return;
                 }
 
@@ -190,44 +206,9 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
             <SectionCard
                 icon={Apple}
                 title="Alergias y alimentación"
-                description="Esta información ayuda a organizar las comidas durante el viaje."
             >
-                <YesNoToggle
-                    name="tiene_alergia_alimentaria"
-                    question="¿Su hijo(a) tiene alguna alergia o intolerancia alimentaria?"
-                    hint="Indica cualquier alimento que cause una alergia o intolerancia conocida."
-                    value={data.tiene_alergia_alimentaria}
-                    onChange={(value) => {
-                        setData({
-                            ...data,
-                            tiene_alergia_alimentaria: value,
-                            alimento_alergia: value === 'No' ? '' : data.alimento_alergia,
-                            reaccion_alergia: value === 'No' ? '' : data.reaccion_alergia,
-                        });
-                    }}
-                />
-                {errors.tiene_alergia_alimentaria && (
-                    <p className="mt-1 text-base text-red-600">{errors.tiene_alergia_alimentaria}</p>
-                )}
-
-                {intoleranciaActiva && (
-                    <Field
-                        label="¿Qué alimento le causa alergia o intolerancia?"
-                        htmlFor="alimento_alergia"
-                        error={errors.alimento_alergia}
-                    >
-                        <FormInput
-                            id="alimento_alergia"
-                            maxLength={500}
-                            value={data.alimento_alergia}
-                            onChange={(e) => setData('alimento_alergia', e.target.value)}
-                            placeholder="Ej. Lactosa, gluten u otro alimento"
-                        />
-                    </Field>
-                )}
-
                 <Field
-                    label="¿Cómo suele alimentarse su hijo(a)?"
+                    label="¿Qué tipo de alimentación sigue su hijo(a)?"
                     htmlFor="especificar_dieta"
                     error={errors.especificar_dieta}
                 >
@@ -246,7 +227,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                 </Field>
 
                 {dietaChip === 'Otra' && (
-                    <Field label="Describe la alimentación" htmlFor="especificar_dieta_otra" error={errors.especificar_dieta}>
+                    <Field label="Especifique el tipo de alimentación" htmlFor="especificar_dieta_otra" error={errors.especificar_dieta}>
                         <FormInput
                             id="especificar_dieta_otra"
                             maxLength={500}
@@ -256,17 +237,78 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                         />
                     </Field>
                 )}
+                <YesNoToggle
+                    name="tiene_alergia_alimentaria"
+                    question="¿Su hijo(a) tiene alguna alergia o intolerancia alimentaria?"
+                    value={data.tiene_alergia_alimentaria}
+                    onChange={(value) => {
+                        setData({
+                            ...data,
+                            tiene_alergia_alimentaria: value,
+                            alimento_alergia: value === 'No' ? '' : data.alimento_alergia,
+                            reaccion_alergia: value === 'No' ? '' : data.reaccion_alergia,
+                            indicaciones_reaccion: value === 'No' ? '' : data.indicaciones_reaccion,
+                        });
+                    }}
+                />
+                {errors.tiene_alergia_alimentaria && (
+                    <p className="mt-1 text-base text-red-600">{errors.tiene_alergia_alimentaria}</p>
+                )}
+
+                {intoleranciaActiva && (
+
+                    <Field
+                        label="¿Qué alimento le causa alergia o intolerancia?"
+                        htmlFor="alimento_alergia"
+                        error={errors.alimento_alergia}
+                    >
+                        <FormInput
+                            id="alimento_alergia"
+                            maxLength={500}
+                            value={data.alimento_alergia}
+                            onChange={(e) => setData('alimento_alergia', e.target.value)}
+                            placeholder="Indique el alimento o ingrediente"
+                        />
+                    </Field>
+                )}
+
+                <YesNoToggle
+                    name="alimentacion_medica"
+                    question="¿Necesita una alimentación especial por indicación médica?"
+                    value={data.alimentacion_medica}
+                    onChange={(value) => setData({
+                        ...data,
+                        alimentacion_medica: value,
+                        indicaciones_alimentarias: value === 'No' ? '' : data.indicaciones_alimentarias,
+                    })}
+                />
+                {errors.alimentacion_medica && <p className="mt-1 text-base text-red-600">{errors.alimentacion_medica}</p>}
+                {data.alimentacion_medica === 'Sí' && (
+                    <Field
+                        label="¿Qué indicaciones alimentarias debemos tener en cuenta?"
+                        htmlFor="indicaciones_alimentarias"
+                        error={errors.indicaciones_alimentarias}
+                    >
+                        <FormTextarea
+                            id="indicaciones_alimentarias"
+                            rows="3"
+                            maxLength={500}
+                            value={data.indicaciones_alimentarias}
+                            onChange={(e) => setData('indicaciones_alimentarias', e.target.value)}
+                            placeholder="Indique las recomendaciones médicas"
+                        />
+                    </Field>
+                )}
             </SectionCard>
 
             <SectionCard
                 icon={Utensils}
-                title="Preferencias y otras indicaciones"
-                description="Estos datos son opcionales. Complete solo lo que debamos tener en cuenta."
+                title="Preferencias y cuidados alimentarios"
+                optional
             >
                 <Field
-                    label="¿Hay algún alimento que su hijo(a) deba evitar?"
+                    label="¿Hay algún otro alimento que su hijo(a) prefiera evitar?"
                     htmlFor="alimento_evitar"
-                    optional
                     error={errors.alimento_evitar}
                 >
                     <FormInput
@@ -274,14 +316,13 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                             maxLength={500}
                         value={data.alimento_evitar}
                         onChange={(e) => setData('alimento_evitar', e.target.value)}
-                        placeholder="Ej. Picante o mariscos"
+                        placeholder="Ej. Picante u otros alimentos"
                     />
                 </Field>
 
                 <Field
-                    label="¿Algo más para las comidas?"
+                    label="¿Necesita asistencia para alimentarse?"
                     htmlFor="detalle_preferencia_alimentaria"
-                    optional
                     error={errors.detalle_preferencia_alimentaria}
                 >
                     <FormTextarea
@@ -290,7 +331,7 @@ export default function FormFichaNutricional({ nutricionFicha, hijo, onProgressC
                         rows="3"
                         value={data.detalle_preferencia_alimentaria}
                         onChange={(e) => setData('detalle_preferencia_alimentaria', e.target.value)}
-                        placeholder="Ej. Horarios, apoyo al comer u otra nota"
+                        placeholder="Describa la asistencia necesaria"
                     />
                 </Field>
             </SectionCard>

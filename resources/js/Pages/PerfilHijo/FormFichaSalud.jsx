@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from '@inertiajs/react';
-import { AlertTriangle, ClipboardList, Droplets, Pill, Shield, Syringe } from 'lucide-react';
+import { AlertTriangle, ClipboardList, Droplets, Stethoscope, Pill, Shield, Syringe } from 'lucide-react';
 import {
     Field,
     FichaLayout,
@@ -33,6 +33,7 @@ const VACUNAS_CONOCIDAS = [
     'COVID-19',
     VACUNA_NO_RECUERDA,
 ];
+
 const VACUNAS = [...VACUNAS_CONOCIDAS, VACUNA_OTROS];
 
 function splitVacunas(checklist = []) {
@@ -99,6 +100,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             ? [...vacunasIniciales.known, VACUNA_OTROS]
             : vacunasIniciales.known,
         vacuna_otros: vacunasIniciales.otrosTexto,
+        vacunas_al_dia: saludFicha?.vacunas_al_dia || '',
         dosis_covid: saludFicha?.dosis_covid || '',
         efectos_covid: saludFicha?.efectos_covid || '',
         tiene_seguro_particular: saludFicha?.tiene_seguro_particular || '',
@@ -133,7 +135,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         ];
 
         if (tieneEnfermedad === 'Sí') {
-            campos.push(['enfermedad o condición', Boolean(String(data.condicion_medica || '').trim())]);
+            campos.push(['enfermedad preexistente', Boolean(String(data.condicion_medica || '').trim())]);
         }
         if (tomaMedicamento === 'Sí') {
             campos.push(['nombre del medicamento', Boolean(String(data.nombre_medicamento || '').trim())]);
@@ -144,7 +146,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         if (data.tiene_seguro_particular === 'Sí') {
             campos.push(['nombre del seguro', Boolean(String(data.nombre_seguro || '').trim())]);
         }
-        // Las vacunas son opcionales; describir «Otros» es necesario si se selecciona.
+
         if (data.vacunas_checklist.includes(VACUNA_OTROS)) {
             campos.push(['nombre de la otra vacuna', Boolean(String(data.vacuna_otros || '').trim())]);
         }
@@ -211,7 +213,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         }
 
         if (tieneEnfermedad === 'Sí' && !String(data.condicion_medica || '').trim()) {
-            notifyMissingField('condicion_medica', 'Falta un dato', `Escriba cuál es la enfermedad o condición de ${firstName}.`);
+            notifyMissingField('condicion_medica', 'Falta un dato', `Escriba cuál es la enfermedad preexistente de ${firstName}.`);
             return;
         }
 
@@ -244,6 +246,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             notifyMissingField('nombre_seguro', 'Falta un dato', 'Escriba el nombre del seguro.');
             return;
         }
+
 
         if (data.vacunas_checklist.includes(VACUNA_OTROS) && !String(data.vacuna_otros || '').trim()) {
             notifyMissingField('vacuna_otros', 'Falta un dato', 'Escriba el nombre de la otra vacuna.');
@@ -288,6 +291,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
         });
     };
 
+
     const handleVacunaChange = (vacuna, checked) => {
         if (vacuna === VACUNA_NO_RECUERDA) {
             setData({
@@ -297,15 +301,10 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             });
             return;
         }
-
         const withoutUnknown = data.vacunas_checklist.filter((item) => item !== VACUNA_NO_RECUERDA);
-        const updated = checked
-            ? [...withoutUnknown, vacuna]
-            : withoutUnknown.filter((item) => item !== vacuna);
-
         setData({
             ...data,
-            vacunas_checklist: updated,
+            vacunas_checklist: checked ? [...withoutUnknown, vacuna] : withoutUnknown.filter((item) => item !== vacuna),
             vacuna_otros: vacuna === VACUNA_OTROS && !checked ? '' : data.vacuna_otros,
         });
     };
@@ -316,10 +315,13 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             onSubmit={handleSubmit}
             processing={processing}
         >
+
+
+
+
             <SectionCard
                 icon={Droplets}
-                title="Tipo de sangre"
-                description="El doctor lo usa si hay una emergencia."
+                title="1. Tipo de sangre"
             >
                 <Field label="Grupo sanguíneo" htmlFor="grupo_sanguineo" error={errors.grupo_sanguineo}>
                     <FormSelect
@@ -349,13 +351,65 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
             </SectionCard>
 
             <SectionCard
-                icon={Pill}
-                title="Enfermedad y medicamentos"
+                icon={AlertTriangle}
+                title="2. Alergias"
+            >
+                <YesNoToggle
+                    name="tiene_alergia"
+                    question="¿Su hijo(a) tiene alguna alergia conocida?"
+                    value={tieneAlergia}
+                    onChange={(value) => {
+                        setTieneAlergia(value);
+                        if (value === 'No') {
+                            setData({
+                                ...data,
+                                detalle_alergia: '',
+                                medicamento_control: '',
+                                frecuencia_alergia: '',
+                                quien_administra_alergia: '',
+                                observaciones_alergia: '',
+                            });
+                        }
+                    }}
+                />
+
+                {tieneAlergia === 'Sí' && (
+                    <div className="grid gap-4">
+                        <Field label="¿Qué alergias tiene?" htmlFor="detalle_alergia" error={errors.detalle_alergia}>
+                            <FormInput
+                                id="detalle_alergia"
+                                value={data.detalle_alergia}
+                                onChange={(e) => setData('detalle_alergia', e.target.value)}
+                                placeholder="Ej. Penicilina"
+                            />
+                        </Field>
+                        <Field
+                            label="¿Qué cuidados debemos tener en caso de una reacción?"
+                            htmlFor="observaciones_alergia"
+                            optional
+                            hint="Ej.: medicamento de rescate."
+                            error={errors.observaciones_alergia}
+                        >
+                            <FormTextarea
+                                id="observaciones_alergia"
+                                rows="3"
+                                value={data.observaciones_alergia}
+                                onChange={(e) => setData('observaciones_alergia', e.target.value)}
+                                placeholder="Describe las indicaciones que recibiste del médico."
+                            />
+                        </Field>
+                    </div>
+                )}
+            </SectionCard>
+
+            <SectionCard
+                icon={Stethoscope}
+                title="3. Enfermedades preexistentes"
             >
                 <YesNoToggle
                     name="tiene_enfermedad"
-                    question="¿Su hijo(a) tiene alguna enfermedad o condición médica?"
-                    hint="Ejemplo: asma, diabetes o epilepsia."
+                    question="¿Su hijo(a) tiene alguna enfermedad preexistente que requiera atención?"
+                    hint="Ej.: asma o diabetes."
                     value={tieneEnfermedad}
                     onChange={(value) => {
                         setTieneEnfermedad(value);
@@ -374,7 +428,7 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                 />
 
                 {tieneEnfermedad === 'Sí' && (
-                    <Field label="¿Cuál es la enfermedad o condición?" htmlFor="condicion_medica" error={errors.condicion_medica}>
+                    <Field label="¿Qué enfermedad preexistente tiene?" htmlFor="condicion_medica" error={errors.condicion_medica}>
                         <FormInput
                             id="condicion_medica"
                             value={data.condicion_medica}
@@ -384,9 +438,12 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                     </Field>
                 )}
 
+            </SectionCard>
+
+            <SectionCard icon={Pill} title="4. Medicamentos">
                 <YesNoToggle
                     name="toma_medicamento"
-                    question="¿Su hijo(a) toma algún medicamento actualmente?"
+                    question="¿Toma medicamentos regularmente o necesita llevar alguno para emergencias?"
                     value={tomaMedicamento}
                     onChange={(value) => {
                         setTomaMedicamento(value);
@@ -429,68 +486,15 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                 )}
             </SectionCard>
 
-            <SectionCard
-                icon={AlertTriangle}
-                title="Alergias"
-                description="Indica las alergias conocidas del estudiante."
-            >
-                <YesNoToggle
-                    name="tiene_alergia"
-                    question="¿Su hijo(a) tiene alguna alergia conocida?"
-                    hint="Si tiene alguna alergia, anótala aquí."
-                    value={tieneAlergia}
-                    onChange={(value) => {
-                        setTieneAlergia(value);
-                        if (value === 'No') {
-                            setData({
-                                ...data,
-                                detalle_alergia: '',
-                                medicamento_control: '',
-                                frecuencia_alergia: '',
-                                quien_administra_alergia: '',
-                                observaciones_alergia: '',
-                            });
-                        }
-                    }}
-                />
 
-                {tieneAlergia === 'Sí' && (
-                    <div className="grid gap-4">
-                        <Field label="¿Qué alergias tiene?" htmlFor="detalle_alergia" error={errors.detalle_alergia}>
-                            <FormInput
-                                id="detalle_alergia"
-                                value={data.detalle_alergia}
-                                onChange={(e) => setData('detalle_alergia', e.target.value)}
-                                placeholder="Ej. Penicilina"
-                            />
-                        </Field>
-                        <Field
-                            label="¿Qué cuidados debemos tener en caso de una reacción?"
-                            htmlFor="observaciones_alergia"
-                            optional
-                            hint="Medicamento de rescate o a quién avisar."
-                            error={errors.observaciones_alergia}
-                        >
-                            <FormTextarea
-                                id="observaciones_alergia"
-                                rows="3"
-                                value={data.observaciones_alergia}
-                                onChange={(e) => setData('observaciones_alergia', e.target.value)}
-                                placeholder="Describe las indicaciones que recibiste del médico."
-                            />
-                        </Field>
-                    </div>
-                )}
-            </SectionCard>
 
             <SectionCard
                 icon={Shield}
-                title="Seguro"
-                description="Indica si cuenta con un seguro de salud particular."
+                title="5. Seguro de salud"
             >
                 <YesNoToggle
                     name="tiene_seguro_particular"
-                    question="¿Su hijo(a) tiene un seguro de salud particular?"
+                    question="Además del seguro de viaje proporcionado por la agencia, ¿su hijo(a) tiene un seguro de salud particular?"
                     value={data.tiene_seguro_particular}
                     onChange={(value) => {
                         setData({
@@ -554,8 +558,8 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
 
             <SectionCard
                 icon={Syringe}
-                title="Vacunas"
-                description="Márcalas solo si las recuerdas. “No recuerda” reemplaza cualquier vacuna seleccionada."
+                title="6. Vacunas"
+                description="Si no lo sabe, marque “No recuerda”."
             >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
                     {VACUNAS.map((vacuna) => (
@@ -584,10 +588,10 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
 
             <SectionCard
                 icon={ClipboardList}
-                title="Información adicional para el equipo médico"
+                title="7. Información adicional para el médico"
             >
                 <Field
-                    label="¿Hay alguna condición de salud o actividad física que debamos saber?"
+                    label="¿Hay alguna otra indicación médica o limitación física que debamos conocer?"
                     htmlFor="informacion_adicional"
                     optional
                     error={errors.informacion_adicional}
@@ -598,10 +602,12 @@ export default function FormFichaSalud({ saludFicha, hijo, onProgressChange }) {
                         rows="3"
                         value={data.informacion_adicional}
                         onChange={(e) => setData('informacion_adicional', e.target.value)}
-                        placeholder="Ej. Necesita usar su inhalador frecuentemente."
+                        placeholder="Ej. Restricciones para actividades, cuidados especiales o recomendaciones médicas"
                     />
                 </Field>
             </SectionCard>
+
+
 
             <FormFooter
                 processing={processing}

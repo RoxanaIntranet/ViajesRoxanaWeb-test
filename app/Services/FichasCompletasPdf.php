@@ -192,6 +192,7 @@ class FichasCompletasPdf
                 self::fila('Número de póliza', $particular['numero_poliza'] ?? ($particular ? null : 'No')),
                 self::fila('Teléfono', $particular['telefono_contacto'] ?? ($particular ? null : 'No')),
                 self::fila('Vacunas', self::vacunas($salud->vacunas_recibidas ?? [])),
+                self::fila('Vacunas al día', self::valorOpcional(($salud->vacunas_recibidas ?? [])['estado_esquema'] ?? null)),
                 self::fila('Nota para el doctor', $salud->informacion_adicional),
                 self::fila('Archivo adjunto', self::adjunto($salud->archivos_adjuntos ?? [])),
             ],
@@ -220,8 +221,13 @@ class FichasCompletasPdf
         if (self::limpio($nutricion->reaccion_alergia)) {
             $alergias[] = self::fila('Reacción', $nutricion->reaccion_alergia);
         }
+        if (self::limpio($nutricion->indicaciones_reaccion)) {
+            $alergias[] = self::fila('Indicaciones médicas ante una reacción', $nutricion->indicaciones_reaccion);
+        }
 
         $habitos = [
+            self::fila('Alimentación por indicación médica', self::valorOpcional($nutricion->alimentacion_medica)),
+            self::fila('Indicaciones alimentarias', self::valorOpcional($nutricion->indicaciones_alimentarias)),
             self::fila('Cómo suele alimentarse su hijo(a)', self::dieta($nutricion->especificar_dieta)),
             self::fila('Alimentos que su hijo(a) debe evitar', self::valorOpcional($nutricion->alimento_evitar)),
             self::fila('Indicaciones adicionales', self::valorOpcional($nutricion->detalle_preferencia_alimentaria)),

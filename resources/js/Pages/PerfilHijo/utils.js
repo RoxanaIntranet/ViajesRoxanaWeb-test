@@ -1,7 +1,7 @@
 import { showToast } from '@/utils/swal';
 import { formatPhoneDisplay, splitStoredPhone, toE164 } from '@/utils/phoneCountry';
 
-export const FICHA_SCREENS = ['perfil', 'salud', 'nutricion'];
+export const FICHA_SCREENS = ['perfil', 'emergencia', 'salud', 'nutricion'];
 
 export const SCREEN_TITLES = {
     perfil: 'Datos',

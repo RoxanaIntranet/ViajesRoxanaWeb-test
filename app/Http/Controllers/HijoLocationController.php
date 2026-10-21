@@ -12,6 +12,42 @@ use Illuminate\Http\JsonResponse;
 
 class HijoLocationController extends Controller
 {
+    public function getCheckpoints(Request $request, Hijo $hijo): JsonResponse
+    {
+        abort_unless(auth()->user()?->canManageHijoEquipaje($hijo), 403);
+        $validated = $request->validate(['grupo_id' => 'nullable|integer']);
+        $enrollment = isset($validated['grupo_id'])
+            ? $hijo->inscripciones()->where('grupo_id', $validated['grupo_id'])->with('grupo')->first()
+            : null;
+        // La página puede seguir abierta después de cambiar la inscripción de grupo.
+        $enrollment ??= $hijo->inscripciones()->whereHas('grupo', fn ($query) => $query
+            ->whereDate('fecha_inicio', '<=', today())->whereDate('fecha_fin', '>=', today()))
+            ->with('grupo')->first();
+        $enrollment ??= $hijo->inscripciones()->with('grupo')->latest('id')->first();
+        abort_unless($enrollment, 404);
+        $group = $enrollment->grupo;
+        $points = Trazabilidad::where('hijo_id', $hijo->id)->where('grupo_id', $group->id)->with('subgrupo.tc:id,name')
+            ->when($group->fecha_inicio, fn ($query) => $query->where('created_at', '>=', Carbon::parse($group->fecha_inicio)->startOfDay()))
+            ->when($group->fecha_fin, fn ($query) => $query->where('created_at', '<=', Carbon::parse($group->fecha_fin)->endOfDay()))
+            ->where('created_at', '<=', now())->orderByDesc('created_at')->orderByDesc('id')->get();
+        return response()->json(['group' => $group, 'checkpoints' => $points->map(fn ($point) => [
+            'id' => $point->id, 'description' => $point->descripcion,
+            'timestamp' => $point->created_at->toISOString(), 'simulated' => $point->simulado,
+            'verified_by' => $point->subgrupo?->tc?->name
+                ?? ($point->simulado && $group->codigo === 'demo-angelito-20261020' ? 'Carlos Ramírez' : null),
+        ])]);
+    }
+
+    public function exportCheckpoints(Request $request, Hijo $hijo)
+    {
+        $data = $this->getCheckpoints($request, $hijo)->getData(true);
+        abort_unless(!empty($data['group']['fecha_fin']) && Carbon::parse($data['group']['fecha_fin'])->endOfDay()->isPast(), 403, 'El reporte estará disponible al finalizar el viaje.');
+        $data['checkpoints'] = array_reverse($data['checkpoints']);
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('seguimiento.pdf', [
+            'hijo' => $hijo, 'group' => $data['group'], 'points' => $data['checkpoints'],
+        ])->setPaper('a4')->download('seguimiento-'.$hijo->id.'.pdf');
+    }
+
     /**
      * Obtiene la última ubicación conocida de un hijo específico
      */

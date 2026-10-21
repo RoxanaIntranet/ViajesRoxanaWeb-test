@@ -59,7 +59,7 @@ Route::get('/', function () {
             'hijos.inscripciones.subgrupo.tc',
             'hijos.saludFicha:id,hijo_id,porcentaje_salud',
             'hijos.nutricionFicha:id,hijo_id,porcentaje_nutricion',
-            'hijos.equipajes:id,hijo_id',
+            'hijos.equipajes:id,hijo_id,tip_maleta,created_at',
         ]);
     }
 
@@ -174,6 +174,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Rutas específicas de equipaje (deben ir antes del resource)
     Route::get('/equipaje/export-pdf', [EquipajeController::class, 'exportPdf'])->name('equipaje.export-pdf');
+    Route::get('/equipaje/seguimiento-pdf', [EquipajeController::class, 'exportSeguimiento'])->name('equipaje.seguimiento-pdf');
+    Route::post('/equipaje/{equipaje}/confirmar', [EquipajeController::class, 'confirmar'])->name('equipaje.confirmar');
     Route::resource('equipaje', EquipajeController::class);
 
     // Ruta específica para equipaje por hijo
@@ -270,6 +272,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Rutas para perfil del hijo
     Route::get('/perfil/hijo/{hijo}', [PerfilHijoController::class, 'show'])->name('perfil.hijo');
+    Route::get('/perfil/hijo/{hijo}/pdf', [PerfilHijoController::class, 'exportPdf'])->name('perfil.hijo.pdf');
     Route::post('/perfil/hijo/{hijo}/update', [PerfilHijoController::class, 'update'])->name('perfil.hijo.update');
 
     // Rutas para ficha de salud usando PerfilHijoController
@@ -301,6 +304,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Rutas web para ubicación de hijos (para componentes frontend)
     Route::get('/hijo-location/{hijo:id}/last', [App\Http\Controllers\HijoLocationController::class, 'getLastLocation'])->name('web.hijo.location.last');
+    Route::get('/hijo-location/{hijo:id}/checkpoints', [App\Http\Controllers\HijoLocationController::class, 'getCheckpoints'])->name('web.hijo.location.checkpoints');
+    Route::get('/hijo-location/{hijo:id}/checkpoints/pdf', [App\Http\Controllers\HijoLocationController::class, 'exportCheckpoints'])->name('web.hijo.location.checkpoints.pdf');
     Route::get('/hijo-location/{hijo:id}/history', [App\Http\Controllers\HijoLocationController::class, 'getLocationHistory'])->name('web.hijo.location.history');
     Route::get('/hijo-location/{hijo:id}/stats', [App\Http\Controllers\HijoLocationController::class, 'getLocationStats'])->name('web.hijo.location.stats');
     Route::post('/hijo-location/{hijo:id}/simulate', [App\Http\Controllers\HijoLocationController::class, 'simulateLocationUpdate'])->name('web.hijo.location.simulate');

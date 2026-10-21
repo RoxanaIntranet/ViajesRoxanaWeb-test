@@ -14,11 +14,13 @@ class Trazabilidad extends Model
         'subgrupo_id',
         'hijo_id',
         'descripcion',
+        'simulado',
         'latitud',
         'longitud',
     ];
 
     protected $casts = [
+        'simulado' => 'boolean',
         'latitud' => 'float',
         'longitud' => 'float',
     ];

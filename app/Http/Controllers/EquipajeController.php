@@ -17,7 +17,7 @@ use Throwable;
 class EquipajeController extends Controller
 {
     private const IMAGE_DIR = 'equipajes';
-    private const IMAGE_FIELDS = ['images', 'images1', 'images2'];
+    private const IMAGE_FIELDS = ['images', 'images1', 'images2', 'comprobante'];
 
     public function __construct(private ImageStorageService $imageStorage)
     {
@@ -56,6 +56,9 @@ class EquipajeController extends Controller
      */
     public function store(Request $request, AssignPulseraMaleta $assignPulseraMaleta)
     {
+        if ($request->has('maletas')) {
+            return $this->storeFamilyLuggage($request, $assignPulseraMaleta);
+        }
         $user = auth()->user();
 
         $hijoId = $request->hijo ?: $request->hijo_id ?: $request->route('hijo');
@@ -75,6 +78,10 @@ class EquipajeController extends Controller
 
         $request->validate($this->maletaRules(true, $user->isTc(), ! $user->isTc()), $this->maletaMessages());
 
+        if ($hijo->equipajes()->where('tip_maleta', $request->tip_maleta)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['tip_maleta' => 'Ya tiene una maleta de este tipo registrada.']);
+        }
+
         $imagePaths = [];
 
         foreach (self::IMAGE_FIELDS as $field) {
@@ -84,6 +91,10 @@ class EquipajeController extends Controller
         }
 
         $equipajeData = [
+            'tiene_comprobante' => $request->input('tiene_comprobante') === 'si',
+            'comprobante' => $request->input('tiene_comprobante') === 'si' ? ($imagePaths['comprobante'] ?? null) : null,
+            'estado_maleta' => $request->input('estado_maleta'),
+            'conformidad_at' => $request->boolean('conformidad') ? now() : null,
             'hijo_id' => $hijo->id,
             'tip_maleta' => $request->tip_maleta,
             'num_etiqueta' => $request->num_etiqueta,
@@ -193,6 +204,11 @@ class EquipajeController extends Controller
             abort_unless($hijoDestino, 403);
         }
 
+        if (Equipaje::where('hijo_id', $request->input('hijo_id', $equipaje->hijo_id))
+            ->where('tip_maleta', $request->tip_maleta)->where('id', '!=', $equipaje->id)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['tip_maleta' => 'Ya tiene una maleta de este tipo registrada.']);
+        }
+
         // Procesar las imágenes
         $imagePaths = [];
         $previousImagePaths = [];
@@ -207,6 +223,11 @@ class EquipajeController extends Controller
         }
 
         $updateData = [
+            'resumen_confirmado_at' => null,
+            'tiene_comprobante' => $request->input('tiene_comprobante', $equipaje->tiene_comprobante ? 'si' : 'no') === 'si',
+            'comprobante' => $request->input('tiene_comprobante', $equipaje->tiene_comprobante ? 'si' : 'no') === 'si' ? $imagePaths['comprobante'] : null,
+            'estado_maleta' => $request->input('estado_maleta', $equipaje->estado_maleta),
+            'conformidad_at' => $request->boolean('conformidad') ? now() : $equipaje->conformidad_at,
             'tip_maleta' => $request->tip_maleta,
             'num_etiqueta' => $request->num_etiqueta,
             'color' => $request->color,
@@ -287,10 +308,33 @@ class EquipajeController extends Controller
     /**
      * Export equipajes to PDF
      */
+    public function confirmar(Request $request, Equipaje $equipaje)
+    {
+        $this->authorizeEquipaje(auth()->user(), $equipaje);
+        $equipaje->update(['resumen_confirmado_at' => now()]);
+        return back()->with('success', 'Información confirmada.');
+    }
+
     public function exportPdf(Request $request)
     {
         $user = auth()->user();
         [$hijos, $selectedHijo] = $this->loadHijosEquipaje($user, $request);
+
+        if ($request->boolean('resumen')) {
+            abort_unless($selectedHijo && $selectedHijo->equipajes->isNotEmpty()
+                && $selectedHijo->equipajes->every(fn ($bag) => $bag->resumen_confirmado_at !== null),
+                403, 'Confirme la información de todas las maletas antes de exportar.');
+        }
+
+        if ($request->filled('equipaje_id')) {
+            $equipaje = Equipaje::findOrFail($request->integer('equipaje_id'));
+            $this->authorizeEquipaje($user, $equipaje);
+            abort_unless($equipaje->resumen_confirmado_at, 403, 'Confirme la información de la maleta antes de exportar.');
+            $hijos = $hijos->filter(fn ($hijo) => $hijo->id === $equipaje->hijo_id);
+            foreach ($hijos as $hijo) {
+                $hijo->setRelation('equipajes', $hijo->equipajes->where('id', $equipaje->id)->values());
+            }
+        }
 
         // Generar el PDF
         $pdf = Pdf::loadView('equipaje.pdf', [
@@ -307,6 +351,18 @@ class EquipajeController extends Controller
         $filename = 'equipajes_' . ($selectedHijo ? $selectedHijo->doc_numero : 'todos') . '_' . now()->format('Y-m-d_H-i-s') . '.pdf';
 
         return $pdf->stream($filename);
+    }
+
+    public function exportSeguimiento(Request $request)
+    {
+        $request->validate(['hijo' => 'required|integer']);
+        [$hijos, $selectedHijo] = $this->loadHijosEquipaje(auth()->user(), $request);
+        if ($selectedHijo) {
+            $selectedHijo->setRelation('equipajes', $selectedHijo->equipajes->where('tip_maleta', 'Maleta de 23 kg')->values());
+        }
+        abort_unless($selectedHijo && $selectedHijo->equipajes->isNotEmpty(), 404);
+        return Pdf::loadView('equipaje.seguimiento-pdf', ['hijo' => $selectedHijo])
+            ->setPaper('a4')->download('seguimiento-equipaje-'.$selectedHijo->id.'.pdf');
     }
 
     /**
@@ -376,6 +432,73 @@ class EquipajeController extends Controller
     /**
      * El front comprime a ~280 KB; 2048 KB queda como tope de seguridad por archivo.
      */
+    private function storeFamilyLuggage(Request $request, AssignPulseraMaleta $assignPulseraMaleta)
+    {
+        $request->validate([
+            'hijo_id' => 'required|integer',
+            'conformidad' => 'accepted',
+            'maletas' => 'required|array|min:1|max:2',
+            'maletas.*.tip_maleta' => 'required|distinct|in:Maleta de 8 kg,Maleta de 23 kg',
+            'maletas.*.caracteristicas' => 'required|string|min:20|max:500',
+            'maletas.*.estado_maleta' => 'required|in:sin_danos,con_danos',
+            'maletas.*.images' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'maletas.*.tiene_comprobante' => 'required|in:si,no',
+            'maletas.*.comprobante' => 'required_if:maletas.*.tiene_comprobante,si|nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ], [
+            'conformidad.accepted' => 'Confirme los datos de su equipaje para guardar.',
+            'maletas.*.caracteristicas.min' => 'Describa las características de la maleta para reconocerla (mínimo 20 caracteres).',
+            'maletas.*.estado_maleta.required' => 'Seleccione el estado de esta maleta.',
+            'maletas.*.images.required' => 'Agregue una foto de esta maleta.',
+            'maletas.*.tiene_comprobante.required' => 'Indique si tiene comprobante de compra.',
+            'maletas.*.comprobante.required_if' => 'Suba una imagen o tome una foto del comprobante.',
+        ]);
+        $hijo = $this->findManagedHijo(auth()->user(), $request->hijo_id);
+        abort_unless($hijo, 403);
+        $paths = [];
+        try {
+            DB::transaction(function () use ($request, $hijo, $assignPulseraMaleta, &$paths) {
+                // Serializar registros del mismo estudiante para impedir duplicados.
+                Hijo::whereKey($hijo->id)->lockForUpdate()->firstOrFail();
+                $created = [];
+                foreach ($request->input('maletas') as $index => $bag) {
+                    if ($hijo->equipajes()->where('tip_maleta', $bag['tip_maleta'])->exists()) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            "maletas.$index.tip_maleta" => 'Ya registró una maleta de este tipo. Actualice la página para revisar su equipaje.',
+                        ]);
+                    }
+                    $photo = $this->imageStorage->store($request->file("maletas.$index.images"), self::IMAGE_DIR);
+                    $paths[] = $photo;
+                    $receipt = null;
+                    if ($bag['tiene_comprobante'] === 'si') {
+                        $receipt = $this->imageStorage->store($request->file("maletas.$index.comprobante"), self::IMAGE_DIR);
+                        $paths[] = $receipt;
+                    }
+                    $equipaje = Equipaje::create([
+                        'hijo_id' => $hijo->id,
+                        'tip_maleta' => $bag['tip_maleta'],
+                        'caracteristicas' => $bag['caracteristicas'],
+                        'estado_maleta' => $bag['estado_maleta'],
+                        'images' => $photo,
+                        'tiene_comprobante' => $bag['tiene_comprobante'] === 'si',
+                        'comprobante' => $receipt,
+                        'conformidad_at' => now(),
+                    ]);
+                    $created[] = $equipaje;
+                }
+                foreach ($created as $equipaje) {
+                    $assignPulseraMaleta->linkUniquePendingTag($equipaje);
+                }
+            });
+        } catch (Throwable $error) {
+            foreach ($paths as $path) {
+                $this->imageStorage->delete($path);
+            }
+            throw $error;
+        }
+        return redirect()->route('equipaje.index', $this->equipajeRedirectParams($request, $hijo->id))
+            ->with('success', 'Equipaje registrado correctamente.');
+    }
+
     private function maletaRules(bool $imagesRequired, bool $allImagesRequired = false, bool $descriptionRequired = false): array
     {
         $mainImageRule = ($imagesRequired ? 'required' : 'nullable')
@@ -389,6 +512,10 @@ class EquipajeController extends Controller
             'color' => 'nullable|string|max:50',
             'caracteristicas' => ($descriptionRequired ? 'required|string|min:20' : 'nullable|string').'|max:500',
             'marca' => 'nullable|string|max:100',
+            'tiene_comprobante' => 'nullable|in:si,no',
+            'comprobante' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'estado_maleta' => ($descriptionRequired ? 'required' : 'nullable').'|in:sin_danos,con_danos',
+            'conformidad' => $descriptionRequired ? 'accepted' : 'nullable|boolean',
             'images' => $mainImageRule,
             'images1' => $additionalImageRule,
             'images2' => $additionalImageRule,
@@ -400,6 +527,8 @@ class EquipajeController extends Controller
     {
         return [
             'tip_maleta.required' => 'Elige si la maleta es de mano o grande.',
+            'estado_maleta.required' => 'Seleccione el estado actual de la maleta.',
+            'conformidad.accepted' => 'Confirme la declaración sobre su maleta.',
             'tip_maleta.in' => 'Elige si la maleta es de mano (8 kg) o grande (23 kg).',
             'images.required' => 'Falta la foto de frente de la maleta.',
             'images1.required' => 'Falta la foto del lado de la maleta.',
@@ -410,7 +539,7 @@ class EquipajeController extends Controller
             'images.max' => 'La foto de frente es muy pesada. Tómalas de nuevo.',
             'images1.max' => 'La foto del lado es muy pesada. Tómalas de nuevo.',
             'images2.max' => 'La foto del cierre es muy pesada. Tómalas de nuevo.',
-            'caracteristicas.required' => 'Describa los artículos y cómo reconocer la maleta.',
+            'caracteristicas.required' => 'Describa el color, tamaño y características distintivas de la maleta.',
             'caracteristicas.min' => 'Agregue más detalles para evitar confusiones (mínimo 20 caracteres).',
             'caracteristicas.max' => 'La descripción no puede pasar de 500 caracteres.',
         ];

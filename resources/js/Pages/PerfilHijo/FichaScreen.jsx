@@ -2,14 +2,9 @@ import { ArrowLeft } from 'lucide-react';
 
 const TITLES = {
     perfil: 'Datos personales',
+    emergencia: 'Contactos de emergencia',
     salud: 'Ficha médica',
     nutricion: 'Ficha nutricional',
-};
-
-const SUBTITLES = {
-    perfil: 'Información del estudiante y contactos de emergencia.',
-    salud: 'Salud, alergias y medicamentos del estudiante.',
-    nutricion: 'Información sobre alimentación y restricciones.',
 };
 
 export default function FichaScreen({ activeScreen, hijo, onBack, children }) {
@@ -19,9 +14,8 @@ export default function FichaScreen({ activeScreen, hijo, onBack, children }) {
                 <ArrowLeft size={19} aria-hidden="true" /> Volver al inicio
             </button>
             <header className="mb-5">
-                <p className="text-xs font-bold uppercase tracking-[.12em] text-brand">Formularios · {hijo?.nombres || 'Estudiante'}</p>
+                <p className="text-xs font-bold uppercase tracking-[.12em] text-brand">Formulario · {hijo?.nombres || 'Estudiante'}</p>
                 <h1 className="mt-1 text-2xl font-bold leading-tight text-gray-950 sm:text-3xl">{TITLES[activeScreen]}</h1>
-                <p className="mt-1 text-base text-gray-700">{SUBTITLES[activeScreen]}</p>
             </header>
             {children}
         </main>

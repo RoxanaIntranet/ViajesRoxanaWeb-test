@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import FichaScreen from '@/Pages/PerfilHijo/FichaScreen';
+import PersonalDetails from '@/Pages/PerfilHijo/PersonalDetails';
 import FormDatosPersonales from '@/Pages/PerfilHijo/FormDatosPersonales';
 import FormFichaNutricional from '@/Pages/PerfilHijo/FormFichaNutricional';
 import FormFichaSalud from '@/Pages/PerfilHijo/FormFichaSalud';
@@ -44,7 +45,7 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
         () => getSectionCompletion(hijo, saludFicha, nutricionFicha),
         [hijo?.porcentaje_perfil, saludFicha?.porcentaje_salud, nutricionFicha?.porcentaje_nutricion]
     );
-    const screen = hijo?.ver_fichas ? activeScreen : 'perfil';
+    const screen = hijo?.ver_fichas || ['perfil', 'emergencia'].includes(activeScreen) ? activeScreen : 'perfil';
     const percentage = liveProgress?.percentage ?? sectionCompletion[screen] ?? 0;
 
     const goHome = () => {
@@ -57,7 +58,9 @@ export default function PerfilHijo({ hijo, saludFicha, nutricionFicha }) {
         ? <FormFichaSalud saludFicha={saludFicha} hijo={hijo} onProgressChange={setLiveProgress} />
         : screen === 'nutricion'
             ? <FormFichaNutricional nutricionFicha={nutricionFicha} hijo={hijo} onProgressChange={setLiveProgress} />
-            : <FormDatosPersonales hijo={hijo} onProgressChange={setLiveProgress} />;
+            : screen === 'emergencia'
+                ? <FormDatosPersonales key={`emergencia-${hijo.id}`} hijo={hijo} onProgressChange={setLiveProgress} />
+                : <PersonalDetails key={`personal-${hijo.id}`} hijo={hijo} />;
 
     return (
         <AuthenticatedLayout>

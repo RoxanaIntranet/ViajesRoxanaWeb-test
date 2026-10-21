@@ -2,13 +2,13 @@ import { Children, cloneElement, isValidElement, useId } from 'react';
 import { CircleHelp, LockKeyhole, LoaderCircle, Save, ShieldCheck } from 'lucide-react';
 import './fichaForms.css';
 
-export function SectionCard({ icon: Icon, title, description, children }) {
+export function SectionCard({ icon: Icon, title, description, optional, children }) {
     const id = useId();
     return (
         <section className="vf-card" aria-labelledby={id}>
             <header className="vf-section-heading">
                 <span className="vf-section-icon"><Icon size={23} aria-hidden="true" /></span>
-                <div><h2 id={id}>{title}</h2>{description && <p>{description}</p>}</div>
+                <div>{optional && <span className="vf-section-optional">Opcional</span>}<h2 id={id}>{title}</h2>{description && <p>{description}</p>}</div>
             </header>
             <div className="vf-fields">{children}</div>
         </section>
