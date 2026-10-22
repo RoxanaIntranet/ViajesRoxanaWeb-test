@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Jobs\SendTrazabilidadWhatsAppJob;
+use App\Models\Hijo;
+use App\Models\Inscripcion;
 use App\Models\NfcMode;
 use App\Models\NfcModeScan;
 use App\Models\PulseraNfc;
@@ -32,6 +34,10 @@ class NfcAutomaticModeService
             return null;
         }
 
+        $hijo = $pulsera->hijo ?? $pulsera->equipaje?->hijo;
+        if (!$hijo) return null;
+
+        $inscripcion = app(TripTrackingService::class)->enrollment($hijo);
         $modeData = ['id' => $mode->id, 'name' => $mode->name, 'color' => $mode->color];
         $lockKey = "nfc-auto-mode:{$mode->id}:pulsera:{$pulsera->id}";
 
@@ -43,15 +49,62 @@ class NfcAutomaticModeService
             ];
         }
 
-        $hijo = $pulsera->hijo ?? $pulsera->equipaje?->hijo;
-        if (!$hijo) return null;
-        $inscripcion = app(TripTrackingService::class)->enrollment($hijo);
+        return $this->dispatchToChild($mode, $hijo, $scanner, $pulsera, $inscripcion);
+    }
+
+    /**
+     * Registra un punto de control y encola los avisos de una familia.
+     * Se usa tanto para un escaneo físico como para un envío grupal.
+     *
+     * @return array{status:string,mode:array,message:string}
+     */
+    public function dispatchToChild(
+        NfcMode $mode,
+        Hijo $hijo,
+        ?User $scanner,
+        ?PulseraNfc $pulsera = null,
+        ?Inscripcion $inscripcion = null,
+    ): array {
+        $inscripcion ??= app(TripTrackingService::class)->enrollment($hijo);
+        $groupId = $inscripcion?->grupo_id;
+        $modeData = ['id' => $mode->id, 'name' => $mode->name, 'color' => $mode->color];
+
+        if ($inscripcion?->trip_attendance_status === Inscripcion::NO_ASISTE_VIAJE) {
+            return [
+                'status' => NfcModeScan::STATUS_ABSENT_TRIP,
+                'mode' => $modeData,
+                'message' => 'El estudiante figura como ausente durante todo este viaje.',
+            ];
+        }
+
+        $history = NfcModeScan::query()
+            ->where('nfc_mode_id', $mode->id)
+            ->where('hijo_id', $hijo->id)
+            ->when($groupId, fn ($query) => $query->where('grupo_id', $groupId), fn ($query) => $query->whereNull('grupo_id'));
+
+        if ((clone $history)->where('status', NfcModeScan::STATUS_SKIPPED_ACTIVITY)->exists()) {
+            return [
+                'status' => NfcModeScan::STATUS_SKIPPED_ACTIVITY,
+                'mode' => $modeData,
+                'message' => 'El estudiante no participa en esta actividad.',
+            ];
+        }
+
+        if ((clone $history)->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])->exists()) {
+            return [
+                'status' => 'duplicate',
+                'mode' => $modeData,
+                'message' => 'Este evento ya fue registrado para el estudiante.',
+            ];
+        }
+
+        $hijo->loadMissing(['user', 'contactosEmergencia']);
         $scan = NfcModeScan::create([
-            'nfc_mode_id' => $mode->id, 'pulsera_nfc_id' => $pulsera->id,
-            'hijo_id' => $hijo->id, 'grupo_id' => $inscripcion?->grupo_id,
+            'nfc_mode_id' => $mode->id, 'pulsera_nfc_id' => $pulsera?->id,
+            'hijo_id' => $hijo->id, 'grupo_id' => $groupId,
             'visibility' => $mode->visibility ?? 'internal', 'checkpoint_name' => $mode->name,
-            'scanned_by' => $scanner->id, 'status' => 'recorded', 'recipients' => 0,
-            'detail' => 'Escaneo registrado',
+            'scanned_by' => $scanner?->id, 'status' => NfcModeScan::STATUS_RECORDED, 'recipients' => 0,
+            'detail' => $pulsera ? 'Escaneo registrado' : 'Envío grupal registrado',
         ]);
         $recipients = collect();
         $add = function ($phone, $name) use ($recipients) {

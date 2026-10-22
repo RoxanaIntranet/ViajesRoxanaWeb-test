@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 /** Soporte flotante global disponible en todas las pantallas. */
 export default function WhatsAppFloatButton() {
     const { props, url } = usePage();
-    const phone = props.whatsapp_contact_phone;
+    const phone = String(props.whatsapp_contact_phone || '').replace(/\D/g, '');
     const [closed, setClosed] = useState(false);
 
     const [position, setPosition] = useState(null);
@@ -37,7 +37,6 @@ export default function WhatsAppFloatButton() {
             startTop: rect.top,
             moved: false,
         };
-        event.currentTarget.setPointerCapture(event.pointerId);
     };
 
     const moveDrag = (event) => {
@@ -51,12 +50,19 @@ export default function WhatsAppFloatButton() {
             || Math.abs(top - drag.current.startTop) > 5;
         drag.current.moved = moved;
 
-        setPosition({ left, top });
+        if (moved) {
+            if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+                event.currentTarget.setPointerCapture?.(event.pointerId);
+            }
+            setPosition({ left, top });
+        }
     };
 
     const endDrag = (event) => {
         if (!drag.current) return;
-        event.currentTarget.releasePointerCapture?.(event.pointerId);
+        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        }
         setTimeout(() => { drag.current = null; }, 0);
     };
 

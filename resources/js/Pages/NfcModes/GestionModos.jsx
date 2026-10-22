@@ -15,15 +15,17 @@ import {
     Power,
     Radio,
     ScanLine,
+    Send,
     ShieldCheck,
     Sparkles,
     Trash2,
+    Users,
     X,
 } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Modal from '@/Components/Modal';
 import { BotonesHuecosMensaje, useInsercionHueco } from '@/Components/HuecosMensaje';
-import { showToast } from '@/utils/swal';
+import { showConfirm, showToast } from '@/utils/swal';
 
 const TYPE_META = {
     arrival: { label: 'Llegada', icon: LogIn, color: 'green' },
@@ -201,12 +203,140 @@ function ModeForm({ show, mode, onClose }) {
     );
 }
 
-export default function GestionModos({ modes = [], recentScans = [] }) {
+function GroupDispatchModal({ show, mode, groups, onClose }) {
+    const availableGroups = useMemo(() => groups.filter((group) => group.students?.length), [groups]);
+    const [selectedGroupId, setSelectedGroupId] = useState('');
+    const form = useForm({ group_id: '', students: [] });
+    const selectedGroup = availableGroups.find((group) => String(group.id) === String(selectedGroupId));
+
+    const loadGroup = (groupId) => {
+        const group = availableGroups.find((item) => String(item.id) === String(groupId));
+        setSelectedGroupId(String(groupId || ''));
+        form.clearErrors();
+        form.setData({
+            group_id: group?.id || '',
+            students: (group?.students || []).map((student) => {
+                const modeStatus = student.mode_statuses?.[String(mode?.id)];
+                return {
+                    ...student,
+                    status: student.attendance_status === 'absent_trip'
+                        ? 'absent_trip'
+                        : modeStatus === 'skipped_activity'
+                            ? 'skipped_activity'
+                            : 'participating',
+                    permanent: student.attendance_status === 'absent_trip',
+                    already_sent: ['queued', 'recorded', 'skipped'].includes(modeStatus),
+                };
+            }),
+        });
+    };
+
+    useEffect(() => {
+        if (!show || !mode) return;
+        const firstGroup = availableGroups[0];
+        loadGroup(firstGroup?.id || '');
+    }, [show, mode?.id]);
+
+    const updateStatus = (hijoId, status) => {
+        form.setData('students', form.data.students.map((student) => (
+            student.hijo_id === hijoId ? { ...student, status } : student
+        )));
+    };
+
+    const counts = form.data.students.reduce((result, student) => {
+        result[student.status] = (result[student.status] || 0) + 1;
+        return result;
+    }, {});
+
+    const submit = async (event) => {
+        event.preventDefault();
+        if (!mode || !form.data.group_id || form.processing) return;
+
+        const absentCount = form.data.students.filter((student) => student.status === 'absent_trip' && !student.permanent).length;
+        if (absentCount > 0) {
+            const confirmation = await showConfirm(
+                'Marcar ausencia del viaje',
+                `${absentCount} estudiante(s) quedarán bloqueados para todos los modos NFC de este viaje.`,
+                'Sí, marcar ausencia',
+            );
+            if (!confirmation.isConfirmed) return;
+        }
+
+        form.transform((data) => ({
+            group_id: data.group_id,
+            students: data.students.map(({ hijo_id, status }) => ({ hijo_id, status })),
+        })).post(route('nfc-modes.send-group', mode.id), {
+            preserveScroll: true,
+            onSuccess: () => onClose(),
+        });
+    };
+
+    return (
+        <Modal show={show} onClose={onClose} maxWidth="3xl">
+            <form onSubmit={submit} className="overflow-hidden rounded-3xl bg-white">
+                <div className="flex items-start justify-between border-b border-red-100 bg-gradient-to-r from-red-50 to-orange-50 px-5 py-5 sm:px-7">
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-[.14em] text-red-600">Envío por grupo</p>
+                        <h2 className="mt-1 text-2xl font-bold text-gray-950">{mode?.name}</h2>
+                        <p className="mt-1 text-sm text-gray-600">Revisa quién participa antes de enviar el aviso.</p>
+                    </div>
+                    <button type="button" onClick={onClose} className="rounded-xl p-2 text-gray-500 hover:bg-white" aria-label="Cerrar"><X className="h-5 w-5" /></button>
+                </div>
+
+                <div className="space-y-5 px-5 py-6 sm:px-7">
+                    <label className="block">
+                        <span className="text-sm font-semibold text-gray-800">Grupo del viaje</span>
+                        <select value={selectedGroupId} onChange={(event) => loadGroup(event.target.value)} className="mt-2 w-full rounded-xl border-gray-300 focus:border-red-500 focus:ring-red-200">
+                            {availableGroups.length === 0 && <option value="">No hay grupos con estudiantes</option>}
+                            {availableGroups.map((group) => <option key={group.id} value={group.id}>{group.name}{group.trip ? ` · ${group.trip}` : ''}</option>)}
+                        </select>
+                    </label>
+
+                    <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950">
+                        <strong>No es necesario sacar al estudiante del grupo.</strong> Use “No participa en esta actividad” para omitirlo solo ahora. “No asistió al viaje” lo bloqueará en todos los modos NFC de este viaje.
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                        <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-800">Participan: {counts.participating || 0}</span>
+                        <span className="rounded-full bg-amber-100 px-3 py-1.5 text-amber-800">No participan aquí: {counts.skipped_activity || 0}</span>
+                        <span className="rounded-full bg-gray-200 px-3 py-1.5 text-gray-700">Ausentes del viaje: {counts.absent_trip || 0}</span>
+                    </div>
+
+                    <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+                        {form.data.students.map((student) => (
+                            <div key={student.hijo_id} className={`grid gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_260px] sm:items-center ${student.status === 'absent_trip' ? 'border-gray-300 bg-gray-100' : student.status === 'skipped_activity' ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-white'}`}>
+                                <div className="min-w-0">
+                                    <p className="truncate font-semibold text-gray-950">{student.name}</p>
+                                    <p className="text-xs text-gray-500">{student.subgroup ? `Subgrupo ${student.subgroup}` : 'Sin subgrupo'}{student.already_sent ? ' · Evento ya registrado' : ''}</p>
+                                </div>
+                                <select value={student.status} disabled={student.permanent || student.already_sent} onChange={(event) => updateStatus(student.hijo_id, event.target.value)} className="w-full rounded-lg border-gray-300 text-sm focus:border-red-500 focus:ring-red-200 disabled:cursor-not-allowed disabled:bg-gray-200">
+                                    <option value="participating">Participa</option>
+                                    <option value="skipped_activity">No participa en esta actividad</option>
+                                    <option value="absent_trip">No asistió al viaje</option>
+                                </select>
+                            </div>
+                        ))}
+                        {selectedGroup && form.data.students.length === 0 && <p className="py-8 text-center text-sm text-gray-500">Este grupo no tiene estudiantes vinculados.</p>}
+                    </div>
+                    {(form.errors.group_id || form.errors.students) && <p className="text-sm font-medium text-red-600">{form.errors.group_id || form.errors.students}</p>}
+                </div>
+
+                <div className="flex flex-col-reverse gap-3 border-t border-gray-100 bg-gray-50 px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+                    <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-gray-300 bg-white px-5 font-semibold text-gray-700">Cancelar</button>
+                    <button type="submit" disabled={form.processing || !form.data.group_id || !form.data.students.length} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-6 font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Send className="h-4 w-4" />{form.processing ? 'Enviando…' : 'Enviar al grupo'}</button>
+                </div>
+            </form>
+        </Modal>
+    );
+}
+
+export default function GestionModos({ modes = [], recentScans = [], groups = [] }) {
     const { flash } = usePage().props;
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [orderedModes, setOrderedModes] = useState(modes);
     const [draggedModeId, setDraggedModeId] = useState(null);
+    const [dispatchingMode, setDispatchingMode] = useState(null);
     const activeMode = useMemo(() => modes.find((mode) => mode.is_active), [modes]);
 
     useEffect(() => setOrderedModes(modes), [modes]);
@@ -322,6 +452,9 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
                                                 <p className="mt-2 line-clamp-3 text-sm leading-6 text-gray-600">{mode.message}</p>
                                                 <div className="mt-auto pt-5">
                                                     <div className="mb-3 flex items-center justify-between text-xs text-gray-500"><span>{meta.label}</span><span>{mode.scans_count} escaneos</span></div>
+                                                     <button type="button" onClick={() => setDispatchingMode(mode)} className="mb-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 text-sm font-bold text-red-700 transition hover:bg-red-50">
+                                                         <Users className="h-4 w-4" />Enviar por grupo
+                                                     </button>
                                                     <button type="button" onClick={() => toggleMode(mode)} className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition focus:outline-none focus:ring-4 ${mode.is_active ? 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' : `${styles.button} text-white`}`}>
                                                         <Power className="h-4 w-4" />{mode.is_active ? 'Desactivar' : 'Activar para todos'}
                                                     </button>
@@ -336,13 +469,13 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
                         </section>
 
                         <aside className="self-start overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-md">
-                            <div className="flex items-center gap-3 bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 p-5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-md shadow-orange-200"><Activity className="h-5 w-5" /></span><div><h2 className="font-bold text-gray-950">Actividad reciente</h2><p className="text-xs text-gray-500">Últimos escaneos automáticos</p></div></div>
+                            <div className="flex items-center gap-3 bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 p-5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-md shadow-orange-200"><Activity className="h-5 w-5" /></span><div><h2 className="font-bold text-gray-950">Actividad reciente</h2><p className="text-xs text-gray-500">Últimos registros y envíos</p></div></div>
                             <div className="px-5 pb-5">
                             <div className="mt-5 space-y-1">
                                 {recentScans.length ? recentScans.map((scan) => (
                                     <div key={scan.id} className="flex gap-3 rounded-xl border-b border-gray-100 px-2 py-3 transition hover:bg-orange-50/70 last:border-0">
                                         <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${scan.status === 'queued' ? 'bg-emerald-100 text-emerald-600' : scan.status === 'failed' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}><span className="h-2 w-2 rounded-full bg-current" /></span>
-                                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-gray-900">{scan.student || 'Estudiante sin vincular'}</p><p className="mt-0.5 text-xs text-gray-500">{scan.mode} · {scan.scanner || 'Administrador'}</p><p className="mt-1 flex items-center gap-1 text-[11px] text-gray-400"><Clock3 className="h-3 w-3" />{formatDate(scan.created_at)}</p></div>
+                                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-gray-900">{scan.student || 'Estudiante sin vincular'}</p><p className="mt-0.5 text-xs text-gray-500">{scan.mode} · {scan.scanner || 'Administrador'}</p>{scan.detail && <p className="mt-1 text-xs font-medium text-gray-600">{scan.detail}</p>}<p className="mt-1 flex items-center gap-1 text-[11px] text-gray-400"><Clock3 className="h-3 w-3" />{formatDate(scan.created_at)}</p></div>
                                         {scan.status === 'queued' && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />}
                                     </div>
                                 )) : <p className="py-10 text-center text-sm text-gray-500">Los envíos aparecerán aquí.</p>}
@@ -354,6 +487,7 @@ export default function GestionModos({ modes = [], recentScans = [] }) {
                 </div>
             </div>
             <ModeForm show={formOpen} mode={editing} onClose={() => { setFormOpen(false); setEditing(null); }} />
+            <GroupDispatchModal show={Boolean(dispatchingMode)} mode={dispatchingMode} groups={groups} onClose={() => setDispatchingMode(null)} />
         </AuthenticatedLayout>
     );
 }

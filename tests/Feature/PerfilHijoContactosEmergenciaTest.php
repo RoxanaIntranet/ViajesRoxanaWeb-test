@@ -108,6 +108,35 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $this->assertSame(['51912345678'], $hijo->nums_emergencia);
     }
 
+    public function test_solo_el_telefono_es_obligatorio_en_datos_personales(): void
+    {
+        Bus::fake();
+        [$padre, $hijo] = $this->padreConHijo([
+            'genero' => null,
+            'pais_origen' => null,
+            'celular' => null,
+        ]);
+
+        $this->actingAs($padre)->post(route('perfil.hijo.update', $hijo), [
+            'seccion' => 'datos_personales',
+            'genero' => '',
+            'pais_origen' => '',
+            'celular' => '+51987654321',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hijos', [
+            'id' => $hijo->id,
+            'genero' => null,
+            'pais_origen' => null,
+            'celular' => '+51987654321',
+        ]);
+
+        $this->actingAs($padre)->post(route('perfil.hijo.update', $hijo), [
+            'seccion' => 'datos_personales',
+            'celular' => '',
+        ])->assertSessionHasErrors('celular');
+    }
+
     public function test_perfil_muestra_al_padre_aparte_de_los_contactos_extra(): void
     {
         [$padre, $hijo] = $this->padreConHijo();

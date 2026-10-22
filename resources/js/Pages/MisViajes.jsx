@@ -47,11 +47,13 @@ export default function MisViajes({ auth, viajes = [], estudiante = null }) {
             <Head title="Itinerario y documentos" />
             <main className="trip-details">
                 <div className="trip-details-inner">
-                    <Link href={backHref} replace className="trip-details-back"><ArrowLeft size={20} aria-hidden="true" /> Volver al panel</Link>
                     <header className="trip-details-header">
-                        <p className="trip-details-eyebrow">SERVICIOS · {studentName}</p>
-                        <h1>Itinerario y documentos</h1>
-                        {trip && <p>{trip.paquete?.destino || trip.paquete?.nombre || 'Destino por confirmar'} · {tripDateRange(trip)}</p>}
+                        <div className="trip-details-header-copy">
+                            <p className="trip-details-eyebrow">SERVICIOS · {studentName}</p>
+                            <h1>Itinerario y documentos</h1>
+                            {trip && <p>{trip.paquete?.destino || trip.paquete?.nombre || 'Destino por confirmar'} · {tripDateRange(trip)}</p>}
+                        </div>
+                        <Link href={backHref} replace className="trip-details-back"><ArrowLeft size={20} aria-hidden="true" /> Volver al inicio</Link>
                     </header>
 
                     {lista.length > 1 && (

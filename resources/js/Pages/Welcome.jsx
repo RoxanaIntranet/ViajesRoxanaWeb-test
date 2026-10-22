@@ -218,11 +218,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const esFullDay = activeGrupo?.tipo_viaje === TIPO_VIAJE_FULL_DAY;
     const canSeeFichas = Boolean(activeGrupo?.ver_fichas);
     const tripLabel = tripHeading(activeGrupo);
-    const personalDataComplete = Boolean(
-        String(selectedChild?.genero || '').trim()
-        && String(selectedChild?.pais_origen || '').trim()
-        && String(selectedChild?.celular || '').trim()
-    );
+    const personalDataComplete = Boolean(String(selectedChild?.celular || '').trim());
     const formRows = [
         { id: 'perfil', title: 'Datos personales', description: 'Identidad y datos del estudiante', icon: User, status: personalDataComplete ? 'Completado' : 'Pendiente' },
         { id: 'emergencia', title: 'Contactos de emergencia', description: 'Contactos e indicaciones para una emergencia', icon: ShieldCheck, status: formState(selectedChild?.porcentaje_perfil) },

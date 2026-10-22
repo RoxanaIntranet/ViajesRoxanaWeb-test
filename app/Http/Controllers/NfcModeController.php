@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Grupo;
+use App\Models\Inscripcion;
 use App\Models\NfcMode;
 use App\Models\NfcModeScan;
+use App\Services\NfcAutomaticModeService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +19,11 @@ class NfcModeController extends Controller
     {
         $modes = NfcMode::query()
             ->with('creator:id,name')
-            ->withCount('scans')
+            ->withCount(['scans' => fn ($query) => $query->whereIn('status', [
+                NfcModeScan::STATUS_QUEUED,
+                NfcModeScan::STATUS_RECORDED,
+                'skipped',
+            ])])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
@@ -50,9 +57,64 @@ class NfcModeController extends Controller
                 'created_at' => $scan->created_at?->toIso8601String(),
             ]);
 
+        $groups = Grupo::query()
+            ->with([
+                'paquete:id,nombre,destino',
+                'inscripciones' => fn ($query) => $query
+                    ->with(['hijo:id,nombres', 'subgrupo:id,nombre'])
+                    ->whereNotNull('hijo_id')
+                    ->orderBy('id'),
+            ])
+            ->where('activo', true)
+            ->orderBy('fecha_inicio')
+            ->orderBy('nombre')
+            ->get();
+
+        $groupIds = $groups->modelKeys();
+        $statuses = NfcModeScan::query()
+            ->whereIn('grupo_id', $groupIds)
+            ->whereIn('status', [
+                NfcModeScan::STATUS_QUEUED,
+                NfcModeScan::STATUS_RECORDED,
+                NfcModeScan::STATUS_SKIPPED_ACTIVITY,
+                NfcModeScan::STATUS_ABSENT_TRIP,
+                'skipped',
+            ])
+            ->latest('id')
+            ->get(['id', 'nfc_mode_id', 'hijo_id', 'grupo_id', 'status'])
+            ->groupBy(fn (NfcModeScan $scan) => "{$scan->grupo_id}:{$scan->hijo_id}");
+
+        $groupOptions = $groups->map(fn (Grupo $group) => [
+            'id' => $group->id,
+            'name' => $group->nombre,
+            'trip' => $group->paquete?->destino ?: $group->paquete?->nombre,
+            'dates' => [
+                'start' => $group->fecha_inicio?->format('Y-m-d'),
+                'end' => $group->fecha_fin?->format('Y-m-d'),
+            ],
+            'students' => $group->inscripciones
+                ->unique('hijo_id')
+                ->map(function (Inscripcion $enrollment) use ($statuses) {
+                    $modeStatuses = $statuses
+                        ->get("{$enrollment->grupo_id}:{$enrollment->hijo_id}", collect())
+                        ->unique('nfc_mode_id')
+                        ->mapWithKeys(fn (NfcModeScan $scan) => [(string) $scan->nfc_mode_id => $scan->status]);
+
+                    return [
+                        'hijo_id' => $enrollment->hijo_id,
+                        'name' => $enrollment->hijo?->nombres,
+                        'subgroup' => $enrollment->subgrupo?->nombre,
+                        'attendance_status' => $enrollment->trip_attendance_status ?: Inscripcion::ASISTE_VIAJE,
+                        'mode_statuses' => $modeStatuses,
+                    ];
+                })
+                ->values(),
+        ])->values();
+
         return Inertia::render('NfcModes/GestionModos', [
             'modes' => $modes,
             'recentScans' => $recentScans,
+            'groups' => $groupOptions,
         ]);
     }
 
@@ -97,6 +159,121 @@ class NfcModeController extends Controller
         $nfcMode->update(['is_active' => false, 'activated_at' => null]);
 
         return back()->with('success', 'Modo automático desactivado. Los escaneos vuelven a funcionar normalmente.');
+    }
+
+    public function sendGroup(Request $request, NfcMode $nfcMode, NfcAutomaticModeService $automaticMode)
+    {
+        $validated = $request->validate([
+            'group_id' => ['required', 'integer', 'exists:grupos,id'],
+            'students' => ['required', 'array', 'min:1'],
+            'students.*.hijo_id' => ['required', 'integer', 'distinct', 'exists:hijos,id'],
+            'students.*.status' => ['required', Rule::in(['participating', NfcModeScan::STATUS_SKIPPED_ACTIVITY, NfcModeScan::STATUS_ABSENT_TRIP])],
+        ]);
+
+        $group = Grupo::query()->with('paquete')->findOrFail($validated['group_id']);
+        $enrollments = Inscripcion::query()
+            ->with(['hijo.user', 'hijo.contactosEmergencia', 'grupo'])
+            ->where('grupo_id', $group->id)
+            ->whereIn('hijo_id', collect($validated['students'])->pluck('hijo_id'))
+            ->get()
+            ->keyBy('hijo_id');
+
+        if ($enrollments->count() !== count($validated['students'])) {
+            return back()->withErrors(['students' => 'Uno de los estudiantes no pertenece a este grupo.']);
+        }
+
+        $toSend = collect();
+        $excluded = 0;
+        $absent = 0;
+        $alreadyAbsent = 0;
+
+        DB::transaction(function () use ($request, $validated, $nfcMode, $group, $enrollments, &$toSend, &$excluded, &$absent, &$alreadyAbsent) {
+            foreach ($validated['students'] as $item) {
+                /** @var Inscripcion $enrollment */
+                $enrollment = $enrollments->get((int) $item['hijo_id']);
+                $status = $item['status'];
+
+                if ($enrollment->trip_attendance_status === Inscripcion::NO_ASISTE_VIAJE) {
+                    $alreadyAbsent++;
+                    continue;
+                }
+
+                if ($status === NfcModeScan::STATUS_ABSENT_TRIP) {
+                    $enrollment->update([
+                        'trip_attendance_status' => Inscripcion::NO_ASISTE_VIAJE,
+                        'trip_absent_at' => now(),
+                    ]);
+                    NfcModeScan::query()->firstOrCreate([
+                        'nfc_mode_id' => $nfcMode->id,
+                        'hijo_id' => $enrollment->hijo_id,
+                        'grupo_id' => $group->id,
+                        'status' => NfcModeScan::STATUS_ABSENT_TRIP,
+                    ], [
+                        'pulsera_nfc_id' => null,
+                        'visibility' => 'internal',
+                        'checkpoint_name' => $nfcMode->name,
+                        'scanned_by' => $request->user()->id,
+                        'recipients' => 0,
+                        'detail' => 'No asistió al viaje',
+                    ]);
+                    $absent++;
+                    continue;
+                }
+
+                $skipQuery = NfcModeScan::query()
+                    ->where('nfc_mode_id', $nfcMode->id)
+                    ->where('hijo_id', $enrollment->hijo_id)
+                    ->where('grupo_id', $group->id)
+                    ->where('status', NfcModeScan::STATUS_SKIPPED_ACTIVITY);
+
+                if ($status === NfcModeScan::STATUS_SKIPPED_ACTIVITY) {
+                    $alreadySent = NfcModeScan::query()
+                        ->where('nfc_mode_id', $nfcMode->id)
+                        ->where('hijo_id', $enrollment->hijo_id)
+                        ->where('grupo_id', $group->id)
+                        ->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])
+                        ->exists();
+
+                    if (! $alreadySent) {
+                        NfcModeScan::query()->firstOrCreate([
+                            'nfc_mode_id' => $nfcMode->id,
+                            'hijo_id' => $enrollment->hijo_id,
+                            'grupo_id' => $group->id,
+                            'status' => NfcModeScan::STATUS_SKIPPED_ACTIVITY,
+                        ], [
+                            'pulsera_nfc_id' => null,
+                            'visibility' => 'internal',
+                            'checkpoint_name' => $nfcMode->name,
+                            'scanned_by' => $request->user()->id,
+                            'recipients' => 0,
+                            'detail' => 'No participa en esta actividad',
+                        ]);
+                    }
+                    $excluded++;
+                    continue;
+                }
+
+                $skipQuery->delete();
+                $toSend->push($enrollment);
+            }
+        });
+
+        $sent = 0;
+        $duplicates = 0;
+        foreach ($toSend as $enrollment) {
+            $result = $automaticMode->dispatchToChild($nfcMode, $enrollment->hijo, $request->user(), null, $enrollment);
+            in_array($result['status'], ['duplicate', NfcModeScan::STATUS_ABSENT_TRIP, NfcModeScan::STATUS_SKIPPED_ACTIVITY], true)
+                ? $duplicates++
+                : $sent++;
+        }
+
+        $message = "Evento enviado a {$sent} estudiante(s).";
+        if ($excluded) $message .= " {$excluded} no participa(n) en esta actividad.";
+        if ($absent) $message .= " {$absent} quedó/quedaron bloqueado(s) para todo el viaje.";
+        if ($alreadyAbsent) $message .= " {$alreadyAbsent} ya estaba(n) bloqueado(s) por ausencia.";
+        if ($duplicates) $message .= " {$duplicates} ya tenía(n) este evento registrado.";
+
+        return back()->with('success', $message);
     }
 
     public function reorder(Request $request)

@@ -51,15 +51,15 @@ export default function PersonalDetails({ hijo }) {
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="optional-title">
             <h2 id="optional-title" className="font-bold">Datos del estudiante</h2>
-            <p id="optional-help" className="mt-2 text-slate-600">Complete estos datos para habilitar la exportación del PDF.</p>
+            <p id="optional-help" className="mt-2 text-slate-600">El teléfono del estudiante es necesario para habilitar la exportación del PDF.</p>
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
-                <div><label htmlFor="genero" className="font-semibold">Género <span className="text-sm font-normal text-red-700">(obligatorio)</span></label>
-                    <select id="genero" required className={fieldClass} value={data.genero} onChange={e => setData('genero', e.target.value)} aria-invalid={!!errors.genero} aria-describedby={errors.genero ? 'genero-error' : 'optional-help'}>
+                <div><label htmlFor="genero" className="font-semibold">Género</label>
+                    <select id="genero" className={fieldClass} value={data.genero} onChange={e => setData('genero', e.target.value)} aria-invalid={!!errors.genero} aria-describedby={errors.genero ? 'genero-error' : 'optional-help'}>
                         <option value="">Seleccione una opción</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="otro">Otro</option>
                     </select>{errors.genero && <p id="genero-error" role="alert" className="mt-2 text-red-700">{errors.genero}</p>}
                 </div>
-                <div><label htmlFor="pais_origen" className="font-semibold">País de origen <span className="text-sm font-normal text-red-700">(obligatorio)</span></label>
-                    <input id="pais_origen" required autoComplete="country-name" maxLength={100} className={fieldClass} value={data.pais_origen} placeholder="Ej.: Perú" onChange={e => setData('pais_origen', e.target.value)} aria-invalid={!!errors.pais_origen} aria-describedby={errors.pais_origen ? 'pais_origen-error' : undefined} />
+                <div><label htmlFor="pais_origen" className="font-semibold">País de origen</label>
+                    <input id="pais_origen" autoComplete="country-name" maxLength={100} className={fieldClass} value={data.pais_origen} placeholder="Ej.: Perú" onChange={e => setData('pais_origen', e.target.value)} aria-invalid={!!errors.pais_origen} aria-describedby={errors.pais_origen ? 'pais_origen-error' : undefined} />
                     {errors.pais_origen && <p id="pais_origen-error" role="alert" className="mt-2 text-red-700">{errors.pais_origen}</p>}
                 </div>
                 <div className="sm:col-span-2">

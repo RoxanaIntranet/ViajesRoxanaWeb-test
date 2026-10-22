@@ -203,6 +203,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('/nfc-modes', [NfcModeController::class, 'index'])->name('nfc-modes.index');
         Route::post('/nfc-modes', [NfcModeController::class, 'store'])->name('nfc-modes.store');
         Route::put('/nfc-modes/{nfcMode}', [NfcModeController::class, 'update'])->name('nfc-modes.update');
+        Route::post('/nfc-modes/{nfcMode}/send-group', [NfcModeController::class, 'sendGroup'])->name('nfc-modes.send-group');
         Route::patch('/nfc-modes/reorder', [NfcModeController::class, 'reorder'])->name('nfc-modes.reorder');
         Route::patch('/nfc-modes/{nfcMode}/activate', [NfcModeController::class, 'activate'])->name('nfc-modes.activate');
         Route::patch('/nfc-modes/{nfcMode}/deactivate', [NfcModeController::class, 'deactivate'])->name('nfc-modes.deactivate');

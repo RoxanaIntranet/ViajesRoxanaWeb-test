@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Inscripcion extends Model
 {
+    public const ASISTE_VIAJE = 'attending';
+
+    public const NO_ASISTE_VIAJE = 'absent_trip';
+
     protected $table = 'inscripciones';
     
     protected $fillable = [
@@ -14,7 +18,18 @@ class Inscripcion extends Model
         'grupo_id',
         'subgrupo_id',
         'usuario_id',
-        'confirmado'
+        'confirmado',
+        'trip_attendance_status',
+        'trip_absent_at',
+    ];
+
+    protected $casts = [
+        'confirmado' => 'boolean',
+        'trip_absent_at' => 'datetime',
+    ];
+
+    protected $attributes = [
+        'trip_attendance_status' => self::ASISTE_VIAJE,
     ];
 
     public function hijo()

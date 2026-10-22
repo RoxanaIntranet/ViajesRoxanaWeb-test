@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendTrazabilidadWhatsAppJob;
+use App\Models\Grupo;
 use App\Models\Hijo;
+use App\Models\Inscripcion;
 use App\Models\NfcMode;
 use App\Models\NfcModeScan;
+use App\Models\Paquete;
 use App\Models\PulseraNfc;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -182,5 +185,105 @@ class NfcModeTest extends TestCase
         );
 
         $this->assertSame(1, NfcModeScan::query()->where('nfc_mode_id', $mode->id)->count());
+    }
+
+    public function test_admin_can_send_a_mode_to_a_group_with_activity_and_trip_exclusions(): void
+    {
+        Bus::fake();
+
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        $package = Paquete::create(['nombre' => 'Viaje', 'destino' => 'Cusco', 'activo' => true]);
+        $group = Grupo::create([
+            'paquete_id' => $package->id,
+            'nombre' => 'Grupo 1',
+            'activo' => true,
+            'fecha_inicio' => today(),
+            'fecha_fin' => today()->addDays(3),
+        ]);
+
+        $parents = collect([
+            User::factory()->create(['phone' => '987654321']),
+            User::factory()->create(['phone' => '987654322']),
+            User::factory()->create(['phone' => '987654323']),
+        ]);
+        $children = $parents->map(fn (User $parent, int $index) => Hijo::factory()
+            ->for($parent, 'user')
+            ->create(['nombres' => 'Estudiante '.($index + 1), 'nums_emergencia' => []]));
+
+        $children->each(function (Hijo $child) use ($group, $package) {
+            Inscripcion::create([
+                'hijo_id' => $child->id,
+                'usuario_id' => $child->user_id,
+                'grupo_id' => $group->id,
+                'paquete_id' => $package->id,
+            ]);
+        });
+
+        $mode = NfcMode::create([
+            'name' => 'Salida al museo',
+            'type' => 'custom',
+            'message' => '{hijo} salió con su grupo.',
+            'color' => 'green',
+            'visibility' => 'child',
+            'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->post(route('nfc-modes.send-group', $mode), [
+            'group_id' => $group->id,
+            'students' => [
+                ['hijo_id' => $children[0]->id, 'status' => 'participating'],
+                ['hijo_id' => $children[1]->id, 'status' => NfcModeScan::STATUS_SKIPPED_ACTIVITY],
+                ['hijo_id' => $children[2]->id, 'status' => NfcModeScan::STATUS_ABSENT_TRIP],
+            ],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn (SendTrazabilidadWhatsAppJob $job) =>
+            $job->hijoId === $children[0]->id
+        );
+        $this->assertDatabaseHas('nfc_mode_scans', [
+            'nfc_mode_id' => $mode->id,
+            'hijo_id' => $children[0]->id,
+            'grupo_id' => $group->id,
+            'status' => NfcModeScan::STATUS_QUEUED,
+        ]);
+        $this->assertDatabaseHas('nfc_mode_scans', [
+            'nfc_mode_id' => $mode->id,
+            'hijo_id' => $children[1]->id,
+            'status' => NfcModeScan::STATUS_SKIPPED_ACTIVITY,
+        ]);
+        $this->assertDatabaseHas('inscripciones', [
+            'hijo_id' => $children[2]->id,
+            'grupo_id' => $group->id,
+            'trip_attendance_status' => Inscripcion::NO_ASISTE_VIAJE,
+        ]);
+
+        $secondMode = NfcMode::create([
+            'name' => 'Llegada al hotel',
+            'type' => 'arrival',
+            'message' => '{hijo} llegó al hotel.',
+            'color' => 'orange',
+            'visibility' => 'child',
+            'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->post(route('nfc-modes.send-group', $secondMode), [
+            'group_id' => $group->id,
+            'students' => [
+                ['hijo_id' => $children[1]->id, 'status' => 'participating'],
+                ['hijo_id' => $children[2]->id, 'status' => 'participating'],
+            ],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 2);
+        $this->assertDatabaseHas('nfc_mode_scans', [
+            'nfc_mode_id' => $secondMode->id,
+            'hijo_id' => $children[1]->id,
+            'status' => NfcModeScan::STATUS_QUEUED,
+        ]);
+        $this->assertDatabaseMissing('nfc_mode_scans', [
+            'nfc_mode_id' => $secondMode->id,
+            'hijo_id' => $children[2]->id,
+        ]);
     }
 }

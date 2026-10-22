@@ -19,8 +19,20 @@ class TripTrackingService
 
     public function checkpoints(Hijo $hijo, int $groupId, string $visibility): Collection
     {
+        $enrollment = $this->enrollment($hijo, $groupId);
+        if ($enrollment?->trip_attendance_status === Inscripcion::NO_ASISTE_VIAJE) {
+            return collect();
+        }
+
+        $history = NfcModeScan::where('hijo_id', $hijo->id)->where('grupo_id', $groupId)->get();
+        $excludedModeIds = $history
+            ->where('status', NfcModeScan::STATUS_SKIPPED_ACTIVITY)
+            ->pluck('nfc_mode_id');
+
         $scans = NfcModeScan::where('hijo_id', $hijo->id)->where('grupo_id', $groupId)
-            ->where('visibility', $visibility)->with(['scanner:id,name', 'mode:id,sort_order'])
+            ->where('visibility', $visibility)
+            ->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])
+            ->with(['scanner:id,name', 'mode:id,sort_order'])
             ->where('created_at', '<=', now())->orderBy('created_at')->orderBy('id')->get();
         $recorded = $scans->map(fn ($scan) => [
                 'id' => 'scan-'.$scan->id, 'description' => $scan->checkpoint_name,
@@ -30,7 +42,8 @@ class TripTrackingService
             ]);
         // Visibility publishes the planned checkpoint; activation only controls scanning.
         $pending = NfcMode::where('visibility', $visibility)
-            ->whereNotIn('id', $scans->pluck('nfc_mode_id'))->orderBy('sort_order')->orderBy('id')->get()
+            ->whereNotIn('id', $scans->pluck('nfc_mode_id')->merge($excludedModeIds)->unique())
+            ->orderBy('sort_order')->orderBy('id')->get()
             ->map(fn ($mode) => [
                 'id' => 'mode-'.$mode->id, 'description' => $mode->name,
                 'status' => 'pending', 'mode_id' => $mode->id,
