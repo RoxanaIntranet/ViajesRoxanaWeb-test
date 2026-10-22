@@ -76,6 +76,7 @@ class PerfilHijoController extends Controller
             'genero' => 'nullable|string|in:masculino,femenino,otro',
             'pais_origen' => 'nullable|string|max:100',
             'celular' => 'required_if:seccion,datos_personales|nullable|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
+            'celular_country_code' => 'nullable|regex:/^\d{1,4}$/',
             'informacion_adicional' => 'nullable|string|max:1000',
             'contactos_emergencia' => 'nullable|array|max:5',
             'contactos_emergencia.*.nombre' => 'required|string|max:120',
@@ -87,7 +88,8 @@ class PerfilHijoController extends Controller
         ], [
             'genero.in' => 'Selecciona un género válido',
             'celular.required_if' => 'Ingrese el teléfono del estudiante.',
-            'celular.regex' => 'El celular del estudiante solo admite números',
+            'celular.regex' => 'El celular del estudiante solo admite números. Ejemplo: 912345678',
+            'celular_country_code.regex' => 'Selecciona un código de país válido',
             'contactos_emergencia.max' => 'Puede agregar hasta 5 contactos de emergencia',
             'contactos_emergencia.*.nombre.required' => 'El nombre del contacto es obligatorio',
             'contactos_emergencia.*.parentesco.required' => 'Selecciona el parentesco del contacto',
@@ -100,10 +102,19 @@ class PerfilHijoController extends Controller
 
         // exists(): si la clave no viene, no se toca el valor ya guardado.
         $data = [];
-        foreach (['genero', 'pais_origen', 'celular', 'informacion_adicional'] as $campo) {
+        foreach (['genero', 'pais_origen', 'informacion_adicional'] as $campo) {
             if ($request->exists($campo)) {
                 $data[$campo] = $request->input($campo);
             }
+        }
+
+        // Misma unión que el familiar de aviso: código + local, para WhatsApp más adelante.
+        if ($request->exists('celular')) {
+            $celular = $this->telefonoCompleto([
+                'telefono' => $request->input('celular'),
+                'telefono_country_code' => $request->input('celular_country_code'),
+            ]);
+            $data['celular'] = $celular === '' ? null : $celular;
         }
 
         $contactos = $request->input('contactos_emergencia', []);

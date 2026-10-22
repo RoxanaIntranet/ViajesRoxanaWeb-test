@@ -13,11 +13,16 @@ class Notificacion extends Model
         'user_id',
         'mensaje',
         'celular',
-        'estado'
+        'estado',
+        'contexto',
+        'destinatario',
+        'subgrupo_id',
+        'hijos_ids',
     ];
 
     protected $casts = [
-        'estado' => 'string'
+        'estado' => 'string',
+        'hijos_ids' => 'array',
     ];
 
     public function hijo()
@@ -28,5 +33,10 @@ class Notificacion extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function subgrupo()
+    {
+        return $this->belongsTo(Subgrupo::class);
     }
 }

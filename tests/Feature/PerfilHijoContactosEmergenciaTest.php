@@ -250,6 +250,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             ->post(route('perfil.hijo.update', $hijo), [
                 'genero' => 'femenino',
                 'pais_origen' => 'Perú',
+                'celular_country_code' => '51',
                 'celular' => '912345678',
             ])
             ->assertRedirect(route('perfil.hijo', $hijo))
@@ -259,7 +260,43 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
         $hijo->refresh();
         $this->assertSame('femenino', $hijo->genero);
         $this->assertSame('Perú', $hijo->pais_origen);
-        $this->assertSame('912345678', $hijo->celular);
+        $this->assertSame('51912345678', $hijo->celular);
+    }
+
+    public function test_guarda_el_celular_del_estudiante_con_codigo_de_pais(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo([
+            'celular' => '',
+        ]);
+
+        $this->actingAs($padre)
+            ->from(route('perfil.hijo', $hijo))
+            ->post(route('perfil.hijo.update', $hijo), [
+                'celular_country_code' => '593',
+                'celular' => '987654321',
+            ])
+            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('593987654321', $hijo->refresh()->celular);
+    }
+
+    public function test_puede_borrar_el_celular_del_estudiante(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo([
+            'celular' => '51912345678',
+        ]);
+
+        $this->actingAs($padre)
+            ->from(route('perfil.hijo', $hijo))
+            ->post(route('perfil.hijo.update', $hijo), [
+                'celular_country_code' => '51',
+                'celular' => '',
+            ])
+            ->assertRedirect(route('perfil.hijo', $hijo))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull($hijo->refresh()->celular);
     }
 
     public function test_no_permite_usar_el_telefono_del_padre_como_contacto_extra(): void

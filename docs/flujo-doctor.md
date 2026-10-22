@@ -173,7 +173,7 @@ El mensaje llega al apoderado y, si existe, al contacto de emergencia. El mismo 
 1. Pulsa **Enviar WhatsApp a Apoderado**.
 2. Revisa los teléfonos de arriba (apoderado y emergencia).
 3. Si el viaje dura varios días, elige el **día del viaje**.
-4. Elige un **mensaje del itinerario**. El texto se copia al recuadro y puedes editarlo. Si ese día no hay mensajes, escribe el aviso a mano.
+4. Elige un **mensaje del itinerario**. El texto se copia al recuadro y puedes editarlo. Si ese día no hay mensajes, escribe el aviso a mano. Ese listado es el de la familia. Los avisos al celular del alumno se cargan en **Cronograma**, dentro del grupo, y se envían desde Mensajes a alumnos.
 5. Pega el **enlace del mapa** si el aviso es de seguimiento o el texto trae `{mapa}`. Si es la llegada al colegio y no lleva mapa, puedes dejarlo vacío.
 6. Revisa la vista previa (máximo 1500 caracteres). En seguimiento el sistema agrega saludo, mapa y hora. En los otros tipos solo cambia `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`.
 7. Pulsa **Enviar WhatsApp**.

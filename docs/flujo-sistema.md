@@ -142,7 +142,7 @@ El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuper
 3. El resultado se comunica con el toast unificado: coincidencia única (éxito), sin coincidencia (error), varias coincidencias (error a soporte) o ya vinculado (advertencia).
 4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
 5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`, con el primer nombre del padre y el nombre del hijo); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
-6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
+6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. El celular del estudiante es opcional; si se escribe, se guarda con código de país (igual que el familiar de aviso) para poder enviarle WhatsApp más adelante. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
 7. Al guardar una ficha, si **aún falta** otra (datos, salud o nutrición, según `ver_fichas` del grupo), vuelve al dashboard del perfil para continuar. Cuando las tres están al 100% (o solo datos si el grupo no pide fichas médicas), redirige a `/` (Welcome) con un flash `ficha_toast`. Si el grupo pide las 3 fichas y acaban de pasar a 100% por primera vez, se encolan `SendFichasCompletasEmailJob` y `SendFichasCompletasWhatsAppJob` al padre (`users.email` / `users.phone`). El WhatsApp adjunta un PDF con las tres fichas (datos personales, médica y nutricional), generado en memoria y enviado en Base64; si el PDF o el envío de archivo fallan, igual se manda el texto. Un re-guardado posterior no vuelve a avisar. Ni el correo ni WhatsApp bloquean el guardado si fallan. Si el perfil se guarda sin familiar de aviso, permanece en el formulario.
 8. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre y el extra con opt-in reciben los partes de trazabilidad **cuando el viaje esté en curso**, no al guardar la ficha. El extra no necesita cuenta. Su teléfono se guarda con código de país, igual que en el registro, para que WhatsApp de trazabilidad llegue al número correcto.
 9. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
@@ -181,6 +181,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 - Usa **Asignar alumnos** para confirmar subgrupo, pulsera de alumno y etiquetas de maleta desde el padrón. Elige las pulseras filtrando por nombre o token; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes. Ver [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
 - Consulta historial de geolocalización por grupo.
 - Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad (el texto se elige del itinerario del grupo por fecha).
+- Puede enviar un aviso al celular de los alumnos del subgrupo. El texto se elige del cronograma del grupo (fecha y hora) o se escribe a mano. No usa el itinerario de los padres, no lleva plantilla fija ni captura GPS.
 - Puede enviar mensajes masivos a padres filtrados por grupo.
 - Consulta las notificaciones compartidas en la interfaz administrativa.
 
@@ -203,6 +204,8 @@ flowchart LR
 ```
 
 El administrador elige un subgrupo activo, selecciona un mensaje del itinerario del grupo (según la fecha) o redacta uno con ubicación, y lo confirma. El POST registra un evento de trazabilidad por hijo y **encola** un WhatsApp por destinatario (padre y contactos de emergencia con opt-in, sin repetir teléfono). json.pe no se llama dentro de la petición HTTP: en campo la señal es baja y, con un subgrupo grande, nginx cortaría con 504. Supervisor en DigitalOcean procesa la cola con `queue:work`. Cada job crea una `notificacion` en estado enviado o fallo.
+
+El canal **Mensajes a alumnos** usa el mismo patrón de cola, pero escribe a `hijos.celular`. El texto sale del cronograma del grupo o se redacta en el momento, y solo reemplaza `{padre}`, `{hijo}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`. No crea trazabilidad ni exige GPS. Ver [modulos/mensajes-alumnos.md](modulos/mensajes-alumnos.md).
 
 La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md](modulos/trazabilidad.md).
 

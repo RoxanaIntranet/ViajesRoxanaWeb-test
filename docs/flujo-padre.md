@@ -371,6 +371,8 @@ Cuando el equipo envía un parte del viaje (tomado del itinerario del grupo o es
 
 Si agregó un familiar extra **con notificaciones activas**, esa persona también lo recibe. El mismo número no se avisa dos veces.
 
+Si el estudiante registró un celular propio, el equipo puede enviarle un aviso de actividad (sesión de fotos, baile, reunión). Esos textos se cargan en el cronograma del grupo y se eligen al escribir a los alumnos. El mensaje llega al celular del estudiante. No reemplaza los partes que recibe la familia.
+
 ### Pulsera NFC del alumno
 
 En el viaje, el estudiante lleva una pulsera. Al escanearla:

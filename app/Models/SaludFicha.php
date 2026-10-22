@@ -45,6 +45,43 @@ class SaludFicha extends Model
     }
 
     /**
+     * Condiciones que el bus necesita ver de un vistazo.
+     * Recorre todo el JSON: la ficha pública solo muestra el primer ítem.
+     *
+     * @return list<string>
+     */
+    public function etiquetasAlerta(): array
+    {
+        $etiquetas = [];
+
+        foreach ($this->tratamientos_actuales ?? [] as $fila) {
+            $this->agregarEtiqueta($etiquetas, $fila['condicion_medica'] ?? null);
+        }
+
+        foreach ($this->enfermedades_preexistentes ?? [] as $fila) {
+            $this->agregarEtiqueta($etiquetas, $fila['enfermedad'] ?? null);
+        }
+
+        foreach ($this->alergias_medicas ?? [] as $fila) {
+            $this->agregarEtiqueta($etiquetas, $fila['alergia'] ?? null);
+        }
+
+        return array_values(array_unique($etiquetas));
+    }
+
+    /**
+     * @param  list<string>  $etiquetas
+     */
+    private function agregarEtiqueta(array &$etiquetas, mixed $valor): void
+    {
+        $texto = trim((string) $valor);
+
+        if ($texto !== '') {
+            $etiquetas[] = $texto;
+        }
+    }
+
+    /**
      * Convertir los datos JSON a estructura individual para el frontend
      */
     public function toArray()

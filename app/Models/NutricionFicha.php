@@ -36,6 +36,20 @@ class NutricionFicha extends Model
         return $this->belongsTo(Hijo::class);
     }
 
+    /**
+     * Alergia alimentaria real. `__NO_APLICA__` es la respuesta «no tiene».
+     */
+    public function etiquetaAlergia(): ?string
+    {
+        $valor = trim((string) ($this->alimento_alergia ?? ''));
+
+        if ($valor === '' || $valor === '__NO_APLICA__') {
+            return null;
+        }
+
+        return $valor;
+    }
+
     public function paquete()
     {
         return $this->belongsTo(Paquete::class, 'package_id');

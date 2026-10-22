@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\Notificacion;
 use App\Models\NutricionFicha;
+use App\Models\PresenciaViaje;
 use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\User;
@@ -462,6 +463,9 @@ class FichaPublicaNfcController extends Controller
                     $mensaje,
                     $mensajeWhatsApp,
                     'ficha-publica-nfc',
+                    $destinatario['tipo'],
+                    $subgrupo?->id,
+                    [$hijo->id],
                 );
 
                 $encolados++;
@@ -475,6 +479,11 @@ class FichaPublicaNfcController extends Controller
             return response()->json([
                 'message' => 'No se pudo dejar el mensaje en cola. Intenta de nuevo.',
             ], 500);
+        }
+
+        // Enviar el parte desde la pulsera del alumno lo deja en el bus.
+        if (! $this->esPulseraMaleta($pulsera)) {
+            PresenciaViaje::marcarEnBusPorAviso($hijo->id, Auth::id());
         }
 
         return response()->json([

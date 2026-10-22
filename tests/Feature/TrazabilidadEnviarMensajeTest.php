@@ -64,13 +64,21 @@ class TrazabilidadEnviarMensajeTest extends TestCase
             'subgrupo_id' => $subgrupo->id,
             'descripcion' => 'Ya estamos a bordo',
         ]);
-        $this->assertSame(0, Notificacion::query()->count());
+
+        $this->assertDatabaseHas('notificaciones', [
+            'hijo_id' => $hijo->id,
+            'estado' => 'encolado',
+            'contexto' => 'trazabilidad',
+            'destinatario' => 'padre',
+            'subgrupo_id' => $subgrupo->id,
+        ]);
 
         Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, function (SendTrazabilidadWhatsAppJob $job) use ($hijo, $padre) {
             return $job->hijoId === $hijo->id
                 && $job->userId === $padre->id
                 && $job->telefono === '51987654321'
                 && $job->mensajeCorto === 'Ya estamos a bordo'
+                && $job->notificacionId !== null
                 && str_contains($job->mensajeWhatsApp, 'Ana López')
                 && str_contains($job->mensajeWhatsApp, 'SEGUIR EL RECORRIDO');
         });

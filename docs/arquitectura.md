@@ -78,6 +78,8 @@ flowchart TB
 
 La mayoría de pantallas usan `useForm` o `router` de Inertia. El navegador envía una solicitud a una ruta web, el controlador valida y persiste la información, y devuelve `Inertia::render()` o una redirección. React recibe las propiedades resultantes y actualiza la pantalla sin construir una API REST separada para cada CRUD.
 
+Trazabilidad y Mensajes a alumnos comparten el selector visual de subgrupos y los componentes de huecos. Sus reglas permanecen separadas: Trazabilidad elige textos del itinerario del grupo, registra GPS y escribe a la familia. Mensajes a alumnos elige textos del cronograma del mismo grupo, escribe a `hijos.celular` y solo registra el resultado del envío en `notificaciones`.
+
 ### JSON para operaciones puntuales
 
 Se usan respuestas JSON cuando la pantalla necesita datos sin navegar:
@@ -110,11 +112,13 @@ erDiagram
     HIJO ||--o{ GEOLOCALIZACION : genera_historial
     HIJO ||--o{ NOTIFICACION : origina
     HIJO ||--o{ CONTACTO_EMERGENCIA : registra
+    GRUPO ||--o{ GRUPO_ITINERARIO : avisa_a_padres
+    GRUPO ||--o{ GRUPO_CRONOGRAMA : avisa_a_alumnos
     GRUPO ||--o{ TRAZABILIDAD : contextualiza
     SUBGRUPO ||--o{ TRAZABILIDAD : contextualiza
 ```
 
-Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
+Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `GrupoItinerario`, `GrupoCronograma`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
 
 Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. `participantes` representa la plaza cargada por el colegio y puede recibir `subgrupo_id` y pulsera antes de tener apoderado. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. Al confirmar una pre-inscripción, `Participante::datosParaHijo()` copia los datos escolares al hijo, la inscripción hereda `subgrupo_id` y la pulsera cambia de `participante_id` a `hijo_id` sin modificar el token. La capacidad operativa cuenta inscripciones vinculadas más participantes pendientes, evitando contar dos veces una plaza recién vinculada.
 
@@ -152,6 +156,8 @@ El login web también admite un OTP de 6 dígitos por correo o WhatsApp. `login_
 La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.
 
 La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, elige un mensaje del itinerario del grupo (según la fecha) o redacta uno con coordenadas, y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a los contactos de emergencia con avisos activados.
+
+El cronograma del grupo (`grupo_cronogramas`) guarda los avisos de actividad por fecha y hora. Mensajes a alumnos los ofrece en un select compartido por todos los subgrupos de ese grupo. El envío lo confirma el coordinador y no avisa a los padres.
 
 La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nombre y permite confirmar subgrupo y pulsera en una transacción. La pulsera se elige con un select buscador por nombre o token (`PulseraTypeahead`). Funciona tanto antes como después de la vinculación familiar.
 

@@ -187,11 +187,19 @@ export default function Show({ auth, subgrupo, inscripciones, filters = {} }) {
                             </Link>
                             <h2 className="text-lg font-bold text-red-600 truncate">{subgrupo.nombre}</h2>
                         </div>
-                        {subgrupo.status && (
+                        <div className="flex items-center gap-2">
+                            <Link
+                                href={route('monitoreo.show', subgrupo.id)}
+                                className="inline-flex min-h-9 items-center rounded-lg bg-[#b9272d] px-3 text-xs font-semibold text-white"
+                            >
+                                Monitoreo
+                            </Link>
+                            {subgrupo.status && (
                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusClasses[subgrupo.status] || 'bg-gray-100 text-gray-800'}`}>
                                 {statusLabels[subgrupo.status] || subgrupo.status}
                             </span>
-                        )}
+                            )}
+                        </div>
                     </div>
 
                     {/* Información: paquete, grupo y subgrupo */}

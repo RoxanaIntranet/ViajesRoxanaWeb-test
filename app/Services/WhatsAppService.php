@@ -14,7 +14,7 @@ class WhatsAppService
      */
     public static function enviarWhatsApp($phone, $name)
     {
-        $primerNombre = self::primerNombre($name);
+        $primerNombre = self::primerNombreDe($name);
 
         $mensaje = "✅ *¡Hola, {$primerNombre}! Tu cuenta fue creada correctamente.*\n\n";
         $mensaje .= "Tu registro en *Viajes Roxana* ya está confirmado.\n\n";
@@ -31,7 +31,7 @@ class WhatsAppService
      */
     public static function enviarVinculacionHijo(string $phone, string $url, string $nombrePadre, string $nombreHijo): bool
     {
-        $primerNombre = self::primerNombre($nombrePadre);
+        $primerNombre = self::primerNombreDe($nombrePadre);
         $mensaje = "✅ *¡Vinculación realizada correctamente!*\n\n";
         $mensaje .= "Hola, {$primerNombre} 👋\n\n";
         $mensaje .= "*{$nombreHijo}* ya se encuentra vinculado a tu cuenta de *Viajes Roxana*.\n\n";
@@ -54,7 +54,7 @@ class WhatsAppService
         ?string $pdf = null,
         ?string $filename = null,
     ): bool {
-        $primerNombre = self::primerNombre($nombrePadre);
+        $primerNombre = self::primerNombreDe($nombrePadre);
 
         $mensaje = "✅ Hola, {$primerNombre}. Completaste las fichas de *{$nombreHijo}*.\n\n";
         $mensaje .= 'El equipo ya tiene su información.';
@@ -129,6 +129,14 @@ class WhatsAppService
     }
 
     /**
+     * Mensaje directo al celular del alumno, sin la plantilla de seguimiento.
+     */
+    public static function enviarMensajeAlumno(string $phone, string $mensaje): bool
+    {
+        return self::enviarTexto($phone, $mensaje, 'mensaje-alumno');
+    }
+
+    /**
      * Arma el WhatsApp de un parte del viaje.
      * Si el texto trae huecos ({padre}, {hijo}, {grupo}, {subgrupo}, {hora}, {mapa}),
      * se envía tal cual y solo se rellenan esos datos. Si no trae ninguno, se usa
@@ -155,11 +163,33 @@ class WhatsAppService
         $hora = now('America/Lima')->format('h:i a');
 
         return strtr($texto, [
-            '{padre}' => self::primerNombre($nombreDestinatario),
+            '{padre}' => self::primerNombreDe($nombreDestinatario),
             '{hijo}' => $nombresHijos,
             '{grupo}' => $grupoNombre,
             '{subgrupo}' => $subgrupoNombre,
             '{hora}' => $hora,
+            '{mapa}' => $urlMapa,
+        ]);
+    }
+
+    /**
+     * El mensaje al alumno siempre conserva el texto escrito y únicamente
+     * reemplaza los huecos elegidos por el coordinador.
+     */
+    public static function armarMensajeAlumno(
+        string $texto,
+        string $nombresAlumnos,
+        string $nombrePadre,
+        string $grupoNombre,
+        string $subgrupoNombre,
+        string $urlMapa,
+    ): string {
+        return strtr($texto, [
+            '{padre}' => self::primerNombreDe($nombrePadre),
+            '{hijo}' => $nombresAlumnos,
+            '{grupo}' => $grupoNombre,
+            '{subgrupo}' => $subgrupoNombre,
+            '{hora}' => now('America/Lima')->format('h:i a'),
             '{mapa}' => $urlMapa,
         ]);
     }
@@ -441,12 +471,12 @@ class WhatsAppService
     /**
      * Primer nombre para saludos. Si el campo viene vacío, usa un trato genérico.
      */
-    private static function primerNombre(string $nombreCompleto): string
+    public static function primerNombreDe(string $nombreCompleto, string $alternativa = 'apoderado'): string
     {
         $nombre = trim($nombreCompleto);
 
         if ($nombre === '') {
-            return 'apoderado';
+            return $alternativa;
         }
 
         return preg_split('/\s+/u', $nombre, 2)[0];
