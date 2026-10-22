@@ -116,6 +116,12 @@ export default function TcDashboard({ auth, subgrupos = [], totales = {} }) {
                         <p className="text-gray-600">
                             Estos son los subgrupos activos donde estás asignado como Tour Coordinador.
                         </p>
+                        <Link
+                            href={route('monitoreo.index')}
+                            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#b9272d] px-4 text-sm font-semibold text-white"
+                        >
+                            Monitoreo de mis buses
+                        </Link>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">

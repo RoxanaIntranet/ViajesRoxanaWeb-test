@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -69,6 +70,34 @@ class Subgrupo extends Model
     public function scopeActivos($query)
     {
         return $query->where('activo', true);
+    }
+
+    public function scopeConViajeEnCursoHoy($query)
+    {
+        return $query->where('activo', true)->whereHas('grupo', function ($grupo) {
+            $grupo->whereDate('fecha_inicio', '<=', Carbon::today())
+                ->whereDate('fecha_fin', '>=', Carbon::today());
+        });
+    }
+
+    public function viajeEnCursoHoy(): bool
+    {
+        if (! $this->activo) {
+            return false;
+        }
+
+        $this->loadMissing('grupo:id,fecha_inicio,fecha_fin');
+        $inicio = $this->grupo?->fecha_inicio;
+        $fin = $this->grupo?->fecha_fin;
+
+        if (! $inicio || ! $fin) {
+            return false;
+        }
+
+        $hoy = Carbon::today();
+
+        return Carbon::parse($inicio)->startOfDay()->lte($hoy)
+            && Carbon::parse($fin)->endOfDay()->gte($hoy);
     }
 
     public function scopeConCapacidad($query)

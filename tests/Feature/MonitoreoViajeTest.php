@@ -1,0 +1,311 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\SendTrazabilidadWhatsAppJob;
+use App\Models\ContactoEmergencia;
+use App\Models\Grupo;
+use App\Models\Hijo;
+use App\Models\Inscripcion;
+use App\Models\Notificacion;
+use App\Models\Paquete;
+use App\Models\PresenciaViaje;
+use App\Models\PulseraNfc;
+use App\Models\SaludFicha;
+use App\Models\Subgrupo;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class MonitoreoViajeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_un_padre_no_entra_al_monitoreo(): void
+    {
+        $padre = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+
+        $this->actingAs($padre)
+            ->get(route('monitoreo.index'))
+            ->assertForbidden();
+    }
+
+    public function test_el_tc_solo_ve_sus_subgrupos_en_curso(): void
+    {
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        $otro = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        [, , $propio] = $this->viajeActivo($tc);
+        $this->viajeActivo($otro);
+
+        $this->actingAs($tc)
+            ->get(route('monitoreo.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Monitoreo/Index')
+                ->has('subgrupos', 1)
+                ->where('subgrupos.0.id', $propio->id));
+
+        $ajeno = Subgrupo::query()->where('tc_id', $otro->id)->first();
+
+        $this->actingAs($tc)
+            ->get(route('monitoreo.show', $ajeno))
+            ->assertForbidden();
+    }
+
+    public function test_el_doctor_ve_los_buses_de_su_grupo(): void
+    {
+        $doctor = User::factory()->create(['rol' => User::ROL_DOCTOR, 'estado' => true]);
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        [, $grupo, $subgrupo] = $this->viajeActivo($tc);
+        $grupo->update(['doctor_id' => $doctor->id]);
+        $this->viajeActivo($tc);
+
+        $this->actingAs($doctor)
+            ->get(route('monitoreo.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Monitoreo/Index')
+                ->has('subgrupos', 1)
+                ->where('subgrupos.0.id', $subgrupo->id));
+    }
+
+    public function test_marcar_presencia_y_volver_a_sin_confirmar(): void
+    {
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        [$paquete, $grupo, $subgrupo] = $this->viajeActivo($tc);
+        $padre = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create();
+        $this->inscribir($hijo, $padre, $paquete, $grupo, $subgrupo);
+        $ajeno = Hijo::factory()->for($padre, 'user')->create();
+
+        $this->actingAs($tc)
+            ->patch(route('monitoreo.presencia', $subgrupo), [
+                'tipo' => 'hijo',
+                'id' => $hijo->id,
+                'estado' => PresenciaViaje::EN_BUS,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('presencias_viaje', [
+            'subgrupo_id' => $subgrupo->id,
+            'hijo_id' => $hijo->id,
+            'estado' => PresenciaViaje::EN_BUS,
+            'user_id' => $tc->id,
+        ]);
+
+        $this->actingAs($tc)
+            ->from(route('monitoreo.show', $subgrupo))
+            ->patch(route('monitoreo.presencia', $subgrupo), [
+                'tipo' => 'hijo',
+                'id' => $ajeno->id,
+                'estado' => PresenciaViaje::EN_BUS,
+            ])
+            ->assertSessionHasErrors('presencia');
+
+        $this->actingAs($tc)
+            ->patch(route('monitoreo.presencia', $subgrupo), [
+                'tipo' => 'hijo',
+                'id' => $hijo->id,
+                'estado' => PresenciaViaje::SIN_CONFIRMAR,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('presencias_viaje', [
+            'hijo_id' => $hijo->id,
+        ]);
+    }
+
+    public function test_la_lista_muestra_el_parte_al_padre_la_salud_y_cubre_hermanos(): void
+    {
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        [$paquete, $grupo, $subgrupo] = $this->viajeActivo($tc);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'phone' => '51987654321',
+            'estado' => true,
+        ]);
+        $ana = Hijo::factory()->for($padre, 'user')->create(['nombres' => 'Ana López']);
+        $luis = Hijo::factory()->for($padre, 'user')->create(['nombres' => 'Luis López']);
+        $this->inscribir($ana, $padre, $paquete, $grupo, $subgrupo);
+        $this->inscribir($luis, $padre, $paquete, $grupo, $subgrupo);
+
+        SaludFicha::create([
+            'hijo_id' => $ana->id,
+            'tratamientos_actuales' => [
+                ['condicion_medica' => 'Asma', 'medicamento' => 'Salbutamol'],
+            ],
+            'porcentaje_salud' => 80,
+        ]);
+
+        ContactoEmergencia::create([
+            'hijo_id' => $ana->id,
+            'nombre' => 'Abuela',
+            'parentesco' => 'Abuelo(a)',
+            'telefono' => '51911111111',
+            'recibe_notificaciones' => true,
+            'es_principal' => true,
+        ]);
+
+        Notificacion::create([
+            'hijo_id' => $ana->id,
+            'user_id' => $padre->id,
+            'mensaje' => 'Ya salimos del colegio',
+            'celular' => '51987654321',
+            'estado' => 'enviado',
+            'contexto' => 'trazabilidad',
+            'destinatario' => 'padre',
+            'subgrupo_id' => $subgrupo->id,
+            'hijos_ids' => [$ana->id, $luis->id],
+        ]);
+
+        Notificacion::create([
+            'hijo_id' => $ana->id,
+            'user_id' => $padre->id,
+            'mensaje' => 'Sesión de fotos',
+            'celular' => '51900000000',
+            'estado' => 'enviado',
+            'contexto' => 'mensaje-alumno',
+            'destinatario' => 'alumno',
+            'subgrupo_id' => $subgrupo->id,
+            'hijos_ids' => [$ana->id],
+        ]);
+
+        $this->actingAs($tc)
+            ->get(route('monitoreo.show', $subgrupo))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Monitoreo/Show')
+                ->where('alumnos', function ($alumnos) {
+                    $porNombre = collect($alumnos)->keyBy('nombre');
+                    $ana = $porNombre->get('Ana López');
+                    $luis = $porNombre->get('Luis López');
+
+                    return $ana
+                        && $ana['padre']['estado'] === 'enviado'
+                        && $ana['ultimo_padre']['mensaje'] === 'Ya salimos del colegio'
+                        && $ana['salud']['etiquetas'] === ['Asma']
+                        && $ana['emergencia_resumen'] === 'sin_enviar'
+                        && $luis
+                        && $luis['padre']['estado'] === 'enviado'
+                        && $luis['salud']['alerta'] === false;
+                }));
+    }
+
+    public function test_enviar_whatsapp_desde_la_ficha_deja_al_alumno_en_el_bus(): void
+    {
+        config(['services.whatsapp.token' => null]);
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'phone' => '51987654321',
+            'estado' => true,
+        ]);
+        [$paquete, $grupo, $subgrupo] = $this->viajeActivo($tc);
+        $hijo = Hijo::factory()->for($padre, 'user')->create();
+        $this->inscribir($hijo, $padre, $paquete, $grupo, $subgrupo);
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+            'token' => 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        ]);
+        $aviso = [
+            'mensaje' => 'Ya estamos en el bus',
+            'url_mapa' => 'https://maps.example.com/bus',
+        ];
+
+        $this->actingAs($padre)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), $aviso)
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('presencias_viaje', [
+            'hijo_id' => $hijo->id,
+        ]);
+
+        $this->actingAs($tc)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), $aviso)
+            ->assertOk();
+
+        $this->assertDatabaseHas('presencias_viaje', [
+            'hijo_id' => $hijo->id,
+            'subgrupo_id' => $subgrupo->id,
+            'estado' => PresenciaViaje::EN_BUS,
+            'user_id' => $tc->id,
+        ]);
+    }
+
+    public function test_el_job_cierra_el_aviso_encolado_sin_duplicar_la_fila(): void
+    {
+        config(['services.whatsapp.token' => null]);
+        $padre = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create();
+        $notificacion = Notificacion::create([
+            'hijo_id' => $hijo->id,
+            'user_id' => $padre->id,
+            'mensaje' => 'Ya estamos a bordo',
+            'celular' => '51987654321',
+            'estado' => 'encolado',
+            'contexto' => 'trazabilidad',
+            'destinatario' => 'padre',
+            'hijos_ids' => [$hijo->id],
+        ]);
+
+        (new SendTrazabilidadWhatsAppJob(
+            $hijo->id,
+            $padre->id,
+            '51987654321',
+            'Ya estamos a bordo',
+            'Hola plantilla',
+            'trazabilidad',
+            $notificacion->id,
+        ))->handle();
+
+        $this->assertSame(1, Notificacion::query()->count());
+        $this->assertSame('fallo', $notificacion->fresh()->estado);
+    }
+
+    /**
+     * @return array{0: Paquete, 1: Grupo, 2: Subgrupo}
+     */
+    private function viajeActivo(User $tc): array
+    {
+        $paquete = Paquete::create([
+            'nombre' => 'Viaje escolar '.$tc->id,
+            'destino' => 'Lunahuana',
+            'activo' => true,
+        ]);
+
+        $grupo = Grupo::create([
+            'paquete_id' => $paquete->id,
+            'nombre' => 'Promoción '.$tc->id,
+            'fecha_inicio' => now()->toDateString(),
+            'fecha_fin' => now()->addDays(2)->toDateString(),
+            'capacidad' => 40,
+            'activo' => true,
+            'ver_fichas' => true,
+        ]);
+
+        $subgrupo = Subgrupo::create([
+            'grupo_id' => $grupo->id,
+            'tc_id' => $tc->id,
+            'nombre' => 'Bus '.$tc->id,
+            'tipo_encargado_principal' => 'otro',
+            'nombre_encargado_principal' => 'Coordinador',
+            'celular_encargado_principal' => '999999999',
+            'capacidad_maxima' => 40,
+            'activo' => true,
+        ]);
+
+        return [$paquete, $grupo, $subgrupo];
+    }
+
+    private function inscribir(Hijo $hijo, User $padre, Paquete $paquete, Grupo $grupo, Subgrupo $subgrupo): void
+    {
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'subgrupo_id' => $subgrupo->id,
+            'usuario_id' => $padre->id,
+        ]);
+    }
+}

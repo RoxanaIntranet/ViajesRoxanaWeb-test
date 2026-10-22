@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\NfcMode;
+use App\Models\PresenciaViaje;
 use App\Models\NfcModeScan;
 use App\Models\PulseraNfc;
 use App\Models\User;
@@ -92,9 +93,13 @@ class NfcAutomaticModeService
                 $mode->message,
                 $mensajeWhatsApp,
                 'ficha-publica-nfc',
+                'padre',
+                $inscripcion?->subgrupo_id ? (int) $inscripcion->subgrupo_id : null,
+                [$hijo->id],
             );
 
             $this->record($mode, $pulsera, $hijo->id, $scanner, 'queued', 1, 'WhatsApp en cola');
+            PresenciaViaje::marcarEnBusPorAviso($hijo->id, $scanner->id);
 
             return [
                 'status' => 'queued',

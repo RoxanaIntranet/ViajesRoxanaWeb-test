@@ -118,6 +118,38 @@ class User extends Authenticatable
         return (int) $this->rol === self::ROL_TC;
     }
 
+    public function isDoctor(): bool
+    {
+        return (int) $this->rol === self::ROL_DOCTOR;
+    }
+
+    /**
+     * Monitoreo del bus: el administrador ve todos, el TC solo los suyos
+     * y el doctor solo los subgrupos de sus grupos.
+     */
+    public function puedeVerMonitoreo(?Subgrupo $subgrupo = null): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        if ($subgrupo === null) {
+            return $this->isTc() || $this->isDoctor();
+        }
+
+        if ($this->isTc() && (int) $subgrupo->tc_id === (int) $this->id) {
+            return true;
+        }
+
+        if ($this->isDoctor()) {
+            $subgrupo->loadMissing('grupo:id,doctor_id');
+
+            return (int) $subgrupo->grupo?->doctor_id === (int) $this->id;
+        }
+
+        return false;
+    }
+
     /**
      * Teléfono completo (código de país + número, solo dígitos) ya usado en otra cuenta.
      */

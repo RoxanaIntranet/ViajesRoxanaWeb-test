@@ -132,16 +132,24 @@ class TrazabilidadController extends Controller
                     continue;
                 }
 
+                $hijosIds = $inscripcionesPadre
+                    ->pluck('hijo_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->values()
+                    ->all();
+
                 $nombresHijos = $inscripcionesPadre
                     ->map(fn ($inscripcion) => trim("{$inscripcion->hijo->nombres}"))
                     ->implode(', ');
 
                 foreach ($destinatarios as $destinatario) {
                     $envios[] = [
-                        'hijo_id' => $inscripcionesPadre->first()->hijo_id,
+                        'hijo_id' => $hijosIds[0],
+                        'hijos_ids' => $hijosIds,
                         'user_id' => $padre->id,
                         'nombre' => $destinatario['nombre'],
                         'telefono' => $destinatario['telefono'],
+                        'tipo' => $destinatario['tipo'] ?? 'padre',
                         'nombresHijos' => $nombresHijos,
                     ];
                 }
@@ -174,6 +182,10 @@ class TrazabilidadController extends Controller
                         $subgrupo,
                         (string) ($validated['url_mapa'] ?? '')
                     ),
+                    'trazabilidad',
+                    $envio['tipo'],
+                    $subgrupo->id,
+                    $envio['hijos_ids'],
                 );
             }
 
@@ -246,6 +258,7 @@ class TrazabilidadController extends Controller
             $destinatarios[$telefonoPadre] = [
                 'nombre' => $padre->name,
                 'telefono' => $telefonoPadre,
+                'tipo' => 'padre',
             ];
         }
 
@@ -263,6 +276,7 @@ class TrazabilidadController extends Controller
                 $destinatarios[$clave] = [
                     'nombre' => $contacto->nombre,
                     'telefono' => $clave,
+                    'tipo' => 'emergencia',
                 ];
             }
         }
