@@ -299,6 +299,18 @@ class EquipajeController extends Controller
         // Obtener los equipajes del hijo
         $equipajes = $hijo->equipajes()->orderBy('created_at', 'desc')->get();
 
+        // La consulta es pública. Solo se envían los campos que pinta PublicShow.
+        $hijo->setVisible(['nombres', 'doc_numero']);
+        $equipajes->each(function (Equipaje $equipaje) {
+            $equipaje->setAppends(['images_url', 'images1_url', 'images2_url']);
+            $equipaje->setVisible([
+                'id', 'tip_maleta', 'color', 'marca', 'num_etiqueta', 'peso',
+                'lugar_regis', 'caracteristicas', 'created_at', 'updated_at',
+                'images', 'images1', 'images2',
+                'images_url', 'images1_url', 'images2_url',
+            ]);
+        });
+
         return Inertia::render('Equipaje/PublicShow', [
             'hijo' => $hijo,
             'equipajes' => $equipajes,
@@ -358,7 +370,7 @@ class EquipajeController extends Controller
         $request->validate(['hijo' => 'required|integer']);
         [$hijos, $selectedHijo] = $this->loadHijosEquipaje(auth()->user(), $request);
         if ($selectedHijo) {
-            $selectedHijo->setRelation('equipajes', $selectedHijo->equipajes->where('tip_maleta', 'Maleta de 23 kg')->values());
+            $selectedHijo->setRelation('equipajes', $selectedHijo->equipajes->where('tip_maleta', Equipaje::TIPO_BODEGA)->values());
         }
         abort_unless($selectedHijo && $selectedHijo->equipajes->isNotEmpty(), 404);
         $tracking = app(\App\Services\TripTrackingService::class);
@@ -444,7 +456,7 @@ class EquipajeController extends Controller
             'hijo_id' => 'required|integer',
             'conformidad' => 'accepted',
             'maletas' => 'required|array|min:1|max:2',
-            'maletas.*.tip_maleta' => 'required|distinct|in:Maleta de 8 kg,Maleta de 23 kg',
+            'maletas.*.tip_maleta' => 'required|integer|distinct|in:'.Equipaje::TIPO_CABINA.','.Equipaje::TIPO_BODEGA,
             'maletas.*.caracteristicas' => 'required|string|min:20|max:500',
             'maletas.*.estado_maleta' => 'required|in:sin_danos,con_danos',
             'maletas.*.images' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
@@ -513,7 +525,7 @@ class EquipajeController extends Controller
             . '|image|mimes:jpeg,png,jpg,gif,webp|max:2048';
 
         return [
-            'tip_maleta' => 'required|string|in:Maleta de 8 kg,Maleta de 23 kg',
+            'tip_maleta' => 'required|integer|in:'.Equipaje::TIPO_CABINA.','.Equipaje::TIPO_BODEGA,
             'num_etiqueta' => 'nullable|string|max:100',
             'color' => 'nullable|string|max:50',
             'caracteristicas' => ($descriptionRequired ? 'required|string|min:20' : 'nullable|string').'|max:500',

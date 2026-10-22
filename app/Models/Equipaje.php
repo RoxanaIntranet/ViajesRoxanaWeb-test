@@ -11,6 +11,10 @@ class Equipaje extends Model
 {
     use HasFactory;
 
+    public const TIPO_CABINA = 8;
+
+    public const TIPO_BODEGA = 23;
+
     protected $table = 'equipajes';
 
     protected $fillable = [
@@ -32,6 +36,7 @@ class Equipaje extends Model
     ];
 
     protected $casts = [
+        'tip_maleta' => 'integer',
         'resumen_confirmado_at' => 'datetime',
         'tiene_comprobante' => 'boolean',
         'conformidad_at' => 'datetime',
@@ -61,14 +66,36 @@ class Equipaje extends Model
     }
 
     /**
+     * Código guardado => texto visible. 8 es cabina y 23 es bodega.
+     */
+    public static function tipos(): array
+    {
+        return [
+            self::TIPO_CABINA => 'Maleta de 8 kg',
+            self::TIPO_BODEGA => 'Maleta de 23 kg',
+        ];
+    }
+
+    public static function etiqueta(mixed $tipo): ?string
+    {
+        if ($tipo === null || $tipo === '') {
+            return null;
+        }
+
+        return self::tipos()[(int) $tipo] ?? null;
+    }
+
+    public function etiquetaTipo(): string
+    {
+        return self::etiqueta($this->tip_maleta) ?? 'Maleta registrada';
+    }
+
+    /**
      * Obtener los tipos de maleta disponibles
      */
     public static function getTiposMaleta(): array
     {
-        return [
-            'Maleta de 8 kg' => 'Maleta de 8 kg',
-            'Maleta de 23 kg' => 'Maleta de 23 kg',
-        ];
+        return self::tipos();
     }
 
     /**

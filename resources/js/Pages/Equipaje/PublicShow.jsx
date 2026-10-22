@@ -1,18 +1,12 @@
 import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
+import { etiquetaTipoMaleta, TIPO_BODEGA } from '@/utils/tipoMaleta';
 
 export default function PublicShow({ hijo, equipajes }) {
     const [selectedImage, setSelectedImage] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const getTipoMaletaLabel = (tipo) => {
-        const tiposMaleta = [
-            { value: 'Maleta de 8 kg', label: 'Maleta de 8 kg' },
-            { value: 'Maleta de 23 kg', label: 'Maleta de 23 kg' }
-        ];
-        const t = tiposMaleta.find(tm => tm.value === tipo);
-        return t ? t.label : tipo;
-    };
+    const getTipoMaletaLabel = (tipo) => etiquetaTipoMaleta(tipo) || tipo;
 
     const getLugarLabel = (lugar) => {
         const lugares = { aeropuerto: 'Aeropuerto', casa: 'Casa', colegio: 'Colegio' };
@@ -114,7 +108,7 @@ export default function PublicShow({ hijo, equipajes }) {
                                             <div className="w-12 h-1 bg-red-500 rounded-full"></div>
                                         </div>
                                         <span className={`px-4 py-2 rounded-full text-sm font-semibold shadow-sm ${
-                                            equipaje.tip_maleta === 'Maleta de 23 kg'
+                                            Number(equipaje.tip_maleta) === TIPO_BODEGA
                                                 ? 'bg-red-100 text-red-800 border border-red-200'
                                                 : 'bg-pink-100 text-pink-800 border border-pink-200'
                                         }`}>

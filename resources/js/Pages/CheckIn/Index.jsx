@@ -8,6 +8,7 @@ import PulseraTypeahead, { pulseraDisplayLabel } from '@/Components/PulseraTypea
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import { showError, showSuccess } from '@/utils/swal';
+import { etiquetaTipoMaleta } from '@/utils/tipoMaleta';
 
 // TextInput trae py-3 px-4; el ! fuerza el tamaño compacto de esta pantalla.
 const compactInputClass = 'mt-1 block w-full !rounded-lg !px-3 !py-2 text-sm';
@@ -17,7 +18,9 @@ const compactSelectClass =
 function etiquetaEquipaje(equipaje) {
   const detalle = [equipaje.num_etiqueta, equipaje.color].filter(Boolean).join(', ');
 
-  return detalle ? `${equipaje.tip_maleta} (${detalle})` : equipaje.tip_maleta;
+  const tipo = etiquetaTipoMaleta(equipaje.tip_maleta);
+
+  return detalle ? `${tipo} (${detalle})` : tipo;
 }
 
 function PulseraChip({ pulsera }) {

@@ -156,15 +156,25 @@ class PulseraNfc extends Model
             })->orWhereHas('participante', function (Builder $participanteQuery) use ($like) {
                 $participanteQuery->where('nombres', 'like', $like)
                     ->orWhere('doc_numero', 'like', $like);
-            })->orWhereHas('equipaje', function (Builder $equipajeQuery) use ($like) {
-                $equipajeQuery->where('tip_maleta', 'like', $like)
-                    ->orWhere('num_etiqueta', 'like', $like)
-                    ->orWhere('color', 'like', $like)
-                    ->orWhere('marca', 'like', $like)
-                    ->orWhereHas('hijo', function (Builder $hijoQuery) use ($like) {
+            })->orWhereHas('equipaje', function (Builder $equipajeQuery) use ($like, $needle) {
+                $tiposMaleta = collect(Equipaje::tipos())
+                    ->filter(fn (string $etiqueta) => str_contains(mb_strtolower($etiqueta), $needle))
+                    ->keys();
+
+                $equipajeQuery->where(function (Builder $query) use ($like, $tiposMaleta) {
+                    $query->where('num_etiqueta', 'like', $like)
+                        ->orWhere('color', 'like', $like)
+                        ->orWhere('marca', 'like', $like);
+
+                    if ($tiposMaleta->isNotEmpty()) {
+                        $query->orWhereIn('tip_maleta', $tiposMaleta->all());
+                    }
+
+                    $query->orWhereHas('hijo', function (Builder $hijoQuery) use ($like) {
                         $hijoQuery->where('nombres', 'like', $like)
                             ->orWhere('doc_numero', 'like', $like);
                     });
+                });
             });
         });
     }

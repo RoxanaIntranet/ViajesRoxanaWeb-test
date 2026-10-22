@@ -125,7 +125,7 @@ Registrar el formulario no llena `equipaje_id` por sí solo, salvo el caso únic
 | Dato | Obligatorio | Columna | Valores |
 | --- | --- | --- | --- |
 | Hijo | Sí | `hijo_id` | Si hay un solo hijo, queda elegido. Si hay varios, el padre lo elige. |
-| Tipo | Sí | `tip_maleta` | `Maleta de 8 kg` (cabina) o `Maleta de 23 kg` (bodega). Por defecto, 8 kg. |
+| Tipo | Sí | `tip_maleta` | Número: `8` cabina o `23` bodega. El texto “Maleta de 8 kg” / “Maleta de 23 kg” lo asigna el código. |
 | Color | No | `color` | Negro, Azul, Rojo, Verde, Gris, Blanco, Amarillo, Naranja, Morado, Rosa, Marrón, Celeste |
 | Marca | No | `marca` | Texto, máximo 100 |
 | Lugar | No | `lugar_regis` | `casa`, `colegio`, `aeropuerto` |
@@ -212,7 +212,7 @@ Las rutas con sesión viven bajo `auth` + `nocache`. Quien puede tocar un hijo l
 
 1. Sin hijo vinculado no hay maleta. El padre no inventa un alumno en esta pantalla.
 2. Cada alta exige las tres fotos. Editar puede dejar las que ya estaban.
-3. El tipo solo admite `Maleta de 8 kg` o `Maleta de 23 kg`.
+3. El tipo solo admite `8` (cabina) o `23` (bodega).
 4. Se pueden registrar varias piezas por hijo. El botón pasa a “Registrar otra maleta” cuando ya hay al menos una.
 5. La etiqueta NFC se pega sola únicamente con una etiqueta pendiente y una maleta sin chip. En cualquier otro conteo no se asigna.
 6. El WhatsApp sale al crear, no al editar ni al eliminar, y siempre al padre de la cuenta.

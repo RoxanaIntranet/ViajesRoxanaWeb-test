@@ -302,7 +302,7 @@
                     <div class="maleta">
                         <table class="maleta-title">
                             <tr>
-                                <td class="maleta-tipo">{{ $equipaje->tip_maleta ?: 'Maleta registrada' }}</td>
+                                <td class="maleta-tipo">{{ $equipaje->etiquetaTipo() }}</td>
                                 <td class="maleta-date">
                                     {{ $equipaje->created_at->format('d/m/Y H:i') }}
                                     @if($equipaje->updated_at->format('Y-m-d H:i') !== $equipaje->created_at->format('Y-m-d H:i'))

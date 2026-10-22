@@ -435,11 +435,11 @@ class OperationalPreassignmentTest extends TestCase
         $admin = $this->admin();
         [$participante, $hijo] = $this->alumnoVinculado('70000021');
         $conFicha = Equipaje::factory()->for($hijo)->create([
-            'tip_maleta' => 'Maleta de 23 kg',
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
             'num_etiqueta' => 'AZUL',
         ]);
         Equipaje::factory()->for($hijo)->create([
-            'tip_maleta' => 'Maleta de 8 kg',
+            'tip_maleta' => Equipaje::TIPO_CABINA,
             'num_etiqueta' => 'MF-01',
         ]);
         $this->pulsera([
@@ -471,7 +471,7 @@ class OperationalPreassignmentTest extends TestCase
         $admin = $this->admin();
         [$participante, $hijo, $subgrupo] = $this->alumnoVinculado('70000018');
         $equipaje = Equipaje::factory()->for($hijo)->create([
-            'tip_maleta' => 'Maleta de 23 kg',
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
             'num_etiqueta' => 'AZUL',
         ]);
         $pulseraMaleta = $this->pulsera([

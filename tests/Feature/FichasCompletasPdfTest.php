@@ -123,7 +123,7 @@ class FichasCompletasPdfTest extends TestCase
             'porcentaje_nutricion' => 100,
         ]);
         Equipaje::factory()->for($hijo)->create([
-            'tip_maleta' => 'Maleta de 8 kg',
+            'tip_maleta' => Equipaje::TIPO_CABINA,
             'num_etiqueta' => 'CAB-204',
             'color' => 'Azul',
             'marca' => 'Samsonite',
@@ -133,7 +133,7 @@ class FichasCompletasPdfTest extends TestCase
             'lugar_regis' => 'casa',
         ]);
         Equipaje::factory()->for($hijo)->create([
-            'tip_maleta' => 'Maleta de 23 kg',
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
             'caracteristicas' => 'Maleta negra grande con una etiqueta amarilla.',
             'estado_maleta' => 'con_danos',
             'tiene_comprobante' => false,
@@ -183,7 +183,7 @@ class FichasCompletasPdfTest extends TestCase
         $this->assertStringNotContainsString('Otra indicación antigua', $html);
         $this->assertStringNotContainsString('Campo antiguo de comidas', $html);
         $this->assertStringContainsString('Equipaje', $html);
-        $this->assertStringContainsString('Maleta de cabina (10 kg)', $html);
+        $this->assertStringContainsString('Maleta de cabina (8 kg)', $html);
         $this->assertStringContainsString('Maleta de bodega (23 kg)', $html);
         $this->assertStringNotContainsString('CAB-204', $html);
         $this->assertStringNotContainsString('Samsonite', $html);

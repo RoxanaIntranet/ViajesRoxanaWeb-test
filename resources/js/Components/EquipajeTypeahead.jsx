@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import TextInput from '@/Components/TextInput';
+import { etiquetaTipoMaleta, tipoMaleta } from '@/utils/tipoMaleta';
 
 function buildEquipajeLabel(equipaje) {
-  const partes = [equipaje.tip_maleta];
+  const partes = [etiquetaTipoMaleta(equipaje.tip_maleta)];
 
   if (equipaje.num_etiqueta) {
     partes.push(`Etiqueta ${equipaje.num_etiqueta}`);
@@ -56,8 +57,12 @@ export default function EquipajeTypeahead({
       const term = query.trim().toLowerCase();
       if (!term) return true;
 
+      const tipo = tipoMaleta(equipaje.tip_maleta);
+
       return [
-        equipaje.tip_maleta,
+        tipo?.label,
+        tipo?.title,
+        tipo?.hint,
         equipaje.num_etiqueta,
         equipaje.color,
         equipaje.marca,

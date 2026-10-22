@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\SendTrazabilidadWhatsAppJob;
+use App\Models\Equipaje;
 use App\Models\Notificacion;
 use App\Models\NutricionFicha;
 use App\Models\PresenciaViaje;
@@ -963,7 +964,7 @@ class FichaPublicaNfcController extends Controller
 
         return [
             'id' => $equipaje->id,
-            'tipo_maleta' => $equipaje->tip_maleta,
+            'tipo_maleta' => $equipaje->etiquetaTipo(),
             'num_etiqueta' => $equipaje->num_etiqueta,
             'color' => $equipaje->color,
             'marca' => $equipaje->marca,

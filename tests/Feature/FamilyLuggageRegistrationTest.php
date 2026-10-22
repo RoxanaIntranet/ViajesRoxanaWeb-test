@@ -14,7 +14,7 @@ class FamilyLuggageRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function bag(string $type): array
+    private function bag(int $type): array
     {
         return [
             'tip_maleta' => $type,
@@ -56,17 +56,17 @@ class FamilyLuggageRegistrationTest extends TestCase
         Storage::fake('public');
         $parent = User::factory()->create(['rol' => 1]);
         $child = Hijo::factory()->for($parent)->create();
-        $hold = $this->bag('Maleta de 23 kg');
+        $hold = $this->bag(Equipaje::TIPO_BODEGA);
         $hold['tiene_comprobante'] = 'si';
         $hold['comprobante'] = UploadedFile::fake()->image('boleta.jpg');
 
         $this->actingAs($parent)->post(route('equipaje.store'), [
             'hijo_id' => $child->id, 'conformidad' => true,
-            'maletas' => [$this->bag('Maleta de 8 kg'), $hold],
+            'maletas' => [$this->bag(Equipaje::TIPO_CABINA), $hold],
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         $this->assertSame(2, $child->equipajes()->count());
-        $saved = $child->equipajes()->where('tip_maleta', 'Maleta de 23 kg')->firstOrFail();
+        $saved = $child->equipajes()->where('tip_maleta', Equipaje::TIPO_BODEGA)->firstOrFail();
         $this->assertTrue($saved->tiene_comprobante);
         $this->assertNotNull($saved->conformidad_at);
         Storage::disk('public')->assertExists($saved->images);
@@ -77,13 +77,13 @@ class FamilyLuggageRegistrationTest extends TestCase
     {
         $parent = User::factory()->create(['rol' => 1]);
         $child = Hijo::factory()->for($parent)->create();
-        $hold = $this->bag('Maleta de 23 kg');
+        $hold = $this->bag(Equipaje::TIPO_BODEGA);
         $hold['tiene_comprobante'] = 'si';
         unset($hold['images']);
 
         $this->actingAs($parent)->post(route('equipaje.store'), [
             'hijo_id' => $child->id, 'conformidad' => true,
-            'maletas' => [$this->bag('Maleta de 8 kg'), $hold],
+            'maletas' => [$this->bag(Equipaje::TIPO_CABINA), $hold],
         ])->assertSessionHasErrors(['maletas.1.images', 'maletas.1.comprobante']);
         $this->assertSame(0, $child->equipajes()->count());
     }
@@ -93,11 +93,11 @@ class FamilyLuggageRegistrationTest extends TestCase
         Storage::fake('public');
         $parent = User::factory()->create(['rol' => 1]);
         $child = Hijo::factory()->for($parent)->create();
-        Equipaje::factory()->for($child)->create(['tip_maleta' => 'Maleta de 23 kg']);
+        Equipaje::factory()->for($child)->create(['tip_maleta' => Equipaje::TIPO_BODEGA]);
 
         $this->actingAs($parent)->post(route('equipaje.store'), [
             'hijo_id' => $child->id, 'conformidad' => true,
-            'maletas' => [$this->bag('Maleta de 8 kg'), $this->bag('Maleta de 23 kg')],
+            'maletas' => [$this->bag(Equipaje::TIPO_CABINA), $this->bag(Equipaje::TIPO_BODEGA)],
         ])->assertSessionHasErrors('maletas.1.tip_maleta');
         $this->assertSame(1, $child->equipajes()->count());
         $this->assertSame([], Storage::disk('public')->allFiles());
@@ -109,7 +109,7 @@ class FamilyLuggageRegistrationTest extends TestCase
         $child = Hijo::factory()->for($parent)->create();
         $this->actingAs($parent)->post(route('equipaje.store'), [
             'hijo_id' => $child->id, 'conformidad' => false,
-            'maletas' => [$this->bag('Maleta de 8 kg')],
+            'maletas' => [$this->bag(Equipaje::TIPO_CABINA)],
         ])->assertSessionHasErrors('conformidad');
         $this->assertSame(0, $child->equipajes()->count());
     }
@@ -121,8 +121,8 @@ class FamilyLuggageRegistrationTest extends TestCase
         $package = Paquete::create(['nombre' => 'Viaje', 'destino' => 'Cusco', 'activo' => true]);
         $group = Grupo::create(['paquete_id' => $package->id, 'nombre' => 'Grupo', 'activo' => true, 'fecha_inicio' => now()->subDay(), 'fecha_fin' => now()->addDay()]);
         Inscripcion::create(['hijo_id' => $child->id, 'usuario_id' => $parent->id, 'paquete_id' => $package->id, 'grupo_id' => $group->id]);
-        Equipaje::factory()->for($child)->create(['tip_maleta' => 'Maleta de 8 kg']);
-        Equipaje::factory()->for($child)->create(['tip_maleta' => 'Maleta de 23 kg']);
+        Equipaje::factory()->for($child)->create(['tip_maleta' => Equipaje::TIPO_CABINA]);
+        Equipaje::factory()->for($child)->create(['tip_maleta' => Equipaje::TIPO_BODEGA]);
         $url = route('equipaje.seguimiento-pdf', ['hijo' => $child->id]);
         $this->actingAs($parent)->get($url)->assertOk()->assertHeader('content-type', 'application/pdf');
         $other = User::factory()->create(['rol' => 1]);
@@ -133,7 +133,7 @@ class FamilyLuggageRegistrationTest extends TestCase
     {
         $parent = User::factory()->create(['rol' => 1]);
         $child = Hijo::factory()->for($parent)->create();
-        Equipaje::factory()->for($child)->create(['tip_maleta' => 'Maleta de 23 kg']);
+        Equipaje::factory()->for($child)->create(['tip_maleta' => Equipaje::TIPO_BODEGA]);
         $package = Paquete::create(['nombre' => 'Viaje', 'destino' => 'Cusco', 'activo' => true]);
         $group = Grupo::create(['paquete_id' => $package->id, 'nombre' => 'Grupo', 'activo' => true, 'fecha_inicio' => today(), 'fecha_fin' => today()->addDays(2)]);
         Inscripcion::create(['hijo_id' => $child->id, 'usuario_id' => $parent->id, 'paquete_id' => $package->id, 'grupo_id' => $group->id]);
@@ -148,10 +148,10 @@ class FamilyLuggageRegistrationTest extends TestCase
         $parent = User::factory()->create(['rol' => 1]);
         $child = Hijo::factory()->for($parent)->create();
         Equipaje::factory()->for($child)->create([
-            'tip_maleta' => 'Maleta de 8 kg', 'resumen_confirmado_at' => now(),
+            'tip_maleta' => Equipaje::TIPO_CABINA, 'resumen_confirmado_at' => now(),
         ]);
         $hold = Equipaje::factory()->for($child)->create([
-            'tip_maleta' => 'Maleta de 23 kg', 'resumen_confirmado_at' => null,
+            'tip_maleta' => Equipaje::TIPO_BODEGA, 'resumen_confirmado_at' => null,
         ]);
         $url = route('equipaje.export-pdf', ['hijo' => $child->id, 'resumen' => 1]);
         $this->actingAs($parent)->get($url)->assertForbidden();

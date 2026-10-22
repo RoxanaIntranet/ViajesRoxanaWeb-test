@@ -22,7 +22,7 @@ h2 { font-size: 16px; margin: 0 0 15px; }
 <div class="header"><div class="brand">VIAJES ROXANA</div><h1>Recorrido de mi maleta</h1><div>{{ $hijo->nombres }}</div><div class="muted">{{ $group->nombre }} · Reporte acumulado al {{ now('America/Lima')->format('d/m/Y') }}</div></div>
 @foreach ($hijo->equipajes as $bag)
 <section class="bag">
-<h2>{{ $bag->tip_maleta === 'Maleta de 23 kg' ? 'Maleta de bodega' : 'Maleta de cabina' }}</h2>
+<h2>{{ (int) $bag->tip_maleta === \App\Models\Equipaje::TIPO_BODEGA ? 'Maleta de bodega' : 'Maleta de cabina' }}</h2>
 @forelse ($points as $index => $checkpoint)
 @php
     $trackingStatus = $checkpoint['tracking_status'] ?? (($checkpoint['status'] ?? 'pending') === 'pending' ? 'upcoming' : 'completed');

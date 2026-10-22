@@ -160,7 +160,7 @@ class FichaPublicaEquipajeNfcTest extends TestCase
 
         $equipaje = Equipaje::factory()->create([
             'hijo_id' => $hijo->id,
-            'tip_maleta' => 'Maleta de 23 kg',
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
             'num_etiqueta' => 'VR-101',
             'color' => 'Azul',
             'marca' => 'Samsonite',
@@ -213,7 +213,7 @@ class FichaPublicaEquipajeNfcTest extends TestCase
     public function test_pending_bag_card_flags_luggage_the_parent_already_registered(): void
     {
         $hijo = Hijo::factory()->create(['nombres' => 'Lucia Vega']);
-        Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 23 kg']);
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => Equipaje::TIPO_BODEGA]);
 
         $pulsera = PulseraNfc::factory()->create([
             'tipo' => PulseraNfc::TIPO_MALETA,
@@ -239,7 +239,7 @@ class FichaPublicaEquipajeNfcTest extends TestCase
 
         $equipaje = Equipaje::factory()->create([
             'hijo_id' => $hijo->id,
-            'tip_maleta' => 'Maleta de 23 kg',
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
             'num_etiqueta' => 'VR-101',
             'color' => 'Azul',
             'marca' => 'Samsonite',

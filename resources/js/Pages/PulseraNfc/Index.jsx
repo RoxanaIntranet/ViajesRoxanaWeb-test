@@ -7,6 +7,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import { showConfirm, showDelete, showError, showSuccess } from '../../utils/swal';
+import { etiquetaTipoMaleta } from '@/utils/tipoMaleta';
 import PulseraFormModal, { destinoLabels, estadoLabels } from './PulseraFormModal';
 import { CheckInRow } from '../CheckIn/Index';
 
@@ -277,7 +278,8 @@ function destinoAsignadoLabel(pulsera) {
     }
 
     if (pulsera.equipaje?.tip_maleta) {
-      return alumno ? `${alumno} · ${pulsera.equipaje.tip_maleta}` : pulsera.equipaje.tip_maleta;
+      const tipo = etiquetaTipoMaleta(pulsera.equipaje.tip_maleta);
+      return alumno ? `${alumno} · ${tipo}` : tipo;
     }
 
     return alumno || 'Sin asignar';
