@@ -102,6 +102,9 @@ class MensajeAlumnoController extends Controller
                     (string) ($validated['url_mapa'] ?? ''),
                 ),
                 'mensaje-alumno',
+                'alumno',
+                $subgrupo->id,
+                $destinatario['hijos_ids'],
             );
         }
 
@@ -146,6 +149,7 @@ class MensajeAlumnoController extends Controller
 
                 return [
                     'hijo_id' => $primera->hijo_id,
+                    'hijos_ids' => $inscripciones->pluck('hijo_id')->map(fn ($id) => (int) $id)->values()->all(),
                     'user_id' => $primera->usuario_id,
                     'telefono' => $telefono,
                     'nombres_alumnos' => $inscripciones

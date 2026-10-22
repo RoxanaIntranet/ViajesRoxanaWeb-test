@@ -26,6 +26,7 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
         public string $mensajeCorto,
         public string $mensajeWhatsApp,
         public string $contexto = 'trazabilidad',
+        public ?int $notificacionId = null,
     ) {}
 
     /**
@@ -34,7 +35,10 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
      * entra a la cola en este mismo request (hace falta queue:work).
      *
      * $contexto distingue trazabilidad, ficha pública y mensaje al alumno.
-     * Todos registran el resultado en la misma tabla de notificaciones.
+     * La fila nace en `encolado` para que el monitoreo vea el aviso antes de json.pe.
+     * No usa `pendiente`: ese estado lo toma el comando Twilio de asistencia NFC.
+     *
+     * $hijosIds cubre a los hermanos de un mismo WhatsApp. El envío sigue siendo uno.
      */
     public static function enqueue(
         int $hijoId,
@@ -43,7 +47,27 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
         string $mensajeCorto,
         string $mensajeWhatsApp,
         string $contexto = 'trazabilidad',
+        ?string $destinatario = null,
+        ?int $subgrupoId = null,
+        array $hijosIds = [],
     ): void {
+        $cubiertos = array_values(array_unique(array_map(
+            'intval',
+            $hijosIds !== [] ? $hijosIds : [$hijoId]
+        )));
+
+        $notificacion = Notificacion::create([
+            'hijo_id' => $hijoId,
+            'user_id' => $userId,
+            'mensaje' => $mensajeCorto,
+            'celular' => $telefono,
+            'estado' => 'encolado',
+            'contexto' => $contexto,
+            'destinatario' => $destinatario,
+            'subgrupo_id' => $subgrupoId,
+            'hijos_ids' => $cubiertos,
+        ]);
+
         $pending = self::dispatch(
             $hijoId,
             $userId,
@@ -51,6 +75,7 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
             $mensajeCorto,
             $mensajeWhatsApp,
             $contexto,
+            $notificacion->id,
         );
 
         if (config('queue.default') === 'sync') {
@@ -87,12 +112,46 @@ class SendTrazabilidadWhatsAppJob implements ShouldQueue
             ]);
         }
 
+        $this->registrarResultado($ok);
+    }
+
+    public function failed(?\Throwable $exception): void
+    {
+        if (! $this->notificacionId) {
+            return;
+        }
+
+        Notificacion::query()
+            ->whereKey($this->notificacionId)
+            ->where('estado', 'encolado')
+            ->update(['estado' => 'fallo']);
+    }
+
+    /**
+     * Cierra la fila creada al encolar. Si el job es anterior a ese cambio, la crea aquí.
+     */
+    private function registrarResultado(bool $ok): void
+    {
+        $estado = $ok ? 'enviado' : 'fallo';
+
+        if ($this->notificacionId) {
+            $actualizadas = Notificacion::query()
+                ->whereKey($this->notificacionId)
+                ->update(['estado' => $estado]);
+
+            if ($actualizadas > 0) {
+                return;
+            }
+        }
+
         Notificacion::create([
             'hijo_id' => $this->hijoId,
             'user_id' => $this->userId,
             'mensaje' => $this->mensajeCorto,
             'celular' => $this->telefono,
-            'estado' => $ok ? 'enviado' : 'fallo',
+            'estado' => $estado,
+            'contexto' => $this->contexto,
+            'hijos_ids' => [$this->hijoId],
         ]);
     }
 }

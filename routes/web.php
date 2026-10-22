@@ -23,6 +23,7 @@ use App\Http\Controllers\HijoController;
 use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\MensajeAlumnoController;
 use App\Http\Controllers\MisViajesController;
+use App\Http\Controllers\MonitoreoController;
 use App\Http\Controllers\NfcModeController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\PagoController;
@@ -197,6 +198,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Alta manual reservada para administradores desde el CRUD de hijos.
     Route::post('/hijos', [HijoController::class, 'store'])->name('hijos.store');
+
+    Route::get('/monitoreo', [MonitoreoController::class, 'index'])->name('monitoreo.index');
+    Route::get('/monitoreo/{subgrupo}', [MonitoreoController::class, 'show'])->name('monitoreo.show');
+    Route::patch('/monitoreo/{subgrupo}/presencia', [MonitoreoController::class, 'presencia'])->name('monitoreo.presencia');
 
     Route::middleware('admin')->group(function () {
         Route::get('/nfc-modes', [NfcModeController::class, 'index'])->name('nfc-modes.index');
