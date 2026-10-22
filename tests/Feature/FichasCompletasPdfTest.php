@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ContactoEmergencia;
+use App\Models\Equipaje;
 use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
@@ -11,7 +12,6 @@ use App\Models\Paquete;
 use App\Models\SaludFicha;
 use App\Models\User;
 use App\Services\FichasCompletasPdf;
-use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -111,37 +111,59 @@ class FichasCompletasPdfTest extends TestCase
         NutricionFicha::create([
             'hijo_id' => $hijo->id,
             'alimento_alergia' => 'Lactosa',
+            'reaccion_alergia' => 'Dato antiguo que ya no se pregunta',
+            'indicaciones_reaccion' => 'Otra indicación antigua',
             'alimento_evitar' => '__NO_APLICA__',
             'especificar_dieta' => 'Omnívora',
             'detalle_preferencia_alimentaria' => 'Cena temprano',
+            'peso' => 45,
+            'talla' => 1.55,
+            'restriccion_cultural' => 'Campo antiguo',
+            'necesidades_comidas' => 'Campo antiguo de comidas',
             'porcentaje_nutricion' => 100,
+        ]);
+        Equipaje::factory()->for($hijo)->create([
+            'tip_maleta' => 'Maleta de 8 kg',
+            'num_etiqueta' => 'CAB-204',
+            'color' => 'Azul',
+            'marca' => 'Samsonite',
+            'caracteristicas' => 'Maleta azul con cinta roja en el asa principal.',
+            'estado_maleta' => 'sin_danos',
+            'tiene_comprobante' => true,
+            'lugar_regis' => 'casa',
+        ]);
+        Equipaje::factory()->for($hijo)->create([
+            'tip_maleta' => 'Maleta de 23 kg',
+            'caracteristicas' => 'Maleta negra grande con una etiqueta amarilla.',
+            'estado_maleta' => 'con_danos',
+            'tiene_comprobante' => false,
+            'lugar_regis' => 'colegio',
         ]);
 
         $datos = FichasCompletasPdf::datos($hijo);
         $html = view('fichas.completas-pdf', $datos)->render();
         $aviso = collect($datos['personales']['emergencias'][0]['filas'])
             ->firstWhere('etiqueta', 'Recibe notificaciones');
-        $edad = Carbon::parse('2014-03-15')->age;
-
         $this->assertStringContainsString('FICHA DEL', $html);
         $this->assertStringContainsString('ESTUDIANTE', $html);
         $this->assertStringContainsString('data:image/jpeg;base64,', $html);
         $this->assertStringContainsString('Innova School', $html);
         $this->assertStringContainsString('A - 5°', $html);
-        $this->assertStringContainsString($edad === 1 ? '1 año' : $edad.' años', $html);
         $this->assertStringContainsString('María López', $html);
         $this->assertStringContainsString('Padre', $html);
         $this->assertStringContainsString('Pedro López', $html);
         $this->assertStringContainsString('Datos personales', $html);
-        $this->assertStringContainsString('DNI 12345678', $html);
+        $this->assertStringContainsString('Documento de identidad', $html);
+        $this->assertStringContainsString('12345678', $html);
         $this->assertStringContainsString('15/03/2014', $html);
         $this->assertStringContainsString('Masculino', $html);
         $this->assertSame("María López\nRosa Pérez", $aviso['valor']);
         $this->assertNull($aviso['badge']);
         $this->assertStringContainsString('Rosa Pérez', $html);
-        $this->assertStringContainsString('Llamar primero a Rosa, la abuela.', $html);
+        $this->assertStringNotContainsString('Llamar primero a Rosa, la abuela.', $html);
         $this->assertStringContainsString('Ficha médica', $html);
-        $this->assertStringContainsString('O positivo (+)', $html);
+        $this->assertStringContainsString('Grupo sanguíneo', $html);
+        $this->assertStringContainsString('positivo (+)', $html);
         $this->assertStringContainsString('Asma', $html);
         $this->assertStringContainsString('Salbutamol', $html);
         $this->assertStringContainsString('Penicilina', $html);
@@ -150,12 +172,27 @@ class FichasCompletasPdfTest extends TestCase
         $this->assertStringNotContainsString('Medix Travel', $html);
         $this->assertStringNotContainsString('VIAJE-2026-012', $html);
         $this->assertStringContainsString('Tétano', $html);
-        $this->assertStringContainsString('Dosis COVID: 2', $html);
-        $this->assertStringContainsString('receta.pdf', $html);
+        $this->assertStringNotContainsString('Dosis COVID: 2', $html);
+        $this->assertStringNotContainsString('receta.pdf', $html);
         $this->assertStringContainsString('Ficha nutricional', $html);
         $this->assertStringContainsString('Lactosa', $html);
-        $this->assertStringContainsString('Come de todo', $html);
+        $this->assertStringContainsString('Variada (incluye carnes y vegetales)', $html);
+        $this->assertStringNotContainsString('Come de todo', $html);
         $this->assertStringContainsString('Cena temprano', $html);
+        $this->assertStringNotContainsString('Dato antiguo que ya no se pregunta', $html);
+        $this->assertStringNotContainsString('Otra indicación antigua', $html);
+        $this->assertStringNotContainsString('Campo antiguo de comidas', $html);
+        $this->assertStringContainsString('Equipaje', $html);
+        $this->assertStringContainsString('Maleta de cabina (10 kg)', $html);
+        $this->assertStringContainsString('Maleta de bodega (23 kg)', $html);
+        $this->assertStringNotContainsString('CAB-204', $html);
+        $this->assertStringNotContainsString('Samsonite', $html);
+        $this->assertStringContainsString('Maleta azul con cinta roja', $html);
+        $this->assertStringContainsString('Maleta negra grande', $html);
+        $this->assertStringContainsString('Sin daños', $html);
+        $this->assertStringContainsString('Con daños o desgaste', $html);
+        $this->assertStringNotContainsString('Número de etiqueta', $html);
+        $this->assertStringNotContainsString('Lugar de registro', $html);
         $this->assertStringNotContainsString('__NO_APLICA__', $html);
         $this->assertStringNotContainsString('secreto-no-va-en-el-pdf', $html);
         $this->assertSame('fichas-pedro-lopez.pdf', FichasCompletasPdf::filename($hijo));

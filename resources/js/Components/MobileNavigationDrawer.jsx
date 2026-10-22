@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 
 const itemClassName = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-base font-semibold text-slate-700 transition hover:bg-rose-50 hover:text-brand focus:outline-none focus:ring-2 focus:ring-red-200';
 
-export default function MobileNavigationDrawer({ isOpen, onClose, user, showHome = false }) {
+export default function MobileNavigationDrawer({ isOpen, onClose, user, showHome = false, onLinkChild }) {
     useEffect(() => {
         if (!isOpen) return undefined;
 
@@ -68,6 +68,11 @@ export default function MobileNavigationDrawer({ isOpen, onClose, user, showHome
                                     Inicio
                                 </Link>
                             )}
+
+                            {onLinkChild && !user.is_admin && Number(user.rol) === 1 && <button type="button" onClick={() => { onClose(); onLinkChild(); }} className={itemClassName}>
+                                <UserRoundPlus className="h-5 w-5 text-brand" aria-hidden="true" />
+                                Vincular otro hijo
+                            </button>}
 
                             <Link href={route('profile.edit')} onClick={onClose} className={itemClassName}>
                                 <UserRound className="h-5 w-5 text-brand" />

@@ -78,6 +78,8 @@ export function PhoneWithCountryInput({
     phone = '',
     onChange,
     placeholder = '987 654 321',
+    countryLabel = 'Código de país',
+    ...inputProps
 }) {
     const countryId = `${id}-country`;
 
@@ -86,7 +88,7 @@ export function PhoneWithCountryInput({
             <div className="relative w-[5.5rem] shrink-0">
                 <select
                     id={countryId}
-                    aria-label="Código de país"
+                    aria-label={countryLabel}
                     value={countryCode}
                     onChange={(e) =>
                         onChange({
@@ -126,6 +128,7 @@ export function PhoneWithCountryInput({
                     });
                 }}
                 wrapperClassName="min-w-0 flex-1"
+                {...inputProps}
             />
         </div>
     );

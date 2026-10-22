@@ -25,6 +25,7 @@ use App\Http\Controllers\MensajeAlumnoController;
 use App\Http\Controllers\MisViajesController;
 use App\Http\Controllers\MonitoreoController;
 use App\Http\Controllers\NfcModeController;
+use App\Http\Controllers\NfcEventGroupController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PagoCuotaController;
@@ -62,7 +63,7 @@ Route::get('/', function () {
             'hijos.inscripciones.subgrupo.tc',
             'hijos.saludFicha:id,hijo_id,porcentaje_salud',
             'hijos.nutricionFicha:id,hijo_id,porcentaje_nutricion',
-            'hijos.equipajes:id,hijo_id',
+            'hijos.equipajes:id,hijo_id,tip_maleta,created_at',
         ]);
     }
 
@@ -177,6 +178,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Rutas específicas de equipaje (deben ir antes del resource)
     Route::get('/equipaje/export-pdf', [EquipajeController::class, 'exportPdf'])->name('equipaje.export-pdf');
+    Route::get('/equipaje/seguimiento-pdf', [EquipajeController::class, 'exportSeguimiento'])->name('equipaje.seguimiento-pdf');
+    Route::post('/equipaje/{equipaje}/confirmar', [EquipajeController::class, 'confirmar'])->name('equipaje.confirmar');
     Route::resource('equipaje', EquipajeController::class);
 
     // Ruta específica para equipaje por hijo
@@ -204,9 +207,17 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::patch('/monitoreo/{subgrupo}/presencia', [MonitoreoController::class, 'presencia'])->name('monitoreo.presencia');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/gps/devices', [App\Http\Controllers\GpsController::class, 'index'])->name('gps.devices');
         Route::get('/nfc-modes', [NfcModeController::class, 'index'])->name('nfc-modes.index');
+        Route::post('/nfc-event-groups', [NfcEventGroupController::class, 'store'])->name('nfc-event-groups.store');
+        Route::put('/nfc-event-groups/{nfcEventGroup}', [NfcEventGroupController::class, 'update'])->name('nfc-event-groups.update');
+        Route::patch('/nfc-event-groups/reorder', [NfcEventGroupController::class, 'reorder'])->name('nfc-event-groups.reorder');
+        Route::post('/nfc-event-groups/{nfcEventGroup}/duplicate', [NfcEventGroupController::class, 'duplicate'])->name('nfc-event-groups.duplicate');
+        Route::delete('/nfc-event-groups/{nfcEventGroup}', [NfcEventGroupController::class, 'destroy'])->name('nfc-event-groups.destroy');
         Route::post('/nfc-modes', [NfcModeController::class, 'store'])->name('nfc-modes.store');
         Route::put('/nfc-modes/{nfcMode}', [NfcModeController::class, 'update'])->name('nfc-modes.update');
+        Route::post('/nfc-modes/{nfcMode}/send-group', [NfcModeController::class, 'sendGroup'])->name('nfc-modes.send-group');
+        Route::patch('/nfc-modes/reorder', [NfcModeController::class, 'reorder'])->name('nfc-modes.reorder');
         Route::patch('/nfc-modes/{nfcMode}/activate', [NfcModeController::class, 'activate'])->name('nfc-modes.activate');
         Route::patch('/nfc-modes/{nfcMode}/deactivate', [NfcModeController::class, 'deactivate'])->name('nfc-modes.deactivate');
         Route::delete('/nfc-modes/{nfcMode}', [NfcModeController::class, 'destroy'])->name('nfc-modes.destroy');
@@ -285,6 +296,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Rutas para perfil del hijo
     Route::get('/perfil/hijo/{hijo}', [PerfilHijoController::class, 'show'])->name('perfil.hijo');
+    Route::get('/perfil/hijo/{hijo}/pdf', [PerfilHijoController::class, 'exportPdf'])->name('perfil.hijo.pdf');
     Route::post('/perfil/hijo/{hijo}/update', [PerfilHijoController::class, 'update'])->name('perfil.hijo.update');
 
     // Rutas para ficha de salud usando PerfilHijoController
@@ -311,14 +323,14 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('/{hijo:id}/last', [App\Http\Controllers\HijoLocationController::class, 'getLastLocation'])->name('hijo.location.last');
         Route::get('/{hijo:id}/history', [App\Http\Controllers\HijoLocationController::class, 'getLocationHistory'])->name('hijo.location.history');
         Route::get('/{hijo:id}/stats', [App\Http\Controllers\HijoLocationController::class, 'getLocationStats'])->name('hijo.location.stats');
-        Route::post('/{hijo:id}/simulate', [App\Http\Controllers\HijoLocationController::class, 'simulateLocationUpdate'])->name('hijo.location.simulate');
     });
 
     // Rutas web para ubicación de hijos (para componentes frontend)
     Route::get('/hijo-location/{hijo:id}/last', [App\Http\Controllers\HijoLocationController::class, 'getLastLocation'])->name('web.hijo.location.last');
+    Route::get('/hijo-location/{hijo:id}/checkpoints', [App\Http\Controllers\HijoLocationController::class, 'getCheckpoints'])->name('web.hijo.location.checkpoints');
+    Route::get('/hijo-location/{hijo:id}/checkpoints/pdf', [App\Http\Controllers\HijoLocationController::class, 'exportCheckpoints'])->name('web.hijo.location.checkpoints.pdf');
     Route::get('/hijo-location/{hijo:id}/history', [App\Http\Controllers\HijoLocationController::class, 'getLocationHistory'])->name('web.hijo.location.history');
     Route::get('/hijo-location/{hijo:id}/stats', [App\Http\Controllers\HijoLocationController::class, 'getLocationStats'])->name('web.hijo.location.stats');
-    Route::post('/hijo-location/{hijo:id}/simulate', [App\Http\Controllers\HijoLocationController::class, 'simulateLocationUpdate'])->name('web.hijo.location.simulate');
 
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');

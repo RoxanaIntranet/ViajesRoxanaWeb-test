@@ -194,7 +194,7 @@ class PulseraNfcIndexFilterTest extends TestCase
 
         $this->assertSame(12, substr_count($sheet, '<row '));
         $this->assertStringContainsString('Destinatario', $sheet);
-        $this->assertStringContainsString('Documento de identidad', $sheet);
+        $this->assertStringContainsString('D.Identidad', $sheet);
         $this->assertStringContainsString('Link de pulsera', $sheet);
         $this->assertStringContainsString('Ana Norte 0', $sheet);
         $this->assertStringContainsString('70000000', $sheet);

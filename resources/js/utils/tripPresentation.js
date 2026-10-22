@@ -50,3 +50,11 @@ export function relevantEnrollment(enrollments = [], today = new Date()) {
     return entries.sort((a, b) => (dayValue(b.grupo.fecha_fin) ?? dayValue(b.grupo.fecha_inicio) ?? 0)
         - (dayValue(a.grupo.fecha_fin) ?? dayValue(a.grupo.fecha_inicio) ?? 0))[0];
 }
+
+// On the trip card, the destination is already shown in the heading.
+export function shortGroupLabel(name) {
+    const label = String(name || '').trim();
+    if (!label) return 'Grupo por asignar';
+    const suffix = label.match(/(?:^|[-–—:]\s*)(Grupo\s+.+)$/iu);
+    return suffix ? suffix[1].trim() : label;
+}

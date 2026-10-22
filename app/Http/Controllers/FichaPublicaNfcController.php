@@ -226,6 +226,7 @@ class FichaPublicaNfcController extends Controller
 
         return Inertia::render('FichaPublicaNfc/ShowEquipaje', [
             'disponible' => true,
+            'automatic_mode_result' => $this->automaticMode->handle($pulsera, Auth::user()),
             'puede_enviar_whatsapp' => $this->puedeEnviarWhatsAppFamilia() && ! ($ficha['vinculacion_pendiente'] ?? false),
             'token' => strtoupper($token),
             'ficha' => $ficha,
@@ -693,6 +694,9 @@ class FichaPublicaNfcController extends Controller
             'tiene_alergia_alimentaria',
             'alimento_alergia',
             'reaccion_alergia',
+            'indicaciones_reaccion',
+            'alimentacion_medica',
+            'indicaciones_alimentarias',
             'evita_alimentos',
             'alimento_evitar',
             'tiene_dieta_especial',
@@ -751,6 +755,7 @@ class FichaPublicaNfcController extends Controller
             'quien_administra_alergia',
             'observaciones_alergia',
             'vacunas_checklist',
+            'vacunas_al_dia',
             'dosis_covid',
             'efectos_covid',
             'tiene_seguro_particular',

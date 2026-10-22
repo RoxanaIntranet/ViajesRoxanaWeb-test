@@ -120,6 +120,10 @@
                                style="color:#E32620;text-decoration:none;font-weight:600;">
                                 soporte@viajesroxana.com
                             </a>
+                            @if($whatsapp = preg_replace('/\D+/', '', (string) config('services.whatsapp.contact_phone')))
+                                <span style="color:#C5C7CA;">&nbsp;·&nbsp;</span>
+                                <a href="https://wa.me/{{ $whatsapp }}" style="color:#16A34A;text-decoration:none;font-weight:600;">&#128172; WhatsApp</a>
+                            @endif
                         </div>
                         <div style="padding-top:18px;font-size:10px;line-height:16px;color:#A3A3A3;">
                             © 2026 Viajes Roxana · Todos los derechos reservados

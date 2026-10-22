@@ -27,7 +27,13 @@ export function monitoringStatus(group, location, now = new Date()) {
     if (end !== null && today > end) return 'finished';
 
     const updateTime = location?.timestamp ? new Date(location.timestamp).getTime() : NaN;
-    if (!locationWithinTrip(group, location) || !Number.isFinite(updateTime)
+    if (location?.status === 'offline' || !locationWithinTrip(group, location) || !Number.isFinite(updateTime)
         || now.getTime() - updateTime > RECENT_SIGNAL_MS) return 'no-signal';
     return 'active';
+}
+
+/** El reporte acumulado se habilita al iniciar el día posterior al primero del viaje. */
+export function canExportDailyTracking(group, now = new Date()) {
+    const start = localDay(group?.fecha_inicio);
+    return start !== null && now.getTime() >= start + 86_400_000;
 }

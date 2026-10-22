@@ -10,8 +10,6 @@ import { showConfirm, showDelete, showError, showSuccess } from '../../utils/swa
 import PulseraFormModal, { destinoLabels, estadoLabels } from './PulseraFormModal';
 import { CheckInRow } from '../CheckIn/Index';
 
-const NFC_PUBLIC_URL_BASE = 'https://grupoviajesroxana.com/ficha/';
-
 function playNfcSuccessTone() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return;
@@ -357,9 +355,7 @@ function DestinoAsignado({ pulsera }) {
 }
 
 function publicUrl(pulsera) {
-  return Number(pulsera.tipo) === 2
-    ? route('ficha-publica.maleta', pulsera.token)
-    : route('ficha-publica.show', pulsera.token);
+  return pulsera.url_publica;
 }
 
 async function copyPublicUrl(url) {
@@ -598,7 +594,9 @@ export default function Index({
   };
 
   const grabarPulseraNFC = async (token) => {
-    const url = `${NFC_PUBLIC_URL_BASE}${token}`;
+    const pulsera = pulseras.data.find(item => item.token === token);
+    const url = pulsera?.url_publica;
+    if (!url) { showError('URL no disponible', 'Actualiza la página antes de grabar.'); return; }
 
     if (!('NDEFReader' in window)) {
       showError(
@@ -668,7 +666,7 @@ export default function Index({
     }
 
     if (!('NDEFReader' in window)) {
-      const firstUrl = `${NFC_PUBLIC_URL_BASE}${writerQueue[0].token}`;
+      const firstUrl = writerQueue[0].url_publica;
       showError(
         'Grabación NFC no compatible',
         `Este navegador o dispositivo no permite grabar NFC. Puede usar NFC Tools para escribir manualmente las URLs. Primera URL: ${firstUrl}`
@@ -704,7 +702,8 @@ export default function Index({
     const writeCurrentBracelet = async () => {
       try {
         const ndef = new window.NDEFReader();
-        const url = `${NFC_PUBLIC_URL_BASE}${item.token}`;
+        const url = item.url_publica;
+        if (!url) throw new Error('La pulsera no tiene una URL configurada.');
 
         await ndef.write({
           records: [{ recordType: 'url', data: url }],

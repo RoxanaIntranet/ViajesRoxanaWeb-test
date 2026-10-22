@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
+import GpsDeviceSelect from '@/Components/GpsDeviceSelect';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import DocumentosLinksEditor, { emptyDocumento } from '@/Components/DocumentosLinksEditor';
@@ -15,6 +16,7 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
 
   const { data, setData, post, processing, errors, transform } = useForm({
     paquete_id: grupo.paquete_id || '',
+    gps_device_id: grupo.gps_device_id || '',
     doctor_id: grupo.doctor_id || '',
     nombre: grupo.nombre || '',
     codigo_vuelo: grupo.codigo_vuelo || '',
@@ -114,6 +116,7 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
           <div className="overflow-hidden bg-white shadow-lg sm:rounded-xl border border-gray-100">
             <div className="p-8">
               <form onSubmit={handleSubmit} className="space-y-6">
+          <GpsDeviceSelect value={data.gps_device_id} onChange={value => setData('gps_device_id', value)} error={errors.gps_device_id} />
                 {/* Información del Grupo */}
                 <div className="bg-gradient-to-br from-red-50 to-rose-50 p-6 rounded-xl border border-red-100">
                   <div className="flex items-center gap-3 mb-6">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Grupo;
 use App\Models\Inscripcion;
+use App\Services\TripTrackingService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -13,7 +14,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MisViajesController extends Controller
 {
-    public function index()
+    public function index(TripTrackingService $tracking)
     {
         $hijos = auth()->user()->hijos()->select('id', 'nombres')->get();
         $hijo = $hijos->firstWhere('id', request()->query('hijo')) ?? $hijos->first();
@@ -24,14 +25,14 @@ class MisViajesController extends Controller
             ->unique();
 
         // Obtener solo los grupos donde están inscritos los hijos del usuario
-        $grupos = Grupo::with(['paquete', 'itinerarios'])
+        $grupos = Grupo::with('paquete')
             ->whereIn('id', $gruposIds)
             ->where('activo', true)
             ->orderBy('fecha_inicio', 'asc')
             ->get();
 
         // Agregar el status calculado a cada grupo
-        $viajes = $grupos->map(function ($grupo) {
+        $viajes = $grupos->map(function ($grupo) use ($hijo, $tracking) {
             $today = Carbon::today();
             $fechaInicio = Carbon::parse($grupo->fecha_inicio)->startOfDay();
             $fechaFin = Carbon::parse($grupo->fecha_fin)->startOfDay();
@@ -53,7 +54,9 @@ class MisViajesController extends Controller
                 'activo' => $grupo->activo,
                 'status' => $status,
                 'documentos_links' => $this->documentosParaDescarga($grupo),
-                'itinerario' => $grupo->itinerarios->map(fn ($item) => $item->toListado())->values(),
+                'itinerario' => $hijo
+                    ? $tracking->checkpoints($hijo, $grupo->id, 'child')->values()
+                    : [],
                 'paquete' => [
                     'id' => $grupo->paquete->id,
                     'nombre' => $grupo->paquete->nombre,

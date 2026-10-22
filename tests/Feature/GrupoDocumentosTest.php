@@ -181,7 +181,7 @@ class GrupoDocumentosTest extends TestCase
 
     private function payload(Paquete $paquete, array $overrides = []): array
     {
-        return array_merge([
+        $payload = [
             'paquete_id' => $paquete->id,
             'nombre' => 'Grupo escolar',
             'fecha_inicio' => now()->addMonth()->toDateString(),
@@ -189,6 +189,9 @@ class GrupoDocumentosTest extends TestCase
             'capacidad' => 20,
             'activo' => true,
             'ver_fichas' => true,
-        ], $overrides);
+            'tipo_viaje' => Grupo::TIPO_VIAJE_PROMOCION,
+        ];
+
+        return array_merge($payload, $overrides);
     }
 }

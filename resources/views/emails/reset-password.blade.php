@@ -519,6 +519,10 @@
                                         >
                                             soporte@viajesroxana.com
                                         </a>
+                                        @if($whatsapp = preg_replace('/\D+/', '', (string) config('services.whatsapp.contact_phone')))
+                                            <span style="color:#C5C7CA;">&nbsp;·&nbsp;</span>
+                                            <a href="https://wa.me/{{ $whatsapp }}" style="color:#16A34A;text-decoration:none;font-weight:600;">&#128172; WhatsApp</a>
+                                        @endif
                                     </div>
 
                                 </td>

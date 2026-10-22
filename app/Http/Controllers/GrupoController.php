@@ -18,6 +18,16 @@ use Inertia\Inertia;
 class GrupoController extends Controller
 {
     // Disco `local` = storage/app/private. Los padres descargan por ruta autenticada.
+    private function validateGpsDevice($id, $previous = null): void
+    {
+        if (!$id || (string) $id === (string) $previous) return;
+        try { $devices = app(\App\Services\GpsService::class)->devices(); }
+        catch (\Throwable) { throw ValidationException::withMessages(['gps_device_id' => 'No se pudo verificar el GPS. Intenta nuevamente.']); }
+        if (!collect($devices)->contains('id', (int) $id)) {
+            throw ValidationException::withMessages(['gps_device_id' => 'Selecciona un dispositivo disponible.']);
+        }
+    }
+
     private const DOCUMENTOS_DIR = 'documentos/grupos';
 
     /**
@@ -94,6 +104,7 @@ class GrupoController extends Controller
     {
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
+            'gps_device_id' => ['nullable', 'integer', 'min:1'],
             'doctor_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 4),
@@ -142,11 +153,11 @@ class GrupoController extends Controller
             ...$this->documentosLinksRules(),
         ]);
 
+        $this->validateGpsDevice($validated['gps_device_id'] ?? null);
         $validated['activo'] = $request->boolean('activo', true);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', true);
         $validated['documentos_links'] = $this->persistirDocumentos($request);
-
-        DB::transaction(function () use ($validated, $request) {
+        DB::transaction(function () use ($validated) {
             // Extract subgroups data before creating the group
             $subgruposData = $validated['subgrupos'] ?? [];
             unset($validated['subgrupos']);
@@ -229,6 +240,7 @@ class GrupoController extends Controller
     {
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
+            'gps_device_id' => ['nullable', 'integer', 'min:1'],
             'doctor_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 4),
@@ -245,10 +257,10 @@ class GrupoController extends Controller
             ...$this->documentosLinksRules(),
         ]);
 
+        $this->validateGpsDevice($validated['gps_device_id'] ?? null, $grupo->gps_device_id);
         $validated['activo'] = $request->boolean('activo', $grupo->activo);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', $grupo->ver_fichas);
         $validated['documentos_links'] = $this->persistirDocumentos($request, $grupo);
-
         $grupo->update($validated);
 
         return Redirect::route('grupos.index')

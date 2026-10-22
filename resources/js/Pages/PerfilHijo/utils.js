@@ -1,7 +1,7 @@
 import { showToast } from '@/utils/swal';
 import { formatPhoneDisplay, splitStoredPhone, toE164 } from '@/utils/phoneCountry';
 
-export const FICHA_SCREENS = ['perfil', 'salud', 'nutricion'];
+export const FICHA_SCREENS = ['perfil', 'emergencia', 'salud', 'nutricion'];
 
 export const SCREEN_TITLES = {
     perfil: 'Datos',
@@ -329,6 +329,10 @@ export function notifyWarning(title, text) {
 
 /** Textos del toast al guardar cada ficha. Welcome los muestra al terminar las 3; el perfil, si aún falta alguna. */
 export const FICHA_TOASTS = {
+    datos_personales: {
+        title: 'Datos del estudiante guardados',
+        text: '',
+    },
     perfil: {
         title: 'Listo. Ya tienes el familiar de aviso.',
         text: '',

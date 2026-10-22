@@ -344,7 +344,7 @@ function MedicalCard({ salud }) {
     hasValue(salud.medicamento_control) ||
     hasValue(salud.observaciones_alergia);
 
-  const tieneVacunas = hasValue(salud.vacunas_checklist);
+  const tieneVacunas = hasValue(salud.vacunas_checklist) || hasValue(salud.vacunas_al_dia);
   const tieneSeguroParticular = salud.tiene_seguro_particular === 'Sí';
 
   return (
@@ -410,6 +410,7 @@ function MedicalCard({ salud }) {
 
           <HealthSection title="Vacunas recibidas" icon={Syringe} visible={tieneVacunas}>
             <MedicalField label="Vacunas" value={salud.vacunas_checklist} />
+            <MedicalField label="Vacunas al día" value={salud.vacunas_al_dia} />
             <InfoField label="Dosis COVID-19" value={salud.dosis_covid} />
             <InfoField label="Efectos secundarios COVID-19" value={salud.efectos_covid} />
           </HealthSection>
@@ -515,10 +516,14 @@ function NutritionCard({ nutricion }) {
 
       {expanded && (
         <div className="space-y-3 border-t border-orange-50 px-5 py-4">
+          <NutritionSection title="Alimentación por indicación médica" icon={UtensilsCrossed} visible={nutricion.alimentacion_medica === 'Sí'}>
+            <InfoField label="Indicaciones alimentarias" value={nutricion.indicaciones_alimentarias} />
+          </NutritionSection>
           <NutritionSection title="Intolerancia alimentaria" icon={AlertTriangle} visible={tieneAlergias}>
             <MedicalField label="¿Tiene intolerancia?" value={nutricion.tiene_alergia_alimentaria} />
             <InfoField label="Cuál" value={nutricion.alimento_alergia} />
-            <InfoField label="Indicaciones" value={nutricion.reaccion_alergia} />
+            <InfoField label="Reacción que ha tenido" value={nutricion.reaccion_alergia} />
+            <InfoField label="Indicaciones médicas ante una reacción" value={nutricion.indicaciones_reaccion} />
           </NutritionSection>
 
           <NutritionSection title="Alimentos que evita" icon={UtensilsCrossed} visible={tieneEvita}>

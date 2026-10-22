@@ -15,7 +15,7 @@ class MapboxController extends Controller
      */
     private function getMapboxToken(): string
     {
-        return env('MAPBOX_PUBLIC_TOKEN', 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA');
+        return (string) config('services.mapbox.public_token');
     }
 
     /**

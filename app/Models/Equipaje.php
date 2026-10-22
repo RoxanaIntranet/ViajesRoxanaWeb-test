@@ -19,6 +19,11 @@ class Equipaje extends Model
         'num_etiqueta',
         'color',
         'caracteristicas',
+        'estado_maleta',
+        'tiene_comprobante',
+        'comprobante',
+        'conformidad_at',
+        'resumen_confirmado_at',
         'marca',
         'images',
         'images1',
@@ -27,11 +32,15 @@ class Equipaje extends Model
     ];
 
     protected $casts = [
+        'resumen_confirmado_at' => 'datetime',
+        'tiene_comprobante' => 'boolean',
+        'conformidad_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
 
     protected $appends = [
+        'comprobante_url',
         'images_url',
         'images1_url',
         'images2_url',
@@ -93,6 +102,11 @@ class Equipaje extends Model
     public function getImagesUrlAttribute(): ?string
     {
         return $this->imageUrl($this->images);
+    }
+
+    public function getComprobanteUrlAttribute(): ?string
+    {
+        return $this->imageUrl($this->comprobante);
     }
 
     public function getImages1UrlAttribute(): ?string

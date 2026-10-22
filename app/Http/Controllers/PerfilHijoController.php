@@ -6,8 +6,9 @@ use App\Jobs\SendFichasCompletasEmailJob;
 use App\Jobs\SendFichasCompletasWhatsAppJob;
 use App\Models\ContactoEmergencia;
 use App\Models\Hijo;
-use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
+use App\Models\SaludFicha;
+use App\Services\FichasCompletasPdf;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
@@ -15,6 +16,33 @@ use Inertia\Inertia;
 
 class PerfilHijoController extends Controller
 {
+    public function exportPdf(Request $request, Hijo $hijo)
+    {
+        abort_unless($hijo->user_id === auth()->id(), 403);
+        $hijo->load(['saludFicha', 'nutricionFicha']);
+        $inscripcion = $hijo->inscripciones()->with('grupo')
+            ->when($request->filled('inscripcion'), fn ($query) => $query->whereKey($request->integer('inscripcion')))
+            ->latest('id')->first();
+        abort_if($request->filled('inscripcion') && ! $inscripcion, 404);
+        $grupo = $inscripcion?->grupo;
+        $completo = $this->datosPersonalesCompletos($hijo)
+            && (int) $hijo->porcentaje_perfil >= 100;
+        if ($grupo?->ver_fichas) {
+            $completo = $completo
+                && (int) ($hijo->saludFicha?->porcentaje_salud ?? 0) >= 100
+                && (int) ($hijo->nutricionFicha?->porcentaje_nutricion ?? 0) >= 100;
+        }
+        if ((int) ($grupo?->tipo_viaje ?? 0) !== \App\Models\Grupo::TIPO_VIAJE_FULL_DAY) {
+            $completo = $completo && $hijo->equipajes()->exists();
+        }
+        abort_unless($completo, 403, 'Complete las secciones obligatorias antes de exportar el PDF.');
+
+        return response(FichasCompletasPdf::bytes($hijo))
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'attachment; filename="'.FichasCompletasPdf::filename($hijo).'"')
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function show(Hijo $hijo)
     {
         if ($hijo->user_id !== auth()->id()) {
@@ -47,18 +75,19 @@ class PerfilHijoController extends Controller
         $request->validate([
             'genero' => 'nullable|string|in:masculino,femenino,otro',
             'pais_origen' => 'nullable|string|max:100',
-            'celular' => 'nullable|regex:/^\d{6,15}$/',
+            'celular' => 'required_if:seccion,datos_personales|nullable|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
             'celular_country_code' => 'nullable|regex:/^\d{1,4}$/',
             'informacion_adicional' => 'nullable|string|max:1000',
             'contactos_emergencia' => 'nullable|array|max:5',
             'contactos_emergencia.*.nombre' => 'required|string|max:120',
-            'contactos_emergencia.*.parentesco' => 'required|string|in:' . implode(',', ContactoEmergencia::PARENTESCOS),
+            'contactos_emergencia.*.parentesco' => 'required|string|in:'.implode(',', ContactoEmergencia::PARENTESCOS),
             'contactos_emergencia.*.telefono_country_code' => 'nullable|regex:/^\d{1,4}$/',
             'contactos_emergencia.*.telefono' => 'required|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
             'contactos_emergencia.*.recibe_notificaciones' => 'sometimes|boolean',
             'contactos_emergencia.*.es_principal' => 'sometimes|boolean',
         ], [
             'genero.in' => 'Selecciona un género válido',
+            'celular.required_if' => 'Ingrese el teléfono del estudiante.',
             'celular.regex' => 'El celular del estudiante solo admite números. Ejemplo: 912345678',
             'celular_country_code.regex' => 'Selecciona un código de país válido',
             'contactos_emergencia.max' => 'Puede agregar hasta 5 contactos de emergencia',
@@ -68,7 +97,7 @@ class PerfilHijoController extends Controller
             'contactos_emergencia.*.telefono.required' => 'El teléfono del contacto es obligatorio',
             'contactos_emergencia.*.telefono.regex' => 'El teléfono del contacto solo admite números',
             'contactos_emergencia.*.telefono_country_code.regex' => 'Selecciona un código de país válido',
-            'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres'
+            'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres',
         ]);
 
         // exists(): si la clave no viene, no se toca el valor ya guardado.
@@ -89,7 +118,7 @@ class PerfilHijoController extends Controller
         }
 
         $contactos = $request->input('contactos_emergencia', []);
-        if (!is_array($contactos)) {
+        if (! is_array($contactos)) {
             $contactos = [];
         }
 
@@ -97,7 +126,9 @@ class PerfilHijoController extends Controller
             return back()->withErrors($errorTelefonoPadre)->withInput();
         }
 
-        $data['nums_emergencia'] = $this->syncContactosEmergencia($hijo, $contactos);
+        if ($request->exists('contactos_emergencia')) {
+            $data['nums_emergencia'] = $this->syncContactosEmergencia($hijo, $contactos);
+        }
         $data['porcentaje_perfil'] = $this->calculatePerfilPercentage($hijo, $data);
 
         // Estado previo: un re-guardado con las 3 fichas ya al 100% no debe repetir el aviso.
@@ -109,6 +140,14 @@ class PerfilHijoController extends Controller
             'user:id,name,phone,parentesco',
             'inscripciones.grupo:id,nombre,ver_fichas',
         ]);
+
+        if ($request->input('seccion') === 'datos_personales') {
+            return redirect('/')->with('ficha_toast', 'datos_personales');
+        }
+
+        if (! $request->exists('contactos_emergencia')) {
+            return redirect()->back()->with('message', 'Datos personales guardados correctamente.');
+        }
 
         // Con familiar de aviso: Welcome si ya no falta ninguna ficha; si no, el dashboard del perfil.
         if (($data['porcentaje_perfil'] ?? 0) === 100) {
@@ -157,6 +196,7 @@ class PerfilHijoController extends Controller
             'quien_administra_alergia' => 'nullable|string|max:255',
             'observaciones_alergia' => 'nullable|string|max:500',
             'vacunas_checklist' => 'nullable|array',
+            'vacunas_al_dia' => 'nullable|in:Sí,No,No estoy seguro(a)',
             'vacunas_checklist.*' => 'string',
             'dosis_covid' => 'nullable|string|max:255',
             'efectos_covid' => 'nullable|string|max:255',
@@ -166,7 +206,7 @@ class PerfilHijoController extends Controller
             'numero_poliza' => 'nullable|string|max:255',
             'telefono_contacto' => 'nullable|string|max:20',
             'informacion_adicional' => 'nullable|string|max:2000',
-            'archivo_adjunto' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048'
+            'archivo_adjunto' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
         // Convertir los datos del frontend a la estructura JSON esperada por la base de datos
@@ -182,47 +222,47 @@ class PerfilHijoController extends Controller
         $tratamientos = [];
         // Enfermedad y medicamento se piden juntos: basta con uno de los dos para guardar el bloque.
         $tieneTratamiento = $validated['recibe_tratamientos'] === 'Sí'
-            && (!empty($validated['condicion_medica']) || !empty($validated['nombre_medicamento']));
+            && (! empty($validated['condicion_medica']) || ! empty($validated['nombre_medicamento']));
         if ($tieneTratamiento) {
             $tratamientos[] = [
                 'condicion_medica' => $validated['condicion_medica'] ?? '',
                 'medicamento' => $validated['nombre_medicamento'] ?? '',
                 'frecuencia' => $validated['frecuencia'] ?? '',
                 'administrador' => $validated['quien_administra'] ?? '',
-                'observaciones' => $validated['observaciones'] ?? ''
+                'observaciones' => $validated['observaciones'] ?? '',
             ];
         }
         $dataToSave['tratamientos_actuales'] = $tratamientos;
 
         // Procesar enfermedades preexistentes
         $enfermedades = [];
-        if (!empty($validated['detalle_enfermedad'])) {
+        if (! empty($validated['detalle_enfermedad'])) {
             $enfermedades[] = [
                 'enfermedad' => $validated['detalle_enfermedad'],
                 'medicamento' => $validated['medicamento_enfermedad'],
                 'frecuencia' => $validated['frecuencia_enfermedad'],
                 'administrador' => $validated['quien_administra_enfermedad'],
-                'observaciones' => $validated['observaciones_enfermedad']
+                'observaciones' => $validated['observaciones_enfermedad'],
             ];
         }
         $dataToSave['enfermedades_preexistentes'] = $enfermedades;
 
         // Procesar alergias médicas
         $alergias = [];
-        if (!empty($validated['detalle_alergia'])) {
+        if (! empty($validated['detalle_alergia'])) {
             $alergias[] = [
                 'alergia' => $validated['detalle_alergia'],
                 'medicamento_control' => $validated['medicamento_control'],
                 'frecuencia' => $validated['frecuencia_alergia'],
                 'administrador' => $validated['quien_administra_alergia'],
-                'observaciones' => $validated['observaciones_alergia']
+                'observaciones' => $validated['observaciones_alergia'],
             ];
         }
         $dataToSave['alergias_medicas'] = $alergias;
 
         // Procesar vacunas recibidas
         $vacunas = [];
-        if (!empty($validated['vacunas_checklist'])) {
+        if (! empty($validated['vacunas_checklist'])) {
             foreach ($validated['vacunas_checklist'] as $vacuna) {
                 $vacunas[$vacuna] = true;
             }
@@ -233,6 +273,9 @@ class PerfilHijoController extends Controller
             }
         }
         $dataToSave['vacunas_recibidas'] = $vacunas;
+        if (! empty($validated['vacunas_al_dia'])) {
+            $dataToSave['vacunas_recibidas']['estado_esquema'] = $validated['vacunas_al_dia'];
+        }
 
         // Procesar seguros médicos
         $seguros = [];
@@ -241,13 +284,13 @@ class PerfilHijoController extends Controller
             'tipo' => 'agencia',
             'nombre' => 'Medix Travel',
             'administradora' => 'Medix',
-            'numero_poliza' => 'VIAJE-' . date('Y') . '-' . str_pad($hijo->id, 3, '0', STR_PAD_LEFT),
+            'numero_poliza' => 'VIAJE-'.date('Y').'-'.str_pad($hijo->id, 3, '0', STR_PAD_LEFT),
             'telefono_contacto' => '01 400 0000',
             'editable' => false,
-            'tooltip' => 'Seguro ya incluido en el viaje, no editable por los padres'
+            'tooltip' => 'Seguro ya incluido en el viaje, no editable por los padres',
         ];
         // Seguro particular si existe
-        if ($validated['tiene_seguro_particular'] === 'Sí' && !empty($validated['nombre_seguro'])) {
+        if ($validated['tiene_seguro_particular'] === 'Sí' && ! empty($validated['nombre_seguro'])) {
             $seguros[] = [
                 'tipo' => 'particular',
                 'nombre' => $validated['nombre_seguro'],
@@ -255,7 +298,7 @@ class PerfilHijoController extends Controller
                 'numero_poliza' => $validated['numero_poliza'],
                 'telefono_contacto' => $validated['telefono_contacto'],
                 'editable' => true,
-                'tooltip' => ''
+                'tooltip' => '',
             ];
         }
         $dataToSave['seguros_medicos'] = $seguros;
@@ -263,12 +306,12 @@ class PerfilHijoController extends Controller
         // Si no suben archivo, se conservan los adjuntos ya guardados.
         $fichaExistente = SaludFicha::where('hijo_id', $hijo->id)->first();
         $archivos = $fichaExistente?->archivos_adjuntos ?? [];
-        if (!is_array($archivos)) {
+        if (! is_array($archivos)) {
             $archivos = [];
         }
         if (isset($validated['archivo_adjunto']) && $validated['archivo_adjunto']) {
             $archivo = $validated['archivo_adjunto'];
-            $nombreArchivo = time() . '_' . $archivo->getClientOriginalName();
+            $nombreArchivo = time().'_'.$archivo->getClientOriginalName();
             $rutaArchivo = $archivo->storeAs('health_records', $nombreArchivo, 'public');
             $archivos = [$rutaArchivo];
         }
@@ -310,6 +353,7 @@ class PerfilHijoController extends Controller
 
         if ($saludFicha) {
             $saludFicha->delete();
+
             return Redirect::back()->with('message', 'Ficha de salud eliminada exitosamente.');
         }
 
@@ -338,6 +382,9 @@ class PerfilHijoController extends Controller
             'tiene_alergia_alimentaria' => 'required|in:Sí,No',
             'alimento_alergia' => 'nullable|required_if:tiene_alergia_alimentaria,Sí|string|max:500',
             'reaccion_alergia' => 'nullable|string|max:500',
+            'indicaciones_reaccion' => 'nullable|string|max:500',
+            'alimentacion_medica' => 'nullable|in:Sí,No',
+            'indicaciones_alimentarias' => 'nullable|required_if:alimentacion_medica,Sí|string|max:500',
             'alimento_evitar' => 'nullable|string|max:500',
             'especificar_dieta' => 'required|string|max:500',
             'detalle_preferencia_alimentaria' => 'nullable|string|max:1000',
@@ -356,15 +403,20 @@ class PerfilHijoController extends Controller
             'detalle_preferencia_alimentaria' => $validated['detalle_preferencia_alimentaria'] ?? null,
             'restriccion_cultural' => $validated['restriccion_cultural'] ?? null,
             'necesidades_comidas' => $validated['necesidades_comidas'] ?? null,
+            'alimentacion_medica' => $validated['alimentacion_medica'] ?? null,
+            'indicaciones_alimentarias' => ($validated['alimentacion_medica'] ?? null) === 'Sí'
+                ? ($validated['indicaciones_alimentarias'] ?? null) : null,
             'porcentaje_nutricion' => $this->calculateNutricionPercentage($validated),
         ];
 
         if ($validated['tiene_alergia_alimentaria'] === 'Sí') {
             $dataToSave['alimento_alergia'] = $validated['alimento_alergia'] ?? null;
             $dataToSave['reaccion_alergia'] = $validated['reaccion_alergia'] ?? null;
+            $dataToSave['indicaciones_reaccion'] = $validated['indicaciones_reaccion'] ?? null;
         } else {
             $dataToSave['alimento_alergia'] = '__NO_APLICA__';
             $dataToSave['reaccion_alergia'] = '__NO_APLICA__';
+            $dataToSave['indicaciones_reaccion'] = null;
         }
 
         $yaEstabaCompleto = $this->fichasObligatoriasCompletas($hijo);
@@ -403,6 +455,7 @@ class PerfilHijoController extends Controller
 
         if ($nutricionFicha) {
             $nutricionFicha->delete();
+
             return Redirect::back()->with('message', 'Ficha nutricional eliminada exitosamente.');
         }
 
@@ -475,7 +528,7 @@ class PerfilHijoController extends Controller
             'nutricionFicha:id,hijo_id,porcentaje_nutricion',
         ]);
 
-        if ((int) $hijo->porcentaje_perfil !== 100) {
+        if (! $this->datosPersonalesCompletos($hijo) || (int) $hijo->porcentaje_perfil !== 100) {
             return false;
         }
 
@@ -551,8 +604,7 @@ class PerfilHijoController extends Controller
 
             if ($telefono !== '' && $telefonoPadre !== '' && $telefono === $telefonoPadre) {
                 return [
-                    "contactos_emergencia.{$index}.telefono" =>
-                        'Este número ya recibe avisos porque es el de tu cuenta. Agrega un familiar distinto.',
+                    "contactos_emergencia.{$index}.telefono" => 'Este número ya recibe avisos porque es el de tu cuenta. Agrega un familiar distinto.',
                 ];
             }
             if ($telefono !== '' && in_array($telefono, $telefonosVistos, true)) {
@@ -583,7 +635,7 @@ class PerfilHijoController extends Controller
             return '';
         }
 
-        if ($codigo !== '' && !str_starts_with($local, $codigo)) {
+        if ($codigo !== '' && ! str_starts_with($local, $codigo)) {
             $local = $codigo.$local;
         }
 
@@ -611,7 +663,7 @@ class PerfilHijoController extends Controller
                 'nombre' => $nombre,
                 'parentesco' => trim((string) ($contacto['parentesco'] ?? 'Otros')),
                 'telefono' => $telefono,
-                'recibe_notificaciones' => true,
+                'recibe_notificaciones' => $index === 0,
                 'es_principal' => $index === 0,
             ]);
 
@@ -628,6 +680,11 @@ class PerfilHijoController extends Controller
             ->contains(fn ($numero) => $this->hasFilledValue($numero));
 
         return $hasEmergencyContact ? 100 : 0;
+    }
+
+    private function datosPersonalesCompletos(Hijo $hijo): bool
+    {
+        return $this->hasFilledValue($hijo->celular);
     }
 
     private function calculateSaludPercentage(array $data): int
@@ -710,6 +767,6 @@ class PerfilHijoController extends Controller
             return count(array_filter($value, fn ($item) => $this->hasFilledValue($item))) > 0;
         }
 
-        return !is_null($value) && trim((string) $value) !== '';
+        return ! is_null($value) && trim((string) $value) !== '';
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 use App\Models\Subgrupo;
+use App\Models\NfcMode;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,6 +11,12 @@ class TcDashboardController extends Controller
 {
     public function index()
     {
+        $activeMode = NfcMode::query()
+            ->with('eventGroup:id,name')
+            ->where('is_active', true)
+            ->latest('activated_at')
+            ->first();
+
         $subgrupos = Subgrupo::with(['grupo.paquete'])
             ->withCount('inscripciones')
             ->where('tc_id', auth()->id())
@@ -43,6 +50,15 @@ class TcDashboardController extends Controller
 
         return Inertia::render('TcDashboard/TcDashboard', [
             'subgrupos' => $subgruposAsignados,
+            'activeMode' => $activeMode ? [
+                'id' => $activeMode->id,
+                'name' => $activeMode->name,
+                'type' => $activeMode->type,
+                'color' => $activeMode->color,
+                'visibility' => $activeMode->visibility,
+                'activated_at' => $activeMode->activated_at?->toIso8601String(),
+                'event_group' => $activeMode->eventGroup?->name,
+            ] : null,
             'totales' => [
                 'subgrupos' => $subgruposAsignados->count(),
                 'en_curso' => $subgruposAsignados->where('status', 'en_curso')->count(),

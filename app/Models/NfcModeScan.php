@@ -6,10 +6,21 @@ use Illuminate\Database\Eloquent\Model;
 
 class NfcModeScan extends Model
 {
+    public const STATUS_QUEUED = 'queued';
+
+    public const STATUS_RECORDED = 'recorded';
+
+    public const STATUS_SKIPPED_ACTIVITY = 'skipped_activity';
+
+    public const STATUS_ABSENT_TRIP = 'absent_trip';
+
     protected $fillable = [
         'nfc_mode_id',
         'pulsera_nfc_id',
         'hijo_id',
+        'grupo_id',
+        'visibility',
+        'checkpoint_name',
         'scanned_by',
         'status',
         'recipients',

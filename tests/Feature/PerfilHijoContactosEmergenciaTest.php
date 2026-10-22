@@ -28,6 +28,117 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_pdf_solo_se_descarga_con_fichas_completas_y_por_el_padre(): void
+    {
+        [$padre, $hijo] = $this->padreConHijo([
+            'porcentaje_perfil' => 100,
+            'genero' => 'masculino',
+            'pais_origen' => 'Perú',
+            'celular' => '+51987654321',
+        ]);
+        $subgrupo = $this->subgrupoActivoConInscripcion($padre, $hijo);
+        $grupo = $subgrupo->grupo;
+        $grupo->update(['tipo_viaje' => Grupo::TIPO_VIAJE_FULL_DAY, 'ver_fichas' => true]);
+        $url = route('perfil.hijo.pdf', ['hijo' => $hijo->id]);
+
+        $this->actingAs($padre)->get($url)->assertForbidden();
+        SaludFicha::create(['hijo_id' => $hijo->id, 'porcentaje_salud' => 100]);
+        NutricionFicha::create(['hijo_id' => $hijo->id, 'porcentaje_nutricion' => 100]);
+        $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->assertStringContainsString('attachment;', $response->headers->get('Content-Disposition'));
+
+        $grupo->update(['tipo_viaje' => Grupo::TIPO_VIAJE_PROMOCION]);
+        $this->get($url)->assertForbidden(); // Falta equipaje para este tipo de viaje.
+        $this->actingAs(User::factory()->create(['rol' => 1]))->get($url)->assertForbidden();
+    }
+
+    public function test_nutricion_guarda_reaccion_e_indicaciones_y_las_limpia_al_marcar_no(): void
+    {
+        Bus::fake();
+        [$padre, $hijo] = $this->padreConHijo();
+        $payload = [
+            'tiene_alergia_alimentaria' => 'Sí',
+            'alimento_alergia' => 'Maní',
+            'reaccion_alergia' => 'Urticaria',
+            'indicaciones_reaccion' => 'Seguir el plan entregado por su médico.',
+            'especificar_dieta' => 'Omnívora',
+        ];
+
+        $this->actingAs($padre)->post(route('nutricion.ficha.store', $hijo), $payload)
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('nutricion_fichas', [
+            'hijo_id' => $hijo->id,
+            'reaccion_alergia' => 'Urticaria',
+            'indicaciones_reaccion' => $payload['indicaciones_reaccion'],
+        ]);
+
+        $payload['tiene_alergia_alimentaria'] = 'No';
+        $this->post(route('nutricion.ficha.store', $hijo), $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('nutricion_fichas', [
+            'hijo_id' => $hijo->id,
+            'reaccion_alergia' => '__NO_APLICA__',
+            'indicaciones_reaccion' => null,
+        ]);
+    }
+
+    public function test_datos_personales_conservan_contactos_e_identidad(): void
+    {
+        Bus::fake();
+        [$padre, $hijo] = $this->padreConHijo();
+        $identity = $hijo->only(['nombres', 'doc_numero', 'fecha_nacimiento']);
+        $this->actingAs($padre)->post(route('perfil.hijo.update', $hijo), [
+            'contactos_emergencia' => [[
+                'nombre' => 'Rosa Pérez', 'parentesco' => 'Abuelo(a)',
+                'telefono_country_code' => '51', 'telefono' => '912345678',
+            ]],
+        ])->assertSessionHasNoErrors();
+        $contactId = $hijo->contactosEmergencia()->firstOrFail()->id;
+
+        $this->actingAs($padre)->from(route('perfil.hijo', $hijo))
+            ->post(route('perfil.hijo.update', $hijo), [
+                'genero' => 'femenino', 'pais_origen' => 'Perú', 'celular' => '+51 900 111 222',
+                'nombres' => 'No cambiar', 'doc_numero' => '00000000', 'fecha_nacimiento' => '2000-01-01',
+            ])->assertRedirect(route('perfil.hijo', $hijo))->assertSessionHasNoErrors();
+        $hijo->refresh();
+        $this->assertEquals($identity, $hijo->only(['nombres', 'doc_numero', 'fecha_nacimiento']));
+        $this->assertSame('Perú', $hijo->pais_origen);
+        $this->assertSame(100, $hijo->porcentaje_perfil);
+        $this->assertSame($contactId, $hijo->contactosEmergencia()->firstOrFail()->id);
+        $this->assertSame(['51912345678'], $hijo->nums_emergencia);
+    }
+
+    public function test_solo_el_telefono_es_obligatorio_en_datos_personales(): void
+    {
+        Bus::fake();
+        [$padre, $hijo] = $this->padreConHijo([
+            'genero' => null,
+            'pais_origen' => null,
+            'celular' => null,
+        ]);
+
+        $this->actingAs($padre)->post(route('perfil.hijo.update', $hijo), [
+            'seccion' => 'datos_personales',
+            'genero' => '',
+            'pais_origen' => '',
+            'celular' => '+51987654321',
+        ])->assertRedirect('/')
+            ->assertSessionHas('ficha_toast', 'datos_personales')
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hijos', [
+            'id' => $hijo->id,
+            'genero' => null,
+            'pais_origen' => null,
+            'celular' => '+51987654321',
+        ]);
+
+        $this->actingAs($padre)->post(route('perfil.hijo.update', $hijo), [
+            'seccion' => 'datos_personales',
+            'celular' => '',
+        ])->assertSessionHasErrors('celular');
+    }
+
     public function test_perfil_muestra_al_padre_aparte_de_los_contactos_extra(): void
     {
         [$padre, $hijo] = $this->padreConHijo();
@@ -473,7 +584,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             ->get('/')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->missing("user_with_children.hijos.0.password_hijo")
+                ->missing('user_with_children.hijos.0.password_hijo')
             );
 
         $this->assertSame('no-debe-verse', $hijo->fresh()->password_hijo);

@@ -115,6 +115,7 @@ class SaludFicha extends Model
 
         // Extraer datos de vacunas
         $vacunas = $this->vacunas_recibidas ?? [];
+        $array['vacunas_al_dia'] = $vacunas['estado_esquema'] ?? '';
         $array['vacunas_checklist'] = [];
         foreach ($vacunas as $vacuna => $aplicada) {
             if ($aplicada === true && !in_array($vacuna, ['covid_dosis', 'covid_efectos'])) {

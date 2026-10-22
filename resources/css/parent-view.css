@@ -1,0 +1,155 @@
+/* One visual language for parent accounts. Admin and staff never receive this class. */
+body.parent-view {
+    --parent-red: #b4232a;
+    --parent-red-hover: #991b22;
+    --parent-background: #fff1f2;
+    --parent-text: #243144;
+    --parent-muted: #536175;
+    --parent-border: #e8d7da;
+    --parent-input-border: #cbd2db;
+    font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--parent-text);
+    background: var(--parent-background);
+}
+body.parent-view :is(.family-home, .vf-page, .vrx-perfil, .trip-details) {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--parent-text);
+}
+body.parent-view :is(.family-nav, #app nav.sticky) {
+    background: linear-gradient(100deg, #b4232a 0%, #d52e27 58%, #b5232a 100%);
+    box-shadow: 0 2px 12px rgb(60 30 35 / 6%);
+}
+/* Same reading width in home, forms, luggage and trip details. */
+body.parent-view .family-shell { width: min(100% - 32px, 820px); }
+body.parent-view .trip-details-inner { max-width: 820px; width: 100%; }
+body.parent-view :is(.max-w-4xl, .max-w-\[760px\]) { max-width: 820px; }
+body.parent-view :is(.family-greeting h1, .family-empty h1, #app main h1) {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: #111827;
+}
+body.parent-view :is(#app main h2, .vf-section-heading h2, .vrx-perfil h2, .family-services > h2, .trip-details-card h2) {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #111827;
+}
+body.parent-view :is(#app main h3, .family-row-copy strong) {
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+body.parent-view :is(.vf-field > label, .vf-question legend, .vrx-perfil label, #app main label) {
+    font-size: 16px !important;
+    font-weight: 600;
+    line-height: 1.5;
+}
+body.parent-view :is(.vf-field > label > span, #app main label .font-normal) { font-size: 14px; font-weight: 400; }
+/* Utility sizes no longer change ordinary copy from one parent screen to another. */
+body.parent-view #app main :is(.text-lg, .text-base):not(h1):not(h2):not(h3):not(label):not(svg) { font-size: 16px; line-height: 1.5; }
+body.parent-view :is(.family-greeting p, .family-empty p, .family-list-heading p, .family-trip-copy > p:not(.family-trip-label)) { font-size: 16px; line-height: 1.5; }
+body.parent-view :is(.family-row-copy small, .family-row-action, .family-list-heading > span, .vf-page .vf-hint, .vf-section-heading p, .vf-save p, .vrx-perfil .text-sm, .vrx-perfil .text-xs, .vrx-perfil .vrx-subtitle, #app main .text-sm, #app main .text-xs) {
+    font-size: 14px;
+    line-height: 1.5;
+}
+body.parent-view :is(.family-row-status, .vrx-contact-badge) { font-size: 13px; line-height: 1.5; }
+body.parent-view :is(.trip-details-eyebrow, .family-trip-label, #app main header > p.uppercase, #app main .tracking-\[\.12em\]) {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: var(--parent-red);
+}
+/* Controls retain a readable size on phones and the same shape everywhere. */
+body.parent-view #app :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea),
+body.parent-view #modal :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+    font-family: inherit;
+    font-size: 16px !important;
+    line-height: 1.5;
+    min-height: 52px;
+    border-radius: 12px !important;
+    border-color: var(--parent-input-border) !important;
+    color: var(--parent-text) !important;
+}
+body.parent-view :is(.vf-option, .vf-checkbox) { font-size: 16px; line-height: 1.5; }
+body.parent-view :is(.vf-input:focus, .vrx-perfil input:focus, .vrx-perfil select:focus, .vrx-perfil textarea:focus) {
+    border-color: var(--parent-red) !important;
+    outline: 3px solid #fecaca !important;
+    outline-offset: 2px;
+}
+body.parent-view :is(.vf-card, .trip-details-card, .vrx-perfil section.bg-white) {
+    border-radius: 16px;
+    border-color: var(--parent-border);
+    padding: 20px;
+    box-shadow: 0 2px 12px rgb(60 30 35 / 3%);
+}
+body.parent-view :is(.vf-main, .vf-fields) { gap: 20px; }
+body.parent-view .vf-section-heading { gap: 12px; margin-bottom: 20px; }
+body.parent-view :is(.vf-section-icon, .family-row-icon) {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--parent-background); color: var(--parent-red);
+}
+body.parent-view :is(.vf-page, .vrx-perfil) .text-red-600,
+body.parent-view :is(.vf-page, .vrx-perfil) .text-red-700,
+body.parent-view #app main .text-brand { color: var(--parent-red); }
+body.parent-view :is(.vf-save button, .vrx-save-bar button[type='submit'], #app main button[type='submit'], #app main button.bg-brand) {
+    min-height: 52px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--parent-red);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+body.parent-view :is(.vf-save button, .vrx-save-bar button[type='submit'], #app main button[type='submit'], #app main button.bg-brand):hover:not(:disabled) { background: var(--parent-red-hover); }
+body.parent-view :is(.vf-save, .vrx-save-bar) { background: var(--parent-background); border: 0; box-shadow: none; }
+body.parent-view :is(.vf-option.is-selected) { color: var(--parent-red); background: var(--parent-background); border-color: var(--parent-red); box-shadow: inset 0 0 0 1px var(--parent-red); }
+body.parent-view :is(.vf-option input, .vf-checkbox input) { accent-color: var(--parent-red); color: var(--parent-red); }
+body.parent-view .family-tabs button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 8px;
+    border: 1px solid #cdb8bb;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+body.parent-view .family-tabs button.is-active {
+    border-color: var(--parent-red);
+    background: var(--parent-red);
+    color: #fff;
+}
+body.parent-view .family-tabs button.is-active:hover { background: var(--parent-red-hover); }
+body.parent-view .family-row { min-height: 88px; padding: 14px; }
+body.parent-view .family-row-copy small { display: block; }
+body.parent-view .family-row-action { min-height: 44px; }
+@media (min-width: 640px) {
+    body.parent-view :is(.family-greeting h1, .family-empty h1, #app main h1) { font-size: 30px; }
+    body.parent-view :is(.vf-card, .trip-details-card, .vrx-perfil section.bg-white) { padding: 24px; }
+}
+
+/* Compact student context replaces the selector block and greeting. */
+body.parent-view .family-hero { padding-top: 12px; }
+body.parent-view .family-student-bar { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 12px; }
+body.parent-view .family-student-icon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; color: var(--parent-red); background: #ffe4e6; }
+body.parent-view .family-student-bar h1:not(.sr-only) { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.5; letter-spacing: normal; overflow-wrap: anywhere; }
+body.parent-view #app .family-student-bar select { flex: 1; min-width: 0; min-height: 48px; margin: 0; background-color: transparent; border: 0 !important; border-bottom: 1px solid var(--parent-border) !important; border-radius: 0 !important; padding: 8px 32px 8px 0; font-weight: 600; }
+
+/* Action labels fit narrow phones; selected and unselected tabs share all metrics. */
+@media (max-width: 380px) {
+    body.parent-view .family-tabs { gap: 6px; }
+    body.parent-view .family-tabs button { font-size: 14px; padding-inline: 6px; }
+}

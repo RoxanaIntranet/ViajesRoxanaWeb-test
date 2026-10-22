@@ -1,12 +1,13 @@
 .trip-details { min-height: calc(100vh - 64px); background: #fff1f2; color: #111827; padding: 20px 16px 64px; }
 .trip-details * { box-sizing: border-box; }
 .trip-details-inner { width: min(100%, 760px); margin: 0 auto; }
-.trip-details-back { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; color: #9b2025; font-weight: 700; text-decoration: none; }
+.trip-details-back { display: inline-flex; min-height: 44px; flex: none; align-items: center; gap: 8px; color: #9b2025; font-weight: 700; text-decoration: none; }
 .trip-details-back:hover { text-decoration: underline; }
-.trip-details-header { margin: 12px 0 22px; }
+.trip-details-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0 0 22px; }
+.trip-details-header-copy { min-width: 0; }
 .trip-details-eyebrow { margin: 0 0 4px; color: #9b2025; font-size: 13px; font-weight: 800; letter-spacing: .08em; }
 .trip-details-header h1 { margin: 0 0 5px; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; font-weight: 750; }
-.trip-details-header > p:last-child { margin: 0; color: #435066; font-size: 1rem; }
+.trip-details-header-copy > p:last-child { margin: 0; color: #435066; font-size: 1rem; }
 .trip-details-choice { display: grid; gap: 5px; margin-bottom: 18px; }
 .trip-details-choice label { font-weight: 700; }
 .trip-details-choice select { width: 100%; min-height: 48px; border: 1px solid #d9c6c7; border-radius: 10px; background: #fff; padding: 8px 12px; font: inherit; }
@@ -19,6 +20,16 @@
 .trip-details-list li:last-child { padding-bottom: 0; }
 .trip-details-list strong { color: #84262b; }
 .trip-details-list p { margin: 3px 0 0; white-space: pre-wrap; line-height: 1.5; }
+.trip-details-itinerary-groups { display: grid; gap: 14px; margin-top: 14px; }
+.trip-details-itinerary-group { overflow: hidden; border: 1px solid #eee3e4; border-radius: 12px; background: #fffafb; }
+.trip-details-itinerary-group h3 { margin: 0; padding: 11px 15px; border-bottom: 1px solid #eee3e4; background: #fff3f4; color: #84262b; font-size: 1rem; font-weight: 800; }
+.trip-details-itinerary-list { padding-left: 24px; list-style: decimal; }
+.trip-details-itinerary-group .trip-details-itinerary-list { margin: 0; padding: 2px 18px 10px 42px; }
+.trip-details-itinerary-group .trip-details-itinerary-list li:first-child { border-top: 0; }
+.trip-details-itinerary-list li { padding-left: 6px; }
+.trip-details-itinerary-list li::marker { color: #9b2025; font-weight: 800; }
+.trip-details-itinerary-list strong { color: #111827; }
+.trip-details-itinerary-list p { color: #64748b; font-size: .9rem; }
 .trip-details-publications { margin-top: 10px; }
 .trip-details-download { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; border-top: 1px solid #eee3e4; padding: 10px 0; color: #9b2025; text-decoration: none; }
 .trip-details-download:hover strong { text-decoration: underline; }

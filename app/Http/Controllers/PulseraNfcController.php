@@ -46,6 +46,7 @@ class PulseraNfcController extends Controller
             ->map(fn (PulseraNfc $pulsera) => [
                 'id' => $pulsera->id,
                 'token' => $pulsera->token,
+                'url_publica' => $pulsera->url_publica,
                 'alumno' => $pulsera->hijo?->nombres
                     ?? $pulsera->participante?->nombres
                     ?? 'Alumno sin nombre',

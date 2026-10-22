@@ -194,7 +194,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     }, [user, selectedChild]);
 
     useEffect(() => {
-        window.mapboxToken = 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA';
+        window.mapboxToken = '';
     }, []);
 
     // Si no hay usuario, no renderizar nada mientras se redirige

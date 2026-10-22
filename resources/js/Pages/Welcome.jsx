@@ -1,14 +1,15 @@
 import { Link, Head, usePage, router } from '@inertiajs/react';
 import { useState, useEffect, useRef } from 'react';
-import { ShieldCheck, MapPin, User, UserPlus, Briefcase, Users, Calendar, ChevronRight, Plus, Navigation, HeartPulse, Apple } from 'lucide-react';
+import { ShieldCheck, MapPin, User, UserPlus, Briefcase, Users, Calendar, ChevronRight, Navigation, HeartPulse, Apple, Download, CircleHelp } from 'lucide-react';
 import { Button } from '@/Components/ui';
 import Dropdown from '@/Components/Dropdown';
 import AppNavigation from '@/Components/AppNavigation';
 import MobileNavigationDrawer from '@/Components/MobileNavigationDrawer';
 import ModalCreateHijo from '@/Components/ModalCreateHijo';
 import LocationModal from '@/Components/LocationModal';
+import EquipajeStatusModal from '@/Components/EquipajeStatusModal';
 import mapboxService from '@/services/mapboxService';
-import { relevantEnrollment, tripDateRange, tripHeading } from '@/utils/tripPresentation';
+import { relevantEnrollment, tripDateRange, tripHeading, shortGroupLabel } from '@/utils/tripPresentation';
 import { FICHA_TOASTS } from '@/Pages/PerfilHijo/utils';
 import { showToast } from '@/utils/swal';
 import { TIPO_VIAJE_FULL_DAY } from '@/utils/tipoViaje';
@@ -41,9 +42,11 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const canAddAnotherChild = Boolean(user && !auth.user?.is_admin && hijos.length > 0);
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
     const [showLocationModal, setShowLocationModal] = useState(false);
+    const [showEquipajeModal, setShowEquipajeModal] = useState(false);
     const [showCreateHijoModal, setShowCreateHijoModal] = useState(false);
     const [selectedChild, setSelectedChild] = useState(null);
     const [familyTab, setFamilyTab] = useState('datos');
+    const [showExportHint, setShowExportHint] = useState(false);
     // Evita mostrar el toast de registro o de ficha más de una vez en el mismo montaje
     const feedbackToastShown = useRef(false);
     
@@ -122,6 +125,18 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         } else if (window.sessionStorage.getItem('familyTab') === 'servicios') setFamilyTab('servicios');
     }, []);
 
+    useEffect(() => {
+        if (!selectedChild?.id) return;
+
+        window.sessionStorage.setItem('familySelectedChildId', String(selectedChild.id));
+        window.sessionStorage.setItem('familyTab', familyTab);
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', familyTab);
+        url.searchParams.set('hijo', String(selectedChild.id));
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    }, [selectedChild?.id, familyTab]);
+
     const changeTab = (nextTab) => {
         setFamilyTab(nextTab);
         window.sessionStorage.setItem('familyTab', nextTab);
@@ -130,6 +145,9 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     // Cargar última ubicación solo al abrir el mapa (evita Mapbox en cada visita al home)
     useEffect(() => {
         if (showLocationModal && selectedChild && selectedChild.id) {
+            const controller = new AbortController();
+            setLastLocation(null);
+            setLastUpdate(null);
             const fetchLastLocation = async () => {
                 setLocationLoading(true);
                 setLocationError(null);
@@ -141,10 +159,12 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                         },
-                        credentials: 'same-origin'
+                        credentials: 'same-origin',
+                        signal: controller.signal,
                     });
 
                     const { location } = await readLastLocationResponse(response);
+                    if (controller.signal.aborted) return;
 
                     if (location) {
                         setLastLocation(location);
@@ -155,10 +175,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                 location.longitude, 
                                 location.latitude
                             );
-                            setCurrentAddress(addressData.address);
+                            if (!controller.signal.aborted) setCurrentAddress(addressData.address);
                         } catch (geoError) {
                             console.error('Error en geocodificación inversa:', geoError);
-                            setCurrentAddress('Dirección no disponible');
+                            if (!controller.signal.aborted) setCurrentAddress('Dirección no disponible');
                         }
                     } else {
                         setLastLocation(null);
@@ -166,23 +186,22 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                         setLocationError(null);
                     }
                 } catch (error) {
+                    if (controller.signal.aborted) return;
                     console.error('Error cargando ubicación del hijo:', error);
                     setLocationError(null);
                     setCurrentAddress(EMPTY_LOCATION_TITLE);
                     setLastLocation(null);
                 } finally {
-                    setLocationLoading(false);
+                    if (!controller.signal.aborted) setLocationLoading(false);
                 }
             };
 
             fetchLastLocation();
+            const timer = window.setInterval(fetchLastLocation, 30_000);
+            return () => { controller.abort(); window.clearInterval(timer); };
         }
     }, [selectedChild, showLocationModal]);
 
-    // Asignar token globalmente para SimpleMap
-    useEffect(() => {
-        window.mapboxToken = 'pk.eyJ1IjoiZnJhbGNoIiwiYSI6ImNtZXJ0ZGk1bzBhcDcyaXBxOGpvY3F5bjcifQ.jBkOkpE1eJoYVs-g5BifWA';
-    }, []);
 
     // Si no hay usuario, no renderizar nada mientras se redirige
     if (!user) {
@@ -199,8 +218,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const esFullDay = activeGrupo?.tipo_viaje === TIPO_VIAJE_FULL_DAY;
     const canSeeFichas = Boolean(activeGrupo?.ver_fichas);
     const tripLabel = tripHeading(activeGrupo);
+    const personalDataComplete = Boolean(String(selectedChild?.celular || '').trim());
     const formRows = [
-        { id: 'perfil', title: 'Datos personales', description: 'Información y contactos de emergencia', icon: User, status: formState(selectedChild?.porcentaje_perfil) },
+        { id: 'perfil', title: 'Datos personales', description: 'Identidad y datos del estudiante', icon: User, status: personalDataComplete ? 'Completado' : 'Pendiente' },
+        { id: 'emergencia', title: 'Contactos de emergencia', description: 'Contactos e indicaciones para una emergencia', icon: ShieldCheck, status: formState(selectedChild?.porcentaje_perfil) },
         ...(canSeeFichas ? [
             { id: 'salud', title: 'Ficha médica', description: 'Salud, alergias y medicamentos', icon: HeartPulse, status: formState(selectedChild?.salud_ficha?.porcentaje_salud) },
             { id: 'nutricion', title: 'Ficha nutricional', description: 'Alimentación y restricciones', icon: Apple, status: formState(selectedChild?.nutricion_ficha?.porcentaje_nutricion) },
@@ -208,6 +229,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         ...(!esFullDay ? [{ id: 'equipaje', title: 'Equipaje', description: 'Registro e identificación de la maleta', icon: Briefcase, status: (selectedChild?.equipajes?.length || 0) > 0 ? 'Completado' : 'Pendiente' }] : []),
     ];
     const completedForms = formRows.filter((item) => item.status === 'Completado').length;
+    const canExportPdf = formRows.every((item) => item.status === 'Completado');
 
 
     return (
@@ -271,6 +293,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             </Dropdown.Trigger>
 
                                             <Dropdown.Content>
+                                                {canAddAnotherChild && <Dropdown.Button icon={<UserPlus size={18} />} onClick={() => setShowCreateHijoModal(true)}>Vincular otro hijo</Dropdown.Button>}
 
                                                 <Dropdown.Link href={route('profile.edit')}>
                                                     Perfil
@@ -324,6 +347,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                     isOpen={showingNavigationDropdown}
                     onClose={() => setShowingNavigationDropdown(false)}
                     user={auth.user}
+                    onLinkChild={canAddAnotherChild ? () => setShowCreateHijoModal(true) : undefined}
                 />
 
                 <section className="family-hero">
@@ -335,9 +359,11 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                 <Button onClick={() => setShowCreateHijoModal(true)}><UserPlus size={19} /> Vincular estudiante</Button>
                             </div>
                         ) : selectedChild && <>
-                            <div className="family-selected">
-                                <label htmlFor="family-student">Estudiante seleccionado</label>
-                                <div className="family-selected-actions">
+                            <div className="family-student-bar">
+                                <span className="family-student-icon"><User size={19} aria-hidden="true" /></span>
+                                {hijos.length > 1 ? <>
+                                    <h1 className="sr-only">Viaje del estudiante</h1>
+                                    <label htmlFor="family-student" className="sr-only">Cambiar estudiante</label>
                                     <select id="family-student" value={selectedChild.id} onChange={(event) => {
                                         const next = hijos.find((child) => String(child.id) === event.target.value);
                                         if (next) {
@@ -345,19 +371,14 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             window.sessionStorage.setItem('familySelectedChildId', String(next.id));
                                         }
                                     }}>{hijos.map((child) => <option key={child.id} value={child.id}>{child.nombres}</option>)}</select>
-                                    {canAddAnotherChild && <button type="button" onClick={() => setShowCreateHijoModal(true)}><Plus size={18} /> Vincular otro hijo</button>}
-                                </div>
-                            </div>
-                            <div className="family-greeting">
-                                <h1>¡Hola, {user?.name || 'Usuario'}!</h1>
-                                <p>Consulte y complete la información del viaje de {selectedChild.nombres}.</p>
+                                </> : <h1>{selectedChild.nombres}</h1>}
                             </div>
                             <article className="family-trip-summary" aria-label={tripLabel}>
                                 <img src={activePaquete?.imagen_url || '/imgs/viajebaner.jpg'} alt={destinoLabel ? `Viaje a ${destinoLabel}` : 'Viaje de Viajes Roxana'} />
                                 <div className="family-trip-copy">
                                     <p className="family-trip-label">{tripLabel}</p>
                                     <h2>{activePaquete?.destino || destinoLabel || 'Destino por confirmar'}</h2>
-                                    <p><Users size={17} aria-hidden="true" /> {activeGrupo?.nombre || 'Grupo por asignar'}</p>
+                                    <p><Users size={17} aria-hidden="true" /> {shortGroupLabel(activeGrupo?.nombre)}</p>
                                     <p><Calendar size={17} aria-hidden="true" /> {fechaViaje}</p>
                                     <p><ShieldCheck size={17} aria-hidden="true" /> Coordinador: {tcName || 'Por asignar'}</p>
                                 </div>
@@ -368,26 +389,50 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
                 {!needsChildRegistration && selectedChild && <section className="family-services family-shell" aria-labelledby="family-actions-title">
                     <h2 id="family-actions-title">¿Qué desea hacer?</h2>
-                    <div className="family-tabs" role="tablist" aria-label="Opciones del viaje">
+                    <div className="family-tabs" role="tablist" aria-label="Información del estudiante y del viaje">
                         <button id="tab-datos" type="button" role="tab" aria-selected={familyTab === 'datos'} aria-controls="family-tab-panel" className={familyTab === 'datos' ? 'is-active' : ''} onClick={() => changeTab('datos')}>Llenar formularios</button>
                         <button id="tab-servicios" type="button" role="tab" aria-selected={familyTab === 'servicios'} aria-controls="family-tab-panel" className={familyTab === 'servicios' ? 'is-active' : ''} onClick={() => changeTab('servicios')}>Ver servicios</button>
                     </div>
-                    <div id="family-tab-panel" role="tabpanel" aria-labelledby={`tab-${familyTab}`}>
-                        <div className="family-list-heading">
-                            <div><h3>{familyTab === 'datos' ? `Complete la información de ${selectedChild.nombres}` : 'Servicios del viaje'}</h3>
-                            <p>{familyTab === 'datos' ? 'Seleccione los formularios pendientes.' : 'Consulte la información disponible del viaje.'}</p></div>
-                            {familyTab === 'datos' && <span>{completedForms} de {formRows.length} completados</span>}
-                        </div>
+                    <div id="family-tab-panel" role="tabpanel" aria-labelledby={`tab-${familyTab}`} className={familyTab === 'servicios' ? 'pt-4' : undefined}>
+                        {familyTab === 'datos' && <div className="family-list-heading">
+                            <span className="family-completion-count">
+                                {completedForms} de {formRows.length} completados
+                                <span className="family-export-help" onMouseEnter={() => setShowExportHint(true)} onMouseLeave={() => setShowExportHint(false)}>
+                                    <button
+                                        type="button"
+                                        aria-label="Información sobre la exportación PDF"
+                                        aria-describedby={showExportHint ? 'family-export-hint' : undefined}
+                                        aria-expanded={showExportHint}
+                                        onClick={() => setShowExportHint((visible) => !visible)}
+                                        onBlur={() => setShowExportHint(false)}
+                                        onKeyDown={(event) => { if (event.key === 'Escape') setShowExportHint(false); }}
+                                    >
+                                        <CircleHelp size={18} aria-hidden="true" />
+                                    </button>
+                                    {showExportHint && <span id="family-export-hint" role="tooltip" className="family-export-tooltip">Completa las fichas para exportar a PDF.</span>}
+                                </span>
+                            </span>
+                        </div>}
                         <div className="family-row-list">
                             {familyTab === 'datos' ? formRows.map((item) => <FamilyRow key={item.id} icon={item.icon} title={item.title} description={item.description} status={item.status} href={item.id === 'equipaje' ? route('equipaje.index', { hijo: selectedChild.id }) : `${route('perfil.hijo', selectedChild.id)}#${item.id}`} />) : <>
-                                <FamilyRow icon={MapPin} title="Ubicación" description="Ubicación del grupo durante el viaje" action="Ver ubicación" onClick={() => setShowLocationModal(true)} />
+                                <FamilyRow icon={MapPin} title="Ubicación y seguimiento" description="Consulte la ubicación y las actividades del viaje" action="Ver estado" onClick={() => setShowLocationModal(true)} />
+                                {!esFullDay && <FamilyRow icon={Briefcase} title="Estado del equipaje" description="Consulte su estado según las fechas del viaje" action="Ver estado" onClick={() => setShowEquipajeModal(true)} />}
                                 <FamilyRow icon={Navigation} title="Itinerario y documentos" description="Actividades, documentos y avisos" action="Ver detalles" href={`/mis-viajes?hijo=${selectedChild.id}`} />
                             </>}
                         </div>
+                        {familyTab === 'datos' && canExportPdf && (
+                            <a
+                                href={route('perfil.hijo.pdf', { hijo: selectedChild.id, inscripcion: selectedInscripcion?.id })}
+                                className="mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                            >
+                                <Download size={20} aria-hidden="true" /> Exportar PDF
+                            </a>
+                        )}
                     </div>
                 </section>}
 
                 {/* Location Modal */}
+                <EquipajeStatusModal show={showEquipajeModal} onClose={() => setShowEquipajeModal(false)} selectedChild={selectedChild} />
                 <LocationModal 
                     isOpen={showLocationModal}
                     onClose={() => setShowLocationModal(false)}

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'mapbox' => ['public_token' => env('MAPBOX_PUBLIC_TOKEN')],
 
     /*
     |--------------------------------------------------------------------------
@@ -40,7 +41,7 @@ return [
         'media_api_url' => env('WHATSAPP_MEDIA_API_URL', 'https://api.whatsapp.json.pe/send/media'),
         'token' => env('WHATSAPP_TOKEN'),
         // Número de soporte del botón flotante (solo dígitos, con código de país).
-        'contact_phone' => env('WHATSAPP_CONTACT_PHONE'),
+        'contact_phone' => env('WHATSAPP_CONTACT_PHONE', '51988868250'),
     ],
 
     'mapbox' => [
