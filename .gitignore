@@ -19,6 +19,10 @@
 /public/storage
 /public/img/equipajes/
 /public/img/grupos/
+/public/img/paquetes/*
+!/public/img/paquetes/.gitkeep
+/output/
+/tmp/
 /storage/*.key
 /storage/pail
 /vendor

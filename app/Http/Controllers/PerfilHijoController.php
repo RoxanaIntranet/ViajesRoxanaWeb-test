@@ -6,10 +6,10 @@ use App\Jobs\SendFichasCompletasEmailJob;
 use App\Jobs\SendFichasCompletasWhatsAppJob;
 use App\Models\ContactoEmergencia;
 use App\Models\Hijo;
-use App\Models\SaludFicha;
 use App\Models\NutricionFicha;
-use App\Services\WhatsAppService;
+use App\Models\SaludFicha;
 use App\Services\FichasCompletasPdf;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
@@ -23,7 +23,7 @@ class PerfilHijoController extends Controller
         $inscripcion = $hijo->inscripciones()->with('grupo')
             ->when($request->filled('inscripcion'), fn ($query) => $query->whereKey($request->integer('inscripcion')))
             ->latest('id')->first();
-        abort_if($request->filled('inscripcion') && !$inscripcion, 404);
+        abort_if($request->filled('inscripcion') && ! $inscripcion, 404);
         $grupo = $inscripcion?->grupo;
         $completo = $this->datosPersonalesCompletos($hijo)
             && (int) $hijo->porcentaje_perfil >= 100;
@@ -79,7 +79,7 @@ class PerfilHijoController extends Controller
             'informacion_adicional' => 'nullable|string|max:1000',
             'contactos_emergencia' => 'nullable|array|max:5',
             'contactos_emergencia.*.nombre' => 'required|string|max:120',
-            'contactos_emergencia.*.parentesco' => 'required|string|in:' . implode(',', ContactoEmergencia::PARENTESCOS),
+            'contactos_emergencia.*.parentesco' => 'required|string|in:'.implode(',', ContactoEmergencia::PARENTESCOS),
             'contactos_emergencia.*.telefono_country_code' => 'nullable|regex:/^\d{1,4}$/',
             'contactos_emergencia.*.telefono' => 'required|string|regex:/^[\d\s\+\-\(\)]+$/|max:20',
             'contactos_emergencia.*.recibe_notificaciones' => 'sometimes|boolean',
@@ -95,7 +95,7 @@ class PerfilHijoController extends Controller
             'contactos_emergencia.*.telefono.required' => 'El teléfono del contacto es obligatorio',
             'contactos_emergencia.*.telefono.regex' => 'El teléfono del contacto solo admite números',
             'contactos_emergencia.*.telefono_country_code.regex' => 'Selecciona un código de país válido',
-            'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres'
+            'informacion_adicional.max' => 'La información adicional no puede exceder 1000 caracteres',
         ]);
 
         // exists(): si la clave no viene, no se toca el valor ya guardado.
@@ -107,7 +107,7 @@ class PerfilHijoController extends Controller
         }
 
         $contactos = $request->input('contactos_emergencia', []);
-        if (!is_array($contactos)) {
+        if (! is_array($contactos)) {
             $contactos = [];
         }
 
@@ -130,7 +130,11 @@ class PerfilHijoController extends Controller
             'inscripciones.grupo:id,nombre,ver_fichas',
         ]);
 
-        if (!$request->exists('contactos_emergencia')) {
+        if ($request->input('seccion') === 'datos_personales') {
+            return redirect('/')->with('ficha_toast', 'datos_personales');
+        }
+
+        if (! $request->exists('contactos_emergencia')) {
             return redirect()->back()->with('message', 'Datos personales guardados correctamente.');
         }
 
@@ -191,7 +195,7 @@ class PerfilHijoController extends Controller
             'numero_poliza' => 'nullable|string|max:255',
             'telefono_contacto' => 'nullable|string|max:20',
             'informacion_adicional' => 'nullable|string|max:2000',
-            'archivo_adjunto' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048'
+            'archivo_adjunto' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
         // Convertir los datos del frontend a la estructura JSON esperada por la base de datos
@@ -207,47 +211,47 @@ class PerfilHijoController extends Controller
         $tratamientos = [];
         // Enfermedad y medicamento se piden juntos: basta con uno de los dos para guardar el bloque.
         $tieneTratamiento = $validated['recibe_tratamientos'] === 'Sí'
-            && (!empty($validated['condicion_medica']) || !empty($validated['nombre_medicamento']));
+            && (! empty($validated['condicion_medica']) || ! empty($validated['nombre_medicamento']));
         if ($tieneTratamiento) {
             $tratamientos[] = [
                 'condicion_medica' => $validated['condicion_medica'] ?? '',
                 'medicamento' => $validated['nombre_medicamento'] ?? '',
                 'frecuencia' => $validated['frecuencia'] ?? '',
                 'administrador' => $validated['quien_administra'] ?? '',
-                'observaciones' => $validated['observaciones'] ?? ''
+                'observaciones' => $validated['observaciones'] ?? '',
             ];
         }
         $dataToSave['tratamientos_actuales'] = $tratamientos;
 
         // Procesar enfermedades preexistentes
         $enfermedades = [];
-        if (!empty($validated['detalle_enfermedad'])) {
+        if (! empty($validated['detalle_enfermedad'])) {
             $enfermedades[] = [
                 'enfermedad' => $validated['detalle_enfermedad'],
                 'medicamento' => $validated['medicamento_enfermedad'],
                 'frecuencia' => $validated['frecuencia_enfermedad'],
                 'administrador' => $validated['quien_administra_enfermedad'],
-                'observaciones' => $validated['observaciones_enfermedad']
+                'observaciones' => $validated['observaciones_enfermedad'],
             ];
         }
         $dataToSave['enfermedades_preexistentes'] = $enfermedades;
 
         // Procesar alergias médicas
         $alergias = [];
-        if (!empty($validated['detalle_alergia'])) {
+        if (! empty($validated['detalle_alergia'])) {
             $alergias[] = [
                 'alergia' => $validated['detalle_alergia'],
                 'medicamento_control' => $validated['medicamento_control'],
                 'frecuencia' => $validated['frecuencia_alergia'],
                 'administrador' => $validated['quien_administra_alergia'],
-                'observaciones' => $validated['observaciones_alergia']
+                'observaciones' => $validated['observaciones_alergia'],
             ];
         }
         $dataToSave['alergias_medicas'] = $alergias;
 
         // Procesar vacunas recibidas
         $vacunas = [];
-        if (!empty($validated['vacunas_checklist'])) {
+        if (! empty($validated['vacunas_checklist'])) {
             foreach ($validated['vacunas_checklist'] as $vacuna) {
                 $vacunas[$vacuna] = true;
             }
@@ -258,7 +262,7 @@ class PerfilHijoController extends Controller
             }
         }
         $dataToSave['vacunas_recibidas'] = $vacunas;
-        if (!empty($validated['vacunas_al_dia'])) {
+        if (! empty($validated['vacunas_al_dia'])) {
             $dataToSave['vacunas_recibidas']['estado_esquema'] = $validated['vacunas_al_dia'];
         }
 
@@ -269,13 +273,13 @@ class PerfilHijoController extends Controller
             'tipo' => 'agencia',
             'nombre' => 'Medix Travel',
             'administradora' => 'Medix',
-            'numero_poliza' => 'VIAJE-' . date('Y') . '-' . str_pad($hijo->id, 3, '0', STR_PAD_LEFT),
+            'numero_poliza' => 'VIAJE-'.date('Y').'-'.str_pad($hijo->id, 3, '0', STR_PAD_LEFT),
             'telefono_contacto' => '01 400 0000',
             'editable' => false,
-            'tooltip' => 'Seguro ya incluido en el viaje, no editable por los padres'
+            'tooltip' => 'Seguro ya incluido en el viaje, no editable por los padres',
         ];
         // Seguro particular si existe
-        if ($validated['tiene_seguro_particular'] === 'Sí' && !empty($validated['nombre_seguro'])) {
+        if ($validated['tiene_seguro_particular'] === 'Sí' && ! empty($validated['nombre_seguro'])) {
             $seguros[] = [
                 'tipo' => 'particular',
                 'nombre' => $validated['nombre_seguro'],
@@ -283,7 +287,7 @@ class PerfilHijoController extends Controller
                 'numero_poliza' => $validated['numero_poliza'],
                 'telefono_contacto' => $validated['telefono_contacto'],
                 'editable' => true,
-                'tooltip' => ''
+                'tooltip' => '',
             ];
         }
         $dataToSave['seguros_medicos'] = $seguros;
@@ -291,12 +295,12 @@ class PerfilHijoController extends Controller
         // Si no suben archivo, se conservan los adjuntos ya guardados.
         $fichaExistente = SaludFicha::where('hijo_id', $hijo->id)->first();
         $archivos = $fichaExistente?->archivos_adjuntos ?? [];
-        if (!is_array($archivos)) {
+        if (! is_array($archivos)) {
             $archivos = [];
         }
         if (isset($validated['archivo_adjunto']) && $validated['archivo_adjunto']) {
             $archivo = $validated['archivo_adjunto'];
-            $nombreArchivo = time() . '_' . $archivo->getClientOriginalName();
+            $nombreArchivo = time().'_'.$archivo->getClientOriginalName();
             $rutaArchivo = $archivo->storeAs('health_records', $nombreArchivo, 'public');
             $archivos = [$rutaArchivo];
         }
@@ -338,6 +342,7 @@ class PerfilHijoController extends Controller
 
         if ($saludFicha) {
             $saludFicha->delete();
+
             return Redirect::back()->with('message', 'Ficha de salud eliminada exitosamente.');
         }
 
@@ -439,6 +444,7 @@ class PerfilHijoController extends Controller
 
         if ($nutricionFicha) {
             $nutricionFicha->delete();
+
             return Redirect::back()->with('message', 'Ficha nutricional eliminada exitosamente.');
         }
 
@@ -587,8 +593,7 @@ class PerfilHijoController extends Controller
 
             if ($telefono !== '' && $telefonoPadre !== '' && $telefono === $telefonoPadre) {
                 return [
-                    "contactos_emergencia.{$index}.telefono" =>
-                        'Este número ya recibe avisos porque es el de tu cuenta. Agrega un familiar distinto.',
+                    "contactos_emergencia.{$index}.telefono" => 'Este número ya recibe avisos porque es el de tu cuenta. Agrega un familiar distinto.',
                 ];
             }
             if ($telefono !== '' && in_array($telefono, $telefonosVistos, true)) {
@@ -619,7 +624,7 @@ class PerfilHijoController extends Controller
             return '';
         }
 
-        if ($codigo !== '' && !str_starts_with($local, $codigo)) {
+        if ($codigo !== '' && ! str_starts_with($local, $codigo)) {
             $local = $codigo.$local;
         }
 
@@ -751,6 +756,6 @@ class PerfilHijoController extends Controller
             return count(array_filter($value, fn ($item) => $this->hasFilledValue($item))) > 0;
         }
 
-        return !is_null($value) && trim((string) $value) !== '';
+        return ! is_null($value) && trim((string) $value) !== '';
     }
 }

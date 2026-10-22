@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Grupo;
 use App\Models\Inscripcion;
+use App\Models\NfcEventGroup;
 use App\Models\NfcMode;
 use App\Models\NfcModeScan;
 use App\Services\NfcAutomaticModeService;
@@ -17,29 +18,14 @@ class NfcModeController extends Controller
 {
     public function index()
     {
-        $modes = NfcMode::query()
+        $modeModels = NfcMode::query()
             ->with('creator:id,name')
-            ->withCount(['scans' => fn ($query) => $query->whereIn('status', [
-                NfcModeScan::STATUS_QUEUED,
-                NfcModeScan::STATUS_RECORDED,
-                'skipped',
-            ])])
+            ->withCount(['scans' => fn ($query) => $query->where(fn ($query) => $query
+                ->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])
+                ->orWhere('recipients', '>', 0))])
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get()
-            ->map(fn (NfcMode $mode) => [
-                'id' => $mode->id,
-                'name' => $mode->name,
-                'type' => $mode->type,
-                'message' => $mode->message,
-                'color' => $mode->color,
-                'visibility' => $mode->visibility,
-                'sort_order' => $mode->sort_order,
-                'is_active' => $mode->is_active,
-                'activated_at' => $mode->activated_at?->toIso8601String(),
-                'creator' => $mode->creator?->name,
-                'scans_count' => $mode->scans_count,
-            ]);
+            ->get();
 
         $recentScans = NfcModeScan::query()
             ->with(['mode:id,name,color', 'hijo:id,nombres', 'scanner:id,name'])
@@ -73,15 +59,17 @@ class NfcModeController extends Controller
         $groupIds = $groups->modelKeys();
         $statuses = NfcModeScan::query()
             ->whereIn('grupo_id', $groupIds)
+            ->whereDate('created_at', today()->toDateString())
             ->whereIn('status', [
                 NfcModeScan::STATUS_QUEUED,
                 NfcModeScan::STATUS_RECORDED,
                 NfcModeScan::STATUS_SKIPPED_ACTIVITY,
                 NfcModeScan::STATUS_ABSENT_TRIP,
                 'skipped',
+                'failed',
             ])
             ->latest('id')
-            ->get(['id', 'nfc_mode_id', 'hijo_id', 'grupo_id', 'status'])
+            ->get(['id', 'nfc_mode_id', 'hijo_id', 'grupo_id', 'status', 'recipients'])
             ->groupBy(fn (NfcModeScan $scan) => "{$scan->grupo_id}:{$scan->hijo_id}");
 
         $groupOptions = $groups->map(fn (Grupo $group) => [
@@ -92,17 +80,30 @@ class NfcModeController extends Controller
                 'start' => $group->fecha_inicio?->format('Y-m-d'),
                 'end' => $group->fecha_fin?->format('Y-m-d'),
             ],
+            'subgroups' => $group->inscripciones
+                ->filter(fn (Inscripcion $enrollment) => $enrollment->subgrupo_id && $enrollment->subgrupo)
+                ->unique('subgrupo_id')
+                ->map(fn (Inscripcion $enrollment) => [
+                    'id' => $enrollment->subgrupo_id,
+                    'name' => $enrollment->subgrupo->nombre,
+                ])
+                ->values(),
             'students' => $group->inscripciones
                 ->unique('hijo_id')
                 ->map(function (Inscripcion $enrollment) use ($statuses) {
                     $modeStatuses = $statuses
                         ->get("{$enrollment->grupo_id}:{$enrollment->hijo_id}", collect())
                         ->unique('nfc_mode_id')
-                        ->mapWithKeys(fn (NfcModeScan $scan) => [(string) $scan->nfc_mode_id => $scan->status]);
+                        ->mapWithKeys(fn (NfcModeScan $scan) => [
+                            (string) $scan->nfc_mode_id => $scan->status === 'failed' && $scan->recipients > 0
+                                ? 'partial'
+                                : $scan->status,
+                        ]);
 
                     return [
                         'hijo_id' => $enrollment->hijo_id,
                         'name' => $enrollment->hijo?->nombres,
+                        'subgroup_id' => $enrollment->subgrupo_id,
                         'subgroup' => $enrollment->subgrupo?->nombre,
                         'attendance_status' => $enrollment->trip_attendance_status ?: Inscripcion::ASISTE_VIAJE,
                         'mode_statuses' => $modeStatuses,
@@ -111,10 +112,80 @@ class NfcModeController extends Controller
                 ->values(),
         ])->values();
 
+        $participants = $groupOptions->flatMap(function (array $group) {
+            return collect($group['students'])->map(fn (array $student) => [
+                ...$student,
+                'group_id' => $group['id'],
+                'group' => $group['name'],
+            ]);
+        });
+
+        $sentStatuses = [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped', 'partial'];
+        $modes = $modeModels->map(function (NfcMode $mode) use ($participants, $sentStatuses) {
+            $progressStudents = $participants
+                ->filter(fn (array $student) => $student['attendance_status'] !== Inscripcion::NO_ASISTE_VIAJE)
+                ->map(function (array $student) use ($mode, $sentStatuses) {
+                    $status = $student['mode_statuses']->get((string) $mode->id);
+                    $progressStatus = in_array($status, $sentStatuses, true)
+                        ? 'scanned'
+                        : ($status === NfcModeScan::STATUS_SKIPPED_ACTIVITY ? 'excluded' : 'missing');
+
+                    return [
+                        'hijo_id' => $student['hijo_id'],
+                        'name' => $student['name'],
+                        'group_id' => $student['group_id'],
+                        'group' => $student['group'],
+                        'subgroup_id' => $student['subgroup_id'],
+                        'subgroup' => $student['subgroup'],
+                        'status' => $progressStatus,
+                    ];
+                })
+                ->values();
+
+            return [
+                'id' => $mode->id,
+                'event_group_id' => $mode->event_group_id,
+                'name' => $mode->name,
+                'type' => $mode->type,
+                'message' => $mode->message,
+                'color' => $mode->color,
+                'visibility' => $mode->visibility,
+                'sort_order' => $mode->sort_order,
+                'is_active' => $mode->is_active,
+                'activated_at' => $mode->activated_at?->toIso8601String(),
+                'creator' => $mode->creator?->name,
+                'scans_count' => $mode->scans_count,
+                'progress' => [
+                    'scanned' => $progressStudents->where('status', 'scanned')->count(),
+                    'total_active' => $progressStudents->count(),
+                    'excluded' => $progressStudents->where('status', 'excluded')->count(),
+                    'missing' => $progressStudents->where('status', 'missing')->count(),
+                    'students' => $progressStudents,
+                ],
+            ];
+        });
+
+        $modesById = $modes->keyBy('id');
+        $eventGroups = NfcEventGroup::query()
+            ->with('modes:id,event_group_id')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (NfcEventGroup $eventGroup) => [
+                'id' => $eventGroup->id,
+                'name' => $eventGroup->name,
+                'sort_order' => $eventGroup->sort_order,
+                'modes' => $eventGroup->modes
+                    ->map(fn (NfcMode $mode) => $modesById->get($mode->id))
+                    ->filter()
+                    ->values(),
+            ]);
+
         return Inertia::render('NfcModes/GestionModos', [
             'modes' => $modes,
+            'eventGroups' => $eventGroups,
             'recentScans' => $recentScans,
-            'groups' => $groupOptions,
+            'travelGroups' => $groupOptions,
         ]);
     }
 
@@ -123,7 +194,10 @@ class NfcModeController extends Controller
         $validated = $this->validateMode($request);
         $validated['created_by'] = $request->user()->id;
         $validated['is_active'] = false;
-        $validated['sort_order'] = ((int) NfcMode::query()->max('sort_order')) + 1;
+        $validated['event_group_id'] ??= NfcEventGroup::query()->orderBy('sort_order')->value('id');
+        $validated['sort_order'] = ((int) NfcMode::query()
+            ->where('event_group_id', $validated['event_group_id'])
+            ->max('sort_order')) + 1;
 
         NfcMode::create($validated);
 
@@ -132,7 +206,13 @@ class NfcModeController extends Controller
 
     public function update(Request $request, NfcMode $nfcMode)
     {
-        $nfcMode->update($this->validateMode($request));
+        $validated = $this->validateMode($request);
+        if ((int) ($validated['event_group_id'] ?? 0) !== (int) $nfcMode->event_group_id) {
+            $validated['sort_order'] = ((int) NfcMode::query()
+                ->where('event_group_id', $validated['event_group_id'])
+                ->max('sort_order')) + 1;
+        }
+        $nfcMode->update($validated);
 
         return back()->with('success', 'Modo NFC actualizado.');
     }
@@ -165,6 +245,8 @@ class NfcModeController extends Controller
     {
         $validated = $request->validate([
             'group_id' => ['required', 'integer', 'exists:grupos,id'],
+            'subgroup_id' => ['nullable', 'integer', 'exists:subgrupos,id'],
+            'force_resend' => ['nullable', 'boolean'],
             'students' => ['required', 'array', 'min:1'],
             'students.*.hijo_id' => ['required', 'integer', 'distinct', 'exists:hijos,id'],
             'students.*.status' => ['required', Rule::in(['participating', NfcModeScan::STATUS_SKIPPED_ACTIVITY, NfcModeScan::STATUS_ABSENT_TRIP])],
@@ -174,12 +256,13 @@ class NfcModeController extends Controller
         $enrollments = Inscripcion::query()
             ->with(['hijo.user', 'hijo.contactosEmergencia', 'grupo'])
             ->where('grupo_id', $group->id)
+            ->when($validated['subgroup_id'] ?? null, fn ($query, $subgroupId) => $query->where('subgrupo_id', $subgroupId))
             ->whereIn('hijo_id', collect($validated['students'])->pluck('hijo_id'))
             ->get()
             ->keyBy('hijo_id');
 
         if ($enrollments->count() !== count($validated['students'])) {
-            return back()->withErrors(['students' => 'Uno de los estudiantes no pertenece a este grupo.']);
+            return back()->withErrors(['students' => 'Uno de los estudiantes no pertenece al grupo o subgrupo seleccionado.']);
         }
 
         $toSend = collect();
@@ -224,6 +307,7 @@ class NfcModeController extends Controller
                     ->where('nfc_mode_id', $nfcMode->id)
                     ->where('hijo_id', $enrollment->hijo_id)
                     ->where('grupo_id', $group->id)
+                    ->whereDate('created_at', today()->toDateString())
                     ->where('status', NfcModeScan::STATUS_SKIPPED_ACTIVITY);
 
                 if ($status === NfcModeScan::STATUS_SKIPPED_ACTIVITY) {
@@ -231,16 +315,18 @@ class NfcModeController extends Controller
                         ->where('nfc_mode_id', $nfcMode->id)
                         ->where('hijo_id', $enrollment->hijo_id)
                         ->where('grupo_id', $group->id)
-                        ->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])
+                        ->whereDate('created_at', today()->toDateString())
+                        ->where(fn ($query) => $query
+                            ->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])
+                            ->orWhere('recipients', '>', 0))
                         ->exists();
 
-                    if (! $alreadySent) {
-                        NfcModeScan::query()->firstOrCreate([
+                    if (! $alreadySent && ! (clone $skipQuery)->exists()) {
+                        NfcModeScan::create([
                             'nfc_mode_id' => $nfcMode->id,
                             'hijo_id' => $enrollment->hijo_id,
                             'grupo_id' => $group->id,
                             'status' => NfcModeScan::STATUS_SKIPPED_ACTIVITY,
-                        ], [
                             'pulsera_nfc_id' => null,
                             'visibility' => 'internal',
                             'checkpoint_name' => $nfcMode->name,
@@ -261,7 +347,14 @@ class NfcModeController extends Controller
         $sent = 0;
         $duplicates = 0;
         foreach ($toSend as $enrollment) {
-            $result = $automaticMode->dispatchToChild($nfcMode, $enrollment->hijo, $request->user(), null, $enrollment);
+            $result = $automaticMode->dispatchToChild(
+                $nfcMode,
+                $enrollment->hijo,
+                $request->user(),
+                null,
+                $enrollment,
+                (bool) ($validated['force_resend'] ?? false),
+            );
             in_array($result['status'], ['duplicate', NfcModeScan::STATUS_ABSENT_TRIP, NfcModeScan::STATUS_SKIPPED_ACTIVITY], true)
                 ? $duplicates++
                 : $sent++;
@@ -271,7 +364,7 @@ class NfcModeController extends Controller
         if ($excluded) $message .= " {$excluded} no participa(n) en esta actividad.";
         if ($absent) $message .= " {$absent} quedó/quedaron bloqueado(s) para todo el viaje.";
         if ($alreadyAbsent) $message .= " {$alreadyAbsent} ya estaba(n) bloqueado(s) por ausencia.";
-        if ($duplicates) $message .= " {$duplicates} ya tenía(n) este evento registrado.";
+        if ($duplicates) $message .= " {$duplicates} ya recibió/recibieron este evento hoy.";
 
         return back()->with('success', $message);
     }
@@ -279,11 +372,27 @@ class NfcModeController extends Controller
     public function reorder(Request $request)
     {
         $validated = $request->validate([
-            'mode_ids' => ['required', 'array'],
+            'mode_ids' => ['required_without:groups', 'array'],
             'mode_ids.*' => ['required', 'integer', 'distinct', 'exists:nfc_modes,id'],
+            'groups' => ['required_without:mode_ids', 'array'],
+            'groups.*.event_group_id' => ['required', 'integer', 'distinct', 'exists:nfc_event_groups,id'],
+            'groups.*.mode_ids' => ['present', 'array'],
+            'groups.*.mode_ids.*' => ['integer', 'distinct', 'exists:nfc_modes,id'],
         ]);
 
         DB::transaction(function () use ($validated) {
+            if (isset($validated['groups'])) {
+                foreach ($validated['groups'] as $group) {
+                    foreach ($group['mode_ids'] as $index => $id) {
+                        NfcMode::query()->whereKey($id)->update([
+                            'event_group_id' => $group['event_group_id'],
+                            'sort_order' => $index + 1,
+                        ]);
+                    }
+                }
+                return;
+            }
+
             foreach ($validated['mode_ids'] as $index => $id) {
                 NfcMode::query()->whereKey($id)->update(['sort_order' => $index + 1]);
             }
@@ -303,6 +412,7 @@ class NfcModeController extends Controller
     private function validateMode(Request $request): array
     {
         return $request->validate([
+            'event_group_id' => ['nullable', 'integer', 'exists:nfc_event_groups,id'],
             'name' => ['required', 'string', 'max:80'],
             'type' => ['required', Rule::in(NfcMode::TYPES)],
             'message' => [

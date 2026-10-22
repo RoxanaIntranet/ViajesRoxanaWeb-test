@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\ImageStorageService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -15,7 +14,6 @@ class Grupo extends Model
         'gps_device_id',
         'doctor_id',
         'nombre',
-        'imagen',
         'codigo',
         'codigo_vuelo',
         'aerolinea',
@@ -27,8 +25,6 @@ class Grupo extends Model
         'documentos_links',
         'tipo_viaje',
     ];
-
-    protected $appends = ['imagen_url'];
 
     protected $casts = [
         'activo' => 'boolean',
@@ -52,11 +48,6 @@ class Grupo extends Model
     public const TIPO_VIAJE_FULL_DAY = 3;
 
     public const TIPO_VIAJE_CITY = 4;
-
-    public function getImagenUrlAttribute(): ?string
-    {
-        return app(ImageStorageService::class)->url($this->imagen);
-    }
 
     /**
      * Nombres Lucide permitidos en documentos_links[].icono.

@@ -192,10 +192,6 @@ class GrupoDocumentosTest extends TestCase
             'tipo_viaje' => Grupo::TIPO_VIAJE_PROMOCION,
         ];
 
-        if (! array_key_exists('_method', $overrides)) {
-            $payload['imagen'] = UploadedFile::fake()->image('grupo.jpg');
-        }
-
         return array_merge($payload, $overrides);
     }
 }

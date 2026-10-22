@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Clock, Download, MapPin, RefreshCw, Satellite, ShieldCheck, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, CircleAlert, Clock, Download, MapPin, RefreshCw, Satellite, ShieldCheck, X } from 'lucide-react';
 import InteractiveMap from '@/Components/InteractiveMap';
 import ErrorBoundary from '@/Components/ErrorBoundary';
 import mapboxService from '@/services/mapboxService';
@@ -25,7 +25,7 @@ const STATUS_COPY = {
   },
   'no-signal': {
     title: 'Sin señal reciente',
-    description: 'No se recibe una ubicación reciente. Mostramos la última ubicación registrada si está disponible.',
+    description: '',
     map: 'Todavía no hay coordenadas para mostrar en el mapa.',
   },
   finished: {
@@ -60,6 +60,7 @@ export default function LocationModal({
   const [checkpointLoading, setCheckpointLoading] = useState(false);
   const [checkpointError, setCheckpointError] = useState(false);
   const [currentGroup, setCurrentGroup] = useState(null);
+  const [showFullRoute, setShowFullRoute] = useState(false);
   const group = currentGroup && selectedChild && currentGroup.childId === selectedChild.id
     ? currentGroup.group
     : relevantEnrollment(selectedChild?.inscripciones)?.grupo;
@@ -71,6 +72,24 @@ export default function LocationModal({
   const canExportTracking = canExportDailyTracking(group, now);
   const childName = selectedChild?.nombres || 'el estudiante';
   const lastSeen = locationTime(lastLocation, lastUpdate);
+  const completedCheckpoints = checkpoints.filter((point) => point.status !== 'pending').length;
+  const lastCompletedCheckpointIndex = checkpoints.reduce(
+    (lastIndex, point, index) => point.status !== 'pending' ? index : lastIndex,
+    -1,
+  );
+  const nextCheckpointIndex = checkpoints.findIndex(
+    (point, index) => point.tracking_status === 'next'
+      || (!point.tracking_status && point.status === 'pending' && index > lastCompletedCheckpointIndex),
+  );
+  const routeWindowStart = nextCheckpointIndex >= 0
+    // El resumen siempre muestra contexto claro: el último realizado,
+    // el evento que sigue y el próximo después de este.
+    ? Math.max(0, nextCheckpointIndex - 1)
+    : Math.max(0, checkpoints.length - 3);
+  const focusedCheckpoints = showFullRoute
+    ? checkpoints.map((point, index) => ({ point, index }))
+    : checkpoints.slice(routeWindowStart, routeWindowStart + 3)
+      .map((point, offset) => ({ point, index: routeWindowStart + offset }));
 
   useEffect(() => {
     if (!isOpen || !selectedChild?.id || !group?.id) return undefined;
@@ -96,6 +115,10 @@ export default function LocationModal({
     fetchCheckpoints();
     const timer = window.setInterval(fetchCheckpoints, 5_000);
     return () => { controller.abort(); window.clearInterval(timer); };
+  }, [isOpen, selectedChild?.id, group?.id]);
+
+  useEffect(() => {
+    setShowFullRoute(false);
   }, [isOpen, selectedChild?.id, group?.id]);
 
   const markers = useMemo(() => hasLocationCoords(lastLocation) ? [{
@@ -211,19 +234,44 @@ export default function LocationModal({
           </button>}
 
           <section className="mt-6 border-t border-gray-200 pt-5 text-left" aria-labelledby="trip-checkpoints-title">
-            <h3 id="trip-checkpoints-title" className="text-lg font-bold text-gray-950">Recorrido</h3>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h3 id="trip-checkpoints-title" className="text-lg font-bold text-gray-950">Recorrido</h3>
+                {!!checkpoints.length && <p className="mt-1 text-sm text-gray-600">{completedCheckpoints} de {checkpoints.length} eventos realizados</p>}
+              </div>
+              {nextCheckpointIndex >= 0 && <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-brand">Sigue el evento {nextCheckpointIndex + 1}</span>}
+            </div>
+            {!!checkpoints.length && <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100" aria-label={`${completedCheckpoints} de ${checkpoints.length} eventos realizados`} role="progressbar" aria-valuemin="0" aria-valuemax={checkpoints.length} aria-valuenow={completedCheckpoints}>
+              <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${(completedCheckpoints / checkpoints.length) * 100}%` }} />
+            </div>}
             {checkpointError ? <p role="status" className="mt-4 text-sm text-gray-700">No se pudo cargar el seguimiento. Se volverá a consultar en unos segundos.</p>
               : !checkpoints.length ? <p role="status" className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">{checkpointLoading ? 'Consultando puntos de control…' : 'Todavía no hay puntos de control registrados para este viaje.'}</p>
-              : <ol className="mt-5 space-y-0">{checkpoints.map((point, index) => <li key={point.id} className="relative flex gap-3 pb-6 last:pb-0">
-                {index < checkpoints.length - 1 && <span className="absolute bottom-0 left-[15px] top-8 w-0.5 bg-red-100" aria-hidden="true" />}
-                <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${point.status === 'pending' ? 'bg-gray-100 text-gray-500' : 'bg-brand text-white'}`} aria-hidden="true">{point.status === 'pending' ? <Clock size={17} /> : <Check size={17} />}</span>
-                <div className="min-w-0 flex-1">
-                  <p className={`break-words text-base ${index === 0 ? 'font-bold text-gray-950' : 'font-medium text-gray-800'}`}>{point.description || 'Punto de control registrado'}</p>
-                  {point.timestamp ? <time dateTime={point.timestamp} className="mt-1 block text-sm text-gray-600">{new Date(point.timestamp).toLocaleString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time> : <p className="mt-1 text-sm text-gray-600">Pendiente de escaneo</p>}
-                  {point.verified_by && <p className="mt-2 flex items-center gap-1.5 text-sm text-green-800"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />Verificado por: {point.verified_by}</p>}
-                  <span className="mt-1 inline-block text-xs font-semibold text-brand">Punto de control {index + 1}</span>
-                </div>
-              </li>)}</ol>}
+              : <>
+                {!showFullRoute && checkpoints.length > focusedCheckpoints.length && <p className="mt-4 rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-600">Mostramos los eventos cercanos al momento actual.</p>}
+                <ol className={`mt-5 space-y-0 ${showFullRoute ? 'max-h-[32rem] overflow-y-auto pr-2' : ''}`}>{focusedCheckpoints.map(({ point, index }, visibleIndex) => {
+                  const isCompleted = point.tracking_status === 'completed' || (!point.tracking_status && point.status !== 'pending');
+                  const isNext = point.tracking_status === 'next' || (!point.tracking_status && index === nextCheckpointIndex);
+                  const isMissed = point.tracking_status === 'missed' || (!point.tracking_status && point.status === 'pending' && index < lastCompletedCheckpointIndex);
+                  const statusLabel = isCompleted ? 'Realizado' : isMissed ? 'Sin registro a tiempo' : isNext ? 'Siguiente evento' : 'Próximo';
+                  return <li key={point.id} className={`relative flex gap-3 rounded-xl px-2 py-3 ${isNext ? 'border border-red-200 bg-red-50 shadow-sm' : isMissed ? 'bg-amber-50/70' : ''}`}>
+                    {visibleIndex < focusedCheckpoints.length - 1 && <span className={`absolute bottom-0 left-[23px] top-11 w-0.5 ${isCompleted ? 'bg-green-200' : isMissed ? 'bg-amber-200' : 'bg-red-100'}`} aria-hidden="true" />}
+                    <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${isCompleted ? 'bg-green-600 text-white' : isMissed ? 'bg-amber-100 text-amber-700' : isNext ? 'bg-brand text-white ring-4 ring-red-100' : 'bg-gray-100 text-gray-500'}`} aria-hidden="true">{isCompleted ? <Check size={17} /> : isMissed ? <CircleAlert size={17} /> : <Clock size={17} />}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className={`break-words text-base ${isNext ? 'font-bold text-gray-950' : 'font-medium text-gray-800'}`}>{point.description || 'Evento del recorrido'}</p>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${isCompleted ? 'bg-green-50 text-green-800' : isMissed ? 'bg-amber-100 text-amber-800' : isNext ? 'bg-red-100 text-brand' : 'bg-gray-100 text-gray-600'}`}>{statusLabel}</span>
+                      </div>
+                      {point.timestamp ? <time dateTime={point.timestamp} className="mt-1 block text-sm text-gray-600">{new Date(point.timestamp).toLocaleString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time> : <p className={`mt-1 text-sm ${isMissed ? 'text-amber-800' : 'text-gray-600'}`}>{isMissed ? 'Se avanzó al siguiente evento sin registrar este escaneo.' : 'Pendiente de escaneo'}</p>}
+                      {point.verified_by && <p className="mt-2 flex items-center gap-1.5 text-sm text-green-800"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />Verificado por: {point.verified_by}</p>}
+                      <span className={`mt-1 inline-block text-xs font-semibold ${isCompleted ? 'text-green-700' : isMissed ? 'text-amber-700' : isNext ? 'text-brand' : 'text-gray-500'}`}>Evento {index + 1} de {checkpoints.length}</span>
+                    </div>
+                  </li>;
+                })}</ol>
+                {checkpoints.length > 3 && <button type="button" onClick={() => setShowFullRoute((current) => !current)} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-800 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                  {showFullRoute ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+                  {showFullRoute ? 'Volver al evento actual' : `Ver recorrido completo (${checkpoints.length})`}
+                </button>}
+              </>}
           </section>
           {canExportTracking && !checkpointError && <a href={`/hijo-location/${selectedChild.id}/checkpoints/pdf?grupo_id=${group.id}`} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Download size={20} aria-hidden="true" />Descargar seguimiento en PDF</a>}
           {!canExportTracking && <p className="mt-5 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">El reporte estará disponible al terminar el primer día del viaje. Después se actualiza con el recorrido acumulado de cada día y queda disponible al finalizar el viaje.</p>}

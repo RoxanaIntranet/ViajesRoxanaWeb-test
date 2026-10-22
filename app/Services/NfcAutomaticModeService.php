@@ -55,6 +55,7 @@ class NfcAutomaticModeService
     /**
      * Registra un punto de control y encola los avisos de una familia.
      * Se usa tanto para un escaneo físico como para un envío grupal.
+     * El mismo evento solo se envía una vez por estudiante y día, salvo reenvío manual.
      *
      * @return array{status:string,mode:array,message:string}
      */
@@ -64,10 +65,12 @@ class NfcAutomaticModeService
         ?User $scanner,
         ?PulseraNfc $pulsera = null,
         ?Inscripcion $inscripcion = null,
+        bool $forceResend = false,
     ): array {
         $inscripcion ??= app(TripTrackingService::class)->enrollment($hijo);
         $groupId = $inscripcion?->grupo_id;
         $modeData = ['id' => $mode->id, 'name' => $mode->name, 'color' => $mode->color];
+        $eventDate = today()->toDateString();
 
         if ($inscripcion?->trip_attendance_status === Inscripcion::NO_ASISTE_VIAJE) {
             return [
@@ -80,6 +83,7 @@ class NfcAutomaticModeService
         $history = NfcModeScan::query()
             ->where('nfc_mode_id', $mode->id)
             ->where('hijo_id', $hijo->id)
+            ->whereDate('created_at', $eventDate)
             ->when($groupId, fn ($query) => $query->where('grupo_id', $groupId), fn ($query) => $query->whereNull('grupo_id'));
 
         if ((clone $history)->where('status', NfcModeScan::STATUS_SKIPPED_ACTIVITY)->exists()) {
@@ -90,11 +94,22 @@ class NfcAutomaticModeService
             ];
         }
 
-        if ((clone $history)->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])->exists()) {
+        if (! $forceResend && (clone $history)->where(fn ($query) => $query
+            ->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])
+            ->orWhere('recipients', '>', 0))->exists()) {
             return [
                 'status' => 'duplicate',
                 'mode' => $modeData,
                 'message' => 'Este evento ya fue registrado para el estudiante.',
+            ];
+        }
+
+        $dispatchLock = "nfc-event-day:{$mode->id}:child:{$hijo->id}:group:".($groupId ?: 0).":{$eventDate}";
+        if (! $forceResend && ! Cache::add($dispatchLock, true, now()->addMinute())) {
+            return [
+                'status' => 'duplicate',
+                'mode' => $modeData,
+                'message' => 'Este evento ya está siendo procesado para el estudiante.',
             ];
         }
 
@@ -104,7 +119,9 @@ class NfcAutomaticModeService
             'hijo_id' => $hijo->id, 'grupo_id' => $groupId,
             'visibility' => $mode->visibility ?? 'internal', 'checkpoint_name' => $mode->name,
             'scanned_by' => $scanner?->id, 'status' => NfcModeScan::STATUS_RECORDED, 'recipients' => 0,
-            'detail' => $pulsera ? 'Escaneo registrado' : 'Envío grupal registrado',
+            'detail' => $forceResend
+                ? 'Reenvío manual registrado'
+                : ($pulsera ? 'Escaneo registrado' : 'Envío grupal registrado'),
         ]);
         $recipients = collect();
         $add = function ($phone, $name) use ($recipients) {

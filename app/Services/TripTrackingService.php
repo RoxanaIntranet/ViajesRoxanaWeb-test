@@ -31,29 +31,56 @@ class TripTrackingService
 
         $scans = NfcModeScan::where('hijo_id', $hijo->id)->where('grupo_id', $groupId)
             ->where('visibility', $visibility)
-            ->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])
-            ->with(['scanner:id,name', 'mode:id,sort_order'])
+            ->where(fn ($query) => $query
+                ->whereIn('status', [NfcModeScan::STATUS_QUEUED, NfcModeScan::STATUS_RECORDED, 'skipped'])
+                ->orWhere('recipients', '>', 0))
+            ->with(['scanner:id,name', 'mode:id,event_group_id,sort_order', 'mode.eventGroup:id,name,sort_order'])
             ->where('created_at', '<=', now())->orderBy('created_at')->orderBy('id')->get();
         $recorded = $scans->map(fn ($scan) => [
                 'id' => 'scan-'.$scan->id, 'description' => $scan->checkpoint_name,
                 'status' => 'completed', 'mode_id' => $scan->nfc_mode_id,
                 'timestamp' => $scan->created_at->toISOString(), 'verified_by' => $scan->scanner?->name,
+                'event_group_id' => $scan->mode?->eventGroup?->id,
+                'event_group_name' => $scan->mode?->eventGroup?->name ?? 'Actividades',
+                'group_sort_order' => $scan->mode?->eventGroup?->sort_order ?? PHP_INT_MAX,
                 'sort_order' => $scan->mode?->sort_order ?? PHP_INT_MAX,
             ]);
         // Visibility publishes the planned checkpoint; activation only controls scanning.
         $pending = NfcMode::where('visibility', $visibility)
             ->whereNotIn('id', $scans->pluck('nfc_mode_id')->merge($excludedModeIds)->unique())
+            ->with('eventGroup:id,name,sort_order')
             ->orderBy('sort_order')->orderBy('id')->get()
             ->map(fn ($mode) => [
                 'id' => 'mode-'.$mode->id, 'description' => $mode->name,
                 'status' => 'pending', 'mode_id' => $mode->id,
                 'timestamp' => null, 'verified_by' => null,
+                'event_group_id' => $mode->eventGroup?->id,
+                'event_group_name' => $mode->eventGroup?->name ?? 'Actividades',
+                'group_sort_order' => $mode->eventGroup?->sort_order ?? PHP_INT_MAX,
                 'sort_order' => $mode->sort_order,
             ]);
 
-        return $recorded->concat($pending)
-            ->sortBy(fn ($checkpoint) => sprintf('%010d-%s', $checkpoint['sort_order'], $checkpoint['timestamp'] ?? '9999'))
-            ->map(fn ($checkpoint) => collect($checkpoint)->except('sort_order')->all())
+        $checkpoints = $recorded->concat($pending)
+            ->sortBy(fn ($checkpoint) => sprintf('%010d-%010d-%s', $checkpoint['group_sort_order'], $checkpoint['sort_order'], $checkpoint['timestamp'] ?? '9999'))
+            ->map(fn ($checkpoint) => collect($checkpoint)->except(['group_sort_order', 'sort_order'])->all())
             ->values();
+
+        $lastCompletedIndex = $checkpoints->keys()
+            ->filter(fn (int $index) => $checkpoints[$index]['status'] === 'completed')
+            ->last();
+        $lastCompletedIndex = $lastCompletedIndex ?? -1;
+        $nextIndex = $checkpoints->keys()->first(fn (int $index) =>
+            $checkpoints[$index]['status'] === 'pending' && $index > $lastCompletedIndex
+        );
+
+        return $checkpoints->map(function (array $checkpoint, int $index) use ($lastCompletedIndex, $nextIndex) {
+            $checkpoint['tracking_status'] = $checkpoint['status'] === 'completed'
+                ? 'completed'
+                : ($index < $lastCompletedIndex
+                    ? 'missed'
+                    : ($index === $nextIndex ? 'next' : 'upcoming'));
+
+            return $checkpoint;
+        });
     }
 }

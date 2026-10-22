@@ -10,19 +10,15 @@ import InputError from '@/Components/InputError';
 import DocumentosLinksEditor, { emptyDocumento } from '@/Components/DocumentosLinksEditor';
 import { isPdfFile, normalizeDocumentos } from '@/utils/documentoIcons';
 import { TIPO_VIAJE_OPTIONS } from '@/utils/tipoViaje';
-import { optimizePaqueteImage, readFileAsDataUrl } from '@/utils/compressImageToMaxSize';
 
 export default function Edit({ grupo, paquetes, doctores = [] }) {
   const [documentos, setDocumentos] = useState(() => normalizeDocumentos(grupo.documentos_links || []));
-  const [imagenPreview, setImagenPreview] = useState(grupo.imagen_url || null);
-  const [processingImage, setProcessingImage] = useState(false);
 
   const { data, setData, post, processing, errors, transform } = useForm({
     paquete_id: grupo.paquete_id || '',
     gps_device_id: grupo.gps_device_id || '',
     doctor_id: grupo.doctor_id || '',
     nombre: grupo.nombre || '',
-    imagen: null,
     codigo_vuelo: grupo.codigo_vuelo || '',
     aerolinea: grupo.aerolinea || '',
     fecha_inicio: grupo.fecha_inicio || '',   
@@ -37,8 +33,6 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-
-    if (processingImage) return;
 
     const tienePdfInvalido = documentos.some((doc) => doc.archivo && !isPdfFile(doc.archivo));
     if (tienePdfInvalido) {
@@ -68,23 +62,6 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
     post(route('grupos.update', grupo.id), {
       forceFormData: true,
     });
-  };
-
-  const handleImageChange = async (event) => {
-    const file = event.target.files?.[0] || null;
-    event.target.value = '';
-    if (!file) return;
-    setProcessingImage(true);
-    try {
-      const optimized = await optimizePaqueteImage(file);
-      setData('imagen', optimized);
-      setImagenPreview(await readFileAsDataUrl(optimized));
-    } catch {
-      setData('imagen', null);
-      setImagenPreview(grupo.imagen_url || null);
-    } finally {
-      setProcessingImage(false);
-    }
   };
 
   const handleAddDocumento = () => {
@@ -204,15 +181,6 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
                         required
                       />
                       <InputError message={errors.nombre} className="mt-2" />
-                    </div>
-
-                    <div>
-                      <InputLabel htmlFor="imagen" value="Imagen del grupo" />
-                      <input id="imagen" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageChange} disabled={processingImage} className="mt-1 block w-full rounded-lg border border-gray-300 bg-white p-2 text-sm" />
-                      <p className="mt-1 text-xs text-gray-500">Elija una nueva imagen solo si desea reemplazar la actual.</p>
-                      {processingImage && <p className="mt-1 text-xs text-amber-700">Preparando imagen…</p>}
-                      {imagenPreview && <img src={imagenPreview} alt="Imagen actual del grupo" className="mt-3 h-32 w-full rounded-xl border border-gray-200 object-cover" />}
-                      <InputError message={errors.imagen} className="mt-2" />
                     </div>
 
                     <div>
@@ -371,10 +339,10 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
 
                   <PrimaryButton
                     type="submit"
-                    disabled={processing || processingImage}
+                    disabled={processing}
                     className="px-8 py-3 text-sm font-medium bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 focus:ring-red-500 shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {processing || processingImage ? (
+                    {processing ? (
                       <>
                         <svg
                           className="animate-spin -ml-1 mr-3 h-4 w-4 text-white"

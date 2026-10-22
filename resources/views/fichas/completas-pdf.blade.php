@@ -49,6 +49,7 @@
         .marco-roja { border: 1.25pt solid #e23b32; }
         .marco-azul { border: 1.25pt solid #1d74c7; }
         .marco-verde { border: 1.25pt solid #1b8a45; }
+        .marco-naranja { border: 1.25pt solid #c66a13; }
         .resumen { margin-bottom: 2px; }
         .resumen-tabla { width: 100%; border-collapse: collapse; }
         .resumen td { vertical-align: middle; padding: 8px 8px; width: 33%; }
@@ -62,6 +63,7 @@
         .barra-roja { background: #e23b32; }
         .barra-azul { background: #1d74c7; }
         .barra-verde { background: #1b8a45; }
+        .barra-naranja { background: #c66a13; }
         .head { width: 100%; border-collapse: collapse; }
         .head td { color: #ffffff; vertical-align: middle; }
         .head-titulo { font-size: 12px; font-weight: bold; padding: 7px 8px 7px 10px; width: 42%; }
@@ -78,9 +80,10 @@
         .sub { font-size: 9px; font-weight: bold; padding: 4px 6px; margin: 0 0 2px; }
         .sub-roja { background: #fdecec; color: #e23b32; }
         .sub-verde { background: #e7f6ee; color: #1b8a45; }
+        .sub-naranja { background: #fff1df; color: #a9550a; }
         .sub-espacio { margin-top: 8px; }
 
-        .filas { width: 100%; border-collapse: collapse; }
+        .filas { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .filas td {
             border-bottom: 1px solid #e6e8ec;
             padding: 4px 1px;
@@ -93,6 +96,9 @@
             font-size: 9.5px;
             font-weight: bold;
             text-align: right;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            word-wrap: break-word;
         }
 
         .badge {
@@ -105,6 +111,14 @@
             border-radius: 8px;
         }
         .badge-si { background: #1b8a45; }
+
+        .maleta { padding: 8px 10px 9px; page-break-inside: avoid; }
+        .maleta + .maleta { border-top: 1px solid #f0d8c2; }
+        .fotos { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; }
+        .fotos td { padding: 0 3px; text-align: center; vertical-align: top; }
+        .foto-marco { height: 72px; border: 1px solid #e5e7eb; background: #f9fafb; padding: 3px; }
+        .foto-marco img { display: block; width: auto; height: auto; max-width: 100%; max-height: 66px; margin: 0 auto; }
+        .foto-etiqueta { color: #6b7280; font-size: 7px; padding-top: 2px; }
     </style>
 </head>
 <body>
@@ -142,6 +156,7 @@
     $escudo = '<path d="M12 3.5l7 2.6v5.4c0 4-2.7 6.8-7 8-4.3-1.2-7-4-7-8V6.1l7-2.6z"/><path d="M9 12.1l2 2 4-4"/>';
     $corazon = '<path d="M12 19.2s-5.8-3.6-5.8-7.6a3.2 3.2 0 0 1 5.8-1.8 3.2 3.2 0 0 1 5.8 1.8c0 4-5.8 7.6-5.8 7.6z"/>';
     $cubiertos = '<path d="M7 3v6M5.2 3v4.2a1.8 1.8 0 0 0 3.6 0V3M7 9v12"/><path d="M16 3c-1.3 1.6-1.8 3.2-1.8 5v2.2h3.6V3M17.8 10.2V21"/>';
+    $maleta = '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M8 11v5M16 11v5"/>';
 
     $gris = '#6B7280';
 @endphp
@@ -227,11 +242,11 @@
             <table class="cols" cellpadding="0" cellspacing="0">
                 <tr>
                     <td>
-                        <div class="sub sub-roja">Estudiante</div>
+                        <div class="sub sub-roja">Identidad y datos del estudiante</div>
                         {!! $filasHtml($personales['estudiante']) !!}
                     </td>
                     <td class="col-der">
-                        <div class="sub sub-roja">Responsable</div>
+                        <div class="sub sub-roja">Contacto principal</div>
                         {!! $filasHtml($personales['responsable']) !!}
 
                         @foreach ($personales['emergencias'] as $emergencia)
@@ -293,16 +308,54 @@
                 <table class="cols" cellpadding="0" cellspacing="0">
                     <tr>
                         <td>
-                            <div class="sub sub-verde">Alergias e intolerancias</div>
+                            <div class="sub sub-verde">Alergias y alimentación</div>
                             {!! $filasHtml($nutricion['alergias']) !!}
                         </td>
                         <td class="col-der">
-                            <div class="sub sub-verde">Hábitos de alimentación</div>
+                            <div class="sub sub-verde">Preferencias y cuidados alimentarios</div>
                             {!! $filasHtml($nutricion['habitos']) !!}
                         </td>
                     </tr>
                 </table>
             @endif
+</td>
+</tr>
+</table>
+
+<table class="marco" cellpadding="0" cellspacing="0">
+<tr>
+<td class="marco-caja marco-naranja">
+    <div class="barra-naranja">
+        <table class="head" cellpadding="0" cellspacing="0">
+            <tr>
+                <td class="head-titulo">
+                    <img class="head-icono" src="{{ $icono($maleta, '#ffffff') }}" alt="">
+                    Equipaje
+                </td>
+                <td class="head-ayuda">Registro e identificación de la maleta</td>
+            </tr>
+        </table>
+    </div>
+    @forelse ($equipaje['maletas'] as $indice => $maletaRegistrada)
+        <div class="maleta">
+            <div class="sub sub-naranja">{{ $indice + 1 }}. {{ $maletaRegistrada['titulo'] }}</div>
+            {!! $filasHtml($maletaRegistrada['filas']) !!}
+            @if ($maletaRegistrada['imagenes'] !== [])
+                <table class="fotos" cellpadding="0" cellspacing="0">
+                    <tr>
+                        @foreach ($maletaRegistrada['imagenes'] as $imagen)
+                            <td>
+                                <div class="foto-marco"><img src="{{ $imagen['src'] }}" alt="{{ $imagen['etiqueta'] }}"></div>
+                                <div class="foto-etiqueta">{{ $imagen['etiqueta'] }}</div>
+                            </td>
+                        @endforeach
+                    </tr>
+                </table>
+            @endif
+        </div>
+    @empty
+        <div class="solo">{!! $filasHtml([['etiqueta' => 'Estado', 'valor' => 'Sin equipaje registrado', 'badge' => null]]) !!}</div>
+    @endforelse
 </td>
 </tr>
 </table>

@@ -329,6 +329,10 @@ export function notifyWarning(title, text) {
 
 /** Textos del toast al guardar cada ficha. Welcome los muestra al terminar las 3; el perfil, si aún falta alguna. */
 export const FICHA_TOASTS = {
+    datos_personales: {
+        title: 'Datos del estudiante guardados',
+        text: '',
+    },
     perfil: {
         title: 'Listo. Ya tienes el familiar de aviso.',
         text: '',

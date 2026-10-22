@@ -122,7 +122,9 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             'genero' => '',
             'pais_origen' => '',
             'celular' => '+51987654321',
-        ])->assertSessionHasNoErrors();
+        ])->assertRedirect('/')
+            ->assertSessionHas('ficha_toast', 'datos_personales')
+            ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('hijos', [
             'id' => $hijo->id,
@@ -545,7 +547,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             ->get('/')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->missing("user_with_children.hijos.0.password_hijo")
+                ->missing('user_with_children.hijos.0.password_hijo')
             );
 
         $this->assertSame('no-debe-verse', $hijo->fresh()->password_hijo);

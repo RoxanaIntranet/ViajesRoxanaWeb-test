@@ -12,12 +12,18 @@ function relevantTrip(viajes) {
         || viajes[0];
 }
 
-function formatDay(value) {
+function formatActivityTime(value) {
     if (!value) return '';
-    const date = new Date(`${String(value).slice(0, 10)}T12:00:00`);
+    const date = new Date(value);
     return Number.isNaN(date.getTime())
         ? ''
-        : date.toLocaleDateString('es-PE', { day: 'numeric', month: 'long' }).toLocaleLowerCase('es-PE');
+        : date.toLocaleString('es-PE', {
+            timeZone: 'America/Lima',
+            day: 'numeric',
+            month: 'long',
+            hour: '2-digit',
+            minute: '2-digit',
+        }).toLocaleLowerCase('es-PE');
 }
 
 function safeDownloadUrl(value) {
@@ -30,11 +36,34 @@ function safeDownloadUrl(value) {
     }
 }
 
+function groupItinerary(items) {
+    const groups = [];
+
+    items.forEach((item) => {
+        const key = item.event_group_id ? `group-${item.event_group_id}` : `name-${item.event_group_name || 'Actividades'}`;
+        const current = groups.find((group) => group.key === key);
+
+        if (current) {
+            current.items.push(item);
+            return;
+        }
+
+        groups.push({
+            key,
+            name: item.event_group_name || 'Actividades',
+            items: [item],
+        });
+    });
+
+    return groups;
+}
+
 export default function MisViajes({ auth, viajes = [], estudiante = null }) {
     const lista = Array.isArray(viajes) ? viajes.filter(Boolean) : [];
     const [selectedId, setSelectedId] = useState(() => relevantTrip(lista)?.id ?? '');
     const trip = lista.find((item) => String(item.id) === String(selectedId)) || relevantTrip(lista);
     const itinerary = Array.isArray(trip?.itinerario) ? trip.itinerario.filter(Boolean) : [];
+    const itineraryGroups = groupItinerary(itinerary);
     const documents = Array.isArray(trip?.documentos_links)
         ? trip.documentos_links.filter((item) => item && safeDownloadUrl(item.download_url))
         : [];
@@ -68,14 +97,21 @@ export default function MisViajes({ auth, viajes = [], estudiante = null }) {
                     <section className="trip-details-card" aria-labelledby="trip-itinerary-title">
                         <CalendarDays size={27} aria-hidden="true" />
                         <h2 id="trip-itinerary-title">Itinerario</h2>
-                        {itinerary.length > 0 ? (
-                            <ol className="trip-details-list">
-                                {itinerary.map((item, index) => <li key={item.id ?? index}>
-                                    <strong>{[formatDay(item.fecha), item.hora].filter(Boolean).join(' · ')}</strong>
-                                    <p>{item.mensaje || item.titulo || 'Actividad programada'}</p>
-                                </li>)}
-                            </ol>
-                        ) : <p>El itinerario todavía no está disponible.</p>}
+                        {itineraryGroups.length > 0 ? (
+                            <div className="trip-details-itinerary-groups">
+                                {itineraryGroups.map((group) => (
+                                    <section key={group.key} className="trip-details-itinerary-group" aria-labelledby={`itinerary-${group.key}`}>
+                                        <h3 id={`itinerary-${group.key}`}>{group.name}</h3>
+                                        <ol className="trip-details-list trip-details-itinerary-list">
+                                            {group.items.map((item, index) => <li key={item.id ?? index}>
+                                                <strong>{item.description || 'Actividad del viaje'}</strong>
+                                                <p>{item.timestamp ? `Realizado el ${formatActivityTime(item.timestamp)}` : 'Programado'}</p>
+                                            </li>)}
+                                        </ol>
+                                    </section>
+                                ))}
+                            </div>
+                        ) : <p>Las actividades del viaje todavía no están disponibles.</p>}
                     </section>
 
                     <section className="trip-details-card" aria-labelledby="trip-documents-title">

@@ -22,6 +22,7 @@ use App\Http\Controllers\HijoController;
 use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\MisViajesController;
 use App\Http\Controllers\NfcModeController;
+use App\Http\Controllers\NfcEventGroupController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PagoCuotaController;
@@ -201,6 +202,11 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('/gps/devices', [App\Http\Controllers\GpsController::class, 'index'])->name('gps.devices');
         Route::get('/nfc-modes', [NfcModeController::class, 'index'])->name('nfc-modes.index');
+        Route::post('/nfc-event-groups', [NfcEventGroupController::class, 'store'])->name('nfc-event-groups.store');
+        Route::put('/nfc-event-groups/{nfcEventGroup}', [NfcEventGroupController::class, 'update'])->name('nfc-event-groups.update');
+        Route::patch('/nfc-event-groups/reorder', [NfcEventGroupController::class, 'reorder'])->name('nfc-event-groups.reorder');
+        Route::post('/nfc-event-groups/{nfcEventGroup}/duplicate', [NfcEventGroupController::class, 'duplicate'])->name('nfc-event-groups.duplicate');
+        Route::delete('/nfc-event-groups/{nfcEventGroup}', [NfcEventGroupController::class, 'destroy'])->name('nfc-event-groups.destroy');
         Route::post('/nfc-modes', [NfcModeController::class, 'store'])->name('nfc-modes.store');
         Route::put('/nfc-modes/{nfcMode}', [NfcModeController::class, 'update'])->name('nfc-modes.update');
         Route::post('/nfc-modes/{nfcMode}/send-group', [NfcModeController::class, 'sendGroup'])->name('nfc-modes.send-group');

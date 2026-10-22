@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DialogTitle } from '@headlessui/react';
-import { Briefcase, Check, Clock, Download, MapPin, RefreshCw, Satellite, ShieldCheck, X } from 'lucide-react';
+import { Briefcase, Check, CircleAlert, Clock, Download, MapPin, RefreshCw, Satellite, ShieldCheck, X } from 'lucide-react';
 import Modal from '@/Components/Modal';
 import InteractiveMap from '@/Components/InteractiveMap';
 import ErrorBoundary from '@/Components/ErrorBoundary';
@@ -27,7 +27,7 @@ const STATUS_COPY = {
     },
     'no-signal': {
         title: 'Sin señal reciente',
-        description: 'No se recibe una ubicación reciente. Mostramos la última ubicación registrada si está disponible.',
+        description: '',
         map: 'Todavía no hay coordenadas para mostrar en el mapa.',
     },
     finished: {
@@ -74,6 +74,14 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
         color: '#b4232a',
         icon: '📍',
     }] : [], [location, childName, currentAddress]);
+    const lastCompletedControlIndex = controls.reduce(
+        (lastIndex, point, index) => point.status !== 'pending' ? index : lastIndex,
+        -1,
+    );
+    const nextControlIndex = controls.findIndex(
+        (point, index) => point.tracking_status === 'next'
+            || (!point.tracking_status && point.status === 'pending' && index > lastCompletedControlIndex),
+    );
 
     const refreshLocation = async (signal) => {
         if (!selectedChild?.id) return;
@@ -163,21 +171,12 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
                 <button type="button" onClick={onClose} aria-label="Cerrar seguimiento del equipaje" className="grid h-11 w-11 place-items-center rounded-xl text-brand hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><X size={22} /></button>
             </div>
 
-            <section className="mt-4 rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
-                {bags.length === 0 ? <div className="flex items-start gap-3">
+            {bags.length === 0 && <section className="mt-4 rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
+                <div className="flex items-start gap-3">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-red-50 text-brand"><Briefcase size={24} aria-hidden="true" /></span>
                     <p className="pt-2 text-gray-700">No hay una maleta de bodega registrada. El seguimiento es solo para equipaje de bodega.</p>
-                </div> : <div className="flex items-start gap-3">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-red-50 text-brand"><Briefcase size={27} aria-hidden="true" /></span>
-                    <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-lg font-bold text-gray-950">Equipaje de {childName}</h3>
-                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${bags.length ? 'bg-green-50 text-green-800' : 'bg-gray-100 text-gray-700'}`}><span className={`h-2 w-2 rounded-full ${bags.length ? 'bg-green-600' : 'bg-gray-400'}`} aria-hidden="true" />{bags.length ? 'Registrado' : 'Sin registrar'}</span>
-                        </div>
-                        <p className="mt-1 text-sm text-gray-600">{copy.title}</p>
-                    </div>
-                </div>}
-            </section>
+                </div>
+            </section>}
 
             {bags.length > 0 && <section className="mt-3 rounded-2xl border border-red-100 bg-white p-4 sm:p-6" aria-live="polite">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -185,7 +184,7 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
                         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-red-50 text-brand"><MapPin size={25} aria-hidden="true" /></span>
                         <div className="min-w-0">
                             <h3 className="font-bold text-gray-950">Ubicación de la maleta</h3>
-                            <p className="mt-0.5 text-sm text-gray-600">GPS y seguimiento durante el viaje</p>
+                            <p className="mt-0.5 text-sm text-gray-600">{copy.title}</p>
                         </div>
                     </div>
                     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${showMap ? 'bg-green-50 text-green-800' : 'bg-gray-100 text-gray-700'}`}>
@@ -224,15 +223,22 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
             {bags.length > 0 && <section className="mt-3 rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
                 <div className="flex items-center justify-between gap-3"><h3 className="text-base font-bold text-gray-950">Recorrido de mi maleta</h3><span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-800">{controls.length} controles</span></div>
                 <p role="status" className="mt-3 text-sm text-gray-600">{controlsError ? 'No se pudo consultar el seguimiento. Se volverá a intentar en unos segundos.' : !controls.length ? (controlsLoading ? 'Consultando puntos de control…' : 'Todavía no hay puntos de control registrados.') : ''}</p>
-                <ol className="mt-5">{controls.map((item, index) => <li key={item.id || `${index}-${item.description}`} className="relative flex gap-3 pb-6 last:pb-0">
-                    {index < controls.length - 1 && <span className="absolute bottom-0 left-[15px] top-8 w-0.5 bg-red-100" aria-hidden="true" />}
-                    <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${item.status === 'pending' ? 'bg-gray-100 text-gray-500' : 'bg-brand text-white'}`} aria-hidden="true">{item.status === 'pending' ? <Clock size={17} /> : <Check size={17} />}</span>
-                    <div className="min-w-0 flex-1">
-                        <p className="break-words text-base font-medium text-gray-800">{item.description}</p>
-                        <span className="mt-1 inline-block text-sm font-semibold text-brand">{item.timestamp ? new Date(item.timestamp).toLocaleString('es-PE', { timeZone: 'America/Lima' }) : 'Pendiente de escaneo'}</span>
-                        {item.verified_by && <p className="mt-2 flex items-center gap-1.5 text-sm text-green-800"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />Verificado por: {item.verified_by}</p>}
-                    </div>
-                </li>)}</ol>
+                <ol className="mt-5">{controls.map((item, index) => {
+                    const isCompleted = item.tracking_status === 'completed' || (!item.tracking_status && item.status !== 'pending');
+                    const isNext = item.tracking_status === 'next' || (!item.tracking_status && index === nextControlIndex);
+                    const isMissed = item.tracking_status === 'missed' || (!item.tracking_status && item.status === 'pending' && index < lastCompletedControlIndex);
+                    const statusLabel = isCompleted ? 'Realizado' : isMissed ? 'Sin registro a tiempo' : isNext ? 'Siguiente evento' : 'Próximo';
+                    return <li key={item.id || `${index}-${item.description}`} className={`relative flex gap-3 rounded-xl px-2 py-3 ${isNext ? 'border border-red-200 bg-red-50 shadow-sm' : isMissed ? 'bg-amber-50/70' : ''}`}>
+                        {index < controls.length - 1 && <span className={`absolute bottom-0 left-[23px] top-11 w-0.5 ${isCompleted ? 'bg-green-200' : isMissed ? 'bg-amber-200' : 'bg-red-100'}`} aria-hidden="true" />}
+                        <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${isCompleted ? 'bg-green-600 text-white' : isMissed ? 'bg-amber-100 text-amber-700' : isNext ? 'bg-brand text-white ring-4 ring-red-100' : 'bg-gray-100 text-gray-500'}`} aria-hidden="true">{isCompleted ? <Check size={17} /> : isMissed ? <CircleAlert size={17} /> : <Clock size={17} />}</span>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2"><p className={`break-words text-base ${isNext ? 'font-bold text-gray-950' : 'font-medium text-gray-800'}`}>{item.description}</p><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${isCompleted ? 'bg-green-50 text-green-800' : isMissed ? 'bg-amber-100 text-amber-800' : isNext ? 'bg-red-100 text-brand' : 'bg-gray-100 text-gray-600'}`}>{statusLabel}</span></div>
+                            {item.timestamp ? <time dateTime={item.timestamp} className="mt-1 block text-sm text-gray-600">{new Date(item.timestamp).toLocaleString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time> : <p className={`mt-1 text-sm ${isMissed ? 'text-amber-800' : 'text-gray-600'}`}>{isMissed ? 'Se avanzó al siguiente evento sin registrar este escaneo.' : 'Pendiente de escaneo'}</p>}
+                            {item.verified_by && <p className="mt-2 flex items-center gap-1.5 text-sm text-green-800"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />Verificado por: {item.verified_by}</p>}
+                            <span className={`mt-1 inline-block text-xs font-semibold ${isCompleted ? 'text-green-700' : isMissed ? 'text-amber-700' : isNext ? 'text-brand' : 'text-gray-500'}`}>Evento {index + 1} de {controls.length}</span>
+                        </div>
+                    </li>;
+                })}</ol>
                 {canExportTracking ? <a href={route('equipaje.seguimiento-pdf', { hijo: selectedChild.id })} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Download size={20} aria-hidden="true" />Exportar seguimiento a PDF</a>
                     : <p className="mt-5 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">El reporte estará disponible al terminar el primer día del viaje. Después se actualiza con el recorrido acumulado de cada día y queda disponible al finalizar el viaje.</p>}
             </section>}

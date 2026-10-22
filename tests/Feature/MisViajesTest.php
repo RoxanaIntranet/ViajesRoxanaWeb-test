@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Grupo;
-use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
+use App\Models\NfcMode;
+use App\Models\NfcModeScan;
+use App\Models\NfcEventGroup;
 use App\Models\Paquete;
 use App\Models\User;
 use App\Services\GeolocalizacionRedisService;
@@ -82,6 +84,16 @@ class MisViajesTest extends TestCase
         $primero = Hijo::factory()->for($padre)->create();
         $segundo = Hijo::factory()->for($padre)->create();
         $paquete = Paquete::create(['nombre' => 'Viaje Cartagena', 'destino' => 'Cartagena', 'activo' => true]);
+        $grupoEventos = NfcEventGroup::create(['name' => 'Día 1', 'sort_order' => 1]);
+        $modo = NfcMode::create([
+            'event_group_id' => $grupoEventos->id,
+            'name' => 'Actividad del viaje',
+            'message' => '{hijo}',
+            'type' => 'custom',
+            'color' => 'green',
+            'visibility' => 'child',
+            'sort_order' => 1,
+        ]);
 
         foreach ([$primero, $segundo] as $index => $hijo) {
             $grupo = Grupo::create([
@@ -97,11 +109,13 @@ class MisViajesTest extends TestCase
                 'grupo_id' => $grupo->id,
                 'usuario_id' => $padre->id,
             ]);
-            GrupoItinerario::create([
+            NfcModeScan::create([
+                'nfc_mode_id' => $modo->id,
+                'hijo_id' => $hijo->id,
                 'grupo_id' => $grupo->id,
-                'fecha' => now()->addWeek()->toDateString(),
-                'hora' => '08:00',
-                'mensaje' => 'Actividad del grupo '.($index + 1),
+                'visibility' => 'child',
+                'checkpoint_name' => 'Actividad del hijo '.($index + 1),
+                'status' => NfcModeScan::STATUS_RECORDED,
             ]);
         }
 
@@ -112,7 +126,10 @@ class MisViajesTest extends TestCase
                 ->component('MisViajes')
                 ->where('estudiante.id', $segundo->id)
                 ->has('viajes', 1)
-                ->where('viajes.0.itinerario.0.mensaje', 'Actividad del grupo 2')
+                ->where('viajes.0.itinerario.0.description', 'Actividad del hijo 2')
+                ->where('viajes.0.itinerario.0.status', 'completed')
+                ->where('viajes.0.itinerario.0.event_group_name', 'Día 1')
+                ->where('viajes.0.itinerario.0.event_group_id', $grupoEventos->id)
             );
     }
 

@@ -13,7 +13,7 @@ export default function PersonalDetails({ hijo }) {
     const initialPhone = savedPhone.startsWith('+')
         ? resolvePhoneAutofill(savedPhone, '51')
         : splitStoredPhone(savedPhone);
-    const { data, setData, post, processing, errors, recentlySuccessful, isDirty, defaults, transform } = useForm({
+    const { data, setData, post, processing, errors, transform } = useForm({
         genero: hijo.genero || '',
         pais_origen: hijo.pais_origen || '',
         celular: initialPhone.phone,
@@ -31,8 +31,6 @@ export default function PersonalDetails({ hijo }) {
             celular: celular ? `+${celular_country_code}${celular}` : '',
         }));
         post(route('perfil.hijo.update', hijo.id), {
-            preserveScroll: true,
-            onSuccess: () => defaults(),
             onError: (fields) => requestAnimationFrame(() => document.getElementById(Object.keys(fields)[0] === 'celular_country_code' ? 'celular-country' : Object.keys(fields)[0])?.focus()),
         });
     };
@@ -51,10 +49,9 @@ export default function PersonalDetails({ hijo }) {
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="optional-title">
             <h2 id="optional-title" className="font-bold">Datos del estudiante</h2>
-            <p id="optional-help" className="mt-2 text-slate-600">El teléfono del estudiante es necesario para habilitar la exportación del PDF.</p>
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
                 <div><label htmlFor="genero" className="font-semibold">Género</label>
-                    <select id="genero" className={fieldClass} value={data.genero} onChange={e => setData('genero', e.target.value)} aria-invalid={!!errors.genero} aria-describedby={errors.genero ? 'genero-error' : 'optional-help'}>
+                    <select id="genero" className={fieldClass} value={data.genero} onChange={e => setData('genero', e.target.value)} aria-invalid={!!errors.genero} aria-describedby={errors.genero ? 'genero-error' : undefined}>
                         <option value="">Seleccione una opción</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="otro">Otro</option>
                     </select>{errors.genero && <p id="genero-error" role="alert" className="mt-2 text-red-700">{errors.genero}</p>}
                 </div>
@@ -89,7 +86,6 @@ export default function PersonalDetails({ hijo }) {
         </section>
         <p className="flex items-center justify-center gap-2 px-2 text-sm text-slate-600"><ShieldCheck size={18} className="shrink-0 text-red-700" aria-hidden="true" /> Acceso protegido por su cuenta.</p>
         <div className="vrx-save-bar sticky bottom-0 bg-[#fff1f2] py-4 sm:static">
-            <p role="status" aria-live="polite" className={isDirty || recentlySuccessful ? "mb-3 text-center text-sm text-slate-700" : "sr-only"}>{isDirty ? 'Cambios sin guardar' : recentlySuccessful ? 'Datos guardados' : ''}</p>
             <button disabled={processing} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-base font-semibold text-white disabled:opacity-60" type="submit"><Save size={20} aria-hidden="true" />{processing ? 'Guardando…' : 'Guardar datos'}</button>
         </div>
     </form>;
