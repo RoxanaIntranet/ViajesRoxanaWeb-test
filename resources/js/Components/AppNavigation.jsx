@@ -1,5 +1,4 @@
 import Dropdown from '@/Components/Dropdown';
-import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { Link } from '@inertiajs/react';
 
 const intranetMenu = [
@@ -10,13 +9,13 @@ const intranetMenu = [
     },
     {
         label: 'Operación',
-        active: ['paquetes.*', 'grupos.*', 'subgrupos.*', 'inscripciones.*', 'check-in.*'],
+        active: ['paquetes.*', 'grupos.*', 'subgrupos.*', 'inscripciones.*', 'nfc-modes.*'],
         items: [
             { label: 'Paquetes', routeName: 'paquetes.index', active: 'paquetes.*' },
             { label: 'Grupos', routeName: 'grupos.index', active: 'grupos.*' },
             { label: 'Subgrupos', routeName: 'subgrupos.index', active: 'subgrupos.*' },
             { label: 'Inscripciones', routeName: 'inscripciones.index', active: 'inscripciones.*' },
-            { label: 'Asignar alumnos', routeName: 'check-in.index', active: 'check-in.*' },
+            { label: 'Modos NFC', routeName: 'nfc-modes.index', active: 'nfc-modes.*' },
         ],
     },
     {
@@ -53,10 +52,10 @@ function isActive(active) {
 }
 
 function menuLinkClass(active) {
-    return `inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
+    return `inline-flex items-center rounded-xl border px-3 py-2 text-sm font-semibold transition-all duration-200 ${
         isActive(active)
-            ? 'text-white bg-red-500'
-            : 'text-white/90 hover:text-white hover:bg-red-500/50'
+            ? 'border-white/25 bg-white/20 text-white shadow-sm'
+            : 'border-transparent text-white/90 hover:border-white/15 hover:bg-white/10 hover:text-white'
     }`;
 }
 
@@ -68,42 +67,52 @@ function dropdownLinkClass(active) {
     }`;
 }
 
-function MobileGroup({ group }) {
+function mobileLinkClass(active) {
+    return `flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-red-200 ${
+        isActive(active)
+            ? 'bg-red-50 text-brand'
+            : 'text-slate-700 hover:bg-rose-50 hover:text-brand'
+    }`;
+}
+
+function MobileGroup({ group, onNavigate }) {
     return (
-        <div className="pt-2">
-            <div className="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-red-100">
+        <div className="pt-3 first:pt-0">
+            <div className="px-4 pb-1.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
                 {group.label}
             </div>
             <div className="space-y-1">
                 {group.items.map((item) => (
-                    <ResponsiveNavLink
+                    <Link
                         key={item.routeName}
                         href={route(item.routeName)}
-                        className="text-white hover:bg-red-500"
+                        onClick={onNavigate}
+                        className={mobileLinkClass(item.active)}
                     >
                         {item.label}
-                    </ResponsiveNavLink>
+                    </Link>
                 ))}
             </div>
         </div>
     );
 }
 
-export default function AppNavigation({ variant = 'desktop' }) {
+export default function AppNavigation({ variant = 'desktop', onNavigate }) {
     if (variant === 'mobile') {
         return (
             <>
                 {intranetMenu.map((menu) => (
                     menu.items ? (
-                        <MobileGroup key={menu.label} group={menu} />
+                        <MobileGroup key={menu.label} group={menu} onNavigate={onNavigate} />
                     ) : (
-                        <ResponsiveNavLink
+                        <Link
                             key={menu.routeName}
                             href={route(menu.routeName)}
-                            className="text-white hover:bg-red-500"
+                            onClick={onNavigate}
+                            className={mobileLinkClass(menu.active)}
                         >
                             {menu.label}
-                        </ResponsiveNavLink>
+                        </Link>
                     )
                 ))}
             </>

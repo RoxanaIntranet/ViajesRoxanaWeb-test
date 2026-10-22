@@ -25,31 +25,27 @@ export default function UpdateProfileInformation({
     };
 
     return (
-        <section className={`${className} bg-white rounded-xl shadow-sm border border-gray-100`}>
-            {/* Header moderno */}
-            <div className="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-xl">
-                <div className="flex items-center space-x-3">
-                    <div className="flex-shrink-0">
-                        <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg flex items-center justify-center">
-                            <UserIcon className="w-5 h-5 text-white" />
-                        </div>
+        <section className={`${className} overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm`}>
+            <div className="border-b border-slate-100 bg-[#fffaf9] px-5 py-5 sm:px-8 sm:py-6">
+                <div className="flex items-center gap-3">
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600">
+                        <UserIcon className="h-6 w-6" />
                     </div>
                     <div>
-                        <h2 className="text-xl font-semibold text-gray-900">
-                            Información del Perfil
+                        <h2 className="text-xl font-bold text-slate-900">
+                            Información del perfil
                         </h2>
-                        <p className="text-sm text-gray-600 mt-1">
-                            Actualiza la información de tu cuenta y dirección de correo electrónico.
+                        <p className="mt-1 text-sm leading-5 text-slate-600">
+                            Nombre, correo y celular para mantenernos en contacto.
                         </p>
                     </div>
                 </div>
             </div>
 
-            {/* Formulario mejorado */}
-            <div className="px-6 py-6">
-                <form onSubmit={submit} className="space-y-6">
+            <div className="px-5 py-5 sm:px-8 sm:py-7">
+                <form onSubmit={submit} className="mx-auto max-w-2xl space-y-5">
                     {/* Campo Nombre */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                         <InputLabel 
                             htmlFor="name" 
                             value="Nombre completo"
@@ -61,20 +57,20 @@ export default function UpdateProfileInformation({
                             </div>
                             <TextInput
                                 id="name"
-                                className="pl-10 mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors duration-200"
+                                className="mt-1 block min-h-12 w-full rounded-xl border-slate-300 pl-10 text-base shadow-sm focus:border-red-500 focus:ring-red-200"
                                 value={data.name}
                                 onChange={(e) => setData('name', e.target.value)}
                                 required
                                 isFocused
                                 autoComplete="name"
-                                placeholder="Ingresa tu nombre completo"
+                                placeholder="Ingrese su nombre completo"
                             />
                         </div>
                         <InputError className="mt-2" message={errors.name} />
                     </div>
 
                     {/* Campo Email */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                         <InputLabel 
                             htmlFor="email" 
                             value="Correo electrónico"
@@ -87,19 +83,19 @@ export default function UpdateProfileInformation({
                             <TextInput
                                 id="email"
                                 type="email"
-                                className="pl-10 mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors duration-200"
+                                className="mt-1 block min-h-12 w-full rounded-xl border-slate-300 pl-10 text-base shadow-sm focus:border-red-500 focus:ring-red-200"
                                 value={data.email}
                                 onChange={(e) => setData('email', e.target.value)}
                                 required
                                 autoComplete="username"
-                                placeholder="tu@correo.com"
+                                placeholder="correo@ejemplo.com"
                             />
                         </div>
                         <InputError className="mt-2" message={errors.email} />
                     </div>
 
                     {/* Campo Celular */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                         <InputLabel 
                             htmlFor="phone" 
                             value="Número de celular"
@@ -112,12 +108,12 @@ export default function UpdateProfileInformation({
                             <TextInput
                                 id="phone"
                                 type="tel"
-                                className="pl-10 mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors duration-200"
+                                className="mt-1 block min-h-12 w-full rounded-xl border-slate-300 pl-10 text-base shadow-sm focus:border-red-500 focus:ring-red-200"
                                 value={data.phone}
                                 onChange={(e) => setData('phone', e.target.value)}
                                 required
                                 autoComplete="tel"
-                                placeholder="+56 9 1234 5678"
+                                placeholder="Ej.: 987 654 321"
                             />
                         </div>
                         <InputError className="mt-2" message={errors.phone} />
@@ -132,7 +128,7 @@ export default function UpdateProfileInformation({
                                 </div>
                                 <div className="flex-1">
                                     <p className="text-sm text-amber-800 mb-2">
-                                        Tu dirección de correo electrónico no está verificada.
+                                        Su dirección de correo electrónico no está verificada.
                                     </p>
                                     <Link
                                         href={route('verification.send')}
@@ -154,7 +150,7 @@ export default function UpdateProfileInformation({
                                 >
                                     <div className="mt-3 flex items-center space-x-2 text-sm text-green-700 bg-green-50 px-3 py-2 rounded-md">
                                         <CheckCircleIcon className="h-4 w-4 flex-shrink-0" />
-                                        <span>Se ha enviado un nuevo enlace de verificación a tu correo.</span>
+                                        <span>Se ha enviado un nuevo enlace de verificación a su correo.</span>
                                     </div>
                                 </Transition>
                             )}
@@ -162,11 +158,11 @@ export default function UpdateProfileInformation({
                     )}
 
                     {/* Botones de acción */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4 border-t border-gray-100">
-                        <div className="flex items-center space-x-4">
+                    <div className="border-t border-slate-100 pt-5">
+                        <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
                             <PrimaryButton 
                                 disabled={processing}
-                                className="relative overflow-hidden bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 focus:ring-red-500 px-6 py-2.5 rounded-lg font-medium transition-all duration-200 transform hover:scale-105"
+                                className="relative min-h-12 w-full justify-center overflow-hidden rounded-xl bg-red-600 px-6 py-3 font-semibold transition-colors hover:bg-red-700 focus:ring-red-300 sm:w-auto"
                             >
                                 {processing && (
                                     <div className="absolute inset-0 flex items-center justify-center">

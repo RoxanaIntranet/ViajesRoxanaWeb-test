@@ -9,7 +9,7 @@ function PromoPanel({ className = '' }) {
 
             <div className="relative z-10 flex flex-1 flex-col justify-end p-10 lg:p-14">
                 <p className="text-5xl font-black leading-none tracking-tight text-white lg:text-6xl">
-                    Tu viaje
+                    Su viaje
                 </p>
                 <p className="text-5xl font-black leading-none tracking-tight text-white lg:text-6xl">
                     siempre conectado
@@ -19,20 +19,25 @@ function PromoPanel({ className = '' }) {
     );
 }
 
-function AuthShell({ children, maxWidth = 'sm' }) {
+function AuthShell({ children, maxWidth = 'sm', backgroundClassName = 'bg-surface-cream' }) {
     const widths = {
         sm: 'max-w-[420px]',
         md: 'max-w-[640px]',
     };
 
     return (
-        <main className="order-1 flex min-h-screen w-full flex-col items-center justify-center bg-surface-cream px-4 py-7 sm:px-6 lg:w-[45%] lg:px-4">
+        <main className={`order-1 flex min-h-screen w-full flex-col items-center justify-center px-4 py-7 sm:px-6 lg:w-[45%] lg:px-4 ${backgroundClassName}`}>
             <div className={`w-full ${widths[maxWidth]}`}>{children}</div>
         </main>
     );
 }
 
-export default function AuthLayout({ children, promoPosition = 'left', maxWidth = 'sm' }) {
+export default function AuthLayout({
+    children,
+    promoPosition = 'left',
+    maxWidth = 'sm',
+    backgroundClassName = 'bg-surface-cream',
+}) {
     const promo = <PromoPanel className={promoPosition === 'right' ? 'order-2' : ''} />;
 
     return (
@@ -40,11 +45,11 @@ export default function AuthLayout({ children, promoPosition = 'left', maxWidth 
             {promoPosition === 'left' ? (
                 <>
                     {promo}
-                    <AuthShell maxWidth={maxWidth}>{children}</AuthShell>
+                    <AuthShell maxWidth={maxWidth} backgroundClassName={backgroundClassName}>{children}</AuthShell>
                 </>
             ) : (
                 <>
-                    <AuthShell maxWidth={maxWidth}>{children}</AuthShell>
+                    <AuthShell maxWidth={maxWidth} backgroundClassName={backgroundClassName}>{children}</AuthShell>
                     {promo}
                 </>
             )}

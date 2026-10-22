@@ -132,7 +132,7 @@ export default function TcDashboard({ auth, subgrupos = [], totales = {} }) {
                                 <div>
                                     <h2 className="text-2xl font-bold text-gray-900">Mis subgrupos</h2>
                                     <p className="text-gray-600">
-                                        Revisa tus subgrupos asignados y su cantidad de inscritos.
+                                        Revise sus subgrupos asignados y la cantidad de inscritos.
                                     </p>
                                 </div>
 

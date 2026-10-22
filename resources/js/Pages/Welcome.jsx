@@ -1,132 +1,36 @@
 import { Link, Head, usePage, router } from '@inertiajs/react';
 import { useState, useEffect, useRef } from 'react';
-import { Bell, ShieldCheck, MapPin, User, UserPlus, Briefcase, Users, Calendar, ChevronDown, Plus, UserRoundCheck, Navigation } from 'lucide-react';
+import { ShieldCheck, MapPin, User, UserPlus, Briefcase, Users, Calendar, ChevronRight, Plus, Navigation, HeartPulse, Apple } from 'lucide-react';
 import { Button } from '@/Components/ui';
 import Dropdown from '@/Components/Dropdown';
 import AppNavigation from '@/Components/AppNavigation';
-import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
+import MobileNavigationDrawer from '@/Components/MobileNavigationDrawer';
 import ModalCreateHijo from '@/Components/ModalCreateHijo';
-import SimpleMap from '@/Components/SimpleMap';
 import LocationModal from '@/Components/LocationModal';
-import { useGeolocation } from '@/hooks/useGeolocation';
 import mapboxService from '@/services/mapboxService';
-import { formatDateSafe, formatDateRange } from '@/utils/dateUtils';
+import { relevantEnrollment, tripDateRange, tripHeading } from '@/utils/tripPresentation';
 import { FICHA_TOASTS } from '@/Pages/PerfilHijo/utils';
 import { showToast } from '@/utils/swal';
 import { TIPO_VIAJE_FULL_DAY } from '@/utils/tipoViaje';
 import { EMPTY_LOCATION_TITLE, readLastLocationResponse } from '@/utils/locationHelpers';
-import { UsersIcon } from '@heroicons/react/24/outline';
+import './welcome.css';
 
-// Beneficios informativos del empty state (padre sin hijos). No son acciones: anticipan lo que se habilita al vincular.
-const EMPTY_STATE_BENEFITS = [
-    {
-        title: 'Notificaciones en tiempo real',
-        description: 'Recibe avisos importantes sobre los viajes y actividades.',
-        icon: Bell,
-        iconBg: 'bg-red-50',
-        iconColor: 'text-brand',
-    },
-    {
-        title: 'Seguridad y confianza',
-        description: 'Información médica, contactos de emergencia y más.',
-        icon: ShieldCheck,
-        iconBg: 'bg-emerald-50',
-        iconColor: 'text-emerald-600',
-    },
-    {
-        title: 'Seguimiento de viajes',
-        description: 'Consulta itinerarios, ubicaciones y actividades programadas.',
-        icon: MapPin,
-        iconBg: 'bg-orange-50',
-        iconColor: 'text-orange-500',
-    },
-];
-
-const getInitials = (name) => {
-    if (!name) return '??';
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) {
-        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
+const formState = (percentage) => {
+    if (Number(percentage) >= 100) return 'Completado';
+    if (Number(percentage) > 0) return 'En progreso';
+    return 'Pendiente';
 };
 
-const ChildDetailRow = ({ icon: Icon, label, value }) => (
-    <div className="flex items-center gap-2.5">
-        <Icon className="h-4 w-4 shrink-0 text-brand" strokeWidth={2} />
-        <p className="text-sm text-gray-800">
-            <span className="font-semibold">{label}:</span>{' '}
-            <span>{value || 'No definido'}</span>
-        </p>
-    </div>
-);
-
-const SERVICE_CARD_THEMES = {
-    red: {
-        iconBg: 'bg-red-50',
-        iconColor: 'text-brand',
-        button: 'bg-brand hover:bg-brand-dark',
-    },
-    orange: {
-        iconBg: 'bg-orange-50',
-        iconColor: 'text-orange-500',
-        button: 'bg-orange-500 hover:bg-orange-600',
-    },
-    blue: {
-        iconBg: 'bg-blue-50',
-        iconColor: 'text-blue-600',
-        button: 'bg-blue-600 hover:bg-blue-700',
-    },
-    green: {
-        iconBg: 'bg-green-50',
-        iconColor: 'text-green-600',
-        button: 'bg-green-600 hover:bg-green-700',
-    },
-};
-
-const ServiceCard = ({ icon: Icon, title, description, status, link, color = 'red', buttonLabel = 'Entrar', onClick = null }) => {
-    const theme = SERVICE_CARD_THEMES[color] ?? SERVICE_CARD_THEMES.red;
-    const buttonClassName = 'block w-full rounded-xl py-2.5 text-sm font-semibold text-white transition-colors';
-
-    if (status === 'disabled') {
-        return (
-            <div className="relative flex h-full flex-col rounded-2xl border border-gray-200 bg-gray-50 p-6 text-center shadow-sm">
-                <span className="absolute right-3 top-3 rounded-full bg-red-300 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-                    Próximamente
-                </span>
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-gray-200">
-                    <Icon className="h-7 w-7 text-gray-500" strokeWidth={2} />
-                </div>
-                <h2 className="mb-2 text-lg font-bold text-gray-500">{title}</h2>
-                <p className="mb-6 flex-1 text-sm leading-relaxed text-gray-400">{description}</p>
-                <div className={`${buttonClassName} cursor-not-allowed bg-gray-300 text-white`}>
-                    No Disponible
-                </div>
-            </div>
-        );
-    }
-
-    const actionClassName = `${buttonClassName} ${theme.button}`;
-
-    return (
-        <div className="flex h-full flex-col rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm">
-            <div className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl ${theme.iconBg}`}>
-                <Icon className={`h-7 w-7 ${theme.iconColor}`} strokeWidth={2} />
-            </div>
-            <h2 className="mb-2 text-lg font-bold text-gray-900">{title}</h2>
-            <p className="mb-6 flex-1 text-sm leading-relaxed text-gray-500">{description}</p>
-            {link ? (
-                <Link href={link} className={actionClassName}>
-                    {buttonLabel}
-                </Link>
-            ) : (
-                <button type="button" onClick={onClick} className={actionClassName}>
-                    {buttonLabel}
-                </button>
-            )}
-        </div>
-    );
-};
+function FamilyRow({ icon: Icon, title, description, status, action = 'Editar', href, onClick, disabled = false }) {
+    const content = <>
+        <span className="family-row-icon"><Icon size={21} aria-hidden="true" /></span>
+        <span className="family-row-copy"><strong>{title}</strong><small>{description}</small>{status && <span className="family-row-status">{status}</span>}</span>
+        <span className="family-row-action">{disabled ? 'No disponible' : action}<ChevronRight size={18} aria-hidden="true" /></span>
+    </>;
+    if (disabled) return <div className="family-row is-disabled">{content}</div>;
+    if (href) return <Link href={href} className="family-row">{content}</Link>;
+    return <button type="button" onClick={onClick} className="family-row">{content}</button>;
+}
 
 export default function Welcome({ auth, laravelVersion, phpVersion, user_with_children }) {
     const { auth: authProps, flash } = usePage().props;
@@ -138,30 +42,18 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
     const [showLocationModal, setShowLocationModal] = useState(false);
     const [showCreateHijoModal, setShowCreateHijoModal] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
     const [selectedChild, setSelectedChild] = useState(null);
-    const [selectedGroup, setSelectedGroup] = useState(null);
+    const [familyTab, setFamilyTab] = useState('datos');
     // Evita mostrar el toast de registro o de ficha más de una vez en el mismo montaje
     const feedbackToastShown = useRef(false);
     
     // Estados para geolocalización
     const [currentAddress, setCurrentAddress] = useState('Obteniendo ubicación...');
     const [lastUpdate, setLastUpdate] = useState(null);
-    const [locationAccuracy, setLocationAccuracy] = useState(null);
     const [lastLocation, setLastLocation] = useState(null);
     const [locationLoading, setLocationLoading] = useState(false);
     const [locationError, setLocationError] = useState(null);
     
-    // Hook de geolocalización
-    const { 
-        location, 
-        loading: geoLoading, 
-        error: geoError, 
-        getCurrentPosition,
-        getAccuracyInfo,
-        formatCoordinates 
-    } = useGeolocation();
-
     // Redirección a login si no está autenticado
     useEffect(() => {
         if (!user) {
@@ -172,7 +64,9 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     // Inicializar hijo seleccionado
     useEffect(() => {
         if (userWithChildren?.hijos?.length > 0) {
-            setSelectedChild(userWithChildren.hijos[0]);
+            const requested = new URLSearchParams(window.location.search).get('hijo')
+                || window.sessionStorage.getItem('familySelectedChildId');
+            setSelectedChild(userWithChildren.hijos.find((child) => String(child.id) === String(requested)) || userWithChildren.hijos[0]);
         } else {
             setSelectedChild(null);
         }
@@ -215,22 +109,23 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         return () => clearTimeout(timer);
     }, [flash?.registration_toast, flash?.ficha_toast]);
 
-    // Inicializar grupo seleccionado cuando cambia el hijo
     useEffect(() => {
-        if (selectedChild && selectedChild.inscripciones && selectedChild.inscripciones.length > 0) {
-            setSelectedGroup(selectedChild.inscripciones[0].grupo);
-        } else {
-            setSelectedGroup(null);
-        }
         setLastLocation(null);
         setCurrentAddress('Obteniendo ubicación...');
-    }, [selectedChild]);
+    }, [selectedChild?.id]);
 
-    // Efecto para animaciones de carga
     useEffect(() => {
-        const timer = setTimeout(() => setIsLoading(false), 1000);
-        return () => clearTimeout(timer);
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('tab') === 'servicios' || params.get('tab') === 'datos') {
+            setFamilyTab(params.get('tab'));
+            window.sessionStorage.setItem('familyTab', params.get('tab'));
+        } else if (window.sessionStorage.getItem('familyTab') === 'servicios') setFamilyTab('servicios');
     }, []);
+
+    const changeTab = (nextTab) => {
+        setFamilyTab(nextTab);
+        window.sessionStorage.setItem('familyTab', nextTab);
+    };
 
     // Cargar última ubicación solo al abrir el mapa (evita Mapbox en cada visita al home)
     useEffect(() => {
@@ -294,18 +189,25 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
         return null;
     }
 
-    const selectedInscripcion = selectedChild?.inscripciones?.find(
-        (inscripcion) => inscripcion.grupo?.id === selectedGroup?.id
-    ) ?? selectedChild?.inscripciones?.[0] ?? null;
-    const activeGrupo = selectedInscripcion?.grupo ?? selectedGroup;
+    const selectedInscripcion = relevantEnrollment(selectedChild?.inscripciones);
+    const activeGrupo = selectedInscripcion?.grupo;
     const activePaquete = activeGrupo?.paquete;
     const destinoLabel = activePaquete?.nombre
         || (activePaquete?.destino ? `Viaje a ${activePaquete.destino}` : null);
     const tcName = selectedInscripcion?.subgrupo?.tc?.name;
-    const fechaViaje = activeGrupo
-        ? `${formatDateSafe(activeGrupo.fecha_inicio)} – ${formatDateSafe(activeGrupo.fecha_fin)}`
-        : null;
+    const fechaViaje = tripDateRange(activeGrupo);
     const esFullDay = activeGrupo?.tipo_viaje === TIPO_VIAJE_FULL_DAY;
+    const canSeeFichas = Boolean(activeGrupo?.ver_fichas);
+    const tripLabel = tripHeading(activeGrupo);
+    const formRows = [
+        { id: 'perfil', title: 'Datos personales', description: 'Información y contactos de emergencia', icon: User, status: formState(selectedChild?.porcentaje_perfil) },
+        ...(canSeeFichas ? [
+            { id: 'salud', title: 'Ficha médica', description: 'Salud, alergias y medicamentos', icon: HeartPulse, status: formState(selectedChild?.salud_ficha?.porcentaje_salud) },
+            { id: 'nutricion', title: 'Ficha nutricional', description: 'Alimentación y restricciones', icon: Apple, status: formState(selectedChild?.nutricion_ficha?.porcentaje_nutricion) },
+        ] : []),
+        ...(!esFullDay ? [{ id: 'equipaje', title: 'Equipaje', description: 'Registro e identificación de la maleta', icon: Briefcase, status: (selectedChild?.equipajes?.length || 0) > 0 ? 'Completado' : 'Pendiente' }] : []),
+    ];
+    const completedForms = formRows.filter((item) => item.status === 'Completado').length;
 
 
     return (
@@ -314,20 +216,10 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                 <style>{`html, body { background-color: #fff1f2; }`}</style>
             </Head>
             
-            {/* Loading overlay */}
-            {isLoading && (
-                <div className="fixed inset-0 z-50 bg-white flex items-center justify-center">
-                    <div className="text-center space-y-4">
-                        <div className="w-16 h-16 border-4 border-red-200 border-t-red-600 rounded-full animate-spin"></div>
-                        <p className="text-gray-600 font-medium">Cargando tu experiencia...</p>
-                    </div>
-                </div>
-            )}
-
-            <div className="min-h-screen bg-[#fff1f2]">
+            <div className="family-home min-h-screen">
                 
                 {/* Header original simple (SIN banda azul) */}
-                <nav className="bg-[#d52e27] backdrop-blur border-b border-gray-200 shadow-sm sticky top-0 z-50">
+                <nav className="family-nav bg-[#d52e27] backdrop-blur border-b border-red-800/20 shadow-sm sticky top-0 z-50">
                     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                         <div className="flex h-16 items-center justify-between">
                             <div className="flex">
@@ -405,7 +297,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                             href={route('register')}
                                             className="bg-white text-[#d52e27] hover:bg-red-50 px-4 py-2 rounded-md text-sm font-medium transition-colors"
                                         >
-                                            Registrarse
+                                            Crear una cuenta
                                         </Link>
                                     </div>
                                 )}
@@ -416,298 +308,84 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                 <button
                                     onClick={() => setShowingNavigationDropdown((previousState) => !previousState)}
                                     className="inline-flex items-center justify-center rounded-md p-2 text-white hover:bg-red-500 hover:text-white focus:bg-red-500 focus:text-white focus:outline-none transition duration-150 ease-in-out"
+                                    aria-label="Abrir menú"
+                                    aria-expanded={showingNavigationDropdown}
                                 >
-                                    <svg className="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                        <path
-                                            className={!showingNavigationDropdown ? 'inline-flex' : 'hidden'}
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth="2"
-                                            d="M4 6h16M4 12h16M4 18h16"
-                                        />
-                                        <path
-                                            className={showingNavigationDropdown ? 'inline-flex' : 'hidden'}
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth="2"
-                                            d="M6 18L18 6M6 6l12 12"
-                                        />
+                                    <svg className="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
                                     </svg>
                                 </button>
                             </div>
                         </div>
                     </div>
-
-                    {/* Mobile Navigation Menu */}
-                    <div className={(showingNavigationDropdown ? 'block' : 'hidden') + ' sm:hidden'}>
-                        <div className="space-y-1 pb-3 pt-2">
-                            {/* Mobile user info */}
-                            {auth.user && (
-                                <div className="border-t border-red-400 pb-1 pt-4">
-                                    <div className="px-4">
-                                        <div className="text-base font-medium text-white">{user?.name}</div>
-                                        <div className="text-sm font-medium text-red-200">{user?.email}</div>
-                                    </div>
-
-                                    <div className="mt-3 space-y-1">
-                                        {/* Admin navigation for mobile */}
-                                        {auth.user.is_admin && <AppNavigation variant="mobile" />}
-                                        <ResponsiveNavLink href={route('profile.edit')} className="text-white hover:bg-red-500">
-                                            Perfil
-                                        </ResponsiveNavLink>
-                                        <ResponsiveNavLink method="post" href={route('logout')} as="button" className="text-white hover:bg-red-500">
-                                            Cerrar sesión
-                                        </ResponsiveNavLink>
-                                    </div>
-                                </div>
-                            )}
-                            
-                            {/* Mobile guest links */}
-                            {!auth.user && (
-                                <div className="space-y-1 px-4 pt-2">
-                                    <ResponsiveNavLink href={route('login')} className="text-white hover:bg-red-500">
-                                        Iniciar Sesión
-                                    </ResponsiveNavLink>
-                                    <ResponsiveNavLink href={route('register')} className="text-white hover:bg-red-500">
-                                        Registrarse
-                                    </ResponsiveNavLink>
-                                </div>
-                            )}
-                        </div>
-                    </div>
                 </nav>
 
-                {/* Hero Section completamente rediseñado */}
-                <section className="relative">
-                    <div className={`relative mx-auto max-w-7xl px-6 ${needsChildRegistration ? 'pt-8 pb-10 lg:pt-10' : 'py-12 lg:py-16'}`}>
-                        <div className={`flex flex-col lg:flex-row gap-10 lg:gap-16 ${needsChildRegistration ? 'items-start' : 'items-start lg:items-center'}`}>
-                            <div className="flex-1 space-y-6 text-left">
-                                {!needsChildRegistration && selectedChild && (
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <div className="relative inline-flex h-12 min-w-64 items-center overflow-hidden rounded-[10px] border border-red-600 bg-white">
-                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-l-[10px] rounded-r-[5px] bg-rose-100 text-xl font-semibold leading-8 text-red-600">
-                                                {getInitials(selectedChild.nombres)}
-                                            </div>
-                                            {hijos.length > 1 ? (
-                                                <>
-                                                    <select
-                                                        value={selectedChild.id}
-                                                        onChange={(e) => {
-                                                            const child = hijos.find((hijo) => hijo.id == e.target.value);
-                                                            setSelectedChild(child);
-                                                        }}
-                                                        className="h-12 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent py-0 pl-3 pr-10 text-xl font-medium text-black focus:outline-none"
-                                                        aria-label="Seleccionar hijo"
-                                                    >
-                                                        {hijos.map((hijo) => (
-                                                            <option key={hijo.id} value={hijo.id}>
-                                                                {hijo.nombres}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                    
-                                                </>
-                                            ) : (
-                                                <span className="truncate px-3 pr-4 text-xl font-medium text-black">
-                                                    {selectedChild.nombres}
-                                                </span>
-                                            )}
-                                        </div>
+                <MobileNavigationDrawer
+                    isOpen={showingNavigationDropdown}
+                    onClose={() => setShowingNavigationDropdown(false)}
+                    user={auth.user}
+                />
 
-                                        {canAddAnotherChild && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowCreateHijoModal(true)}
-                                                className="inline-flex h-12 items-center gap-2.5 rounded-[10px] bg-blue-100 px-5 text-base font-medium text-sky-600 transition-colors hover:bg-blue-200/80"
-                                            >
-                                                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-                                                Agregar otro hijo
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-
-                                <div className={needsChildRegistration ? 'space-y-3' : 'space-y-3'}>
-                                    <h1 className="text-4xl lg:text-5xl font-extrabold text-brand leading-tight">
-                                        ¡Hola, {user?.name || 'Usuario'}!
-                                    </h1>
-
-                                    <p className="text-lg text-gray-600 leading-relaxed max-w-2xl">
-                                        {needsChildRegistration ? (
-                                            <>
-                                                Bienvenid@ a la intranet de{' '}
-                                                <span className="font-semibold text-brand">Viajes Roxana</span>.
-                                            </>
-                                        ) : (
-                                            <>
-                                                Te damos la bienvenida a{' '}
-                                                <span className="font-semibold text-brand">Viajes Roxana</span>.
-                                            </>
-                                        )}
-                                    </p>
-
-                                    {needsChildRegistration && (
-                                        <div className="max-w-lg rounded-3xl bg-white p-8 shadow-xl border border-gray-100 text-left mt-6">
-                                            <div className="flex items-start gap-4">
-                                                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-50">
-                                                    <User className="h-7 w-7 text-brand" strokeWidth={2} />
-                                                </div>
-                                                <div>
-                                                    <h2 className="text-xl font-bold text-gray-900">Comienza Aquí</h2>
-                                                    <p className="mt-1 text-gray-500">
-                                                        Registra al estudiante para acceder a la información de su viaje.
-                                                    </p>
-                                                    <Button
-                                                        className="mt-5 gap-2 rounded-2xl"
-                                                        onClick={() => setShowCreateHijoModal(true)}
-                                                    >
-                                                        <UserPlus className="h-5 w-5" />
-                                                        Vincular Estudiante
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
+                <section className="family-hero">
+                    <div className="family-shell">
+                        {needsChildRegistration ? (
+                            <div className="family-empty">
+                                <h1>¡Hola, {user?.name || 'Usuario'}!</h1>
+                                <p>Vincule a su hijo para consultar la información de su viaje.</p>
+                                <Button onClick={() => setShowCreateHijoModal(true)}><UserPlus size={19} /> Vincular estudiante</Button>
+                            </div>
+                        ) : selectedChild && <>
+                            <div className="family-selected">
+                                <label htmlFor="family-student">Estudiante seleccionado</label>
+                                <div className="family-selected-actions">
+                                    <select id="family-student" value={selectedChild.id} onChange={(event) => {
+                                        const next = hijos.find((child) => String(child.id) === event.target.value);
+                                        if (next) {
+                                            setSelectedChild(next);
+                                            window.sessionStorage.setItem('familySelectedChildId', String(next.id));
+                                        }
+                                    }}>{hijos.map((child) => <option key={child.id} value={child.id}>{child.nombres}</option>)}</select>
+                                    {canAddAnotherChild && <button type="button" onClick={() => setShowCreateHijoModal(true)}><Plus size={18} /> Vincular otro hijo</button>}
                                 </div>
                             </div>
-
-                            {!needsChildRegistration && selectedChild && (
-                                <div className="w-full shrink-0 lg:max-w-sm">
-                                    <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg">
-                                        <div className="absolute inset-y-0 left-0 w-1.5 bg-brand" />
-                                        <div className="flex flex-col gap-6 p-6 pl-8 sm:flex-row sm:items-center">
-                                            <div className="flex h-20 w-20 shrink-0 items-center justify-center self-start rounded-full bg-red-50 sm:self-center">
-                                                <Briefcase className="h-9 w-9 text-brand" strokeWidth={1.5} />
-                                            </div>
-                                            <div className="min-w-0 space-y-3">
-                                                <ChildDetailRow
-                                                    icon={Users}
-                                                    label="Grupo"
-                                                    value={activeGrupo?.nombre}
-                                                />
-                                                <ChildDetailRow
-                                                    icon={MapPin}
-                                                    label="Destino"
-                                                    value={destinoLabel}
-                                                />
-                                                <ChildDetailRow
-                                                    icon={User}
-                                                    label="TC"
-                                                    value={tcName}
-                                                />
-                                                <ChildDetailRow
-                                                    icon={Calendar}
-                                                    label="Fecha"
-                                                    value={fechaViaje}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
+                            <div className="family-greeting">
+                                <h1>¡Hola, {user?.name || 'Usuario'}!</h1>
+                                <p>Consulte y complete la información del viaje de {selectedChild.nombres}.</p>
+                            </div>
+                            <article className="family-trip-summary" aria-label={tripLabel}>
+                                <img src={activePaquete?.imagen_url || '/imgs/viajebaner.jpg'} alt={destinoLabel ? `Viaje a ${destinoLabel}` : 'Viaje de Viajes Roxana'} />
+                                <div className="family-trip-copy">
+                                    <p className="family-trip-label">{tripLabel}</p>
+                                    <h2>{activePaquete?.destino || destinoLabel || 'Destino por confirmar'}</h2>
+                                    <p><Users size={17} aria-hidden="true" /> {activeGrupo?.nombre || 'Grupo por asignar'}</p>
+                                    <p><Calendar size={17} aria-hidden="true" /> {fechaViaje}</p>
+                                    <p><ShieldCheck size={17} aria-hidden="true" /> Coordinador: {tcName || 'Por asignar'}</p>
                                 </div>
-                            )}
-
-                            {needsChildRegistration && (
-                                <div className="flex-shrink-0 lg:w-96">
-                                    <div className="relative">
-                                        {/* <div className="absolute inset-0 rounded-full border-4 border-red-200/50 animate-ping" />
-                                        <div className="absolute inset-4 rounded-full border-2 border-orange-200/50 animate-pulse delay-500" /> */}
-                                        <div className="relative z-10">
-                                            <img
-                                                src="/imgs/family_welcome.png"
-                                                alt="Roxana - Tu asistente de viajes"
-                                                className="mx-auto h-72 w-72 rounded-full border-8 border-white object-cover shadow-2xl transition-transform duration-500 hover:scale-105 lg:h-50 lg:w-96"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                            </article>
+                        </>}
                     </div>
                 </section>
 
-                {/* Services Grid mejorada */}
-                <section className="mx-auto max-w-7xl px-6 pb-20">
-                    {needsChildRegistration ? (
-                        <div className="space-y-8">
-                            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                                {EMPTY_STATE_BENEFITS.map(({ title, description, icon: Icon, iconBg, iconColor }) => (
-                                    <div
-                                        key={title}
-                                        className="group rounded-3xl bg-white p-10 shadow-xl border border-gray-100 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:border-red-200"
-                                    >
-                                        <div className="flex items-center gap-5">
-                                            <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${iconBg} transition-transform duration-300 group-hover:scale-110`}>
-                                                <Icon className={`h-8 w-8 ${iconColor}`} strokeWidth={2} />
-                                            </div>
-                                            <div>
-                                                <h3 className="text-lg font-bold text-gray-900">{title}</h3>
-                                                <p className="mt-2 text-gray-600">{description}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                {!needsChildRegistration && selectedChild && <section className="family-services family-shell" aria-labelledby="family-actions-title">
+                    <h2 id="family-actions-title">¿Qué desea hacer?</h2>
+                    <div className="family-tabs" role="tablist" aria-label="Opciones del viaje">
+                        <button id="tab-datos" type="button" role="tab" aria-selected={familyTab === 'datos'} aria-controls="family-tab-panel" className={familyTab === 'datos' ? 'is-active' : ''} onClick={() => changeTab('datos')}>Llenar formularios</button>
+                        <button id="tab-servicios" type="button" role="tab" aria-selected={familyTab === 'servicios'} aria-controls="family-tab-panel" className={familyTab === 'servicios' ? 'is-active' : ''} onClick={() => changeTab('servicios')}>Ver servicios</button>
+                    </div>
+                    <div id="family-tab-panel" role="tabpanel" aria-labelledby={`tab-${familyTab}`}>
+                        <div className="family-list-heading">
+                            <div><h3>{familyTab === 'datos' ? `Complete la información de ${selectedChild.nombres}` : 'Servicios del viaje'}</h3>
+                            <p>{familyTab === 'datos' ? 'Seleccione los formularios pendientes.' : 'Consulte la información disponible del viaje.'}</p></div>
+                            {familyTab === 'datos' && <span>{completedForms} de {formRows.length} completados</span>}
                         </div>
-                    ) : (
-                    <>
-                    <div className="text-center mb-16">
-                        <h2 className="text-4xl font-bold text-gray-900 mb-4">Viaje de <span className="text-red-600">{selectedChild?.nombres}</span></h2>
-                        <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-                            Aquí encontrarás toda la información para acompañar su viaje.
-                        </p>
+                        <div className="family-row-list">
+                            {familyTab === 'datos' ? formRows.map((item) => <FamilyRow key={item.id} icon={item.icon} title={item.title} description={item.description} status={item.status} href={item.id === 'equipaje' ? route('equipaje.index', { hijo: selectedChild.id }) : `${route('perfil.hijo', selectedChild.id)}#${item.id}`} />) : <>
+                                <FamilyRow icon={MapPin} title="Ubicación" description="Ubicación del grupo durante el viaje" action="Ver ubicación" onClick={() => setShowLocationModal(true)} />
+                                <FamilyRow icon={Navigation} title="Itinerario y documentos" description="Actividades, documentos y avisos" action="Ver detalles" href={`/mis-viajes?hijo=${selectedChild.id}`} />
+                            </>}
+                        </div>
                     </div>
-
-                    <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${esFullDay ? 'xl:grid-cols-3' : 'xl:grid-cols-5'}`}>
-                        <ServiceCard
-                            icon={Users}
-                            title="Perfil"
-                            description="Información personal y contactos de emergencia."
-                            link={selectedChild ? route('perfil.hijo', selectedChild.id) : undefined}
-                            color="red"
-                        />
-
-                        <ServiceCard
-                            icon={MapPin}
-                            title="Ubicación"
-                            description="Consulta la ubicación durante el viaje."
-                            buttonLabel="Ver Mapa"
-                            onClick={() => selectedChild && setShowLocationModal(true)}
-                            color="orange"
-                        />
-
-                        <ServiceCard
-                            icon={Navigation}
-                            title="Mis Viajes"
-                            description="Itinerario, documentos y comunicados."
-                            color="blue"
-                            link="/mis-viajes"
-                        />
-
-                        {!esFullDay && (
-                            <ServiceCard
-                                icon={Briefcase}
-                                title="Equipaje"
-                                description="Registro y control de su equipaje"
-                                color="green"
-                                link={selectedChild ? route('equipaje.index', { hijo: selectedChild.id }) : route('equipaje.index')}
-                            />
-                        )}
-
-                        {!esFullDay && (
-                            <ServiceCard
-                                icon={Users}
-                                title="Pagos"
-                                description="Vouchers, estado de pagos y comprobantes"
-                                color="red"
-                                status="disabled"
-                            />
-                        )}
-                    </div>
-                    </>
-                    )}
-
-                  
-                </section>
+                </section>}
 
                 {/* Location Modal */}
                 <LocationModal 
@@ -739,15 +417,6 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
              
             </div>
 
-            <style>{`
-                @keyframes marquee {
-                    0% { transform: translate3d(100%, 0, 0); }
-                    100% { transform: translate3d(-100%, 0, 0); }
-                }
-                .animate-marquee {
-                    animation: marquee 30s linear infinite;
-                }
-            `}</style>
         </>
     );
 }

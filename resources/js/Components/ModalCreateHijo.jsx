@@ -28,12 +28,12 @@ const LINK_TOAST = {
     found: {
         type: 'success',
         title: 'Datos encontrados',
-        text: 'Revisa la información del menor antes de confirmar.',
+        text: 'Revise la información del menor antes de confirmar.',
     },
     not_found: {
         type: 'error',
         title: 'No se encontró al Estudiante',
-        text: 'Verifica el documento y la fecha de nacimiento. Si el alumno no está en la lista, escribe a soporte.',
+        text: 'Verifique el documento y la fecha de nacimiento. Si el alumno no está en la lista, escriba a soporte.',
     },
     ambiguous: {
         type: 'error',
@@ -48,7 +48,7 @@ const LINK_TOAST = {
     session: {
         type: 'error',
         title: 'No se pudo completar la búsqueda',
-        text: 'Recarga la página e inténtalo de nuevo.',
+        text: 'Recargue la página e inténtelo de nuevo.',
     },
 };
 
@@ -73,9 +73,9 @@ const GENERO_LABEL = {
 };
 
 const DOC_HELP = {
-    DNI: 'Ingresa el número de DNI del menor de edad.',
-    carnet_extranjeria: 'Ingresa el número de carnet de extranjería del menor.',
-    pasaporte: 'Ingresa el número de pasaporte del menor.',
+    DNI: 'Ingrese el número de DNI del menor de edad.',
+    carnet_extranjeria: 'Ingrese el número de carnet de extranjería del menor.',
+    pasaporte: 'Ingrese el número de pasaporte del menor.',
 };
 
 const DOCUMENT_MAX_LENGTH = {
@@ -83,6 +83,18 @@ const DOCUMENT_MAX_LENGTH = {
     carnet_extranjeria: 20,
     pasaporte: 12,
 };
+
+function maskDocument(value) {
+    const document = String(value || '').trim();
+    if (!document) return '—';
+    if (document.length <= 4) return document;
+    return `•••• ${document.slice(-4)}`;
+}
+
+function formatBirthDate(value) {
+    const [year, month, day] = String(value || '').split('-');
+    return year && month && day ? `${day}/${month}/${year}` : '—';
+}
 
 const DOC_PLACEHOLDER = {
     DNI: 'Ej. 12345678',
@@ -154,7 +166,7 @@ export default function ModalCreateHijo({
         const docNumero = data.doc_numero.trim();
         const localErrors = {};
 
-        if (!docNumero) localErrors.doc_numero = 'Ingresa el número de documento.';
+        if (!docNumero) localErrors.doc_numero = 'Ingrese el número de documento.';
 
         if (Object.keys(localErrors).length > 0) {
             setErrors(localErrors);
@@ -195,7 +207,7 @@ export default function ModalCreateHijo({
                 participante_id: participante.id,
                 ...data,
             });
-            showSuccess('¡Hijo vinculado con éxito!', 'El estudiante ha sido asociado a tu cuenta correctamente.');
+            showSuccess('Estudiante vinculado con éxito', 'El estudiante ha sido asociado correctamente a su cuenta.');
             onHijoCreated(result.hijo);
             handleClose();
         } catch (error) {
@@ -228,6 +240,8 @@ export default function ModalCreateHijo({
 
     const studentRows = [
         { icon: User, label: 'Nombre', value: participante?.nombres },
+        { icon: IdCard, label: 'Documento', value: `${data.doc_tipo} ${maskDocument(data.doc_numero)}` },
+        { icon: Calendar, label: 'Fecha de nacimiento', value: formatBirthDate(data.fecha_nacimiento) },
         { icon: User, label: 'Género', value: GENERO_LABEL[participante?.genero] },
         { icon: GraduationCap, label: 'Colegio', value: participante?.grupo },
         { icon: Star, label: 'Grado', value: participante?.grado },
@@ -247,7 +261,7 @@ export default function ModalCreateHijo({
                             <h2 className="text-xl font-bold text-gray-900">
                             {step === 'search'
                             ? 'Vinculación de estudiante'
-                            : 'Confirma los datos del estudiante '}
+                            : 'Confirme los datos del estudiante'}
                             </h2>
                         </div>
                         <button
@@ -261,8 +275,8 @@ export default function ModalCreateHijo({
                     </div>
                     <p className="mt-3 text-sm text-gray-500">
                         {step === 'search'
-                            ? 'Ingresa el documento y la fecha de nacimiento del menor. Si el colegio no cargó la fecha, se guardará la que indiques.'
-                            : 'Verifica que la información corresponda al estudiante que deseas vincular a tu cuenta.'}
+                            ? 'Ingrese el documento y la fecha de nacimiento del menor. Si el colegio no cargó la fecha, se guardará la que indique.'
+                            : 'Verifique que la información corresponda al estudiante que desea vincular a su cuenta.'}
                     </p>
                 </div>
 
@@ -369,7 +383,7 @@ export default function ModalCreateHijo({
                                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />
                                 <div>
                                     <p className="text-sm font-semibold text-gray-900">
-                                        Tu información está segura
+                                        Su información está segura
                                     </p>
                                     <p className="text-xs text-gray-500">
                                         Estos datos son utilizados únicamente para la vinculación y
@@ -433,7 +447,7 @@ export default function ModalCreateHijo({
                                 className="gap-2"
                             >
                                 <Link2 className="h-4 w-4" />
-                                Confirmar Vinculación
+                                Confirmar vinculación
                             </Button>
                         </div>
                     </>

@@ -125,7 +125,7 @@ export default function TcDashboard({ auth, grupos = [], totales = {} }) {
                                 <div>
                                     <h2 className="text-2xl font-bold text-gray-900">Mis grupos</h2>
                                     <p className="text-gray-600">
-                                        Revisa tus viajes asignados y su cantidad de inscritos.
+                                        Revise sus viajes asignados y la cantidad de inscritos.
                                     </p>
                                 </div>
 

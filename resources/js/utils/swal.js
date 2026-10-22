@@ -49,8 +49,12 @@ const TOAST_ICON_HTML = {
  */
 export const showToast = (title, type = 'success', position = 'top-end', text = '') => {
   const toastType = TOAST_POPUP_CLASS[type] ? type : 'success';
-  // Con texto largo damos más tiempo para leer (p. ej. toast post-registro)
-  const timer = text ? 5500 : 3000;
+  const toastDurations = {
+    success: text ? 2600 : 1800,
+    warning: text ? 3800 : 2800,
+    error: text ? 4800 : 3500,
+  };
+  const timer = toastDurations[toastType];
 
   const Toast = Swal.mixin({
     toast: true,

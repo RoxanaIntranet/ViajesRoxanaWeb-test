@@ -23,6 +23,7 @@ use App\Http\Controllers\HijoController;
 use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\MensajeAlumnoController;
 use App\Http\Controllers\MisViajesController;
+use App\Http\Controllers\NfcModeController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PagoCuotaController;
@@ -55,7 +56,13 @@ Route::get('/', function () {
             return redirect()->route('dashboard-doctor');
         }
 
-        $userData = $user->load(['hijos.inscripciones.grupo.paquete', 'hijos.inscripciones.subgrupo.tc']);
+        $userData = $user->load([
+            'hijos.inscripciones.grupo.paquete',
+            'hijos.inscripciones.subgrupo.tc',
+            'hijos.saludFicha:id,hijo_id,porcentaje_salud',
+            'hijos.nutricionFicha:id,hijo_id,porcentaje_nutricion',
+            'hijos.equipajes:id,hijo_id',
+        ]);
     }
 
     return Inertia::render('Welcome', [
@@ -192,6 +199,12 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/hijos', [HijoController::class, 'store'])->name('hijos.store');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/nfc-modes', [NfcModeController::class, 'index'])->name('nfc-modes.index');
+        Route::post('/nfc-modes', [NfcModeController::class, 'store'])->name('nfc-modes.store');
+        Route::put('/nfc-modes/{nfcMode}', [NfcModeController::class, 'update'])->name('nfc-modes.update');
+        Route::patch('/nfc-modes/{nfcMode}/activate', [NfcModeController::class, 'activate'])->name('nfc-modes.activate');
+        Route::patch('/nfc-modes/{nfcMode}/deactivate', [NfcModeController::class, 'deactivate'])->name('nfc-modes.deactivate');
+        Route::delete('/nfc-modes/{nfcMode}', [NfcModeController::class, 'destroy'])->name('nfc-modes.destroy');
         Route::get('/check-in', [CheckInController::class, 'index'])->name('check-in.index');
         Route::patch('/check-in/{participante}', [CheckInController::class, 'update'])->name('check-in.update');
         // Ruta para importar alumnos desde un archivo Excel
@@ -217,6 +230,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::resource('paquetes', PaqueteController::class);
         Route::get('/grupos/{grupo}/participantes', [ParticipanteController::class, 'index'])->name('grupos.participantes.index');
         Route::post('/grupos/{grupo}/participantes', [ParticipanteController::class, 'store'])->name('grupos.participantes.store');
+        Route::post('/grupos/{grupo}/participantes/auto-asignar-pulseras', [ParticipanteController::class, 'autoAsignarPulseras'])
+            ->name('grupos.participantes.auto-asignar-pulseras');
+        Route::delete('/grupos/{grupo}/participantes', [ParticipanteController::class, 'destroyAll'])
+            ->name('grupos.participantes.destroy-all');
         Route::put('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'update'])->name('grupos.participantes.update');
         Route::delete('/grupos/{grupo}/participantes/{participante}', [ParticipanteController::class, 'destroy'])->name('grupos.participantes.destroy');
         Route::patch('/participantes/{participante}/subgrupo', [ParticipanteController::class, 'updateSubgrupo'])

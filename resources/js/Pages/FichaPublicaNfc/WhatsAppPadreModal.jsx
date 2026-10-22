@@ -193,7 +193,7 @@ export function WhatsAppPadreModal({
                 ? 'Este grupo aún no tiene itinerario. Escribe el aviso a mano.'
                 : mensajesDelDia.length === 0
                   ? 'No hay mensajes de itinerario en esta fecha. Elige otro día o escribe el aviso a mano.'
-                  : 'Al elegir un mensaje se copia al recuadro; puedes editarlo antes de enviar.'}
+                  : 'Al elegir un mensaje se copia al recuadro; puede editarlo antes de enviar.'}
             </p>
           </div>
 

@@ -38,7 +38,7 @@ function PasswordRequirements({ password }) {
     return (
         <div className="mt-3">
             <p className="text-sm font-semibold text-gray-900">
-                Tu contraseña debe tener:
+                Su contraseña debe tener:
             </p>
             <ul className="mt-2 space-y-1.5" aria-label="Requisitos de contraseña">
                 {requirementItems.map((item) => (
@@ -86,10 +86,10 @@ export default function ResetPassword({ token, email }) {
 
                 <div className="mb-8 mt-6 text-center">
                     <h1 className="text-2xl font-bold text-gray-900">
-                        Recupera tu contraseña
+                        Recupere su contraseña
                     </h1>
                     <p className="mt-3 text-sm text-gray-600">
-                        Ingresa tu nueva contraseña para continuar con tu aventura
+                        Ingrese su nueva contraseña para continuar
                     </p>
                 </div>
 
@@ -129,7 +129,7 @@ export default function ResetPassword({ token, email }) {
                             name="password"
                             autoComplete="new-password"
                             isFocused
-                            placeholder="Ingresa tu nueva contraseña"
+                            placeholder="Ingrese su nueva contraseña"
                             value={data.password}
                             leftIcon={<Lock className="h-5 w-5" aria-hidden="true" />}
                             onChange={(e) => setData('password', e.target.value)}
@@ -150,7 +150,7 @@ export default function ResetPassword({ token, email }) {
                             id="password_confirmation"
                             name="password_confirmation"
                             autoComplete="new-password"
-                            placeholder="Confirma tu contraseña"
+                            placeholder="Confirme su contraseña"
                             value={data.password_confirmation}
                             leftIcon={<Lock className="h-5 w-5" aria-hidden="true" />}
                             onChange={(e) =>

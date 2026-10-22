@@ -81,7 +81,7 @@ export default function Edit({ paquete }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#8f252a] to-[#d52e27] shadow-sm">
                 <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
@@ -114,7 +114,7 @@ export default function Edit({ paquete }) {
               <div className="bg-gray-50 p-6 rounded-lg">
                 <div className="flex items-center space-x-3 mb-6">
                   <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
-                    <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-5 h-5 text-[#b9272d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                   </div>
@@ -171,7 +171,7 @@ export default function Edit({ paquete }) {
                       accept="image/jpeg,image/png,image/jpg,image/webp,image/gif"
                       onChange={handleImagenChange}
                       disabled={compressingImagen}
-                      className="mt-1 block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-60"
+                      className="mt-1 block w-full text-sm text-gray-600 file:mr-4 file:rounded-lg file:border-0 file:bg-red-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#b9272d] hover:file:bg-red-100 disabled:opacity-60"
                     />
                     <p className="mt-1 text-xs text-gray-500">Deja vacío para mantener la imagen actual. JPG, PNG, WEBP o GIF. Se optimiza en el navegador antes de subir.</p>
                     {compressingImagen && (

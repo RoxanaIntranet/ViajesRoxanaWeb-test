@@ -154,7 +154,7 @@ const InteractiveMap = ({
         const currentLocationPopup = new mapboxgl.Popup({ offset: 25 })
             .setHTML(`
                 <div class="p-3">
-                    <h3 class="font-semibold text-blue-600 mb-1">📍 Tu ubicación actual</h3>
+                    <h3 class="font-semibold text-blue-600 mb-1">📍 Su ubicación actual</h3>
                     <p class="text-sm text-gray-600">Lat: ${latitude.toFixed(6)}</p>
                     <p class="text-sm text-gray-600">Lng: ${longitude.toFixed(6)}</p>
                 </div>
@@ -300,7 +300,7 @@ const InteractiveMap = ({
                             const newPopup = new mapboxgl.Popup({ offset: 25 })
                                 .setHTML(`
                                     <div class="p-3">
-                                        <h3 class="font-semibold text-blue-600 mb-1">📍 Tu ubicación actual</h3>
+                                        <h3 class="font-semibold text-blue-600 mb-1">📍 Su ubicación actual</h3>
                                         <p class="text-sm text-gray-600">Lat: ${newLat.toFixed(6)}</p>
                                         <p class="text-sm text-gray-600">Lng: ${newLng.toFixed(6)}</p>
                                     </div>

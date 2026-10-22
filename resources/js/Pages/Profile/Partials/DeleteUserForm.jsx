@@ -46,35 +46,35 @@ export default function DeleteUserForm({ className = '' }) {
     };
 
     return (
-        <section className={`space-y-6 ${className}`}>
-            <header>
+        <section className={`flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 ${className}`}>
+            <header className="min-w-0 flex-1">
                 <h2 className="text-lg font-medium text-gray-900">
                     Borrar cuenta
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-600">
-                    Una vez que tu cuenta sea eliminada, todos sus recursos y
-                    datos se eliminarán permanentemente. Antes de eliminar tu
+                    Una vez que su cuenta sea eliminada, todos sus recursos y
+                    datos se eliminarán permanentemente. Antes de eliminar su
                     cuenta, por favor descarga cualquier datos o información
                     que desees conservar.
                 </p>
             </header>
 
-            <DangerButton onClick={confirmUserDeletion}>
+            <DangerButton onClick={confirmUserDeletion} className="min-h-11 shrink-0 self-end rounded-xl px-5 sm:self-center">
                 Borrar cuenta
             </DangerButton>
 
             <Modal show={confirmingUserDeletion} onClose={closeModal}>
                 <form onSubmit={deleteUser} className="p-6">
                     <h2 className="text-lg font-medium text-gray-900">
-                        ¿Estás seguro de que deseas eliminar tu cuenta?
+                        ¿Está seguro de que desea eliminar su cuenta?
                     </h2>
 
                     <p className="mt-1 text-sm text-gray-600">
-                        Una vez que tu cuenta sea eliminada, todos sus recursos
+                        Una vez que su cuenta sea eliminada, todos sus recursos
                         y datos se eliminarán permanentemente. Por favor,
-                        ingresa tu contraseña para confirmar que deseas
-                        eliminar tu cuenta permanentemente.
+                        ingrese su contraseña para confirmar que desea
+                        eliminar su cuenta permanentemente.
                     </p>
 
                     <div className="mt-6">

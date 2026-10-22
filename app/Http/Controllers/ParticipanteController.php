@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Actions\AssignSubgrupo;
 use App\Models\Grupo;
 use App\Models\Participante;
+use App\Models\PulseraNfc;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -99,6 +101,96 @@ class ParticipanteController extends Controller
         $participante->delete();
 
         return back()->with('success', 'Participante eliminado correctamente.');
+    }
+
+    public function autoAsignarPulseras(Grupo $grupo)
+    {
+        $resultado = DB::transaction(function () use ($grupo) {
+            $participantes = Participante::query()
+                ->where('grupo_id', $grupo->id)
+                ->whereDoesntHave('pulseraNfc')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+
+            $cantidadNecesaria = $participantes->count();
+
+            if ($cantidadNecesaria === 0) {
+                return ['error' => 'Todos los participantes del grupo ya tienen una pulsera NFC asignada.'];
+            }
+
+            $pulseras = PulseraNfc::query()
+                ->where('tipo', PulseraNfc::TIPO_ALUMNO)
+                ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
+                ->whereNull('participante_id')
+                ->whereNull('hijo_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->limit($cantidadNecesaria)
+                ->get();
+
+            if ($pulseras->count() < $cantidadNecesaria) {
+                return [
+                    'error' => "Se necesitan {$cantidadNecesaria} pulseras NFC disponibles, pero solo hay {$pulseras->count()}. Registre más fichas NFC primero.",
+                ];
+            }
+
+            foreach ($participantes as $indice => $participante) {
+                $pulseras[$indice]->update([
+                    'participante_id' => $participante->id,
+                    'estado' => PulseraNfc::ESTADO_ASIGNADA,
+                ]);
+            }
+
+            return ['asignadas' => $cantidadNecesaria];
+        });
+
+        if (isset($resultado['error'])) {
+            return back()->with('error', $resultado['error']);
+        }
+
+        $mensaje = $resultado['asignadas'] === 1
+            ? 'Se vinculó 1 pulsera NFC correctamente.'
+            : "Se vincularon {$resultado['asignadas']} pulseras NFC correctamente.";
+
+        return back()->with('success', $mensaje);
+    }
+
+    public function destroyAll(Grupo $grupo)
+    {
+        $resultado = DB::transaction(function () use ($grupo) {
+            $participantes = Participante::query()
+                ->where('grupo_id', $grupo->id)
+                ->lockForUpdate()
+                ->get();
+
+            if ($participantes->isEmpty()) {
+                return ['error' => 'El grupo no tiene participantes para eliminar.'];
+            }
+
+            if ($participantes->contains('estado', Participante::ESTADO_VINCULADO)) {
+                return [
+                    'error' => 'No se pueden eliminar todos los participantes porque algunos ya fueron vinculados por un padre.',
+                ];
+            }
+
+            $cantidad = $participantes->count();
+
+            // Eliminar cada modelo ejecuta el evento que libera sus pulseras NFC.
+            $participantes->each->delete();
+
+            return ['eliminados' => $cantidad];
+        });
+
+        if (isset($resultado['error'])) {
+            return back()->with('error', $resultado['error']);
+        }
+
+        $mensaje = $resultado['eliminados'] === 1
+            ? 'Se eliminó 1 participante correctamente.'
+            : "Se eliminaron {$resultado['eliminados']} participantes correctamente.";
+
+        return back()->with('success', $mensaje);
     }
 
     public function updateSubgrupo(

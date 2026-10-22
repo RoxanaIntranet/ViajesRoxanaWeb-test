@@ -558,7 +558,7 @@ function UnavailableCard({ motivo }) {
 function obtenerUbicacionActual() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error('Tu navegador no soporta geolocalización.'));
+      reject(new Error('Su navegador no soporta geolocalización.'));
       return;
     }
 
@@ -568,7 +568,7 @@ function obtenerUbicacionActual() {
         let mensaje = 'No se pudo obtener la ubicación.';
 
         if (error.code === 1) {
-          mensaje = 'Permiso de ubicación denegado. Actívalo en tu navegador para continuar.';
+          mensaje = 'Permiso de ubicación denegado. Actívelo en su navegador para continuar.';
         } else if (error.code === 2) {
           mensaje = 'La ubicación no está disponible en este momento.';
         } else if (error.code === 3) {
@@ -658,6 +658,7 @@ export default function Show({
   token = null,
   ficha = null,
   motivo = null,
+  automatic_mode_result = null,
 }) {
   const [enviandoUbicacion, setEnviandoUbicacion] = useState(false);
   const [solicitandoAsistencia, setSolicitandoAsistencia] = useState(false);
@@ -746,7 +747,7 @@ export default function Show({
 
       setModalAsistenciaAbierto(false);
       setDescripcionAsistencia('');
-      showToast(data.message || 'Tu solicitud de asistencia fue registrada.');
+      showToast(data.message || 'Su solicitud de asistencia fue registrada.');
     } catch (error) {
       setErrorAsistencia(error.message || 'No se pudo registrar la solicitud de asistencia.');
     } finally {
@@ -762,6 +763,21 @@ export default function Show({
       <StatusBadge disponible={disponible} />
 
       <div className="mx-auto max-w-lg space-y-4 px-4 pb-8 sm:px-6">
+        {automatic_mode_result && (
+          <div className={`flex items-start gap-3 rounded-2xl border p-4 shadow-sm ${
+            automatic_mode_result.status === 'queued'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : automatic_mode_result.status === 'failed'
+                ? 'border-red-200 bg-red-50 text-red-900'
+                : 'border-amber-200 bg-amber-50 text-amber-900'
+          }`} role="status">
+            <MessageCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p className="text-sm font-bold">Modo {automatic_mode_result.mode?.name || 'NFC'}</p>
+              <p className="mt-1 text-sm leading-5">{automatic_mode_result.message}</p>
+            </div>
+          </div>
+        )}
         {disponible ? (
           <>
             <StudentCard ficha={ficha} autenticado={autenticado} />

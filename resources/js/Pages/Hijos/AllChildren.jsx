@@ -149,16 +149,16 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
 
               {/* Statistics */}
               <div className="grid grid-cols-1 sm:grid-cols-1 gap-4 mb-6 max-w-xs">
-                <div className="bg-blue-50 rounded-lg p-4">
+                <div className="rounded-xl border border-red-100 bg-red-50 p-4">
                   <div className="flex items-center">
                     <div className="flex-shrink-0">
-                      <svg className="h-8 w-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="h-8 w-8 text-[#b9272d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                       </svg>
                     </div>
                     <div className="ml-4">
-                      <p className="text-sm font-medium text-blue-600">Total Hijos</p>
-                      <p className="text-2xl font-semibold text-blue-900">{totalHijos}</p>
+                      <p className="text-sm font-medium text-[#b9272d]">Total Hijos</p>
+                      <p className="text-2xl font-semibold text-[#6f1d22]">{totalHijos}</p>
                     </div>
                   </div>
                 </div>
@@ -189,8 +189,8 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                         <tr key={hijo.id} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center">
-                              <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                                <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 ring-1 ring-red-200">
+                                <svg className="h-5 w-5 text-[#b9272d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1.01M15 10h1.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                               </div>
@@ -222,7 +222,7 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                             <div className="flex items-center justify-end gap-2">
                               <Link
                                 href={route('hijos.show', hijo.id)}
-                                className="inline-flex items-center justify-center w-8 h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-100 rounded-lg transition-colors"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#b9272d] transition-colors hover:bg-red-50 hover:text-[#8f252a]"
                                 title="Ver detalles"
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -232,7 +232,7 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                               </Link>
                               <Link
                                 href={route('hijos.edit', hijo.id)}
-                                className="inline-flex items-center justify-center w-8 h-8 text-green-600 hover:text-green-700 hover:bg-green-100 rounded-lg transition-colors"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#b9272d] transition-colors hover:bg-red-50 hover:text-[#8f252a]"
                                 title="Editar"
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

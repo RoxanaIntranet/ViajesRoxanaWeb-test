@@ -20,6 +20,9 @@
 /storage/*.key
 /storage/pail
 /vendor
+/storage/framework/audit-login-build/
+/.audit/
+/.opencode/
 Homestead.json
 Homestead.yaml
 Thumbs.db

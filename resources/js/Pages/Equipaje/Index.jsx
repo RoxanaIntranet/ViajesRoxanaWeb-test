@@ -23,13 +23,12 @@ import {
     Camera,
     Check,
     Clock,
-    Download,
     FileText,
     MapPin,
     Tag,
 } from 'lucide-react';
 
-const CARACTERISTICAS_MAX = 120;
+const CARACTERISTICAS_MAX = 500;
 
 function emptyPhotos() {
     return { images: null, images1: null, images2: null };
@@ -39,19 +38,16 @@ function emptyCompressing() {
     return { images: false, images1: false, images2: false };
 }
 
-const NORMAS_URL =
-    'https://drive.google.com/file/d/1Pmn-F4dg1XzQ6TFRwomVZTMavj0mFhlJ/view?usp=drive_link';
-
 const TIPOS_MALETA = [
     {
         value: 'Maleta de 8 kg',
         title: 'Maleta de mano',
-        hint: 'Hasta 8 kg · va en la cabina',
+        hint: 'Para llevar en cabina',
     },
     {
         value: 'Maleta de 23 kg',
         title: 'Maleta grande',
-        hint: 'Hasta 23 kg · va en la bodega',
+        hint: 'Para llevar en bodega',
     },
 ];
 
@@ -148,10 +144,11 @@ function PhotoSlot({ id, title, hint, preview, existingUrl, compressing, error, 
         <div>
             <button
                 type="button"
+                aria-label={hasPhoto ? `Cambiar foto de ${title.toLowerCase()}` : `Agregar foto de ${title.toLowerCase()}`}
                 onClick={() => inputRef.current?.click()}
-                className={`relative flex min-h-[104px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed px-2 py-3 text-center transition sm:min-h-[132px] ${
+                className={`relative flex min-h-[132px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed px-4 py-4 text-center transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 ${
                     hasPhoto
-                        ? 'border-emerald-300 bg-emerald-50'
+                        ? 'border-gray-300 bg-gray-50'
                         : error
                             ? 'border-red-300 bg-red-50'
                             : 'border-gray-200 bg-gray-50 hover:border-brand/50 hover:bg-red-50/40'
@@ -165,19 +162,19 @@ function PhotoSlot({ id, title, hint, preview, existingUrl, compressing, error, 
                             className="absolute inset-0 h-full w-full object-cover"
                         />
                         <span className="absolute inset-0 bg-black/25" aria-hidden />
-                        <span className="relative z-10 mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                            <Check className="h-3 w-3" strokeWidth={3} />
+                        <span className="relative z-10 mb-2 inline-flex items-center gap-1.5 rounded-full bg-gray-900/90 px-3 py-1 text-sm font-bold text-white">
+                            <Check className="h-4 w-4" strokeWidth={3} />
                             {title}
                         </span>
-                        <span className="relative z-10 text-[11px] font-semibold text-white drop-shadow sm:text-xs">
+                        <span className="relative z-10 text-sm font-semibold text-white drop-shadow">
                             {compressing ? 'Cargando...' : 'Cambiar foto'}
                         </span>
                     </>
                 ) : (
                     <>
-                        <p className="text-sm font-bold text-gray-800">{title}</p>
-                        <Camera className="my-1.5 h-6 w-6 text-gray-400" strokeWidth={1.75} />
-                        <span className="text-[11px] leading-snug text-gray-500 sm:text-xs">
+                        <p className="text-lg font-bold text-gray-900">Foto de {title.toLowerCase()}</p>
+                        <Camera className="my-2 h-8 w-8 text-brand" strokeWidth={1.75} />
+                        <span className="text-base leading-snug text-gray-600">
                             {compressing ? 'Cargando foto...' : hint}
                         </span>
                     </>
@@ -197,6 +194,26 @@ function PhotoSlot({ id, title, hint, preview, existingUrl, compressing, error, 
             />
             <FormError message={error} className="mt-1 text-sm" />
         </div>
+    );
+}
+
+function StepSection({ number, title, description, icon: Icon, children }) {
+    return (
+        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="mb-5 flex items-start gap-3 border-b border-gray-100 pb-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-lg font-bold text-white">
+                    {number}
+                </span>
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                        {Icon && <Icon className="h-5 w-5 shrink-0 text-brand" strokeWidth={2} aria-hidden="true" />}
+                        <h2 className="text-xl font-bold text-gray-950">{title}</h2>
+                    </div>
+                    {description && <p className="mt-1 text-base leading-relaxed text-gray-600">{description}</p>}
+                </div>
+            </div>
+            <div className="space-y-5">{children}</div>
+        </section>
     );
 }
 
@@ -233,7 +250,7 @@ function MaletaFields({
     )).length;
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
             {showStudentSelect && (
                 <Field
                     label={isTc ? 'Alumno' : '¿De quién es la maleta?'}
@@ -246,7 +263,7 @@ function MaletaFields({
                         onChange={(e) => setData('hijo_id', e.target.value)}
                         required
                     >
-                        <option value="">{isTc ? 'Elige un alumno' : 'Elige a tu hijo'}</option>
+                        <option value="">{isTc ? 'Seleccione un alumno' : 'Seleccione a su hijo(a)'}</option>
                         {hijos.map((hijo) => (
                             <option key={hijo.id} value={hijo.id}>
                                 {hijo.nombres}
@@ -256,9 +273,15 @@ function MaletaFields({
                 </Field>
             )}
 
+            <StepSection
+                number="1"
+                title="Elija la maleta"
+                description="Seleccione el tipo y el color que más se parezcan."
+                icon={Briefcase}
+            >
             <fieldset>
                 <legend className="mb-2 text-lg font-semibold text-gray-800">Tipo de maleta</legend>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {TIPOS_MALETA.map((tipo) => {
                         const selected = data.tip_maleta === tipo.value;
 
@@ -266,15 +289,16 @@ function MaletaFields({
                             <button
                                 key={tipo.value}
                                 type="button"
+                                aria-pressed={selected}
                                 onClick={() => setData('tip_maleta', tipo.value)}
-                                className={`min-h-[72px] rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                                className={`min-h-[84px] rounded-xl border-2 px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 ${
                                     selected
                                         ? 'border-brand bg-red-50 text-brand-dark'
                                         : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                                 }`}
                             >
-                                <span className="block text-sm font-bold sm:text-base">{tipo.title}</span>
-                                <span className="mt-0.5 block text-[11px] font-medium leading-snug text-gray-500 sm:text-xs">
+                                <span className="block text-lg font-bold">{tipo.title}</span>
+                                <span className="mt-1 block text-base font-medium leading-snug text-gray-600">
                                     {tipo.hint}
                                 </span>
                             </button>
@@ -284,54 +308,42 @@ function MaletaFields({
                 <FormError message={errors.tip_maleta} />
             </fieldset>
 
-            <fieldset>
-                <legend className="mb-2 text-lg font-semibold text-gray-800">Color</legend>
-                <p className="mb-2 text-sm text-gray-600">
-                    {data.color ? `Elegiste: ${data.color}` : 'Toca el color que más se parece.'}
-                </p>
-                <div className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap">
-                    {colorOptions.map((color) => {
-                        const selected = data.color === color.value;
-
-                        return (
-                            <button
-                                key={color.value}
-                                type="button"
-                                aria-label={color.value}
-                                aria-pressed={selected}
-                                onClick={() => setData('color', color.value)}
-                                className={`flex h-11 w-11 items-center justify-center rounded-full transition sm:h-12 sm:w-12 ${
-                                    selected ? 'ring-2 ring-brand ring-offset-2' : 'hover:scale-105'
-                                }`}
-                            >
-                                <span
-                                    className="h-8 w-8 rounded-full border border-black/15 sm:h-9 sm:w-9"
-                                    style={{ backgroundColor: color.hex }}
-                                    aria-hidden
-                                />
-                            </button>
-                        );
-                    })}
-                </div>
-                <FormError message={errors.color} />
-            </fieldset>
-
             <Field
-                label="¿Dónde la entregarás?"
-                htmlFor={`${idPrefix}-lugar`}
-                optional
-                error={errors.lugar_regis}
+                label="Color"
+                htmlFor={`${idPrefix}-color`}
+                error={errors.color}
             >
-                <ChoiceChips
-                    id={`${idPrefix}-lugar`}
-                    name={`${idPrefix}-lugar`}
-                    value={data.lugar_regis}
-                    onChange={(value) => setData('lugar_regis', value)}
-                    options={lugarOptions}
-                    className="grid-cols-3"
-                />
+                <div className="relative">
+                    {data.color && (
+                        <span
+                            className="pointer-events-none absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 rounded-full border border-black/15"
+                            style={{ backgroundColor: colorHex(data.color) }}
+                            aria-hidden
+                        />
+                    )}
+                    <FormSelect
+                        id={`${idPrefix}-color`}
+                        value={data.color || ''}
+                        onChange={(event) => setData('color', event.target.value)}
+                        className={`min-h-[60px] text-lg ${data.color ? 'pl-11' : ''}`}
+                    >
+                        <option value="">Seleccione el color más parecido</option>
+                        {colorOptions.map((color) => (
+                            <option key={color.value} value={color.value}>
+                                {color.value}
+                            </option>
+                        ))}
+                    </FormSelect>
+                </div>
             </Field>
+            </StepSection>
 
+            <StepSection
+                number="2"
+                title="Describe cómo reconocerla"
+                description="Estos datos son opcionales, pero ayudan a distinguirla de otras maletas."
+                icon={Tag}
+            >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Marca" htmlFor={`${idPrefix}-marca`} optional error={errors.marca}>
                     <FormInput
@@ -340,6 +352,7 @@ function MaletaFields({
                         onChange={(e) => setData('marca', e.target.value)}
                         maxLength={100}
                         placeholder="Ej. Samsonite"
+                        className="min-h-[58px] text-lg"
                     />
                 </Field>
                 <Field
@@ -355,6 +368,7 @@ function MaletaFields({
                         onChange={(e) => setData('num_etiqueta', e.target.value)}
                         maxLength={100}
                         placeholder="Ej. MF-01 o etiqueta azul"
+                        className="min-h-[58px] text-lg"
                     />
                 </Field>
             </div>
@@ -372,23 +386,55 @@ function MaletaFields({
                     rows={3}
                     maxLength={CARACTERISTICAS_MAX}
                     placeholder="Ej. Cinta roja en el asa o un sticker."
+                    className="min-h-[112px] text-lg"
                 />
                 <p className="mt-1 text-right text-xs text-gray-400">
                     {(data.caracteristicas || '').length}/{CARACTERISTICAS_MAX}
                 </p>
             </Field>
+            </StepSection>
 
+            <StepSection
+                number="3"
+                title="Indica dónde la entregarás"
+                description="Si todavía no lo sabe, puede dejar esta parte sin marcar."
+                icon={MapPin}
+            >
+            <Field
+                label="¿Dónde la entregarás?"
+                htmlFor={`${idPrefix}-lugar`}
+                optional
+                error={errors.lugar_regis}
+            >
+                <ChoiceChips
+                    id={`${idPrefix}-lugar`}
+                    name={`${idPrefix}-lugar`}
+                    value={data.lugar_regis}
+                    onChange={(value) => setData('lugar_regis', value)}
+                    options={lugarOptions}
+                    className="grid-cols-1 sm:grid-cols-3"
+                    buttonClassName="min-h-[60px] text-lg"
+                />
+            </Field>
+            </StepSection>
+
+            <StepSection
+                number="4"
+                title="Toma las tres fotos"
+                description="Pulse cada recuadro. Puede tomar una foto o elegirla de su galería."
+                icon={Camera}
+            >
             <div id={`${idPrefix}-fotos`}>
-                <div className="mb-2 flex items-end justify-between gap-3">
+                <div className="mb-4 flex flex-col items-start justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 sm:flex-row">
                     <div>
-                        <p className="text-lg font-semibold text-gray-800">Fotos de la maleta</p>
-                        <p className="text-sm text-gray-600">Toca cada recuadro para subirla.</p>
+                        <p className="text-lg font-bold text-gray-900">Las tres fotos son obligatorias</p>
+                        <p className="mt-1 text-base leading-relaxed text-gray-700">Necesitamos una del frente, una del lado y una del cierre o candado.</p>
                     </div>
-                    <span className={`shrink-0 text-sm font-bold ${photosReady === 3 ? 'text-emerald-700' : 'text-brand-dark'}`}>
+                    <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-base font-bold text-brand shadow-sm">
                         {photosReady} de 3
                     </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {FOTO_SLOTS.map((slot) => (
                         <PhotoSlot
                             key={slot.field}
@@ -405,6 +451,75 @@ function MaletaFields({
                 </div>
                 <FormError message={photoError} className="mt-2" />
             </div>
+            </StepSection>
+        </div>
+    );
+}
+
+function SimpleEquipajeFields({
+    idPrefix, data, setData, errors, previews, existingUrl, compressing, onImage,
+    showStudentSelect = false, hijos = [], photoError,
+}) {
+    const cameraRef = useRef(null);
+    const galleryRef = useRef(null);
+    const photoUrl = previews.images || existingUrl;
+    const selectPhoto = (event) => {
+        onImage('images', event.target.files?.[0] || null);
+        event.target.value = '';
+    };
+
+    return (
+        <div className="space-y-4">
+            {showStudentSelect && <Field label="Estudiante" htmlFor={`${idPrefix}-hijo_id`} error={errors.hijo_id}>
+                <FormSelect id={`${idPrefix}-hijo_id`} value={data.hijo_id || ''} onChange={(event) => setData('hijo_id', event.target.value)} required>
+                    <option value="">Seleccione al estudiante</option>
+                    {hijos.map((hijo) => <option key={hijo.id} value={hijo.id}>{hijo.nombres}</option>)}
+                </FormSelect>
+            </Field>}
+
+            <section className="rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
+                <fieldset id={`${idPrefix}-tipo`} className="mb-5">
+                    <legend className="mb-2 font-semibold text-gray-900">¿La maleta es de mano o grande? *</legend>
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                        {TIPOS_MALETA.map((tipo) => {
+                            const selected = data.tip_maleta === tipo.value;
+                            return <button key={tipo.value} type="button" aria-pressed={selected} onClick={() => setData('tip_maleta', tipo.value)} className={`min-h-14 rounded-xl border px-2 py-3 text-center font-semibold transition-colors sm:px-4 ${selected ? 'border-brand bg-red-50 text-brand-dark ring-1 ring-brand' : 'border-gray-300 bg-white text-gray-900 hover:border-brand'}`}>
+                                {tipo.title}
+                            </button>;
+                        })}
+                    </div>
+                    <FormError message={errors.tip_maleta} className="mt-2" />
+                </fieldset>
+
+                <Field label="Descripción del equipaje *" htmlFor={`${idPrefix}-caracteristicas`} error={errors.caracteristicas}>
+                    <p className="mb-2 text-sm leading-snug text-gray-600">Detalla artículos, cantidades y señas para reconocerla.</p>
+                    <FormTextarea
+                        id={`${idPrefix}-caracteristicas`}
+                        value={data.caracteristicas || ''}
+                        onChange={(event) => setData('caracteristicas', event.target.value.slice(0, CARACTERISTICAS_MAX))}
+                        rows={5}
+                        minLength={20}
+                        maxLength={CARACTERISTICAS_MAX}
+                        required
+                        placeholder="Ej.: 5 polos, 2 pantalones y 1 casaca. Maleta azul con cinta roja en el asa y etiqueta con el nombre."
+                        className="min-h-32"
+                    />
+                </Field>
+
+                <div id={`${idPrefix}-fotos`} className="mt-6 border-t border-gray-100 pt-5">
+                    <p className="font-semibold text-gray-900">Foto de la maleta *</p>
+                    <p className="mt-1 text-sm text-gray-600">Foto completa de la maleta.</p>
+                    {photoUrl && <img src={photoUrl} alt="Vista previa de la maleta" className="mt-3 h-44 w-full rounded-xl border border-gray-200 object-contain bg-gray-50" />}
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                        <button type="button" onClick={() => cameraRef.current?.click()} disabled={compressing.images} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-60"><Camera size={18} /> Tomar foto</button>
+                        <button type="button" onClick={() => galleryRef.current?.click()} disabled={compressing.images} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand px-4 py-2 font-semibold text-brand hover:bg-red-50 disabled:opacity-60">Elegir imagen</button>
+                    </div>
+                    <input ref={cameraRef} id={`${idPrefix}-foto-camara`} type="file" accept="image/*" capture="environment" className="hidden" onChange={selectPhoto} />
+                    <input ref={galleryRef} id={`${idPrefix}-foto-galeria`} type="file" accept="image/*" className="hidden" onChange={selectPhoto} />
+                    {compressing.images && <p role="status" className="mt-2 text-center text-sm text-gray-600">Preparando la foto…</p>}
+                    <FormError message={photoError || errors.images} className="mt-2 text-center" />
+                </div>
+            </section>
         </div>
     );
 }
@@ -426,10 +541,13 @@ function BagCard({ equipaje, onEdit, onDelete, deleting, compact = false }) {
                         <p className="truncate text-xs text-gray-500">{equipaje.hijo?.nombres}</p>
                     </div>
                 </div>
-                <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                    Lista
+                <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                    Registrada
                 </span>
             </div>
+
+            {equipaje.images_url && <img src={equipaje.images_url} alt={`Foto de ${tipo?.title?.toLowerCase() || 'la maleta'}`} className="mt-3 h-36 w-full rounded-xl border border-gray-200 bg-gray-50 object-contain" />}
+            {equipaje.caracteristicas && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-700">{equipaje.caracteristicas}</p>}
 
             <ul className="mt-3 space-y-1.5 text-sm text-gray-600">
                 {equipaje.color && (
@@ -492,26 +610,34 @@ function BagCard({ equipaje, onEdit, onDelete, deleting, compact = false }) {
     );
 }
 
-function SubmitBar({ processing, compressing, label }) {
+function SubmitBar({ processing, compressing, label, onDownload, canDownload, simple = false }) {
     const busy = processing || compressing;
     const text = processing ? 'Guardando...' : compressing ? 'Cargando fotos...' : label;
 
     return (
-        <>
-            <div className="h-28 lg:hidden" aria-hidden />
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pr-[5.5rem] pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-sm lg:static lg:mt-2 lg:border-0 lg:bg-transparent lg:p-0 lg:pr-0 lg:shadow-none lg:backdrop-blur-none">
+        <div className={simple ? 'mt-5 flex justify-center' : 'mt-5 flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5'}>
+            <Button
+                type="submit"
+                loading={busy}
+                loadingText={text}
+                className={simple ? 'min-h-12 min-w-[190px] gap-2 px-6' : 'min-h-[56px] w-full min-w-0 gap-2 px-4 text-lg sm:max-w-[320px] sm:px-6'}
+            >
+                <Briefcase className="h-5 w-5" strokeWidth={2} />
+                {label}
+            </Button>
+            {canDownload && (
                 <Button
-                    type="submit"
-                    fullWidth
-                    loading={busy}
-                    loadingText={text}
-                    className="min-h-[52px] gap-2 text-base"
+                    type="button"
+                    variant="outline"
+                    onClick={onDownload}
+                    disabled={busy}
+                    className="min-h-[52px] w-full shrink-0 gap-2 px-4 text-base sm:w-auto sm:px-5"
                 >
-                    <Briefcase className="h-4 w-4" strokeWidth={2} />
-                    {label}
+                    <FileText className="h-4 w-4" strokeWidth={1.75} />
+                    Descargar ficha de equipaje
                 </Button>
-            </div>
-        </>
+            )}
+        </div>
     );
 }
 
@@ -541,7 +667,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         reset,
     } = useForm({
         hijo_id: initialHijoId,
-        tip_maleta: 'Maleta de 8 kg',
+        tip_maleta: isTc ? 'Maleta de 8 kg' : '',
         num_etiqueta: '',
         color: '',
         caracteristicas: '',
@@ -573,7 +699,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         ? (subgrupoParam
             ? route('dashboard-tc.subgrupo.show', subgrupoParam)
             : route('dashboard-tc'))
-        : '/';
+        : `/?tab=datos${hijoParam ? `&hijo=${encodeURIComponent(hijoParam)}` : ''}`;
 
     const locationHijo = selectedHijo
         || hijos.find((hijo) => String(hijo.id) === String(data.hijo_id))
@@ -600,7 +726,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
     const isCompressingCreate = Object.values(createCompressing).some(Boolean);
     const isCompressingEdit = Object.values(editCompressing).some(Boolean);
     const hasBags = sidebarEquipajes.length > 0;
-    const submitLabel = hasBags ? 'Registrar otra maleta' : 'Registrar maleta';
+    const submitLabel = isTc ? (hasBags ? 'Registrar otra maleta' : 'Registrar maleta') : 'Guardar equipaje';
 
     const resetCreateForm = () => {
         reset();
@@ -658,7 +784,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         } catch (error) {
             setFormData(field, null);
             setPreviews((prev) => ({ ...prev, [field]: null }));
-            showError('No se pudo usar esa foto', error.message || 'Elige otra imagen e inténtalo de nuevo.');
+            showError('No se pudo usar esa foto', error.message || 'Elija otra imagen e inténtelo de nuevo.');
         } finally {
             setCompressing((prev) => ({ ...prev, [field]: false }));
         }
@@ -667,8 +793,20 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
     const handleSubmit = (event) => {
         event.preventDefault();
 
+        if (!data.tip_maleta) {
+            showError('Falta el tipo de maleta', 'Indique si es de mano o grande.');
+            scrollToId('create-tipo');
+            return;
+        }
+
+        if (!isTc && String(data.caracteristicas || '').trim().length < 20) {
+            showError('Descripción incompleta', 'Escriba los artículos y detalles para reconocer la maleta (mínimo 20 caracteres).');
+            scrollToId('create-caracteristicas');
+            return;
+        }
+
         if (!data.hijo_id && !selectedHijo && !hijoParam) {
-            showError('Falta elegir al hijo', 'Elige a qué hijo pertenece esta maleta.');
+            showError('Falta elegir al hijo', 'Elija a qué hijo(a) pertenece esta maleta.');
             scrollToId('create-hijo_id');
             return;
         }
@@ -678,9 +816,10 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
             return;
         }
 
-        const missingPhotos = FOTO_SLOTS.some(({ field }) => !(data[field] instanceof File));
+        const requiredPhotos = isTc ? FOTO_SLOTS : FOTO_SLOTS.slice(0, 1);
+        const missingPhotos = requiredPhotos.some(({ field }) => !(data[field] instanceof File));
         if (missingPhotos) {
-            setCreatePhotoError('Faltan fotos. Toca los 3 recuadros: frente, lado y cierre.');
+            setCreatePhotoError(isTc ? 'Faltan fotos. Toca los 3 recuadros: frente, lado y cierre.' : 'Agregue una foto clara de la maleta.');
             scrollToId('create-fotos');
             return;
         }
@@ -698,20 +837,26 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                showSuccess('Maleta registrada', 'Ya puedes verla en la lista. Si tienes otra, regístrala también.');
+                showSuccess('Maleta registrada', 'Ya puede verla en la lista. Si tiene otra, regístrela también.');
                 resetCreateForm();
             },
             onError: (serverErrors) => {
                 if (serverErrors?.images || serverErrors?.images1 || serverErrors?.images2) {
                     scrollToId('create-fotos');
                 }
-                showError('No se pudo registrar', 'Revisa los datos marcados en rojo e inténtalo de nuevo.');
+                showError('No se pudo registrar', 'Revise los datos marcados en rojo e inténtelo de nuevo.');
             },
         });
     };
 
     const handleEditSubmit = (event) => {
         event.preventDefault();
+
+        if (!isTc && String(editForm.data.caracteristicas || '').trim().length < 20) {
+            showError('Descripción incompleta', 'Escriba los artículos y detalles para reconocer la maleta (mínimo 20 caracteres).');
+            scrollToId('edit-caracteristicas');
+            return;
+        }
 
         if (isCompressingEdit) {
             showError('Fotos en proceso', 'Espera a que terminen de cargar las fotos.');
@@ -728,7 +873,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                 closeEditModal();
             },
             onError: () => {
-                showError('No se pudo guardar', 'Revisa los datos marcados en rojo e inténtalo de nuevo.');
+                showError('No se pudo guardar', 'Revise los datos marcados en rojo e inténtelo de nuevo.');
             },
         });
     };
@@ -736,7 +881,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
     const handleDelete = async (equipaje) => {
         const result = await showDelete(
             '¿Eliminar esta maleta?',
-            `Se quitará la maleta de ${equipaje?.hijo?.nombres || 'tu hijo'}. Esta acción no se puede deshacer.`
+            `Se quitará la maleta de ${equipaje?.hijo?.nombres || 'su hijo(a)'}. Esta acción no se puede deshacer.`
         );
 
         if (!result.isConfirmed) {
@@ -752,7 +897,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                 setDeletingEquipaje(null);
             },
             onError: () => {
-                showError('No se pudo eliminar', 'Inténtalo de nuevo en un momento.');
+                showError('No se pudo eliminar', 'Inténtelo de nuevo en un momento.');
                 setDeletingEquipaje(null);
             },
         });
@@ -798,7 +943,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                     </div>
                 ) : (
                     <p className="text-sm leading-relaxed text-gray-500">
-                        Aún no hay maletas. Completa el formulario y aparecerán aquí.
+                        Aún no hay maletas. Complete el formulario y aparecerán aquí.
                     </p>
                 )}
             </div>
@@ -807,51 +952,32 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
 
     return (
         <AuthenticatedLayout>
-            <Head title="Registrar maleta" />
+            <Head title="Equipaje" />
 
-            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            <div className="min-h-[calc(100vh-4rem)] bg-rose-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                <div className={isTc ? 'mx-auto max-w-7xl' : 'mx-auto max-w-[760px]'}>
                 <Link
                     href={volverHref}
                     className="mb-4 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-brand transition-colors hover:text-brand-dark"
                 >
                     <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
-                    Volver
+                    {isTc ? 'Volver' : 'Volver al panel'}
                 </Link>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-                            {studentName ? `Maleta de ${studentName}` : 'Registrar maleta'}
-                        </h1>
-                        <p className="mt-1 text-sm leading-relaxed text-gray-600 sm:text-base">
-                            Con las 3 fotos podemos reconocerla si se pierde en el viaje.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            onClick={openPdf}
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                        >
-                            <FileText className="h-4 w-4" strokeWidth={1.75} />
-                            Descargar PDF
-                        </button>
-                        <a
-                            href={NORMAS_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                        >
-                            <Download className="h-4 w-4" strokeWidth={1.75} />
-                            Normas
-                        </a>
-                    </div>
+                <div>
+                    {!isTc && <p className="text-xs font-bold uppercase tracking-[.12em] text-brand">FORMULARIOS · {studentName || 'Estudiante'}</p>}
+                    <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">
+                        {isTc ? (studentName ? `Maleta de ${studentName}` : 'Registrar maleta') : 'Equipaje'}
+                    </h1>
+                    <p className="mt-1 text-base leading-relaxed text-gray-700">
+                        {isTc ? 'Las fotos ayudan a identificar la maleta si se extravía.' : 'Artículos que llevará al viaje.'}
+                    </p>
                 </div>
 
                 {hijos.length === 0 ? (
                     <div className="mt-6 rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-gray-100">
                         <p className="text-base text-gray-700">
-                            Primero vincula a tu hijo desde el inicio. Después podrás registrar su maleta.
+                            Primero vincule a su hijo(a) desde el inicio. Después podrá registrar su maleta.
                         </p>
                         <Link
                             href="/"
@@ -861,32 +987,24 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                         </Link>
                     </div>
                 ) : (
-                    <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
-                        {hasBags && (
+                    <div className={isTc ? 'mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3' : 'mt-5 space-y-5'}>
+                        {isTc && hasBags && (
                             <div className="lg:col-start-3 lg:row-start-1">
                                 {bagsBlock}
                             </div>
                         )}
 
-                        <div className={hasBags ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-2'}>
+                        <div className={isTc ? (hasBags ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-2') : ''}>
                             <form
                                 onSubmit={handleSubmit}
                                 encType="multipart/form-data"
-                                className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-6"
+                                className="rounded-2xl"
                             >
-                                <div className="mb-5 hidden items-start gap-3 sm:flex">
-                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-brand">
-                                        <Briefcase className="h-5 w-5" strokeWidth={2} />
-                                    </span>
-                                    <div>
-                                        <h2 className="text-lg font-bold text-gray-900">Datos de la maleta</h2>
-                                        <p className="mt-0.5 text-sm text-gray-600">
-                                            Elige el tipo, el color y toma las 3 fotos.
-                                        </p>
-                                    </div>
-                                </div>
+                                {isTc && <p className="mb-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-gray-700">
+                                    Puede subir hasta tres fotos de la maleta para facilitar su identificación.
+                                </p>}
 
-                                <MaletaFields
+                                {isTc ? <MaletaFields
                                     idPrefix="create"
                                     data={data}
                                     setData={setData}
@@ -904,24 +1022,40 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                     hijos={hijos}
                                     isTc={isTc}
                                     photoError={createPhotoError}
-                                />
+                                /> : <SimpleEquipajeFields
+                                    idPrefix="create"
+                                    data={data}
+                                    setData={setData}
+                                    errors={errors}
+                                    previews={createPreviews}
+                                    compressing={createCompressing}
+                                    onImage={(field, file) => handleImageChange(field, file, setData, setCreatePreviews, setCreateCompressing)}
+                                    showStudentSelect={!selectedHijo && hijos.length > 1}
+                                    hijos={hijos}
+                                    photoError={createPhotoError}
+                                />}
 
                                 <SubmitBar
                                     processing={processing}
                                     compressing={isCompressingCreate}
                                     label={submitLabel}
+                                    onDownload={openPdf}
+                                    canDownload={isTc && hasBags}
+                                    simple={!isTc}
                                 />
                             </form>
                         </div>
 
-                        {!hasBags && (
+                        {isTc && !hasBags && (
                             <div className="hidden lg:block">
                                 {bagsBlock}
                             </div>
                         )}
+                        {!isTc && hasBags && bagsBlock}
                     </div>
                 )}
             </div>
+                </div>
 
             <Modal show={showEditModal} onClose={closeEditModal} maxWidth="2xl">
                 <form onSubmit={handleEditSubmit} encType="multipart/form-data" className="p-5 sm:p-6">
@@ -929,11 +1063,11 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                         Editar maleta{selectedEquipaje?.hijo?.nombres ? ` de ${firstName(selectedEquipaje.hijo.nombres)}` : ''}
                     </h2>
                     <p className="mt-1 text-sm text-gray-600">
-                        Puedes cambiar los datos. Las fotos nuevas reemplazan a las anteriores.
+                        Puede cambiar los datos. Las fotos nuevas reemplazan a las anteriores.
                     </p>
 
                     <div className="mt-5">
-                        <MaletaFields
+                        {isTc ? <MaletaFields
                             idPrefix="edit"
                             data={editForm.data}
                             setData={editForm.setData}
@@ -953,10 +1087,20 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                 setEditCompressing,
                             )}
                             photoError={editPhotoError}
-                        />
+                        /> : <SimpleEquipajeFields
+                            idPrefix="edit"
+                            data={editForm.data}
+                            setData={editForm.setData}
+                            errors={editForm.errors}
+                            previews={editPreviews}
+                            existingUrl={selectedEquipaje?.images_url || null}
+                            compressing={editCompressing}
+                            onImage={(field, file) => handleImageChange(field, file, editForm.setData, setEditPreviews, setEditCompressing)}
+                            photoError={editPhotoError}
+                        />}
                     </div>
 
-                    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <div className="mt-6 flex flex-col-reverse justify-center gap-2 sm:flex-row">
                         <Button
                             type="button"
                             variant="secondary"

@@ -182,8 +182,8 @@ export default function Index({ users, filters, isAdmin, pulserasDisponibles = [
                       <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                              <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 ring-1 ring-red-200">
+                              <svg className="w-5 h-5 text-[#b9272d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                               </svg>
                             </div>
@@ -236,8 +236,8 @@ export default function Index({ users, filters, isAdmin, pulserasDisponibles = [
                                 <div key={hijo.id} className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                                   <div className="flex items-center justify-between mb-3">
                                     <div className="flex items-center gap-3">
-                                      <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                                        <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-red-100 ring-1 ring-red-200">
+                                        <svg className="h-4 w-4 text-[#b9272d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1.01M15 10h1.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                       </div>
@@ -254,7 +254,7 @@ export default function Index({ users, filters, isAdmin, pulserasDisponibles = [
                                     <div className="flex items-center gap-2">
                                       <Link
                                         href={route('hijos.show', hijo.id)}
-                                        className="inline-flex items-center justify-center w-8 h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-100 rounded-lg transition-colors"
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#b9272d] transition-colors hover:bg-red-50 hover:text-[#8f252a]"
                                         title="Ver detalles"
                                       >
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -264,7 +264,7 @@ export default function Index({ users, filters, isAdmin, pulserasDisponibles = [
                                       </Link>
                                       <Link
                                         href={route('hijos.edit', hijo.id)}
-                                        className="inline-flex items-center justify-center w-8 h-8 text-green-600 hover:text-green-700 hover:bg-green-100 rounded-lg transition-colors"
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#b9272d] transition-colors hover:bg-red-50 hover:text-[#8f252a]"
                                         title="Editar"
                                       >
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -86,19 +86,22 @@ export default function Index({ subgrupos, filters = {} }) {
   return (
     <AuthenticatedLayout
       header={
-        <div className="w-full flex justify-between items-center">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-              <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 ring-1 ring-red-100">
+              <svg className="h-5 w-5 text-[#b9272d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            <h2 className="text-xl font-semibold text-gray-900">Gestión de Subgrupos</h2>
+            <div>
+              <h2 className="text-xl font-bold text-[#a52329]">Gestión de Subgrupos</h2>
+              <p className="text-sm text-slate-500">Organiza encargados, capacidad y participantes</p>
+            </div>
           </div>
 
           <div>
             <Link href={route('subgrupos.create')}>
-              <PrimaryButton className="bg-blue-600 hover:bg-blue-700 focus:ring-blue-500">
+              <PrimaryButton className="w-full bg-[#b9272d] hover:bg-[#8f252a] focus:ring-red-300 sm:w-auto">
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
@@ -111,9 +114,9 @@ export default function Index({ subgrupos, filters = {} }) {
     >
       <Head title="Subgrupos" />
 
-      <div className="py-8">
-        <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-          <Card className="overflow-hidden">
+      <div className="px-3 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <Card className="overflow-hidden border-red-100 shadow-[0_10px_30px_rgba(85,25,28,0.07)]">
             <div className="px-4 sm:px-6 md:px-8 py-5 sm:py-6 md:py-8">
               {/* Search bar */}
               <div className="mb-5 sm:mb-8">
@@ -124,13 +127,13 @@ export default function Index({ subgrupos, filters = {} }) {
                       placeholder="Buscar subgrupos por nombre o encargado..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 placeholder-gray-400"
+                      className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 shadow-sm placeholder-gray-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200"
                     />
                   </div>
                   <div className="flex w-full sm:w-auto gap-2 sm:gap-3">
                     <PrimaryButton
                       type="submit"
-                      className="flex-1 sm:flex-none gap-2 bg-blue-600 hover:bg-blue-700 focus:ring-blue-500 px-4 sm:px-6 py-3"
+                      className="flex-1 gap-2 bg-[#b9272d] px-4 py-3 hover:bg-[#8f252a] focus:ring-red-300 sm:flex-none sm:px-6"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -157,7 +160,8 @@ export default function Index({ subgrupos, filters = {} }) {
               {subgrupos.data && subgrupos.data.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {subgrupos.data.map((subgrupo) => (
-                    <div key={subgrupo.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow">
+                    <div key={subgrupo.id} className="group overflow-hidden rounded-2xl border border-red-100 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-red-200 hover:shadow-[0_12px_28px_rgba(143,37,42,0.1)]">
+                      <div className="h-1 bg-gradient-to-r from-[#8f252a] via-[#b9272d] to-[#d52e27]" />
                       <div className="p-6">
                         <div className="flex items-start justify-between mb-4">
                           <div>
@@ -193,7 +197,7 @@ export default function Index({ subgrupos, filters = {} }) {
                         <div className="flex items-center justify-between pt-4 border-t border-gray-200">
                           <Link
                             href={route('subgrupos.show', subgrupo.id)}
-                            className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                            className="text-sm font-semibold text-[#b9272d] hover:text-[#8f252a]"
                           >
                             Ver detalles
                           </Link>
@@ -276,8 +280,8 @@ export default function Index({ subgrupos, filters = {} }) {
                           href={link.url}
                           className={`px-3 py-2 text-sm border rounded-lg transition-all duration-200 ${
                             link.active
-                              ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                              : 'bg-white text-gray-700 border-gray-300 hover:bg-blue-50 hover:border-blue-300'
+                              ? 'border-[#b9272d] bg-[#b9272d] text-white shadow-sm'
+                              : 'border-gray-300 bg-white text-gray-700 hover:border-red-200 hover:bg-red-50'
                           }`}
                           dangerouslySetInnerHTML={{ __html: link.label }}
                         />

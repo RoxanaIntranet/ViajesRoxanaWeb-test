@@ -6,13 +6,11 @@ use App\Actions\AssignPulseraAlumno;
 use App\Actions\AssignPulseraMaleta;
 use App\Actions\AssignSubgrupo;
 use App\Models\Participante;
-use App\Models\PulseraNfc;
-use App\Models\Subgrupo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Redirect;
 
 class CheckInController extends Controller
 {
@@ -22,83 +20,14 @@ class CheckInController extends Controller
         private AssignPulseraMaleta $assignPulseraMaleta
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request): RedirectResponse
     {
         $search = trim((string) $request->input('search'));
-        $participantes = collect();
 
-        if ($search !== '') {
-            $participantes = Participante::query()
-                ->where(function ($query) use ($search) {
-                    $query->where('doc_numero', 'like', "%{$search}%")
-                        ->orWhere('nombres', 'like', "%{$search}%");
-                })
-                ->where('estado', '!=', Participante::ESTADO_CANCELADO)
-                ->with([
-                    'grupo:id,nombre,fecha_inicio,fecha_fin',
-                    'subgrupo:id,nombre',
-                    'inscripcion:id,hijo_id,grupo_id,subgrupo_id',
-                    'inscripcion.subgrupo:id,nombre',
-                    'hijo:id,nombres',
-                    'hijo.pulseraNfc:id,hijo_id,nombre,token,estado,tipo',
-                    'hijo.pulserasMaleta:id,hijo_id,nombre,token,estado,tipo,equipaje_id',
-                    'hijo.pulserasMaleta.equipaje:id,tip_maleta,num_etiqueta,color,marca',
-                    'hijo.equipajes' => fn ($query) => $query
-                        ->select(['id', 'hijo_id', 'tip_maleta', 'num_etiqueta', 'color', 'marca'])
-                        ->orderByDesc('id'),
-                    'hijo.equipajes.pulseraNfc:id,equipaje_id',
-                    'pulseraNfc:id,participante_id,nombre,token,estado,tipo',
-                    'pulserasMaleta:id,participante_id,nombre,token,estado,tipo,equipaje_id',
-                ])
-                ->orderBy('nombres')
-                ->limit(20)
-                ->get()
-                ->each(function (Participante $participante) {
-                    $participante->append('subgrupo_operativo');
-                    $participante->hijo?->equipajes?->each->setAppends([]);
-                    $participante->hijo?->pulserasMaleta?->each(
-                        fn (PulseraNfc $pulsera) => $pulsera->equipaje?->setAppends([])
-                    );
-                });
-        }
-
-        $grupoIds = $participantes->pluck('grupo_id')->unique()->values();
-        $subgrupos = Subgrupo::query()
-            ->whereIn('grupo_id', $grupoIds)
-            ->activos()
-            ->orderBy('nombre')
-            ->get(['id', 'grupo_id', 'nombre', 'capacidad_maxima']);
-
-        $pulserasDisponibles = $search === ''
-            ? collect()
-            : PulseraNfc::query()
-                ->where('tipo', PulseraNfc::TIPO_ALUMNO)
-                ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
-                ->whereNull('hijo_id')
-                ->whereNull('participante_id')
-                ->whereNull('equipaje_id')
-                ->orderBy('nombre')
-                ->orderBy('id')
-                ->get(['id', 'nombre', 'token']);
-
-        $pulserasMaletaDisponibles = $search === ''
-            ? collect()
-            : PulseraNfc::query()
-                ->where('estado', PulseraNfc::ESTADO_DISPONIBLE)
-                ->whereNull('hijo_id')
-                ->whereNull('participante_id')
-                ->whereNull('equipaje_id')
-                ->orderBy('nombre')
-                ->orderBy('id')
-                ->get(['id', 'nombre', 'token', 'tipo']);
-
-        return Inertia::render('CheckIn/Index', [
-            'filters' => ['search' => $search],
-            'participantes' => $participantes,
-            'subgrupos' => $subgrupos,
-            'pulserasDisponibles' => $pulserasDisponibles,
-            'pulserasMaletaDisponibles' => $pulserasMaletaDisponibles,
-        ]);
+        return Redirect::route('Fichas-nfc.index', array_filter([
+            'assign' => 1,
+            'assign_search' => $search,
+        ], fn ($value) => $value !== ''));
     }
 
     public function update(Request $request, Participante $participante)

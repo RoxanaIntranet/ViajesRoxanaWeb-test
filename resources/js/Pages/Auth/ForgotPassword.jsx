@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, Mail, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Mail, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import AuthCard from '@/Components/auth/AuthCard';
 import AuthSectionDivider from '@/Components/auth/AuthSectionDivider';
@@ -91,7 +91,7 @@ export default function ForgotPassword({
                                 Restablecer contraseña
                             </h1>
                             <p className="mt-4 text-sm leading-6 text-gray-600">
-                                Ingresa el correo con el que registraste tu cuenta.
+                                Ingrese el correo con el que registró su cuenta.
                                 Te enviaremos un enlace para crear una nueva contraseña.
                             </p>
                         </div>
@@ -143,9 +143,9 @@ export default function ForgotPassword({
                 ) : (
                     <>
                         <div className="mt-6 flex justify-center">
-                            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-                                <CheckCircle2
-                                    className="h-10 w-10 text-green-600"
+                            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100">
+                                <Mail
+                                    className="h-8 w-8 text-slate-700"
                                     aria-hidden="true"
                                 />
                             </div>
@@ -153,11 +153,11 @@ export default function ForgotPassword({
 
                         <div className="mt-8 text-center">
                             <h1 className="text-3xl font-bold text-gray-900">
-                                ¡Revisa tu correo!
+                                Consulte su correo electrónico
                             </h1>
                             <p className="mt-4 text-base leading-8 text-gray-700">
                                 Si existe una cuenta asociada a este correo,
-                                te enviaremos un enlace para restablecer tu contraseña.
+                                le enviaremos un enlace para restablecer su contraseña.
                             </p>
                             <p className="mt-4 text-base text-gray-700">
                                 El enlace expirará en{' '}
@@ -166,9 +166,9 @@ export default function ForgotPassword({
                         </div>
 
                         <div className="mt-8 flex items-start gap-3 rounded-input bg-gray-50 px-5 py-4">
-                            <Mail className="mt-0.5 h-6 w-6 shrink-0 text-green-600" aria-hidden="true" />
+                            <Mail className="mt-0.5 h-6 w-6 shrink-0 text-slate-600" aria-hidden="true" />
                             <p className="text-sm leading-6 text-gray-700">
-                                No olvides revisar tu carpeta de spam o correo no deseado.
+                                No olvide revisar su carpeta de spam o correo no deseado.
                             </p>
                         </div>
 

@@ -10,7 +10,7 @@ export const SCREEN_TITLES = {
 };
 
 export const SCREEN_HELPERS = {
-    perfil: 'Actualiza tus datos',
+    perfil: 'Actualice sus datos',
     salud: 'El doctor del viaje usa estos datos si el estudiante se siente mal.',
     nutricion: 'Nos ayudará a considerar sus necesidades de alimentación.',
 };
@@ -142,7 +142,7 @@ export function parentescoChipOptions(currentValue = '') {
     return options;
 }
 
-export const MAX_CONTACTOS_EMERGENCIA = 1;
+export const MAX_CONTACTOS_EMERGENCIA = 5;
 
 export function normalizeTelefono(telefono) {
     return String(telefono || '').replace(/\D+/g, '');
@@ -301,7 +301,7 @@ export function getStatusMeta(percentage) {
 export function getActionLabel(percentage, variant) {
     if (variant === 'perfil') {
         if (percentage === 0) return 'Completar datos';
-        if (percentage === 100) return 'Ver datos';
+        if (percentage === 100) return 'Ver datos de mi hijo(a)';
         return 'Completar datos';
     }
 
@@ -346,7 +346,7 @@ export const FICHA_TOASTS = {
 export function notifySaveFailed() {
     return notifyError(
         'No se pudieron guardar los cambios',
-        'Revisa los campos obligatorios e inténtalo de nuevo.'
+        'Revise los campos obligatorios e inténtelo de nuevo.'
     );
 }
 
