@@ -18,7 +18,7 @@ Tipos de destino (`pulseras_nfc.tipo`):
 | Valor | Destino | Asignación | Vista pública |
 | --- | --- | --- | --- |
 | `1` | Alumno | `hijo_id` vinculado o `participante_id` pendiente. **Una** por alumno. | `GET /ficha/{token}` → `FichaPublicaNfc/ShowAlumno` |
-| `2` | Maleta | `hijo_id` o `participante_id` (el alumno dueño). `equipaje_id` es opcional cuando el padre ya registró la ficha. **Varias** por alumno. | `GET /ficha/maleta/{token}` → `FichaPublicaNfc/ShowEquipaje` |
+| `2` | Maleta | `hijo_id` o `participante_id` (el alumno dueño). `equipaje_id` apunta únicamente a la bodega de 23 kg cuando el padre ya registró la ficha. **Una** por alumno. | `GET /ficha/maleta/{token}` → `FichaPublicaNfc/ShowEquipaje` |
 
 Estados:
 
@@ -164,14 +164,15 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 ### Inventario
 
 - Alta masiva: mismo `nombre` físico, tokens distintos, estado inicial Disponible.
+- Grabación masiva: la cola incluye fichas asignadas de alumno y de maleta que cumplen los filtros. Cada tarjeta se acerca al lector y recibe su propia `url_publica`.
 - Una pulsera no puede ser de alumno y de maleta a la vez (`tipo`).
 - Una pulsera de alumno puede apuntar a un hijo o a un participante pendiente, nunca a ambos.
 - Un participante o hijo solo puede tener **una** pulsera de alumno.
-- Un alumno puede tener **varias** pulseras de maleta, asignadas aunque aún no exista `equipaje`.
+- Un alumno puede tener **una** etiqueta de maleta, asignada aunque aún no exista `equipaje`.
 - Tipo alumno limpia `equipaje_id`. Tipo maleta se cuelga del alumno (`hijo_id` / `participante_id`); `equipaje_id` es opcional.
 - Al eliminar una preinscripción pendiente, sus pulseras (alumno y maletas) vuelven a Disponible.
 - Una maleta registrada no puede tener dos pulseras NFC.
-- Al guardar un equipaje, si ese hijo tiene exactamente una etiqueta de maleta sin ficha y esa es la única maleta sin chip, se escriben juntas. Con dos maletas o dos etiquetas no se elige sola.
+- Al guardar la bodega de 23 kg, si el hijo tiene su etiqueta de maleta sin ficha, se escriben juntas. La cabina no participa en esta vinculación.
 - En Asignar alumnos, el admin puede escribir `equipaje_id` al colgar la etiqueta de un alumno ya vinculado.
 - Al borrar un `equipaje`, la etiqueta NFC sigue del alumno si ya estaba asignada; solo se vacía `equipaje_id`.
 - Al asignar destino el estado pasa a Asignada; al quitar destino, a Disponible (si antes estaba asignada).
@@ -288,7 +289,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 - **Trazabilidad:** independiente del escaneo; comparte itinerario del grupo, enlace de mapa y plantilla de WhatsApp con el envío desde la ficha NFC ([trazabilidad.md](./trazabilidad.md)).
 - **Notificaciones:** acumulan solicitudes NFC en estado pendiente.
 - **Perfil hijo:** origen de fichas de salud y nutrición mostradas en la ficha alumno.
-- **Asignar alumnos:** asigna subgrupo, una pulsera de alumno y varias etiquetas de maleta, con select buscador por nombre o token. La pulsera de alumno se puede reemplazar; Guardar reenvía la actual sin error al agregar una maleta.
+- **Asignar alumnos:** asigna subgrupo, una pulsera de alumno y una etiqueta para la bodega de 23 kg, con select buscador por nombre o token. La pulsera de alumno se puede reemplazar.
 
 ---
 

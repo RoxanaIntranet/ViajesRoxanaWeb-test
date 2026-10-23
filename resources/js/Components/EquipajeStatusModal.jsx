@@ -8,6 +8,7 @@ import mapboxService from '@/services/mapboxService';
 import { hasLocationCoords, readLastLocationResponse } from '@/utils/locationHelpers';
 import { canExportDailyTracking, monitoringStatus, locationWithinTrip } from '@/utils/monitoringStatus';
 import { relevantEnrollment } from '@/utils/tripPresentation';
+import { TIPO_BODEGA } from '@/utils/tipoMaleta';
 
 const STATUS_COPY = {
     pending: {
@@ -64,7 +65,7 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
     const canRefresh = status === 'active' || status === 'no-signal';
     const canExportTracking = canExportDailyTracking(group, now);
     const childName = selectedChild?.nombres || 'el estudiante';
-    const bags = (selectedChild?.equipajes || []).filter((bag) => bag.tip_maleta === 'Maleta de 23 kg');
+    const bags = (selectedChild?.equipajes || []).filter((bag) => Number(bag.tip_maleta) === TIPO_BODEGA);
     const lastSeen = locationTime(location);
     const markers = useMemo(() => hasLocationCoords(location) ? [{
         latitude: location.latitude,

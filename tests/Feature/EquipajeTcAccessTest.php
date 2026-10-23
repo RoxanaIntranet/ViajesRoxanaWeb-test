@@ -21,11 +21,11 @@ class EquipajeTcAccessTest extends TestCase
     public function test_existing_luggage_type_cannot_be_registered_again(): void
     {
         [$tc, $hijo] = $this->tcWithEnrolledStudent();
-        Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 23 kg']);
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => Equipaje::TIPO_BODEGA]);
 
         $this->actingAs($tc)->post(route('equipaje.store'), [
             'hijo_id' => $hijo->id,
-            'tip_maleta' => 'Maleta de 23 kg',
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
             'images' => UploadedFile::fake()->image('frente.jpg'),
             'images1' => UploadedFile::fake()->image('lado.jpg'),
             'images2' => UploadedFile::fake()->image('cierre.jpg'),
@@ -37,10 +37,10 @@ class EquipajeTcAccessTest extends TestCase
     public function test_receipt_is_saved_and_preserved_when_editing_without_a_new_photo(): void
     {
         [$tc, $hijo] = $this->tcWithEnrolledStudent();
-        $equipaje = Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 8 kg']);
+        $equipaje = Equipaje::factory()->for($hijo)->create(['tip_maleta' => Equipaje::TIPO_CABINA]);
 
         $this->actingAs($tc)->put(route('equipaje.update', $equipaje), [
-            'tip_maleta' => 'Maleta de 8 kg',
+            'tip_maleta' => Equipaje::TIPO_CABINA,
             'tiene_comprobante' => 'si',
             'comprobante' => UploadedFile::fake()->image('boleta.jpg'),
         ])->assertSessionHasNoErrors();
@@ -50,7 +50,7 @@ class EquipajeTcAccessTest extends TestCase
         $this->assertTrue($equipaje->fresh()->tiene_comprobante);
 
         $this->actingAs($tc)->put(route('equipaje.update', $equipaje), [
-            'tip_maleta' => 'Maleta de 8 kg',
+            'tip_maleta' => Equipaje::TIPO_CABINA,
             'tiene_comprobante' => 'si',
         ])->assertSessionHasNoErrors();
         $this->assertSame($path, $equipaje->fresh()->comprobante);
@@ -59,7 +59,7 @@ class EquipajeTcAccessTest extends TestCase
     public function test_tc_can_view_luggage_of_student_in_assigned_subgrupo(): void
     {
         [$tc, $hijo] = $this->tcWithEnrolledStudent();
-        Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 8 kg']);
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => Equipaje::TIPO_CABINA]);
 
         $this->actingAs($tc)
             ->get(route('equipaje.index', ['hijo' => $hijo->id]))
@@ -91,7 +91,7 @@ class EquipajeTcAccessTest extends TestCase
                 'hijo' => $hijo->id,
                 'subgrupo' => $subgrupo->id,
             ]), [
-                'tip_maleta' => 'Maleta de 23 kg',
+                'tip_maleta' => Equipaje::TIPO_BODEGA,
                 'color' => 'Rojo',
                 'marca' => 'Samsonite',
                 'lugar_regis' => 'aeropuerto',
@@ -106,7 +106,7 @@ class EquipajeTcAccessTest extends TestCase
 
         $this->assertDatabaseHas('equipajes', [
             'hijo_id' => $hijo->id,
-            'tip_maleta' => 'Maleta de 23 kg',
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
             'color' => 'Rojo',
             'marca' => 'Samsonite',
         ]);
@@ -116,13 +116,13 @@ class EquipajeTcAccessTest extends TestCase
     {
         [$tc, $hijo] = $this->tcWithEnrolledStudent();
         $equipaje = Equipaje::factory()->for($hijo)->create([
-            'tip_maleta' => 'Maleta de 8 kg',
+            'tip_maleta' => Equipaje::TIPO_CABINA,
             'color' => 'Azul',
         ]);
 
         $this->actingAs($tc)
             ->put(route('equipaje.update', $equipaje), [
-                'tip_maleta' => 'Maleta de 23 kg',
+                'tip_maleta' => Equipaje::TIPO_BODEGA,
                 'color' => 'Verde',
                 'marca' => 'American',
                 'lugar_regis' => 'colegio',
@@ -131,7 +131,7 @@ class EquipajeTcAccessTest extends TestCase
 
         $this->assertDatabaseHas('equipajes', [
             'id' => $equipaje->id,
-            'tip_maleta' => 'Maleta de 23 kg',
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
             'color' => 'Verde',
             'marca' => 'American',
         ]);
@@ -159,9 +159,11 @@ class EquipajeTcAccessTest extends TestCase
         $this->actingAs($padre)
             ->post(route('equipaje.store'), [
                 'hijo_id' => $hijo->id,
-                'tip_maleta' => 'Maleta de 8 kg',
+                'tip_maleta' => Equipaje::TIPO_CABINA,
                 'color' => 'Negro',
                 'caracteristicas' => 'Tres polos y una casaca. Maleta negra con cinta roja en el asa.',
+                'estado_maleta' => 'sin_danos',
+                'conformidad' => true,
                 'images' => UploadedFile::fake()->image('frontal.jpg'),
             ])
             ->assertRedirect();
@@ -201,7 +203,7 @@ class EquipajeTcAccessTest extends TestCase
         $this->actingAs($padre)
             ->post(route('equipaje.store'), [
                 'hijo_id' => $hijo->id,
-                'tip_maleta' => 'Maleta de 23 kg',
+                'tip_maleta' => Equipaje::TIPO_BODEGA,
                 'images' => UploadedFile::fake()->image('maleta.jpg'),
             ])
             ->assertSessionHasErrors('caracteristicas');
@@ -209,11 +211,11 @@ class EquipajeTcAccessTest extends TestCase
         $this->assertDatabaseCount('equipajes', 0);
     }
 
-    public function test_parent_registration_does_not_guess_when_another_bag_is_already_unlinked(): void
+    public function test_parent_registration_links_hold_luggage_even_when_carry_on_is_unlinked(): void
     {
         $padre = User::factory()->create(['rol' => 1]);
         $hijo = Hijo::factory()->for($padre)->create();
-        Equipaje::factory()->for($hijo)->create(['tip_maleta' => 'Maleta de 8 kg']);
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => Equipaje::TIPO_CABINA]);
         $pulsera = PulseraNfc::factory()->create([
             'tipo' => PulseraNfc::TIPO_MALETA,
             'hijo_id' => $hijo->id,
@@ -221,9 +223,15 @@ class EquipajeTcAccessTest extends TestCase
             'estado' => PulseraNfc::ESTADO_ASIGNADA,
         ]);
 
-        $this->actingAs($padre)->post(route('equipaje.store'), $this->maletaPayload($hijo->id, 'Maleta de 23 kg'));
+        $this->actingAs($padre)->post(route('equipaje.store'), $this->maletaPayload($hijo->id, Equipaje::TIPO_BODEGA));
 
-        $this->assertNull($pulsera->fresh()->equipaje_id);
+        $this->assertSame(
+            Equipaje::query()
+                ->where('hijo_id', $hijo->id)
+                ->where('tip_maleta', Equipaje::TIPO_BODEGA)
+                ->value('id'),
+            $pulsera->fresh()->equipaje_id
+        );
         $this->assertSame(2, Equipaje::query()->where('hijo_id', $hijo->id)->count());
     }
 
@@ -243,13 +251,15 @@ class EquipajeTcAccessTest extends TestCase
         $etiquetas->each(fn (PulseraNfc $pulsera) => $this->assertNull($pulsera->fresh()->equipaje_id));
     }
 
-    private function maletaPayload(int $hijoId, string $tipo = 'Maleta de 8 kg'): array
+    private function maletaPayload(int $hijoId, int $tipo = Equipaje::TIPO_BODEGA): array
     {
         return [
             'hijo_id' => $hijoId,
             'tip_maleta' => $tipo,
             'color' => 'Negro',
             'caracteristicas' => 'Tres polos y una casaca. Maleta negra con cinta roja en el asa.',
+            'estado_maleta' => 'sin_danos',
+            'conformidad' => true,
             'images' => UploadedFile::fake()->image('frontal.jpg'),
             'images1' => UploadedFile::fake()->image('lateral.jpg'),
             'images2' => UploadedFile::fake()->image('cierre.jpg'),

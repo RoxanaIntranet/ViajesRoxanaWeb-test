@@ -43,6 +43,7 @@ class AssignPulseraMaleta
                     ]);
                 }
 
+                $this->assertStudentHasNoOtherLuggageTag($participante->hijo_id, null, $pulsera->id);
                 $equipajeDestino = $pulsera->equipaje_id;
 
                 if ($equipajeId) {
@@ -56,17 +57,21 @@ class AssignPulseraMaleta
                 return;
             }
 
+            $this->assertStudentHasNoOtherLuggageTag(null, $participante->id, $pulsera->id);
             $this->persistLuggageDestination($pulsera, null, $participante->id, null);
         });
     }
 
     /**
-     * Une la maleta recién registrada con su etiqueta solo si no hay ambigüedad:
-     * una etiqueta del alumno sin ficha y una sola maleta sin chip.
-     * Con dos maletas o dos etiquetas no se adivina cuál sticker es cuál pieza.
+     * La única etiqueta de maleta del alumno corresponde a su bodega de 23 kg.
+     * La cabina no participa en la vinculación NFC.
      */
     public function linkUniquePendingTag(Equipaje $equipaje): void
     {
+        if ((int) $equipaje->tip_maleta !== Equipaje::TIPO_BODEGA) {
+            return;
+        }
+
         DB::transaction(function () use ($equipaje) {
             $pendientes = PulseraNfc::query()
                 ->where('tipo', PulseraNfc::TIPO_MALETA)
@@ -81,6 +86,7 @@ class AssignPulseraMaleta
 
             $sinChip = Equipaje::query()
                 ->where('hijo_id', $equipaje->hijo_id)
+                ->where('tip_maleta', Equipaje::TIPO_BODEGA)
                 ->whereDoesntHave('pulseraNfc')
                 ->lockForUpdate()
                 ->count();
@@ -147,6 +153,7 @@ class AssignPulseraMaleta
             }
 
             $pulsera = PulseraNfc::query()->lockForUpdate()->findOrFail($pulseraId);
+            $this->assertStudentHasNoOtherLuggageTag($hijoId, $participanteId, $pulsera->id);
             $teniaDestino = $pulsera->tieneDestinoAsignado();
 
             $pulsera->fill([
@@ -177,6 +184,12 @@ class AssignPulseraMaleta
 
     private function assertEquipajeAvailable(Equipaje $equipaje, int $exceptPulseraId, ?int $hijoId): void
     {
+        if ((int) $equipaje->tip_maleta !== Equipaje::TIPO_BODEGA) {
+            throw ValidationException::withMessages([
+                'equipaje_id' => 'Solo se puede asignar la maleta de bodega de 23 kg.',
+            ]);
+        }
+
         if ($hijoId && (int) $equipaje->hijo_id !== $hijoId) {
             throw ValidationException::withMessages([
                 'equipaje_id' => 'La maleta no pertenece al alumno seleccionado.',
@@ -191,6 +204,27 @@ class AssignPulseraMaleta
         if ($existeOtraPulsera) {
             throw ValidationException::withMessages([
                 'equipaje_id' => 'La maleta seleccionada ya tiene una ficha NFC asignada.',
+            ]);
+        }
+    }
+
+    private function assertStudentHasNoOtherLuggageTag(
+        ?int $hijoId,
+        ?int $participanteId,
+        int $exceptPulseraId
+    ): void {
+        if (! $hijoId && ! $participanteId) {
+            return;
+        }
+
+        if (PulseraNfc::query()
+            ->where('tipo', PulseraNfc::TIPO_MALETA)
+            ->when($hijoId, fn ($query) => $query->where('hijo_id', $hijoId))
+            ->when($participanteId, fn ($query) => $query->where('participante_id', $participanteId))
+            ->whereKeyNot($exceptPulseraId)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'pulsera_maleta_id' => 'El alumno ya tiene una etiqueta NFC de maleta asignada.',
             ]);
         }
     }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ContactoEmergencia;
+use App\Models\Equipaje;
 use App\Models\Hijo;
 use App\Models\NutricionFicha;
 use App\Models\SaludFicha;
@@ -372,12 +373,12 @@ class FichasCompletasPdf
         };
     }
 
-    private static function tipoMaleta(?string $tipo): string
+    private static function tipoMaleta(mixed $tipo): string
     {
-        return match (self::limpio($tipo)) {
-            'Maleta de 8 kg' => 'Maleta de cabina (10 kg)',
-            'Maleta de 23 kg' => 'Maleta de bodega (23 kg)',
-            default => self::limpio($tipo) ?? 'Maleta registrada',
+        return match ((int) $tipo) {
+            Equipaje::TIPO_CABINA => 'Maleta de cabina (8 kg)',
+            Equipaje::TIPO_BODEGA => 'Maleta de bodega (23 kg)',
+            default => 'Maleta registrada',
         };
     }
 

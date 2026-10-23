@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Equipaje;
 use App\Models\Grupo;
 use App\Models\Hijo;
 use Carbon\Carbon;
@@ -66,10 +67,10 @@ class DoctorDashboardController extends Controller
                     ])
                     ->withCount([
                         'equipajes as maletas_pequenas_count' => function ($equipajeQuery) {
-                            $equipajeQuery->where('tip_maleta', 'Maleta de 8 kg');
+                            $equipajeQuery->where('tip_maleta', Equipaje::TIPO_CABINA);
                         },
                         'equipajes as maletas_grandes_count' => function ($equipajeQuery) {
-                            $equipajeQuery->where('tip_maleta', 'Maleta de 23 kg');
+                            $equipajeQuery->where('tip_maleta', Equipaje::TIPO_BODEGA);
                         },
                     ]);
             },

@@ -18,6 +18,7 @@ import {
     EQUIPAGE_IMAGE_MAX_BYTES,
     EQUIPAGE_IMAGE_MAX_DIMENSION,
 } from '@/utils/compressImageToMaxSize';
+import { TIPO_CABINA, TIPO_BODEGA, TIPOS_MALETA, tipoMaleta } from '@/utils/tipoMaleta';
 import {
     ArrowLeft,
     Briefcase,
@@ -41,19 +42,6 @@ function emptyPhotos() {
 function emptyCompressing() {
     return { images: false, images1: false, images2: false };
 }
-
-const TIPOS_MALETA = [
-    {
-        value: 'Maleta de 8 kg',
-        title: 'Maleta de cabina',
-        hint: '10 kg',
-    },
-    {
-        value: 'Maleta de 23 kg',
-        title: 'Maleta de bodega',
-        hint: '23 kg',
-    },
-];
 
 const LUGARES_REGISTRO = [
     { value: 'casa', label: 'Casa' },
@@ -98,10 +86,6 @@ function firstName(nombres) {
 
 function colorHex(colorName) {
     return COLORES_MALETA.find((color) => color.value === colorName)?.hex || '#9ca3af';
-}
-
-function tipoMaleta(value) {
-    return TIPOS_MALETA.find((tipo) => tipo.value === value) || null;
 }
 
 function lugarLabel(value) {
@@ -286,7 +270,7 @@ function MaletaFields({
                 <legend className="mb-2 text-lg font-semibold text-gray-800">Tipo de maleta</legend>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {TIPOS_MALETA.map((tipo) => {
-                        const selected = data.tip_maleta === tipo.value;
+                        const selected = Number(data.tip_maleta) === tipo.value;
 
                         return (
                             <button
@@ -467,7 +451,7 @@ function SimpleEquipajeFields({
     const galleryRef = useRef(null);
     const receiptCameraRef = useRef(null);
     const receiptGalleryRef = useRef(null);
-    const availableTypes = TIPOS_MALETA.filter((tipo) => !registeredBags.some((bag) => bag.id !== editingId && bag.tip_maleta === tipo.value));
+    const availableTypes = TIPOS_MALETA.filter((tipo) => !registeredBags.some((bag) => bag.id !== editingId && Number(bag.tip_maleta) === tipo.value));
     const photoUrl = previews.images || existingUrl;
     const selectPhoto = (event) => {
         onImage('images', event.target.files?.[0] || null);
@@ -488,7 +472,7 @@ function SimpleEquipajeFields({
                     <legend className="mb-2 font-semibold text-gray-900">¿Qué tipo de maleta registrará? *</legend>
                     <div className="grid grid-cols-2 gap-2 sm:gap-3">
                         {availableTypes.map((tipo) => {
-                            const selected = data.tip_maleta === tipo.value;
+                            const selected = Number(data.tip_maleta) === tipo.value;
                             return <button key={tipo.value} type="button" aria-pressed={selected} onClick={() => setData('tip_maleta', tipo.value)} className={`min-h-[76px] min-w-0 whitespace-normal rounded-xl border px-2 py-3 text-center text-sm font-semibold leading-snug transition-colors sm:px-4 sm:text-base ${selected ? 'border-brand bg-red-50 text-brand-dark ring-1 ring-brand' : 'border-gray-300 bg-white text-gray-900 hover:border-brand'}`}>
                                 <span className="block text-balance">{tipo.title}</span>
                                 <span className="mt-1 block text-xs font-normal sm:text-sm">{tipo.hint}</span>
@@ -496,13 +480,13 @@ function SimpleEquipajeFields({
                         })}
                     </div>
                     {availableTypes.length === 0 && <p className="rounded-xl bg-red-50 p-3 text-sm text-brand-dark">Ya registró su maleta de cabina y su maleta de bodega. No hay más tipos disponibles.</p>}
-                    {data.tip_maleta === 'Maleta de 8 kg' && (
+                    {Number(data.tip_maleta) === TIPO_CABINA && (
                         <p className="mt-2 text-sm text-gray-600">Confirme el peso permitido en su pasaje o con la agencia.</p>
                     )}
                     <FormError message={errors.tip_maleta} className="mt-2" />
                 </fieldset>}
 
-                <Field label={`${fixedType ? (data.tip_maleta === 'Maleta de 8 kg' ? 'Descripción de la maleta de cabina' : 'Descripción de la maleta de bodega') : 'Descripción del equipaje'} *`} htmlFor={`${idPrefix}-caracteristicas`} error={errors.caracteristicas}>
+                <Field label={`${fixedType ? (Number(data.tip_maleta) === TIPO_CABINA ? 'Descripción de la maleta de cabina' : 'Descripción de la maleta de bodega') : 'Descripción del equipaje'} *`} htmlFor={`${idPrefix}-caracteristicas`} error={errors.caracteristicas}>
                     <p className="mb-2 text-sm leading-snug text-gray-600">Describa el color, tamaño y características distintivas de la maleta.</p>
                     <FormTextarea
                         id={`${idPrefix}-caracteristicas`}
@@ -649,10 +633,10 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
     const student = hijos.find((child) => String(child.id) === String(form.data.hijo_id));
     const registered = student?.equipajes || [];
     const choices = [
-        { title: '1 maleta de cabina (10 kg)', types: ['Maleta de 8 kg'] },
-        { title: '1 maleta de bodega (23 kg)', types: ['Maleta de 23 kg'] },
-        { title: '2 maletas: cabina + bodega', types: ['Maleta de 8 kg', 'Maleta de 23 kg'] },
-    ].filter(({ types }) => types.every((type) => !registered.some((bag) => bag.tip_maleta === type)));
+        { title: '1 maleta de cabina (8 kg)', types: [TIPO_CABINA] },
+        { title: '1 maleta de bodega (23 kg)', types: [TIPO_BODEGA] },
+        { title: '2 maletas: cabina + bodega', types: [TIPO_CABINA, TIPO_BODEGA] },
+    ].filter(({ types }) => types.every((type) => !registered.some((bag) => Number(bag.tip_maleta) === type)));
     const updateBag = (index, field, value) => form.setData((previous) => ({ ...previous, conformidad: false, maletas: previous.maletas.map((bag, i) => i === index ? { ...bag, [field]: value } : bag) }));
     const upload = async (index, field, file) => {
         const key = `${index}-${field}`;
@@ -680,9 +664,10 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
     const pendingBags = bagRequirements.filter(({ missing }) => missing.length > 0).map(({ bag }) => bag);
     const complete = Boolean(student && form.data.maletas.length && form.data.conformidad && !uploading
         && pendingBags.length === 0
-        && form.data.maletas.every((bag) => !registered.some((existing) => existing.tip_maleta === bag.tip_maleta)));
+        && form.data.maletas.every((bag) => !registered.some((existing) => Number(existing.tip_maleta) === Number(bag.tip_maleta))));
 
-    if (registered.length > 0) {
+    // Con las dos piezas ya registradas no hay alta pendiente. Si falta un tipo, el formulario sigue visible.
+    if (registered.length > 0 && choices.length === 0) {
         if (selectedHijo || hijos.length === 1) return null;
         return <Field label="Estudiante" htmlFor="registered-luggage-student">
             <FormSelect id="registered-luggage-student" value={form.data.hijo_id} onChange={(event) => {
@@ -773,10 +758,10 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
                         }
                         const nextPreviews = {};
                         types.forEach((type, index) => {
-                            const oldIndex = form.data.maletas.findIndex((bag) => bag.tip_maleta === type);
+                            const oldIndex = form.data.maletas.findIndex((bag) => Number(bag.tip_maleta) === type);
                             ['images', 'comprobante'].forEach((field) => { nextPreviews[`${index}-${field}`] = previews[`${oldIndex}-${field}`]; });
                         });
-                        form.setData((previous) => ({ ...previous, conformidad: false, maletas: types.map((type) => previous.maletas.find((bag) => bag.tip_maleta === type) || newBag(type)) }));
+                        form.setData((previous) => ({ ...previous, conformidad: false, maletas: types.map((type) => previous.maletas.find((bag) => Number(bag.tip_maleta) === type) || newBag(type)) }));
                         setPreviews(nextPreviews); setPhotoErrors({});
                     }} /><span>{title}</span></label>;
                 })}</div>
@@ -787,7 +772,7 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
             <FormError message={form.errors.hijo_id || form.errors.maletas} />
         </section>
         {form.data.maletas.map((bag, index) => <div key={bag.tip_maleta} className="space-y-3">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-brand-dark"><Briefcase size={22} />{index + 1}. {bag.tip_maleta === 'Maleta de 8 kg' ? 'Maleta de cabina (10 kg)' : 'Maleta de bodega (23 kg)'}</h3>
+            <h3 className="flex items-center gap-2 text-lg font-bold text-brand-dark"><Briefcase size={22} />{index + 1}. {Number(bag.tip_maleta) === TIPO_CABINA ? 'Maleta de cabina (8 kg)' : 'Maleta de bodega (23 kg)'}</h3>
             <FormError message={form.errors[`maletas.${index}.tip_maleta`]} />
             <SimpleEquipajeFields idPrefix={`maleta-${index}`} fixedType showConfirmation={false} data={bag}
                 setData={(field, value) => updateBag(index, field, value)}
@@ -976,7 +961,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         comprobante: null,
         estado_maleta: '',
         conformidad: false,
-        tip_maleta: isTc ? 'Maleta de 8 kg' : '',
+        tip_maleta: isTc ? TIPO_CABINA : '',
         num_etiqueta: '',
         color: '',
         caracteristicas: '',
@@ -993,7 +978,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
         estado_maleta: '',
         conformidad: false,
         _method: 'PUT',
-        tip_maleta: 'Maleta de 8 kg',
+        tip_maleta: TIPO_CABINA,
         num_etiqueta: '',
         color: '',
         caracteristicas: '',
@@ -1068,7 +1053,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
             estado_maleta: equipaje.estado_maleta || '',
             conformidad: false,
             _method: 'PUT',
-            tip_maleta: equipaje.tip_maleta || 'Maleta de 8 kg',
+            tip_maleta: equipaje.tip_maleta || TIPO_CABINA,
             num_etiqueta: equipaje.num_etiqueta || '',
             color: equipaje.color || '',
             caracteristicas: equipaje.caracteristicas || '',
@@ -1365,7 +1350,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                     onDownload={openPdf}
                                     canDownload={isTc && hasBags}
                                     simple={!isTc}
-                                    disabled={!isTc && (!data.estado_maleta || !data.conformidad || !TIPOS_MALETA.some((tipo) => !(locationHijo?.equipajes || []).some((bag) => bag.tip_maleta === tipo.value)))}
+                                    disabled={!isTc && (!data.estado_maleta || !data.conformidad || !TIPOS_MALETA.some((tipo) => !(locationHijo?.equipajes || []).some((bag) => Number(bag.tip_maleta) === tipo.value)))}
                                 />
                             </form>}
                         </div>

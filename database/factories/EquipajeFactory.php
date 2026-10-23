@@ -14,7 +14,7 @@ class EquipajeFactory extends Factory
     {
         return [
             'hijo_id' => Hijo::factory(),
-            'tip_maleta' => $this->faker->randomElement(['Maleta de 8 kg', 'Maleta de 23 kg']),
+            'tip_maleta' => $this->faker->randomElement([Equipaje::TIPO_CABINA, Equipaje::TIPO_BODEGA]),
             'num_etiqueta' => $this->faker->optional()->regexify('[A-Z]{3}[0-9]{3}'),
             'color' => $this->faker->optional()->colorName(),
             'caracteristicas' => $this->faker->optional()->sentence(),
