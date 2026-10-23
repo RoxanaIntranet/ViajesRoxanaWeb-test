@@ -78,6 +78,7 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
     capacidad_maxima: capacidadTopeSubgrupo(capacidadDisponible),
     activo: true,
     observaciones: '',
+    url_mapa: '',
   });
 
   const closeModal = () => {
@@ -412,6 +413,19 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
                   <InputError message={errors.email_encargado_principal} className="mt-1" />
                 </div>
               </div>
+            </div>
+
+            <div>
+              <InputLabel htmlFor="url_mapa" value="Enlace del mapa GPS (opcional)" className="mb-1 text-xs" />
+              <TextInput
+                id="url_mapa"
+                type="url"
+                value={data.url_mapa}
+                onChange={(e) => setData('url_mapa', e.target.value)}
+                className={fieldClass}
+                placeholder="https://gps.viajesroxana.com/ui/sharing/..."
+              />
+              <InputError message={errors.url_mapa} className="mt-1" />
             </div>
 
             <div>

@@ -27,6 +27,21 @@ class SubgrupoGrupoRulesTest extends TestCase
         $this->assertDatabaseCount('subgrupos', 0);
     }
 
+    public function test_guarda_el_enlace_de_mapa_del_subgrupo(): void
+    {
+        $grupo = $this->grupo(capacidad: 20);
+        $enlace = 'https://gps.viajesroxana.com/ui/sharing/e16da3536884e3347bd336c97713a421';
+
+        $this->actingAs($this->admin())
+            ->post(route('subgrupos.store'), $this->payload($grupo, capacidadMaxima: 10) + ['url_mapa' => $enlace])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('subgrupos', [
+            'grupo_id' => $grupo->id,
+            'url_mapa' => $enlace,
+        ]);
+    }
+
     public function test_la_suma_de_subgrupos_no_puede_superar_la_capacidad_del_grupo(): void
     {
         $admin = $this->admin();
