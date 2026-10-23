@@ -26,7 +26,8 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
     email_encargado_secundario: '',
     capacidad_maxima: 10,
     activo: true,
-    observaciones: ''
+    observaciones: '',
+    url_mapa: '',
   });
 
   const grupoSeleccionado = grupos.find((grupo) => String(grupo.id) === String(data.grupo_id));
@@ -383,6 +384,20 @@ export default function Create({ grupos, tourCoordinadores = [] }) {
                       </svg>
                     </div>
                     <h3 className="text-lg font-semibold text-gray-900">Observaciones</h3>
+                  </div>
+
+                  <div className="mb-4">
+                    <InputLabel htmlFor="url_mapa" value="Enlace del mapa GPS" />
+                    <TextInput
+                      id="url_mapa"
+                      type="url"
+                      value={data.url_mapa}
+                      onChange={(e) => setData('url_mapa', e.target.value)}
+                      className="mt-1 block w-full"
+                      placeholder="https://gps.viajesroxana.com/ui/sharing/..."
+                    />
+                    <p className="mt-1 text-sm text-gray-600">El padre abre este enlace desde la ubicación del alumno de este subgrupo.</p>
+                    <InputError message={errors.url_mapa} className="mt-2" />
                   </div>
 
                   <div>

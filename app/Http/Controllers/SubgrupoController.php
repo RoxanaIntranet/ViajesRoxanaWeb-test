@@ -181,6 +181,7 @@ class SubgrupoController extends Controller
             'capacidad_maxima' => $this->reglasCapacidadMaxima($request),
             'activo' => 'boolean',
             'observaciones' => 'nullable|string',
+            'url_mapa' => ['nullable', 'string', 'max:500', 'url'],
         ]);
 
         $validated['tc_id'] = ! empty($validated['tc_id']) ? $validated['tc_id'] : null;
@@ -235,6 +236,7 @@ class SubgrupoController extends Controller
             'capacidad_maxima' => $this->reglasCapacidadMaxima($request, $subgrupo),
             'activo' => 'boolean',
             'observaciones' => 'nullable|string',
+            'url_mapa' => ['nullable', 'string', 'max:500', 'url'],
         ]);
 
         $validated['tc_id'] = ! empty($validated['tc_id']) ? $validated['tc_id'] : null;
