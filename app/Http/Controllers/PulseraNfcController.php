@@ -36,7 +36,6 @@ class PulseraNfcController extends Controller
 
         $grupoId = $request->integer('grupo_id');
         $writerQueue = $this->inventarioQuery($request)
-            ->where('tipo', PulseraNfc::TIPO_ALUMNO)
             ->where('estado', PulseraNfc::ESTADO_ASIGNADA)
             ->where(function (Builder $query) {
                 $query->whereNotNull('hijo_id')
@@ -46,6 +45,7 @@ class PulseraNfcController extends Controller
             ->map(fn (PulseraNfc $pulsera) => [
                 'id' => $pulsera->id,
                 'token' => $pulsera->token,
+                'tipo' => $pulsera->tipo,
                 'url_publica' => $pulsera->url_publica,
                 'alumno' => $pulsera->hijo?->nombres
                     ?? $pulsera->participante?->nombres
@@ -251,7 +251,11 @@ class PulseraNfcController extends Controller
                 'integer',
                 Rule::exists('participantes', 'id')->where('estado', Participante::ESTADO_PENDIENTE),
             ],
-            'equipaje_id' => ['nullable', 'integer', 'exists:equipajes,id'],
+            'equipaje_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('equipajes', 'id')->where('tip_maleta', Equipaje::TIPO_BODEGA),
+            ],
         ];
     }
 
@@ -372,6 +376,7 @@ class PulseraNfcController extends Controller
     private function getEquipajesForForm()
     {
         return Equipaje::query()
+            ->where('tip_maleta', Equipaje::TIPO_BODEGA)
             ->select([
                 'id',
                 'hijo_id',
@@ -421,6 +426,7 @@ class PulseraNfcController extends Controller
                     'hijo.pulserasMaleta:id,hijo_id,nombre,token,estado,tipo,equipaje_id',
                     'hijo.pulserasMaleta.equipaje:id,tip_maleta,num_etiqueta,color,marca',
                     'hijo.equipajes' => fn ($query) => $query
+                        ->where('tip_maleta', Equipaje::TIPO_BODEGA)
                         ->select(['id', 'hijo_id', 'tip_maleta', 'num_etiqueta', 'color', 'marca'])
                         ->orderByDesc('id'),
                     'hijo.equipajes.pulseraNfc:id,equipaje_id',

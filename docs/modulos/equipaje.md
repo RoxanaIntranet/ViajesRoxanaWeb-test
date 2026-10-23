@@ -56,9 +56,9 @@ Si el padre todavía no vinculó un hijo, la pantalla pide volver al inicio. No 
 `AssignPulseraMaleta::linkUniquePendingTag` corre dentro de la misma transacción del alta. Une la maleta recién creada con una pulsera de tipo maleta **solo** cuando se cumplen las dos condiciones:
 
 1. El alumno tiene **una** etiqueta (`tipo = maleta`, `hijo_id` del alumno, `equipaje_id` vacío).
-2. Ese alumno tiene **una** sola maleta sin chip.
+2. Ese alumno tiene **una** sola maleta de bodega de 23 kg sin chip.
 
-Con dos maletas o dos etiquetas el sistema no adivina cuál sticker es cuál pieza y deja `equipaje_id` en null. El administrador las une a mano desde el inventario NFC. Ver [pulseraNFC.md](./pulseraNFC.md).
+La maleta de cabina no participa en la asignación NFC. Si la etiqueta fue preasignada antes de que el padre registrara el equipaje, al crear la bodega se completa automáticamente `equipaje_id`. Ver [pulseraNFC.md](./pulseraNFC.md).
 
 ### Editar y eliminar
 
@@ -214,7 +214,7 @@ Las rutas con sesión viven bajo `auth` + `nocache`. Quien puede tocar un hijo l
 2. Cada alta exige las tres fotos. Editar puede dejar las que ya estaban.
 3. El tipo solo admite `8` (cabina) o `23` (bodega).
 4. Se pueden registrar varias piezas por hijo. El botón pasa a “Registrar otra maleta” cuando ya hay al menos una.
-5. La etiqueta NFC se pega sola únicamente con una etiqueta pendiente y una maleta sin chip. En cualquier otro conteo no se asigna.
+5. Cada alumno admite una sola etiqueta NFC de maleta, destinada únicamente a su bodega de 23 kg.
 6. El WhatsApp sale al crear, no al editar ni al eliminar, y siempre al padre de la cuenta.
 7. Un fallo de WhatsApp no revierte el registro.
 8. Borrar la maleta suelta la pulsera: si no queda asignada a hijo ni a preinscrito, el estado vuelve a Disponible.

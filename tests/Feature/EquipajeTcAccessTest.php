@@ -162,6 +162,8 @@ class EquipajeTcAccessTest extends TestCase
                 'tip_maleta' => Equipaje::TIPO_CABINA,
                 'color' => 'Negro',
                 'caracteristicas' => 'Tres polos y una casaca. Maleta negra con cinta roja en el asa.',
+                'estado_maleta' => 'sin_danos',
+                'conformidad' => true,
                 'images' => UploadedFile::fake()->image('frontal.jpg'),
             ])
             ->assertRedirect();
@@ -209,7 +211,7 @@ class EquipajeTcAccessTest extends TestCase
         $this->assertDatabaseCount('equipajes', 0);
     }
 
-    public function test_parent_registration_does_not_guess_when_another_bag_is_already_unlinked(): void
+    public function test_parent_registration_links_hold_luggage_even_when_carry_on_is_unlinked(): void
     {
         $padre = User::factory()->create(['rol' => 1]);
         $hijo = Hijo::factory()->for($padre)->create();
@@ -223,7 +225,13 @@ class EquipajeTcAccessTest extends TestCase
 
         $this->actingAs($padre)->post(route('equipaje.store'), $this->maletaPayload($hijo->id, Equipaje::TIPO_BODEGA));
 
-        $this->assertNull($pulsera->fresh()->equipaje_id);
+        $this->assertSame(
+            Equipaje::query()
+                ->where('hijo_id', $hijo->id)
+                ->where('tip_maleta', Equipaje::TIPO_BODEGA)
+                ->value('id'),
+            $pulsera->fresh()->equipaje_id
+        );
         $this->assertSame(2, Equipaje::query()->where('hijo_id', $hijo->id)->count());
     }
 
@@ -243,13 +251,15 @@ class EquipajeTcAccessTest extends TestCase
         $etiquetas->each(fn (PulseraNfc $pulsera) => $this->assertNull($pulsera->fresh()->equipaje_id));
     }
 
-    private function maletaPayload(int $hijoId, int $tipo = Equipaje::TIPO_CABINA): array
+    private function maletaPayload(int $hijoId, int $tipo = Equipaje::TIPO_BODEGA): array
     {
         return [
             'hijo_id' => $hijoId,
             'tip_maleta' => $tipo,
             'color' => 'Negro',
             'caracteristicas' => 'Tres polos y una casaca. Maleta negra con cinta roja en el asa.',
+            'estado_maleta' => 'sin_danos',
+            'conformidad' => true,
             'images' => UploadedFile::fake()->image('frontal.jpg'),
             'images1' => UploadedFile::fake()->image('lateral.jpg'),
             'images2' => UploadedFile::fake()->image('cierre.jpg'),

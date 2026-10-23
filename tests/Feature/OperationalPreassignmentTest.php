@@ -12,7 +12,9 @@ use App\Models\PulseraNfc;
 use App\Models\Subgrupo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class OperationalPreassignmentTest extends TestCase
@@ -83,6 +85,7 @@ class OperationalPreassignmentTest extends TestCase
     public function test_linking_transfers_luggage_nfc_without_changing_token(): void
     {
         Bus::fake();
+        Storage::fake('public');
 
         $parent = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
         [$paquete, $grupo] = $this->viaje();
@@ -121,6 +124,29 @@ class OperationalPreassignmentTest extends TestCase
             'token' => $pulseraMaleta->token,
             'equipaje_id' => null,
         ]);
+
+        // La cabina no debe impedir que la etiqueta anticipada se una a la bodega.
+        Equipaje::factory()->for($hijo)->create(['tip_maleta' => Equipaje::TIPO_CABINA]);
+
+        $this->actingAs($parent)
+            ->post(route('equipaje.store'), [
+                'hijo_id' => $hijo->id,
+                'conformidad' => true,
+                'maletas' => [[
+                    'tip_maleta' => Equipaje::TIPO_BODEGA,
+                    'caracteristicas' => 'Maleta negra de bodega con cinta roja en el asa.',
+                    'estado_maleta' => 'sin_danos',
+                    'images' => UploadedFile::fake()->image('bodega.jpg'),
+                    'tiene_comprobante' => 'no',
+                ]],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $equipajeBodega = $hijo->equipajes()
+            ->where('tip_maleta', Equipaje::TIPO_BODEGA)
+            ->firstOrFail();
+
+        $this->assertSame($equipajeBodega->id, $pulseraMaleta->fresh()->equipaje_id);
     }
 
     public function test_pending_preassignment_blocks_legacy_inscription_from_overfilling_subgroup(): void
@@ -226,7 +252,7 @@ class OperationalPreassignmentTest extends TestCase
         ]);
     }
 
-    public function test_check_in_can_add_another_luggage_nfc_when_student_bracelet_is_resent(): void
+    public function test_check_in_rejects_second_luggage_nfc_when_student_bracelet_is_resent(): void
     {
         $admin = $this->admin();
         $parent = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
@@ -265,7 +291,7 @@ class OperationalPreassignmentTest extends TestCase
                 'pulsera_id' => $pulseraAlumno->id,
                 'pulsera_maleta_id' => $pulseraMaletaNueva->id,
             ])
-            ->assertSessionDoesntHaveErrors();
+            ->assertSessionHasErrors('pulsera_maleta_id');
 
         $this->assertDatabaseHas('pulseras_nfc', [
             'id' => $pulseraAlumno->id,
@@ -280,10 +306,9 @@ class OperationalPreassignmentTest extends TestCase
         ]);
         $this->assertDatabaseHas('pulseras_nfc', [
             'id' => $pulseraMaletaNueva->id,
-            'hijo_id' => $hijo->id,
+            'hijo_id' => null,
             'participante_id' => null,
-            'tipo' => PulseraNfc::TIPO_MALETA,
-            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
         ]);
     }
 
@@ -430,11 +455,11 @@ class OperationalPreassignmentTest extends TestCase
         $this->assertNull($participante->fresh()->subgrupo_id);
     }
 
-    public function test_check_in_search_shows_unlinked_luggage_and_tag_status(): void
+    public function test_check_in_search_only_offers_hold_luggage_for_nfc(): void
     {
         $admin = $this->admin();
         [$participante, $hijo] = $this->alumnoVinculado('70000021');
-        $conFicha = Equipaje::factory()->for($hijo)->create([
+        Equipaje::factory()->for($hijo)->create([
             'tip_maleta' => Equipaje::TIPO_BODEGA,
             'num_etiqueta' => 'AZUL',
         ]);
@@ -442,27 +467,18 @@ class OperationalPreassignmentTest extends TestCase
             'tip_maleta' => Equipaje::TIPO_CABINA,
             'num_etiqueta' => 'MF-01',
         ]);
-        $this->pulsera([
-            'hijo_id' => $hijo->id,
-            'tipo' => PulseraNfc::TIPO_MALETA,
-            'equipaje_id' => $conFicha->id,
-        ]);
-
         $this->actingAs($admin)
-            ->get(route('check-in.index', ['search' => $participante->doc_numero]))
+            ->get(route('Fichas-nfc.index', [
+                'assign' => 1,
+                'assign_search' => $participante->doc_numero,
+            ]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('CheckIn/Index')
-                ->has('participantes', 1)
-                ->has('participantes.0.hijo.equipajes', 2)
-                ->has('participantes.0.hijo.pulseras_maleta', 1)
-                ->where('participantes.0.hijo.pulseras_maleta.0.equipaje.num_etiqueta', 'AZUL')
-                ->where('participantes.0.hijo.equipajes', function ($equipajes) {
-                    $sinFicha = collect($equipajes)->filter(fn ($equipaje) => $equipaje['pulsera_nfc'] === null);
-
-                    return $sinFicha->count() === 1
-                        && $sinFicha->first()['num_etiqueta'] === 'MF-01';
-                })
+                ->component('PulseraNfc/Index')
+                ->has('checkIn.participantes', 1)
+                ->has('checkIn.participantes.0.hijo.equipajes', 1)
+                ->where('checkIn.participantes.0.hijo.equipajes.0.tip_maleta', Equipaje::TIPO_BODEGA)
+                ->where('checkIn.participantes.0.hijo.equipajes.0.num_etiqueta', 'AZUL')
             );
     }
 

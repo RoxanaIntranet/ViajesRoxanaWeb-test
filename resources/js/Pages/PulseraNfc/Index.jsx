@@ -662,7 +662,7 @@ export default function Index({
     if (!writerQueue.length) {
       showError(
         'Sin pulseras para grabar',
-        'No hay pulseras de alumno asignadas que coincidan con los filtros actuales.'
+        'No hay fichas NFC asignadas que coincidan con los filtros actuales.'
       );
       return;
     }
@@ -1165,13 +1165,16 @@ export default function Index({
               </div>
               <h2 className="mt-5 text-3xl font-bold text-gray-900">Grabación terminada</h2>
               <p className="mt-3 text-base text-gray-600">
-                Se grabaron correctamente {queue.length} pulseras NFC.
+                Se grabaron correctamente {queue.length} fichas NFC.
               </p>
             </>
           ) : (
             <>
               <p className="text-sm font-semibold uppercase tracking-widest text-red-600">
-                Grabando pulsera {currentIndex + 1} de {queue.length}
+                Grabando ficha {currentIndex + 1} de {queue.length}
+              </p>
+              <p className="mt-2 text-sm font-semibold text-gray-500">
+                {destinoLabels[currentBulkItem?.tipo] || 'Ficha NFC'}
               </p>
               <h2 className="mt-4 break-words text-3xl font-bold leading-tight text-gray-950 sm:text-4xl">
                 {currentBulkItem?.alumno}
@@ -1194,8 +1197,8 @@ export default function Index({
                 {readerState === 'success' && (
                   <>
                     <div className="text-4xl text-emerald-600">✓</div>
-                    <p className="mt-2 text-xl font-bold text-emerald-900">Pulsera grabada correctamente</p>
-                    <p className="mt-2 text-sm text-emerald-700">Retírela. Preparando al siguiente alumno...</p>
+                    <p className="mt-2 text-xl font-bold text-emerald-900">Ficha grabada correctamente</p>
+                    <p className="mt-2 text-sm text-emerald-700">Retírela. Preparando la siguiente ficha...</p>
                   </>
                 )}
                 {readerState === 'error' && (
