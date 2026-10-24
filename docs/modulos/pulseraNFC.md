@@ -76,6 +76,10 @@ Admin / rol 2 / doctor: + nutrición
   ↓
 Opcional: POST /ficha/{token}/asistencia → notificación pendiente
   ↓
+Si un administrador o TC abre la ficha y hay un modo NFC activo
+  → el GET encola el mensaje de ese modo al padre y al primer contacto
+  (una vez por alumno y por día). Ver [modos-nfc.md](./modos-nfc.md)
+  ↓
 Admin / TC / doctor: POST /ficha/{token}/whatsapp → encola plantilla (itinerario + mapa) al padre y emergencia
 queue:work → WhatsApp json.pe + notificacion (enviado / fallo)
 ```
@@ -93,6 +97,9 @@ Si no: ficha pendiente (la etiqueta ya identifica al alumno).
 Registrar el formulario no llena `equipaje_id`, salvo una etiqueta sin ficha y una sola maleta sin chip.
   ↓
 Opcional: GET /ficha/maleta/{token}/pdf
+  ↓
+Si un administrador o TC abre la ficha y hay un modo NFC activo
+  → el mismo GET encola el mensaje de ese modo (el chip de maleta no usa otro modo)
   ↓
 Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al padre y emergencia
 ```
@@ -286,6 +293,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 ## Relación con otros módulos
 
 - **Equipaje:** ficha opcional de pulseras tipo maleta; el NFC se asigna primero al alumno. También existe consulta pública por DNI (`/tag/{dni_hijo}`).
+- **Modos NFC:** con un modo activo, el administrador o TC no pulsa el botón. Abrir la ficha del alumno o la de la maleta encola el mensaje guardado en ese modo, una vez por alumno y por día, y muestra el resultado en ambas fichas. El botón manual sigue para el doctor y para enviar un texto distinto. Ver [modos-nfc.md](./modos-nfc.md).
 - **Trazabilidad:** independiente del escaneo; comparte itinerario del grupo, enlace de mapa y plantilla de WhatsApp con el envío desde la ficha NFC ([trazabilidad.md](./trazabilidad.md)).
 - **Notificaciones:** acumulan solicitudes NFC en estado pendiente.
 - **Perfil hijo:** origen de fichas de salud y nutrición mostradas en la ficha alumno.

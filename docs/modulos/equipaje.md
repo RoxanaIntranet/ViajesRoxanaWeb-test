@@ -118,6 +118,8 @@ Si no: la ficha sigue pendiente
 
 Registrar el formulario no llena `equipaje_id` por sí solo, salvo el caso único de arriba. Un administrador, un TC o un doctor autenticado puede enviar desde esa ficha el parte del viaje (itinerario + mapa), que es el WhatsApp de trazabilidad, no el aviso de registro. El PDF de esa ficha usa `resources/views/equipaje/ficha-publica-pdf.blade.php`.
 
+Si un administrador o TC abre esa ficha y hay un modo NFC activo, el aviso del modo sale solo, al padre y al primer contacto, sin pulsar el botón. La etiqueta de maleta usa el mismo modo que la pulsera del alumno y la pantalla confirma si el mensaje quedó en cola o si hubo un error. Escanear las dos el mismo día no manda el mensaje dos veces. El detalle está en [modos-nfc.md](./modos-nfc.md).
+
 ---
 
 ## Datos de cada maleta

@@ -131,11 +131,11 @@ class NfcModeTest extends TestCase
     }
 
 
-    public function test_bracelet_url_uses_configured_base_instead_of_request_host(): void
+    public function test_bracelet_url_uses_application_url_instead_of_request_host(): void
     {
-        config(['nfc.base_url' => 'https://test.example/nfc']);
+        config(['app.url' => 'https://test.example']);
         $bracelet = new PulseraNfc(['tipo' => PulseraNfc::TIPO_ALUMNO, 'token' => 'ABC123']);
-        $this->assertSame('https://test.example/nfc'.route('ficha-publica.show', ['token' => 'ABC123'], false), $bracelet->url_publica);
+        $this->assertSame('https://test.example'.route('ficha-publica.show', ['token' => 'ABC123'], false), $bracelet->url_publica);
     }
 
     protected function setUp(): void
@@ -222,6 +222,61 @@ class NfcModeTest extends TestCase
         );
 
         $this->assertSame(1, NfcModeScan::query()->where('nfc_mode_id', $mode->id)->count());
+    }
+
+    public function test_tc_triggers_active_mode_from_luggage_card_but_parent_and_doctor_do_not(): void
+    {
+        Bus::fake();
+
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'is_admin' => false, 'estado' => true]);
+        $doctor = User::factory()->create(['rol' => User::ROL_DOCTOR, 'is_admin' => false, 'estado' => true]);
+        $parent = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'is_admin' => false,
+            'phone' => '987654321',
+            'estado' => true,
+        ]);
+        $child = Hijo::factory()->for($parent, 'user')->create([
+            'nombres' => 'Mateo Ruiz',
+            'nums_emergencia' => [],
+        ]);
+        $luggageTag = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $child->id,
+            'tipo' => PulseraNfc::TIPO_MALETA,
+        ]);
+        $mode = NfcMode::create([
+            'name' => 'Maleta recibida',
+            'type' => 'custom',
+            'message' => 'La maleta de {hijo} fue recibida.',
+            'color' => 'green',
+            'visibility' => 'luggage',
+            'is_active' => true,
+            'activated_at' => now(),
+        ]);
+
+        foreach ([$parent, $doctor] as $user) {
+            $this->actingAs($user)
+                ->get(route('ficha-publica.maleta', $luggageTag->token))
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page->where('automatic_mode_result', null));
+        }
+        Bus::assertNothingDispatched();
+
+        $this->actingAs($tc)
+            ->get(route('ficha-publica.maleta', $luggageTag->token))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('automatic_mode_result.status', 'queued')
+                ->where('automatic_mode_result.mode.name', 'Maleta recibida'));
+
+        Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
+        $this->assertDatabaseHas('nfc_mode_scans', [
+            'nfc_mode_id' => $mode->id,
+            'pulsera_nfc_id' => $luggageTag->id,
+            'hijo_id' => $child->id,
+            'scanned_by' => $tc->id,
+            'status' => NfcModeScan::STATUS_QUEUED,
+        ]);
     }
 
     public function test_same_event_can_run_next_day_and_manual_resend_is_explicit(): void

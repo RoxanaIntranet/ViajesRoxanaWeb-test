@@ -380,6 +380,7 @@ En el viaje, el estudiante lleva una pulsera. Al escanearla:
 - Un visitante ve datos básicos, contactos de emergencia y datos del viaje.
 - El personal autorizado puede ver salud (y nutrición, según su rol).
 - Un administrador, un TC o un doctor autenticado puede enviarte un parte del viaje (itinerario + mapa), igual que en trazabilidad.
+- Si el equipo dejó un modo NFC activo, el administrador o TC no escribe el mensaje en cada pulsera. Al abrir la ficha del alumno o la de la maleta, el padre recibe el aviso de ese momento (salida, llegada u otro) y, si existe, también el primer contacto de emergencia. El mismo aviso no se repite ese día. En el mapa, el punto pasa de pendiente a realizado en el recorrido del hijo o en el de la maleta, según cómo se configuró el modo.
 
 Mensaje para familias: *“La pulsera no reemplaza al coordinador: es una ficha de apoyo si hay una emergencia.”*
 
@@ -400,6 +401,7 @@ También existe una consulta de equipaje con el DNI del alumno, distinta del esc
 | Entra con código | Código de 6 dígitos | Código de 6 dígitos (si elige WhatsApp) |
 | Registra una maleta | — | Aviso de registro (cuando está activo) |
 | Hay un parte del viaje | — | Mensaje + mapa |
+| Un administrador o TC escanea la pulsera o la maleta con un modo NFC activo | — | El mensaje de ese modo, una vez ese día |
 | Familiar extra con avisos activos | — | Los mismos partes del viaje |
 
 ---

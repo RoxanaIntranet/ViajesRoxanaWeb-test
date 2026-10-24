@@ -61,7 +61,7 @@ class PulseraNfc extends Model
 
     public function getUrlPublicaAttribute(): string
     {
-        return rtrim(config('nfc.base_url'), '/').route(
+        return rtrim(config('app.url'), '/').route(
             $this->esMaleta() ? 'ficha-publica.maleta' : 'ficha-publica.show',
             ['token' => $this->token], false,
         );

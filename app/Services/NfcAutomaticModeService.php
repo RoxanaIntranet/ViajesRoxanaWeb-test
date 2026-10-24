@@ -17,14 +17,14 @@ use Throwable;
 class NfcAutomaticModeService
 {
     /**
-     * Envía el aviso del modo activo cuando un administrador abre una pulsera.
+     * Envía el aviso del modo activo cuando un administrador o TC abre una pulsera.
      * La llave temporal evita duplicados por doble toque o recarga del navegador.
      *
      * @return array{status:string,mode:?array,message:string}|null
      */
     public function handle(PulseraNfc $pulsera, ?User $scanner): ?array
     {
-        if (! $scanner?->isAdmin() || ! Schema::hasTable('nfc_modes')) {
+        if ((! $scanner?->isAdmin() && ! $scanner?->isTc()) || ! Schema::hasTable('nfc_modes')) {
             return null;
         }
 
@@ -34,11 +34,17 @@ class NfcAutomaticModeService
             return null;
         }
 
+        $modeData = ['id' => $mode->id, 'name' => $mode->name, 'color' => $mode->color];
         $hijo = $pulsera->hijo ?? $pulsera->equipaje?->hijo;
-        if (!$hijo) return null;
+        if (! $hijo) {
+            return [
+                'status' => 'failed',
+                'mode' => $modeData,
+                'message' => 'No se pudo enviar: la ficha todavía no tiene un alumno vinculado.',
+            ];
+        }
 
         $inscripcion = app(TripTrackingService::class)->enrollment($hijo);
-        $modeData = ['id' => $mode->id, 'name' => $mode->name, 'color' => $mode->color];
         $lockKey = "nfc-auto-mode:{$mode->id}:pulsera:{$pulsera->id}";
 
         if (! Cache::add($lockKey, true, now()->addSeconds(45))) {
@@ -49,7 +55,23 @@ class NfcAutomaticModeService
             ];
         }
 
-        return $this->dispatchToChild($mode, $hijo, $scanner, $pulsera, $inscripcion);
+        try {
+            return $this->dispatchToChild($mode, $hijo, $scanner, $pulsera, $inscripcion);
+        } catch (Throwable $exception) {
+            Log::error('No se pudo procesar el modo NFC automático.', [
+                'mode_id' => $mode->id,
+                'pulsera_id' => $pulsera->id,
+                'hijo_id' => $hijo->id,
+                'scanner_id' => $scanner->id,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return [
+                'status' => 'failed',
+                'mode' => $modeData,
+                'message' => 'No se pudo programar el WhatsApp. Vuelve a escanear en unos segundos.',
+            ];
+        }
     }
 
     /**
