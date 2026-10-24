@@ -10,7 +10,6 @@ GPS_USER_EMAIL=
 GPS_USER_PASSWORD=
 GPS_API_HASH=
 GPS_TIMEZONE=America/Lima
-NFC_BASE_URL="${APP_URL}"
 ```
 
 Completar `GPS_API_HASH` o el par `GPS_USER_EMAIL` / `GPS_USER_PASSWORD`. Las credenciales se usan solo en el servidor. `GPS_TIMEZONE` interpreta fechas del proveedor que no incluyen zona horaria; debe coincidir con su configuración. No se inventa una hora de actualización si el dispositivo no la informa.
@@ -23,6 +22,8 @@ En **Grupos → Crear/Editar → GPS del grupo**, elegir el dispositivo real. El
 
 Al guardar un modo con **Visualizar Hijo** o **Visualizar Maleta**, su nombre aparece en el recorrido correspondiente como **Pendiente de escaneo**, incluso si el modo todavía no está activo. Activar el modo controla el procesamiento de escaneos. Un escaneo confirma el punto con fecha y responsable, sin duplicar el punto pendiente. Los modos son globales, como en la configuración NFC existente, y los escaneos confirmados se filtran por alumno y grupo.
 
+Con un modo activo, el administrador o TC no redacta el WhatsApp en cada pulsera. Abrir la ficha pública del alumno (`/ficha/{token}`) o la de la maleta (`/ficha/maleta/{token}`) encola el mensaje de ese modo al padre y al primer contacto de emergencia, una vez por alumno y por día. El chip no elige el modo: las dos fichas usan el que está en vivo y muestran si el aviso quedó en cola, ya estaba registrado o no pudo programarse. Un doctor, padre o visitante no dispara ese envío. El recorrido del padre usa la visibilidad del modo (`child` en el mapa del hijo, `luggage` en el de la maleta). El detalle operativo está en [modulos/modos-nfc.md](modulos/modos-nfc.md).
+
 Cada modo permite elegir **Visualizar Hijo**, **Visualizar Maleta** o **No visualizar**. El escaneo guarda nombre del evento, grupo, visibilidad y administrador. El historial usa estos datos aunque después se edite el modo. Los modos y escaneos anteriores a la migración quedan internos hasta que se configure la visibilidad para nuevos escaneos.
 
 Los avisos se encolan para el padre y los contactos de emergencia habilitados, sin repetir teléfonos. Se incluyen números antiguos que no tienen un contacto estructurado; se respetan las preferencias de notificación de los contactos estructurados. El punto de control se registra también si no hay teléfonos o falla el envío.
@@ -31,9 +32,11 @@ Los botones de variables son los mismos de Mensajería. `{mapa}` usa las coorden
 
 ## URL de grabación de pulseras
 
-`config/nfc.php` lee `NFC_BASE_URL`, con respaldo en `APP_URL`. `App\Models\PulseraNfc::getUrlPublicaAttribute()` concatena el dominio configurado y la ruta correspondiente a alumno o maleta. La grabación individual, por lote, copia y Excel consumen `url_publica` del backend.
+`App\Models\PulseraNfc::getUrlPublicaAttribute()` usa directamente `APP_URL` (`config('app.url')`) y concatena la ruta correspondiente a alumno o maleta. La grabación individual, por lote, copia y Excel consumen `url_publica` del backend. No existe una segunda variable exclusiva para NFC.
 
 Configurar un dominio público HTTPS antes de grabar pulseras que se usarán fuera del entorno local. Cambiar la configuración no reescribe las pulseras físicas ya grabadas.
+
+En desarrollo con `php artisan serve`, usar `APP_URL=http://localhost:8000`. Abrir `http://localhost/ficha/...` sin el puerto 8000 entra al Apache local, no a Laravel, y devuelve su página “Objeto no localizado”. Desde otro celular, `localhost` apunta al propio teléfono: para una prueba física se necesita la IP LAN del equipo con el servidor escuchando en `0.0.0.0`, o un dominio/túnel HTTPS accesible.
 
 ## Puesta en marcha
 

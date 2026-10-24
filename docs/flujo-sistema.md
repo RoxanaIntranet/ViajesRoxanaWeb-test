@@ -26,7 +26,7 @@ En el viaje la señal de internet es baja. Esa es la debilidad operativa: asigna
 
 Los envíos salen de la petición HTTP y quedan en cola. En el servidor de DigitalOcean, Supervisor mantiene `php artisan queue:work` en ejecución. El navegador guarda y sigue; el worker envía cuando el servidor tiene red. Sin ese proceso, los jobs se quedan en la tabla `jobs`.
 
-Aplica a trazabilidad, WhatsApp desde la ficha NFC, bienvenida, vinculación, fichas completas y recuperación de contraseña. Ver [modulos/trazabilidad.md](modulos/trazabilidad.md), [modulos/pulseraNFC.md](modulos/pulseraNFC.md) y [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
+Aplica a trazabilidad, WhatsApp desde la ficha NFC, el modo NFC automático, bienvenida, vinculación, fichas completas y recuperación de contraseña. Ver [modulos/trazabilidad.md](modulos/trazabilidad.md), [modulos/pulseraNFC.md](modulos/pulseraNFC.md), [modulos/modos-nfc.md](modulos/modos-nfc.md) y [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
 
 ## Tecnologías utilizadas
 
@@ -235,6 +235,7 @@ El TC no dispone del panel administrativo general ni de acceso a subgrupos ajeno
 4. **Maleta** (`/ficha/maleta/{token}`): muestra al dueño, el viaje y, si el padre ya registró la pieza, los datos del equipaje. Funciona aunque aún no haya fotos.
 5. En ficha de alumno, el visitante puede enviar `POST /ficha/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
 6. En la ficha del alumno y en la de la maleta, un administrador, un TC o un doctor autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha). El tipo `seguimiento` exige el enlace del mapa y usa la plantilla fija. Los otros tipos envían el texto del itinerario y reemplazan los huecos; el mapa solo hace falta si el texto lo incluye. El POST encola `SendTrazabilidadWhatsAppJob`. json.pe no corre en esa petición: `queue:work` envía y registra cada aviso en `notificaciones`. El limiter `ficha-whatsapp` permite 90 envíos/min por usuario autenticado (recorrer un bus) y 5/min por IP anónima.
+7. Si hay un modo NFC activo, el administrador o TC no necesita ese botón. Abrir la ficha del alumno o la de la maleta encola el mensaje guardado en el modo, al padre y al primer contacto, una vez por alumno y por día. Ambas fichas muestran el resultado inmediato. Un doctor, padre o visitante no dispara ese envío automático. Detalle en [modulos/modos-nfc.md](modulos/modos-nfc.md).
 
 La asistencia se registra en la base de datos. Su entrega posterior depende del procesamiento de notificaciones pendientes configurado con Twilio. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
 

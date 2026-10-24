@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Head } from '@inertiajs/react';
+import AutomaticModeResult from '@/Pages/FichaPublicaNfc/AutomaticModeResult';
 import { useWhatsAppPadreNfc, WhatsAppPadreModal } from '@/Pages/FichaPublicaNfc/WhatsAppPadreModal';
 import {
   Briefcase,
@@ -414,6 +415,7 @@ export default function Show({
   token = null,
   ficha = null,
   motivo = null,
+  automatic_mode_result = null,
 }) {
   const [selectedImage, setSelectedImage] = useState(null);
   const whatsapp = useWhatsAppPadreNfc(token, ficha);
@@ -441,6 +443,7 @@ export default function Show({
       <StatusBadge disponible={disponible} />
 
       <div className="mx-auto max-w-lg space-y-4 px-4 pb-8 sm:px-6">
+        <AutomaticModeResult result={automatic_mode_result} />
         {disponible ? (
           <>
             <SuitcaseCard ficha={ficha} token={token} />

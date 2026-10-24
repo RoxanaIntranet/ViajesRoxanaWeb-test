@@ -170,6 +170,8 @@ Queda una alerta para el equipo. Si la situación es urgente, llama también al 
 
 El mensaje llega al apoderado y, si existe, al contacto de emergencia. El mismo número no se avisa dos veces.
 
+Ese botón es el envío manual. El modo NFC automático solo se dispara cuando un administrador o TC abre la ficha. Si escaneas como doctor, aunque haya un modo activo, el WhatsApp no sale solo: usa este botón cuando la familia deba recibir un parte.
+
 1. Pulsa **Enviar WhatsApp a Apoderado**.
 2. Revisa los teléfonos de arriba (apoderado y emergencia).
 3. Si el viaje dura varios días, elige el **día del viaje**.
