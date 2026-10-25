@@ -69,10 +69,8 @@ class FamilyLuggageRegistrationTest extends TestCase
         $saved = $child->equipajes()->where('tip_maleta', Equipaje::TIPO_BODEGA)->firstOrFail();
         $this->assertTrue($saved->tiene_comprobante);
         $this->assertNotNull($saved->conformidad_at);
-        $this->assertFileExists(public_path($saved->images));
-        $this->assertFileExists(public_path($saved->comprobante));
-        @unlink(public_path($saved->images));
-        @unlink(public_path($saved->comprobante));
+        Storage::disk('public')->assertExists($saved->images);
+        Storage::disk('public')->assertExists($saved->comprobante);
     }
 
     public function test_incomplete_second_bag_prevents_saving_both(): void

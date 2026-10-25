@@ -141,7 +141,7 @@ class PaqueteController extends Controller
     }
 
     /**
-     * null: no envió foto. false: no se pudo escribir en public/img/paquetes.
+     * null: no envió foto. false: storage no pudo guardar el archivo.
      */
     private function saveImage(Request $request): string|false|null
     {
@@ -161,7 +161,7 @@ class PaqueteController extends Controller
     private function imageNotSaved(Request $request): RedirectResponse
     {
         return Redirect::back()
-            ->withErrors(['imagen' => 'No se pudo guardar la imagen. La carpeta public/img/paquetes debe poder recibir archivos.'])
+            ->withErrors(['imagen' => 'No se pudo guardar la imagen.'])
             ->withInput($request->except('imagen'));
     }
 }

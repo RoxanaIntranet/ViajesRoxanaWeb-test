@@ -6,6 +6,7 @@ use App\Models\Paquete;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PaqueteStoreTest extends TestCase
@@ -19,6 +20,7 @@ class PaqueteStoreTest extends TestCase
             'rol' => User::ROL_ADMIN,
         ]);
 
+        Storage::fake('public');
         $file = UploadedFile::fake()->image('cusco.jpg');
 
         $this->actingAs($admin)
@@ -35,11 +37,11 @@ class PaqueteStoreTest extends TestCase
 
         $this->assertNotNull($paquete);
         $this->assertNotNull($paquete->imagen);
-        $this->assertStringStartsWith('img/paquetes/', $paquete->imagen);
-        $this->assertSame('/' . $paquete->imagen, $paquete->imagen_url);
-        $this->assertFileExists(public_path($paquete->imagen));
+        $this->assertStringStartsWith('paquetes/', $paquete->imagen);
+        $this->assertSame('/media/'.$paquete->imagen, $paquete->imagen_url);
+        Storage::disk('public')->assertExists($paquete->imagen);
 
-        unlink(public_path($paquete->imagen));
+        $this->get($paquete->imagen_url)->assertOk();
     }
 
     public function test_admin_can_create_paquete_without_image(): void
@@ -78,6 +80,6 @@ class PaqueteStoreTest extends TestCase
             'imagen' => 'paquetes/foto-guardada-en-storage.webp',
         ]);
 
-        $this->assertSame('/img/paquetes/foto-guardada-en-storage.webp', $paquete->imagen_url);
+        $this->assertSame('/media/paquetes/foto-guardada-en-storage.webp', $paquete->imagen_url);
     }
 }

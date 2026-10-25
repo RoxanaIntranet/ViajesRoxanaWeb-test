@@ -21,6 +21,7 @@ use App\Http\Controllers\GrupoCronogramaController;
 use App\Http\Controllers\GrupoItinerarioController;
 use App\Http\Controllers\HijoController;
 use App\Http\Controllers\InscripcionController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MensajeAlumnoController;
 use App\Http\Controllers\MisViajesController;
 use App\Http\Controllers\MonitoreoController;
@@ -101,6 +102,11 @@ Route::post('/ficha/{token}/whatsapp', [FichaPublicaNfcController::class, 'envia
     ->middleware('throttle:ficha-whatsapp')
     ->name('ficha-publica.whatsapp')
     ->where('token', '[A-Fa-f0-9]{32}');
+
+// Fotos de paquetes y maletas guardadas en storage.
+Route::get('/media/{path}', [MediaController::class, 'show'])
+    ->where('path', '.*')
+    ->name('media.show');
 
 // Ruta pública para ver equipajes por DNI del hijo (NFC)
 Route::get('/tag/{dni_hijo}', [EquipajeController::class, 'showByDni'])

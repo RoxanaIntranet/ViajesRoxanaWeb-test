@@ -13,16 +13,16 @@ class ImageStorageService
         $directory = trim($directory, '/');
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
         $filename = Str::uuid()->toString().'.'.$extension;
-        $folder = public_path('img/'.$directory);
 
-        // El navegador pide /img/... y el servidor web entrega el archivo. No hace falta storage:link.
-        if (! is_dir($folder)) {
-            mkdir($folder, 0755, true);
+        // storage/app/public sí lo puede escribir el usuario de PHP.
+        // public/img en el servidor no: por eso fallaba la subida.
+        $stored = Storage::disk('public')->putFileAs($directory, $file, $filename);
+
+        if ($stored === false) {
+            throw new \RuntimeException('No se pudo guardar la imagen.');
         }
 
-        $file->move($folder, $filename);
-
-        return 'img/'.$directory.'/'.$filename;
+        return $stored;
     }
 
     public function url(?string $path): ?string
@@ -33,7 +33,16 @@ class ImageStorageService
             return null;
         }
 
-        return '/'.$this->legacyPublicPath($path);
+        // Fotos ya guardadas dentro de public/img.
+        if (str_starts_with($path, 'img/') || is_file(public_path($path))) {
+            return '/'.$path;
+        }
+
+        if (is_file(public_path($this->legacyPublicPath($path)))) {
+            return '/'.$this->legacyPublicPath($path);
+        }
+
+        return '/media/'.$path;
     }
 
     public function path(?string $path): ?string
