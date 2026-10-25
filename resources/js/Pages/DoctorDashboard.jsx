@@ -34,7 +34,12 @@ const GrupoCard = ({ grupo }) => (
     >
         <div className="relative h-48 overflow-hidden">
             <img
-                src="/imgs/viajebaner.jpg"
+                src={grupo.paquete.imagen_url || '/imgs/viajebaner.jpg'}
+                onError={(event) => {
+                    if (event.currentTarget.dataset.fallback === '1') return;
+                    event.currentTarget.dataset.fallback = '1';
+                    event.currentTarget.src = '/imgs/viajebaner.jpg';
+                }}
                 alt={`Imagen de ${grupo.paquete.nombre} - ${grupo.paquete.destino}`}
                 className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
             />

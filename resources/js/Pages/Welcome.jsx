@@ -374,7 +374,15 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                                 </> : <h1>{selectedChild.nombres}</h1>}
                             </div>
                             <article className="family-trip-summary" aria-label={tripLabel}>
-                                <img src={activePaquete?.imagen_url || '/imgs/viajebaner.jpg'} alt={destinoLabel ? `Viaje a ${destinoLabel}` : 'Viaje de Viajes Roxana'} />
+                                <img
+                                    src={activePaquete?.imagen_url || '/imgs/viajebaner.jpg'}
+                                    alt={destinoLabel ? `Viaje a ${destinoLabel}` : 'Viaje de Viajes Roxana'}
+                                    onError={(event) => {
+                                        if (event.currentTarget.dataset.fallback === '1') return;
+                                        event.currentTarget.dataset.fallback = '1';
+                                        event.currentTarget.src = '/imgs/viajebaner.jpg';
+                                    }}
+                                />
                                 <div className="family-trip-copy">
                                     <p className="family-trip-label">{tripLabel}</p>
                                     <h2>{activePaquete?.destino || destinoLabel || 'Destino por confirmar'}</h2>

@@ -36,6 +36,7 @@ class DoctorDashboardController extends Controller
                     'nombre' => $grupo->paquete->nombre,
                     'destino' => $grupo->paquete->destino,
                     'descripcion' => $grupo->paquete->descripcion,
+                    'imagen_url' => $grupo->paquete->imagen_url,
                 ],
             ];
         });
