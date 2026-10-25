@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Paquete;
 use App\Services\ImageStorageService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
@@ -54,10 +55,13 @@ class PaqueteController extends Controller
         ]);
 
         $validated['activo'] = $request->boolean('activo', true);
-        $newImagePath = null;
+        $newImagePath = $this->saveImage($request);
 
-        if ($request->hasFile('imagen')) {
-            $newImagePath = $this->imageStorage->store($request->file('imagen'), self::IMAGEN_DIR);
+        if ($newImagePath === false) {
+            return $this->imageNotSaved($request);
+        }
+
+        if ($newImagePath) {
             $validated['imagen'] = $newImagePath;
         } else {
             unset($validated['imagen']);
@@ -94,11 +98,14 @@ class PaqueteController extends Controller
         ]);
 
         $validated['activo'] = $request->boolean('activo', $paquete->activo);
-        $newImagePath = null;
+        $newImagePath = $this->saveImage($request);
         $oldImagePath = null;
 
-        if ($request->hasFile('imagen')) {
-            $newImagePath = $this->imageStorage->store($request->file('imagen'), self::IMAGEN_DIR);
+        if ($newImagePath === false) {
+            return $this->imageNotSaved($request);
+        }
+
+        if ($newImagePath) {
             $oldImagePath = $paquete->imagen;
             $validated['imagen'] = $newImagePath;
         } else {
@@ -131,5 +138,30 @@ class PaqueteController extends Controller
 
         return Redirect::route('paquetes.index')
                       ->with('success', 'Paquete eliminado exitosamente.');
+    }
+
+    /**
+     * null: no envió foto. false: no se pudo escribir en public/img/paquetes.
+     */
+    private function saveImage(Request $request): string|false|null
+    {
+        if (! $request->hasFile('imagen')) {
+            return null;
+        }
+
+        try {
+            return $this->imageStorage->store($request->file('imagen'), self::IMAGEN_DIR);
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    private function imageNotSaved(Request $request): RedirectResponse
+    {
+        return Redirect::back()
+            ->withErrors(['imagen' => 'No se pudo guardar la imagen. La carpeta public/img/paquetes debe poder recibir archivos.'])
+            ->withInput($request->except('imagen'));
     }
 }

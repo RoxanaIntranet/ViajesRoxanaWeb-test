@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -12,21 +11,18 @@ class ImageStorageService
     public function store(UploadedFile $file, string $directory): string
     {
         $directory = trim($directory, '/');
-        $relativeDirectory = 'img/'.$directory;
-        $destination = public_path($relativeDirectory);
-        File::ensureDirectoryExists($destination);
-
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
         $filename = Str::uuid()->toString().'.'.$extension;
-        $relativePath = $relativeDirectory.'/'.$filename;
-        $contents = (string) file_get_contents($file->getRealPath());
+        $folder = public_path('img/'.$directory);
 
-        // La copia pública funciona sin `storage:link`; la copia del disco
-        // conserva compatibilidad con procesos y pruebas que leen ese disco.
-        File::put($destination.DIRECTORY_SEPARATOR.$filename, $contents);
-        Storage::disk('public')->put($relativePath, $contents);
+        // El navegador pide /img/... y el servidor web entrega el archivo. No hace falta storage:link.
+        if (! is_dir($folder)) {
+            mkdir($folder, 0755, true);
+        }
 
-        return $relativePath;
+        $file->move($folder, $filename);
+
+        return 'img/'.$directory.'/'.$filename;
     }
 
     public function url(?string $path): ?string
@@ -37,12 +33,7 @@ class ImageStorageService
             return null;
         }
 
-        if ($this->usesLegacyPublicImage($path)) {
-            return '/'.$this->legacyPublicPath($path);
-        }
-
-        
-        return '/storage/'.$path;
+        return '/'.$this->legacyPublicPath($path);
     }
 
     public function path(?string $path): ?string
@@ -53,11 +44,20 @@ class ImageStorageService
             return null;
         }
 
-        if ($this->usesLegacyPublicImage($path)) {
-            return public_path($this->legacyPublicPath($path));
+        $publicFile = public_path($this->legacyPublicPath($path));
+
+        if (is_file($publicFile)) {
+            return $publicFile;
         }
 
-        return Storage::disk('public')->path($path);
+        // Fotos guardadas antes, cuando el archivo vivía solo en storage.
+        foreach ([$path, $this->legacyPublicPath($path)] as $storagePath) {
+            if (Storage::disk('public')->exists($storagePath)) {
+                return Storage::disk('public')->path($storagePath);
+            }
+        }
+
+        return $publicFile;
     }
 
     /**
@@ -95,19 +95,13 @@ class ImageStorageService
             return;
         }
 
-        if ($this->usesLegacyPublicImage($path)) {
-            $fullPath = public_path($this->legacyPublicPath($path));
+        $publicFile = public_path($this->legacyPublicPath($path));
 
-            if (is_file($fullPath)) {
-                unlink($fullPath);
-            }
-
-            Storage::disk('public')->delete($path);
-
-            return;
+        if (is_file($publicFile)) {
+            unlink($publicFile);
         }
 
-        Storage::disk('public')->delete($path);
+        Storage::disk('public')->delete([$path, $this->legacyPublicPath($path)]);
     }
 
     private function webpToJpegDataUri(string $imagePath): ?string
@@ -157,16 +151,6 @@ class ImageStorageService
         }
 
         return $path;
-    }
-
-    private function usesLegacyPublicImage(string $path): bool
-    {
-        if (str_starts_with($path, 'img/')) {
-            return true;
-        }
-
-        return is_file(public_path($this->legacyPublicPath($path)))
-            || ! Storage::disk('public')->exists($path);
     }
 
     private function legacyPublicPath(string $path): string
