@@ -73,7 +73,7 @@ class TrazabilidadController extends Controller
         $validated = $request->validate([
             'descripcion' => ['required', 'string', 'max:'.$limite],
             'url_mapa' => [
-                Rule::requiredIf(fn () => WhatsAppService::requiereEnlaceMapa((string) $request->input('descripcion', ''))),
+                Rule::requiredIf(fn () => $subgrupo->gps_activo && WhatsAppService::requiereEnlaceMapa((string) $request->input('descripcion', ''))),
                 'nullable',
                 'url',
                 'max:500',
@@ -88,7 +88,7 @@ class TrazabilidadController extends Controller
         ]);
 
         // Cada subgrupo tiene su propio enlace. No se borra si este aviso no lo usa.
-        if (filled($validated['url_mapa'] ?? null)) {
+        if ($subgrupo->gps_activo && filled($validated['url_mapa'] ?? null)) {
             $subgrupo->update(['url_mapa' => $validated['url_mapa']]);
         }
 
@@ -180,7 +180,7 @@ class TrazabilidadController extends Controller
                         $envio['nombresHijos'],
                         $validated['descripcion'],
                         $subgrupo,
-                        (string) ($validated['url_mapa'] ?? '')
+                        $subgrupo->gps_activo ? (string) (($validated['url_mapa'] ?? '') ?: $subgrupo->url_mapa) : ''
                     ),
                     'trazabilidad',
                     $envio['tipo'],

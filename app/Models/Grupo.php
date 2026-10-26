@@ -12,8 +12,10 @@ class Grupo extends Model
     protected $fillable = [
         'paquete_id',
         'gps_device_id',
+        'url_mapa_equipaje',
         'doctor_id',
         'nombre',
+        'imagen',
         'codigo',
         'codigo_vuelo',
         'aerolinea',

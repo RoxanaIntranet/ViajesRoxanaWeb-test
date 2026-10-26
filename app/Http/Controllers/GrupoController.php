@@ -105,11 +105,13 @@ class GrupoController extends Controller
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
             'gps_device_id' => ['nullable', 'integer', 'min:1'],
+            'url_mapa_equipaje' => ['nullable', 'url', 'max:500'],
             'doctor_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 4),
             ],
             'nombre' => 'required|string|max:255',
+            'imagen' => 'nullable|image|mimes:jpeg,png,webp|max:5120',
             'codigo_vuelo' => 'nullable|string|max:255',
             'aerolinea' => 'nullable|string|max:255',
             'fecha_inicio' => 'required|date|after_or_equal:today',
@@ -157,6 +159,9 @@ class GrupoController extends Controller
         $validated['activo'] = $request->boolean('activo', true);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', true);
         $validated['documentos_links'] = $this->persistirDocumentos($request);
+        if ($request->hasFile('imagen')) {
+            $validated['imagen'] = $request->file('imagen')->store('grupos', 'public');
+        }
         DB::transaction(function () use ($validated) {
             // Extract subgroups data before creating the group
             $subgruposData = $validated['subgrupos'] ?? [];
@@ -241,11 +246,13 @@ class GrupoController extends Controller
         $validated = $request->validate([
             'paquete_id' => 'required|exists:paquetes,id',
             'gps_device_id' => ['nullable', 'integer', 'min:1'],
+            'url_mapa_equipaje' => ['nullable', 'url', 'max:500'],
             'doctor_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 4),
             ],
             'nombre' => 'required|string|max:255',
+            'imagen' => 'nullable|image|mimes:jpeg,png,webp|max:5120',
             'codigo_vuelo' => 'nullable|string|max:255',
             'aerolinea' => 'nullable|string|max:255',
             'fecha_inicio' => 'required|date',
@@ -261,6 +268,10 @@ class GrupoController extends Controller
         $validated['activo'] = $request->boolean('activo', $grupo->activo);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', $grupo->ver_fichas);
         $validated['documentos_links'] = $this->persistirDocumentos($request, $grupo);
+        if ($request->hasFile('imagen')) {
+            if ($grupo->imagen) \Illuminate\Support\Facades\Storage::disk('public')->delete($grupo->imagen);
+            $validated['imagen'] = $request->file('imagen')->store('grupos', 'public');
+        }
         $grupo->update($validated);
 
         return Redirect::route('grupos.index')

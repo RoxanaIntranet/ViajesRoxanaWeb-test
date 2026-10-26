@@ -46,8 +46,9 @@ class SubgrupoController extends Controller
         }
 
         $filters = request()->only(['search']);
+        $subgruposGps = Subgrupo::orderBy('nombre')->get(['id', 'grupo_id', 'nombre', 'url_mapa', 'gps_activo']);
 
-        return Inertia::render('Subgrupos/Index', compact('subgrupos', 'filters'));
+        return Inertia::render('Subgrupos/Index', compact('subgrupos', 'filters', 'subgruposGps'));
     }
 
     public function show(Subgrupo $subgrupo): Response|JsonResponse
@@ -344,6 +345,17 @@ class SubgrupoController extends Controller
         }
 
         return redirect()->back()->with('success', $message);
+    }
+
+    public function updateGps(Request $request, Subgrupo $subgrupo): RedirectResponse
+    {
+        $data = $request->validate([
+            'url_mapa' => ['nullable', 'string', 'max:500', 'url'],
+            'gps_activo' => ['required', 'boolean'],
+        ]);
+        $subgrupo->update($data);
+
+        return redirect()->back()->with('success', 'GPS del subgrupo actualizado.');
     }
 
     /**

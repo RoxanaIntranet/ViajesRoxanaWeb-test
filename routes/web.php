@@ -274,6 +274,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         // Rutas específicas de subgrupos
         Route::get('/subgrupos/grupo/{grupo}', [SubgrupoController::class, 'getByGrupo'])->name('subgrupos.by-grupo');
         Route::patch('/subgrupos/{subgrupo}/toggle-status', [SubgrupoController::class, 'toggleStatus'])->name('subgrupos.toggle-status');
+        Route::patch('/subgrupos/{subgrupo}/gps', [SubgrupoController::class, 'updateGps'])->name('subgrupos.update-gps');
         Route::post('/subgrupos/{subgrupo}/asignaciones', [SubgrupoController::class, 'assignInscripciones'])->name('subgrupos.assign-inscripciones');
         Route::resource('subgrupos', SubgrupoController::class);
 

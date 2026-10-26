@@ -10,11 +10,11 @@ class TripTrackingService
     public function enrollment(Hijo $hijo, ?int $groupId = null): ?Inscripcion
     {
         if ($groupId) {
-            return $hijo->inscripciones()->with('grupo')->where('grupo_id', $groupId)->first();
+            return $hijo->inscripciones()->with(['grupo', 'subgrupo'])->where('grupo_id', $groupId)->first();
         }
-        return $hijo->inscripciones()->with('grupo')->whereHas('grupo', fn ($q) => $q
+        return $hijo->inscripciones()->with(['grupo', 'subgrupo'])->whereHas('grupo', fn ($q) => $q
             ->whereDate('fecha_inicio', '<=', today())->whereDate('fecha_fin', '>=', today()))->latest('id')->first()
-            ?? $hijo->inscripciones()->with('grupo')->latest('id')->first();
+            ?? $hijo->inscripciones()->with(['grupo', 'subgrupo'])->latest('id')->first();
     }
 
     public function checkpoints(Hijo $hijo, int $groupId, string $visibility): Collection

@@ -45,6 +45,11 @@ function sharingMapUrl(child, group) {
   return /^https?:\/\//i.test(url) ? url : '';
 }
 
+function luggageMapUrl(group) {
+  const url = String(group?.url_mapa_equipaje || '').trim();
+  return /^https?:\/\//i.test(url) ? url : '';
+}
+
 function locationTime(location, fallback) {
   const value = location?.timestamp ? new Date(location.timestamp) : fallback;
   if (!(value instanceof Date) || Number.isNaN(value.getTime())) return null;
@@ -82,6 +87,7 @@ export default function LocationModal({
   const canExportTracking = canExportDailyTracking(group, now);
   const childName = selectedChild?.nombres || 'el estudiante';
   const mapUrl = sharingMapUrl(selectedChild, group);
+  const baggageUrl = luggageMapUrl(group);
   const showingSharedMap = Boolean(mapUrl);
   const lastSeen = locationTime(lastLocation, lastUpdate);
   const completedCheckpoints = checkpoints.filter((point) => point.status !== 'pending').length;
@@ -245,6 +251,14 @@ export default function LocationModal({
             {currentAddress && currentAddress !== 'Dirección no disponible' && <p className="mt-1">{currentAddress}</p>}
             {lastSeen && <p className="mt-1 text-gray-600">Actualizada: {lastSeen}</p>}</div>
           </div>}
+
+          {baggageUrl && <section className="mt-5 overflow-hidden rounded-2xl border border-blue-100 bg-white text-left shadow-sm" aria-label="Ubicación del equipaje">
+            <div className="flex items-center gap-3 border-b border-blue-100 bg-blue-50 px-4 py-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-blue-700"><MapPin size={21} aria-hidden="true" /></span>
+              <div><h3 className="font-bold text-gray-950">Ubicación del equipaje</h3><p className="text-sm text-gray-600">Mapa GPS general del grupo</p></div>
+            </div>
+            <iframe title="Mapa GPS del equipaje" src={baggageUrl} className="h-72 w-full bg-white sm:h-80" loading="lazy" />
+          </section>}
 
           {canRefresh && !showingSharedMap && <button type="button" onClick={handleRefreshLocation} disabled={locationLoading} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand px-4 py-2 font-semibold text-brand hover:bg-red-50 disabled:opacity-60">
             <RefreshCw size={18} className={locationLoading ? 'animate-spin' : ''} aria-hidden="true" />

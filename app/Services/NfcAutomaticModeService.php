@@ -159,7 +159,11 @@ class NfcAutomaticModeService
         } elseif ($legacyPhone = collect($hijo->nums_emergencia ?? [])->first()) {
             $add($legacyPhone, 'contacto adicional 1');
         }
-        $mapUrl = app(GpsService::class)->mapUrl($inscripcion?->grupo);
+        $mapUrl = $pulsera?->esMaleta()
+            ? (string) ($inscripcion?->grupo?->url_mapa_equipaje ?? '')
+            : (($inscripcion?->subgrupo?->gps_activo ?? true)
+                ? (string) ($inscripcion?->subgrupo?->url_mapa ?? '')
+                : '');
         $sent = 0;
         foreach ($recipients as $phone => $name) {
             try {

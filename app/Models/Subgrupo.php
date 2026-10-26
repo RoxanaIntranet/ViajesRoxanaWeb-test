@@ -29,9 +29,11 @@ class Subgrupo extends Model
         'activo',
         'observaciones',
         'url_mapa',
+        'gps_activo',
     ];
 
     protected $casts = [
+        'gps_activo' => 'boolean',
         'activo' => 'boolean',
         'capacidad_maxima' => 'integer',
     ];

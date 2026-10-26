@@ -17,8 +17,10 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
   const { data, setData, post, processing, errors, transform } = useForm({
     paquete_id: grupo.paquete_id || '',
     gps_device_id: grupo.gps_device_id || '',
+    url_mapa_equipaje: grupo.url_mapa_equipaje || '',
     doctor_id: grupo.doctor_id || '',
     nombre: grupo.nombre || '',
+    imagen: null,
     codigo_vuelo: grupo.codigo_vuelo || '',
     aerolinea: grupo.aerolinea || '',
     fecha_inicio: grupo.fecha_inicio || '',   
@@ -42,6 +44,7 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
     // PUT no envía archivos de forma fiable; se usa POST con _method=put (method spoofing).
     transform((formData) => ({
       ...formData,
+      imagen: formData.imagen,
       documentos_links: documentos.map((doc) => {
         const item = {
           titulo: doc.titulo,
@@ -117,6 +120,12 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
             <div className="p-8">
               <form onSubmit={handleSubmit} className="space-y-6">
           <GpsDeviceSelect value={data.gps_device_id} onChange={value => setData('gps_device_id', value)} error={errors.gps_device_id} />
+                <div className="rounded-xl border border-blue-100 bg-blue-50 p-5">
+                  <InputLabel htmlFor="url_mapa_equipaje" value="Enlace GPS del equipaje (para todo el grupo)" />
+                  <TextInput id="url_mapa_equipaje" type="url" value={data.url_mapa_equipaje} onChange={(e) => setData('url_mapa_equipaje', e.target.value)} className="mt-1 block w-full" placeholder="https://..." />
+                  <p className="mt-1 text-xs text-gray-600">Este mapa se mostrará a las familias junto a la ubicación del alumno.</p>
+                  <InputError message={errors.url_mapa_equipaje} className="mt-2" />
+                </div>
                 {/* Información del Grupo */}
                 <div className="bg-gradient-to-br from-red-50 to-rose-50 p-6 rounded-xl border border-red-100">
                   <div className="flex items-center gap-3 mb-6">
@@ -181,6 +190,13 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
                         required
                       />
                       <InputError message={errors.nombre} className="mt-2" />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <InputLabel htmlFor="imagen" value="Imagen del Grupo" />
+                      <input id="imagen" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setData('imagen', e.target.files?.[0] || null)} className="mt-1 block w-full text-sm" />
+                      <InputError message={errors.imagen} className="mt-2" />
+                      {grupo.imagen && <img src={grupo.imagen.startsWith('http') ? grupo.imagen : `/storage/${grupo.imagen}`} alt={`Imagen de ${grupo.nombre}`} className="mt-3 h-32 w-48 rounded-lg object-cover" />}
                     </div>
 
                     <div>

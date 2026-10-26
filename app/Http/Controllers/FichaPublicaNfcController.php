@@ -388,17 +388,21 @@ class FichaPublicaNfcController extends Controller
         }
 
         $mensaje = trim((string) $validated['mensaje']);
-        $urlMapa = trim((string) ($validated['url_mapa'] ?? ''));
         if ($mensaje === '') {
             return response()->json(['message' => 'El mensaje es obligatorio.'], 422);
         }
 
         $inscripcion = $hijo->inscripciones->first();
         $subgrupo = $inscripcion?->subgrupo;
+        $urlMapa = $this->esPulseraMaleta($pulsera)
+            ? (string) ($inscripcion?->grupo?->url_mapa_equipaje ?? '')
+            : ($subgrupo?->gps_activo === false
+                ? ''
+                : trim((string) (($validated['url_mapa'] ?? '') ?: ($subgrupo?->url_mapa ?? ''))));
         $grupoNombre = $inscripcion?->grupo?->nombre ?? 'Viaje';
 
         // Se guarda para el próximo aviso. Un texto sin {mapa} no borra el enlace ya pegado.
-        if ($subgrupo && $urlMapa !== '') {
+        if (! $this->esPulseraMaleta($pulsera) && $subgrupo?->gps_activo && $urlMapa !== '') {
             $subgrupo->update(['url_mapa' => $urlMapa]);
         }
 
@@ -596,7 +600,7 @@ class FichaPublicaNfcController extends Controller
     /**
      * Mensajes del itinerario del grupo + enlace de mapa del subgrupo, para el modal de WhatsApp.
      */
-    private function datosItinerarioWhatsApp($inscripcion): array
+    private function datosItinerarioWhatsApp($inscripcion, bool $equipaje = false): array
     {
         $grupo = $inscripcion?->grupo;
 
@@ -604,7 +608,9 @@ class FichaPublicaNfcController extends Controller
             'dias' => $grupo ? $grupo->itinerarioAgrupadoPorDia() : [],
             'fecha_hoy' => Carbon::today()->toDateString(),
             'es_un_solo_dia' => $grupo?->esViajeDeUnSoloDia() ?? true,
-            'url_mapa' => $inscripcion?->subgrupo?->url_mapa ?? '',
+            'url_mapa' => $equipaje
+                ? ($inscripcion?->grupo?->url_mapa_equipaje ?? '')
+                : (($inscripcion?->subgrupo?->gps_activo ?? true) ? ($inscripcion?->subgrupo?->url_mapa ?? '') : ''),
         ];
     }
 
@@ -854,7 +860,7 @@ class FichaPublicaNfcController extends Controller
                         'telefono_display' => $telefonoEmergenciaPrincipal,
                     ],
                 ] : null,
-                'itinerario' => $puedeEnviarWhatsApp ? $this->datosItinerarioWhatsApp($inscripcion) : null,
+                'itinerario' => $puedeEnviarWhatsApp ? $this->datosItinerarioWhatsApp($inscripcion, true) : null,
             ];
         }
 
@@ -900,7 +906,7 @@ class FichaPublicaNfcController extends Controller
             'inscripciones' => fn ($query) => $query
                 ->latest()
                 ->limit(1)
-                ->with(['grupo:id,nombre', 'subgrupo:id,grupo_id,nombre,url_mapa']),
+                ->with(['grupo:id,nombre,url_mapa_equipaje', 'subgrupo:id,grupo_id,nombre,url_mapa,gps_activo']),
         ];
         $columnas = ['id', 'user_id', 'nombres', 'nums_emergencia'];
 
