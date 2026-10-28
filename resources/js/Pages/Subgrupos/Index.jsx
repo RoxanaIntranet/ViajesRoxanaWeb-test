@@ -5,42 +5,10 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import Card from '@/Components/Card';
-import InputLabel from '@/Components/InputLabel';
-import InputError from '@/Components/InputError';
-import ToggleSwitch from '@/Components/ToggleSwitch';
 import { showDelete, showSuccess, showError } from '@/utils/swal';
 
-export default function Index({ subgrupos, subgruposGps = [], filters = {} }) {
+export default function Index({ subgrupos, filters = {} }) {
   const [search, setSearch] = useState(filters.search || '');
-  const [gpsId, setGpsId] = useState('');
-  const [gpsUrl, setGpsUrl] = useState('');
-  const [gpsActive, setGpsActive] = useState(true);
-  const [gpsErrors, setGpsErrors] = useState({});
-  const [gpsSaving, setGpsSaving] = useState(false);
-  const selectedGps = subgruposGps.find((item) => String(item.id) === String(gpsId));
-
-  const chooseGpsSubgrupo = (id) => {
-    const item = subgruposGps.find((subgrupo) => String(subgrupo.id) === String(id));
-    setGpsId(id);
-    setGpsUrl(item?.url_mapa || '');
-    setGpsActive(item?.gps_activo ?? true);
-    setGpsErrors({});
-  };
-
-  const saveGps = (event) => {
-    event.preventDefault();
-    if (!selectedGps) return;
-    setGpsSaving(true);
-    router.patch(route('subgrupos.update-gps', selectedGps.id), {
-      url_mapa: gpsUrl || null,
-      gps_activo: gpsActive,
-    }, {
-      preserveScroll: true,
-      onError: setGpsErrors,
-      onSuccess: () => setGpsErrors({}),
-      onFinish: () => setGpsSaving(false),
-    });
-  };
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -148,29 +116,6 @@ export default function Index({ subgrupos, subgruposGps = [], filters = {} }) {
 
       <div className="px-3 py-6 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
-          <Card className="mb-6 border-blue-100 shadow-sm">
-            <form onSubmit={saveGps} className="p-4 sm:p-6">
-              <h3 className="text-lg font-semibold text-gray-900">Acceso rápido al GPS</h3>
-              <p className="mb-4 text-sm text-gray-600">Elige un subgrupo para configurar su enlace y habilitar o deshabilitar el seguimiento GPS.</p>
-              <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-[1fr_2fr_auto_auto]">
-                <div>
-                  <InputLabel htmlFor="gps_subgrupo" value="Subgrupo" />
-                  <select id="gps_subgrupo" value={gpsId} onChange={(event) => chooseGpsSubgrupo(event.target.value)} className="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500">
-                    <option value="">Selecciona un subgrupo</option>
-                    {subgruposGps.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <InputLabel htmlFor="gps_url" value="Enlace GPS (opcional)" />
-                  <TextInput id="gps_url" type="url" value={gpsUrl} onChange={(event) => setGpsUrl(event.target.value)} disabled={!selectedGps} placeholder="https://..." className="mt-1 block w-full" />
-                  <InputError message={gpsErrors.url_mapa} className="mt-1" />
-                </div>
-                <ToggleSwitch id="gps_enabled" label="Seguimiento GPS" checked={gpsActive} onChange={setGpsActive} disabled={!selectedGps} activeLabel="Habilitado" inactiveLabel="Deshabilitado" />
-                <PrimaryButton type="submit" disabled={!selectedGps || gpsSaving} className="bg-[#b9272d] hover:bg-[#8f252a]">{gpsSaving ? 'Guardando...' : 'Guardar GPS'}</PrimaryButton>
-              </div>
-            </form>
-          </Card>
-
           <Card className="overflow-hidden border-red-100 shadow-[0_10px_30px_rgba(85,25,28,0.07)]">
             <div className="px-4 sm:px-6 md:px-8 py-5 sm:py-6 md:py-8">
               {/* Search bar */}

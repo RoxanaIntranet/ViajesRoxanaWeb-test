@@ -466,7 +466,7 @@ class PerfilHijoController extends Controller
     {
         $completas = $this->fichasObligatoriasCompletas($hijo);
 
-        // Correo y WhatsApp solo al cruzar a 100% por primera vez, y solo si el grupo pide las 3 fichas.
+        // Correo y WhatsApp solo se envían cuando también está registrado el equipaje requerido.
         if ($completas && ! $yaEstabaCompleto && $hijo->puedeVerFichas()) {
             $this->notificarFichasCompletas($hijo);
         }
@@ -518,14 +518,15 @@ class PerfilHijoController extends Controller
     }
 
     /**
-     * Datos personales al 100%. Si el grupo pide fichas médicas, también salud y nutrición al 100%.
+     * Datos personales al 100%, fichas requeridas y equipaje para los viajes que lo necesitan.
      */
     private function fichasObligatoriasCompletas(Hijo $hijo): bool
     {
         $hijo->refresh()->load([
-            'inscripciones.grupo:id,nombre,ver_fichas',
+            'inscripciones.grupo:id,nombre,ver_fichas,tipo_viaje',
             'saludFicha:id,hijo_id,porcentaje_salud',
             'nutricionFicha:id,hijo_id,porcentaje_nutricion',
+            'equipajes:id,hijo_id',
         ]);
 
         if (! $this->datosPersonalesCompletos($hijo) || (int) $hijo->porcentaje_perfil !== 100) {
@@ -539,7 +540,14 @@ class PerfilHijoController extends Controller
         $salud = (int) ($hijo->saludFicha?->porcentaje_salud ?? 0);
         $nutricion = (int) ($hijo->nutricionFicha?->porcentaje_nutricion ?? 0);
 
-        return $salud === 100 && $nutricion === 100;
+        if ($salud !== 100 || $nutricion !== 100) {
+            return false;
+        }
+
+        $grupo = $hijo->inscripciones->sortByDesc('id')->first()?->grupo;
+
+        return (int) ($grupo?->tipo_viaje ?? 0) === \App\Models\Grupo::TIPO_VIAJE_FULL_DAY
+            || $hijo->equipajes->isNotEmpty();
     }
 
     /**

@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 /** Soporte flotante global disponible en todas las pantallas. */
 export default function WhatsAppFloatButton() {
     const { props, url } = usePage();
+    const user = props.auth?.user;
     const phone = String(props.whatsapp_contact_phone || '').replace(/\D/g, '');
     const [closed, setClosed] = useState(false);
 
@@ -17,7 +18,13 @@ export default function WhatsAppFloatButton() {
     }, [url]);
 
 
-    if (!phone || closed) {
+    // El acceso de soporte está dirigido a padres y visitantes. Los equipos TC
+    // y Administración ya trabajan dentro de la plataforma y no lo necesitan.
+    const isTcOrAdmin = Boolean(user?.is_admin)
+        || Number(user?.rol) === 2
+        || Number(user?.rol) === 3;
+
+    if (!phone || closed || isTcOrAdmin) {
         return null;
     }
 

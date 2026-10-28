@@ -46,9 +46,7 @@ class SubgrupoController extends Controller
         }
 
         $filters = request()->only(['search']);
-        $subgruposGps = Subgrupo::orderBy('nombre')->get(['id', 'grupo_id', 'nombre', 'url_mapa', 'gps_activo']);
-
-        return Inertia::render('Subgrupos/Index', compact('subgrupos', 'filters', 'subgruposGps'));
+        return Inertia::render('Subgrupos/Index', compact('subgrupos', 'filters'));
     }
 
     public function show(Subgrupo $subgrupo): Response|JsonResponse

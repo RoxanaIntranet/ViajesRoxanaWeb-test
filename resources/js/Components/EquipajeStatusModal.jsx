@@ -45,6 +45,12 @@ function locationTime(location) {
     return value.toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+function groupGpsUrl(group) {
+    if (group?.gps_activo === false) return '';
+    const url = String(group?.url_mapa_gps || '').trim();
+    return /^https?:\/\//i.test(url) ? url : '';
+}
+
 export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
     const [now, setNow] = useState(() => new Date());
     const [location, setLocation] = useState(null);
@@ -66,6 +72,8 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
     const canExportTracking = canExportDailyTracking(group, now);
     const childName = selectedChild?.nombres || 'el estudiante';
     const bags = (selectedChild?.equipajes || []).filter((bag) => Number(bag.tip_maleta) === TIPO_BODEGA);
+    const mapUrl = groupGpsUrl(group);
+    const showingSharedMap = Boolean(mapUrl);
     const lastSeen = locationTime(location);
     const markers = useMemo(() => hasLocationCoords(location) ? [{
         latitude: location.latitude,
@@ -188,16 +196,16 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
                             <p className="mt-0.5 text-sm text-gray-600">{copy.title}</p>
                         </div>
                     </div>
-                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${showMap ? 'bg-green-50 text-green-800' : 'bg-gray-100 text-gray-700'}`}>
-                        <span className={`h-2 w-2 rounded-full ${showMap ? 'bg-green-600' : 'bg-gray-400'} ${status === 'active' ? 'motion-safe:animate-pulse' : ''}`} aria-hidden="true" />
+                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${showingSharedMap || showMap ? 'bg-green-50 text-green-800' : 'bg-gray-100 text-gray-700'}`}>
+                        <span className={`h-2 w-2 rounded-full ${showingSharedMap || showMap ? 'bg-green-600' : 'bg-gray-400'} ${status === 'active' ? 'motion-safe:animate-pulse' : ''}`} aria-hidden="true" />
                         <Satellite size={14} aria-hidden="true" />
-                        {status === 'active' ? 'GPS activo' : showMap ? 'GPS registrado' : 'GPS en espera'}
+                        {showingSharedMap ? 'Mapa GPS' : status === 'active' ? 'GPS activo' : showMap ? 'GPS registrado' : 'GPS en espera'}
                     </span>
                 </div>
 
                 {status !== 'active' && copy.description && <p className="mt-3 text-sm text-gray-600">{copy.description}</p>}
                 <div className="mt-5 overflow-hidden rounded-2xl border border-red-100 bg-[#faf8f8] shadow-sm">
-                    {showMap ? <div className="h-60 w-full sm:h-72">
+                    {showingSharedMap ? <iframe title="Mapa GPS del equipaje" src={mapUrl} className="h-80 w-full bg-white sm:h-[28rem]" /> : showMap ? <div className="h-60 w-full sm:h-72">
                         <ErrorBoundary><InteractiveMap latitude={location.latitude} longitude={location.longitude} zoom={15} height="100%" markers={markers} showControls className="!h-full w-full" /></ErrorBoundary>
                     </div> : <div className="flex min-h-56 flex-col items-center justify-center px-5 py-8 text-center">
                         <MapPin size={34} className="text-brand" aria-hidden="true" />
@@ -215,7 +223,7 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
                 </div>}
 
                 {locationError && <p role="status" className="mt-3 rounded-xl bg-gray-50 p-3 text-sm text-gray-700">No se pudo actualizar el GPS. Inténtalo nuevamente.</p>}
-                {canRefresh && <div className="mt-4 flex justify-center"><button type="button" onClick={() => refreshLocation()} disabled={locationLoading} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand px-4 py-2 font-semibold text-brand hover:bg-red-50 disabled:opacity-60">
+                {canRefresh && !showingSharedMap && <div className="mt-4 flex justify-center"><button type="button" onClick={() => refreshLocation()} disabled={locationLoading} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand px-4 py-2 font-semibold text-brand hover:bg-red-50 disabled:opacity-60">
                     <RefreshCw size={18} className={locationLoading ? 'animate-spin' : ''} aria-hidden="true" />
                     {locationLoading ? 'Actualizando…' : 'Actualizar ubicación'}
                 </button></div>}

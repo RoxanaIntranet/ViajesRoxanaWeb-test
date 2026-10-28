@@ -12,6 +12,8 @@ class Grupo extends Model
     protected $fillable = [
         'paquete_id',
         'gps_device_id',
+        'url_mapa_gps',
+        'gps_activo',
         'url_mapa_equipaje',
         'doctor_id',
         'nombre',
@@ -30,6 +32,7 @@ class Grupo extends Model
 
     protected $casts = [
         'activo' => 'boolean',
+        'gps_activo' => 'boolean',
         'ver_fichas' => 'boolean',
         'capacidad' => 'integer',
         'fecha_inicio' => 'date:Y-m-d',

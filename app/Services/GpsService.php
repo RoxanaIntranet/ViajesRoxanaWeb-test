@@ -94,7 +94,7 @@ class GpsService
 
     public function forGroup(?Grupo $group): ?array
     {
-        if (!$group?->gps_device_id) return null;
+        if ($group?->gps_activo === false || !$group?->gps_device_id) return null;
         return collect($this->devices())->firstWhere('id', (int) $group->gps_device_id);
     }
 

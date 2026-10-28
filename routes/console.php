@@ -16,3 +16,10 @@ Schedule::job(new MigrateGeolocalizacionToDatabase())
     ->name('migrate-geolocation-data')
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('avisos:enviar-programados')
+    ->everyMinute()
+    ->timezone('America/Lima')
+    ->name('send-scheduled-notices')
+    ->withoutOverlapping()
+    ->onOneServer();

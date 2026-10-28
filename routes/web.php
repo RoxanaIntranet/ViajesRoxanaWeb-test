@@ -12,10 +12,13 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\CheckInController;
+use App\Http\Controllers\AvisoProgramadoController;
+use App\Http\Controllers\GpsManualController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\EquipajeController;
 use App\Http\Controllers\FichaPublicaNfcController;
 use App\Http\Controllers\GeolocalizacionController;
+use App\Http\Controllers\GpsRapidoController;
 use App\Http\Controllers\GrupoController;
 use App\Http\Controllers\GrupoCronogramaController;
 use App\Http\Controllers\GrupoItinerarioController;
@@ -93,6 +96,9 @@ Route::get('/ficha/maleta/{token}/pdf', [FichaPublicaNfcController::class, 'expo
 Route::get('/ficha/{token}/pdf', [FichaPublicaNfcController::class, 'exportEquipajePdf'])
     ->name('ficha-publica.pdf')
     ->where('token', '[A-Fa-f0-9]{32}');
+
+// Enlace propio que se puede usar como GPS manual en grupos o subgrupos.
+Route::get('/gps-manual/{gpsManual}', [GpsManualController::class, 'show'])->name('gps-manual.show');
 
 Route::post('/ficha/{token}/asistencia', [FichaPublicaNfcController::class, 'solicitarAsistencia'])
     ->name('ficha-publica.asistencia')
@@ -212,8 +218,16 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::get('/monitoreo/{subgrupo}', [MonitoreoController::class, 'show'])->name('monitoreo.show');
     Route::patch('/monitoreo/{subgrupo}/presencia', [MonitoreoController::class, 'presencia'])->name('monitoreo.presencia');
 
+    Route::get('/avisos-programados', [AvisoProgramadoController::class, 'index'])->name('avisos-programados.index');
+    Route::post('/avisos-programados', [AvisoProgramadoController::class, 'store'])->name('avisos-programados.store');
+    Route::patch('/avisos-programados/{avisoProgramado}/cancelar', [AvisoProgramadoController::class, 'cancel'])->name('avisos-programados.cancel');
+
     Route::middleware('admin')->group(function () {
         Route::get('/gps/devices', [App\Http\Controllers\GpsController::class, 'index'])->name('gps.devices');
+        Route::get('/gps-rapido', [GpsRapidoController::class, 'index'])->name('gps-rapido.index');
+        Route::post('/gps-manual', [GpsManualController::class, 'store'])->name('gps-manual.store');
+        Route::patch('/gps-manual/{gpsManual:id}', [GpsManualController::class, 'update'])->name('gps-manual.update');
+        Route::delete('/gps-manual/{gpsManual:id}', [GpsManualController::class, 'destroy'])->name('gps-manual.destroy');
         Route::get('/nfc-modes', [NfcModeController::class, 'index'])->name('nfc-modes.index');
         Route::post('/nfc-event-groups', [NfcEventGroupController::class, 'store'])->name('nfc-event-groups.store');
         Route::put('/nfc-event-groups/{nfcEventGroup}', [NfcEventGroupController::class, 'update'])->name('nfc-event-groups.update');
@@ -270,6 +284,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::delete('/grupos/{grupo}/cronograma/{grupoCronograma}', [GrupoCronogramaController::class, 'destroy'])->name('grupos.cronograma.destroy');
         Route::patch('/grupos/{grupo}/toggle-ver-fichas', [GrupoController::class, 'toggleVerFichas'])->name('grupos.toggle-ver-fichas');
         Route::patch('/grupos/{grupo}/toggle-status', [GrupoController::class, 'toggleStatus'])->name('grupos.toggle-status');
+        Route::patch('/grupos/{grupo}/gps-device', [GrupoController::class, 'updateGpsDevice'])->name('grupos.update-gps-device');
         Route::resource('grupos', GrupoController::class);
         // Rutas específicas de subgrupos
         Route::get('/subgrupos/grupo/{grupo}', [SubgrupoController::class, 'getByGrupo'])->name('subgrupos.by-grupo');

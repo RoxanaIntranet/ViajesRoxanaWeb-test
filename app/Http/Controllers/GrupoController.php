@@ -28,6 +28,18 @@ class GrupoController extends Controller
         }
     }
 
+    public function updateGpsDevice(Request $request, Grupo $grupo)
+    {
+        $validated = $request->validate([
+            'url_mapa_gps' => ['nullable', 'url', 'max:500'],
+            'gps_activo' => ['required', 'boolean'],
+        ]);
+
+        $grupo->update($validated);
+
+        return redirect()->back()->with('success', 'GPS del grupo actualizado.');
+    }
+
     private const DOCUMENTOS_DIR = 'documentos/grupos';
 
     /**

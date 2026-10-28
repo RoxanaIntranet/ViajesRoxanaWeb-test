@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AssignPulseraMaleta;
+use App\Jobs\SendFichasCompletasEmailJob;
+use App\Jobs\SendFichasCompletasWhatsAppJob;
+use App\Models\Grupo;
 use App\Services\ImageStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -473,10 +476,12 @@ class EquipajeController extends Controller
         $hijo = $this->findManagedHijo(auth()->user(), $request->hijo_id);
         abort_unless($hijo, 403);
         $paths = [];
+        $seRegistroElPrimerEquipaje = false;
         try {
-            DB::transaction(function () use ($request, $hijo, $assignPulseraMaleta, &$paths) {
+            DB::transaction(function () use ($request, $hijo, $assignPulseraMaleta, &$paths, &$seRegistroElPrimerEquipaje) {
                 // Serializar registros del mismo estudiante para impedir duplicados.
                 Hijo::whereKey($hijo->id)->lockForUpdate()->firstOrFail();
+                $seRegistroElPrimerEquipaje = ! $hijo->equipajes()->exists();
                 $created = [];
                 foreach ($request->input('maletas') as $index => $bag) {
                     if ($hijo->equipajes()->where('tip_maleta', $bag['tip_maleta'])->exists()) {
@@ -513,8 +518,48 @@ class EquipajeController extends Controller
             }
             throw $error;
         }
+        if ($seRegistroElPrimerEquipaje) {
+            $this->notificarFichasCompletasSiCorresponde($hijo);
+        }
+
         return redirect()->route('equipaje.index', $this->equipajeRedirectParams($request, $hijo->id))
             ->with('success', 'Equipaje registrado correctamente.');
+    }
+
+    /**
+     * El aviso final debe esperar las fichas y el equipaje requerido.
+     * Esta es la última acción en el flujo cuando las fichas ya estaban completas.
+     */
+    private function notificarFichasCompletasSiCorresponde(Hijo $hijo): void
+    {
+        $hijo = $hijo->fresh([
+            'user:id,email,phone',
+            'inscripciones.grupo:id,ver_fichas,tipo_viaje',
+            'saludFicha:id,hijo_id,porcentaje_salud',
+            'nutricionFicha:id,hijo_id,porcentaje_nutricion',
+        ]);
+        if (! $hijo) {
+            return;
+        }
+
+        $grupo = $hijo->inscripciones->sortByDesc('id')->first()?->grupo;
+        $fichasListas = (int) $hijo->porcentaje_perfil === 100
+            && ($grupo?->ver_fichas ?? false)
+            && (int) ($hijo->saludFicha?->porcentaje_salud ?? 0) === 100
+            && (int) ($hijo->nutricionFicha?->porcentaje_nutricion ?? 0) === 100;
+        $requiereEquipaje = (int) ($grupo?->tipo_viaje ?? 0) !== Grupo::TIPO_VIAJE_FULL_DAY;
+
+        // Full Day no requiere equipaje y ya notifica al completar las fichas.
+        if (! $requiereEquipaje || ! $fichasListas || ! $hijo->equipajes()->exists()) {
+            return;
+        }
+
+        if (! empty($hijo->user?->email)) {
+            SendFichasCompletasEmailJob::dispatch($hijo);
+        }
+        if (! empty($hijo->user?->phone)) {
+            SendFichasCompletasWhatsAppJob::dispatch($hijo);
+        }
     }
 
     private function maletaRules(bool $imagesRequired, bool $allImagesRequired = false, bool $descriptionRequired = false): array

@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, CalendarDays, Download, FileText } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { tripDateRange } from '@/utils/tripPresentation';
+import { getDocumentoIcon } from '@/utils/documentoIcons';
 import './misViajes.css';
 
 function relevantTrip(viajes) {
@@ -119,10 +120,14 @@ export default function MisViajes({ auth, viajes = [], estudiante = null }) {
                         <h2 id="trip-documents-title">Documentos y avisos</h2>
                         {documents.length || notices.length ? (
                             <div className="trip-details-publications">
-                                {documents.map((doc, index) => <a key={doc.id ?? `doc-${index}`} href={safeDownloadUrl(doc.download_url)} className="trip-details-download" download>
-                                    <span><strong>{doc.titulo || `Documento ${index + 1}`}</strong>{doc.descripcion && <small>{doc.descripcion}</small>}</span>
-                                    <Download size={19} aria-hidden="true" />
-                                </a>)}
+                                {documents.map((doc, index) => {
+                                    const DocumentoIcon = getDocumentoIcon(doc.icono);
+                                    return <a key={doc.id ?? `doc-${index}`} href={safeDownloadUrl(doc.download_url)} className="trip-details-download" download>
+                                        <span className="trip-details-document-icon"><DocumentoIcon size={22} aria-hidden="true" /></span>
+                                        <span className="trip-details-document-copy"><strong>{doc.titulo || `Documento ${index + 1}`}</strong>{doc.descripcion && <small>{doc.descripcion}</small>}</span>
+                                        <Download size={19} aria-hidden="true" />
+                                    </a>;
+                                })}
                                 {notices.map((notice, index) => <div key={notice.id ?? `notice-${index}`} className="trip-details-notice">
                                     <strong>{notice.titulo || 'Aviso del viaje'}</strong>
                                     <p>{notice.mensaje}</p>

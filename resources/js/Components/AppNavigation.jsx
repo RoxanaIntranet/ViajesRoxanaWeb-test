@@ -30,11 +30,13 @@ const intranetMenu = [
     },
     {
         label: 'Seguimiento',
-        active: ['geolocalizacion.*', 'trazabilidad.*', 'mensajes-alumnos.*', 'monitoreo.*', 'send-message.*'],
+        active: ['geolocalizacion.*', 'gps-rapido.*', 'trazabilidad.*', 'mensajes-alumnos.*', 'monitoreo.*', 'send-message.*', 'avisos-programados.*'],
         items: [
             { label: 'GPS', routeName: 'geolocalizacion.index', active: 'geolocalizacion.*' },
+            { label: 'GPS rápido', routeName: 'gps-rapido.index', active: 'gps-rapido.*' },
             { label: 'Monitoreo', routeName: 'monitoreo.index', active: 'monitoreo.*' },
             { label: 'Trazabilidad', routeName: 'trazabilidad.index', active: 'trazabilidad.*' },
+            { label: 'Avisos programados', routeName: 'avisos-programados.index', active: 'avisos-programados.*' },
             { label: 'Mensajes a alumnos', routeName: 'mensajes-alumnos.index', active: 'mensajes-alumnos.*' },
             { label: 'Mensajería', routeName: 'send-message.bulk', active: 'send-message.*' },
         ],

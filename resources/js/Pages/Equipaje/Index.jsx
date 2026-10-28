@@ -666,8 +666,8 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
         && pendingBags.length === 0
         && form.data.maletas.every((bag) => !registered.some((existing) => Number(existing.tip_maleta) === Number(bag.tip_maleta))));
 
-    // Con las dos piezas ya registradas no hay alta pendiente. Si falta un tipo, el formulario sigue visible.
-    if (registered.length > 0 && choices.length === 0) {
+    // Una vez registrada una opción de equipaje, no se ofrecen altas adicionales para el mismo viaje.
+    if (registered.length > 0) {
         if (selectedHijo || hijos.length === 1) return null;
         return <Field label="Estudiante" htmlFor="registered-luggage-student">
             <FormSelect id="registered-luggage-student" value={form.data.hijo_id} onChange={(event) => {

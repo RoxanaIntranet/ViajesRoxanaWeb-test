@@ -247,7 +247,7 @@ class TrazabilidadController extends Controller
     }
 
     /**
-     * Padre de la cuenta + contactos del hijo con notificaciones activas, sin repetir teléfono.
+     * Padre de la cuenta + un único contacto adicional principal, sin repetir teléfono.
      */
     private function destinatariosWhatsApp(Collection $inscripcionesPadre, $padre): array
     {
@@ -262,19 +262,22 @@ class TrazabilidadController extends Controller
             ];
         }
 
-        foreach ($inscripcionesPadre as $inscripcion) {
-            foreach ($inscripcion->hijo?->contactosEmergencia ?? [] as $contacto) {
-                if (! $contacto->recibe_notificaciones || blank($contacto->telefono)) {
-                    continue;
-                }
+        // Igual que Modo NFC: solo se avisa a un contacto adicional. Se prioriza
+        // el marcado como principal y, si no está disponible, el primero habilitado.
+        $contactoPrincipal = $inscripcionesPadre
+            ->flatMap(fn ($inscripcion) => $inscripcion->hijo?->contactosEmergencia ?? [])
+            ->filter(fn ($contacto) => $contacto->recibe_notificaciones && filled($contacto->telefono))
+            ->sortBy([
+                ['es_principal', 'desc'],
+                ['id', 'asc'],
+            ])
+            ->first();
 
-                $clave = $this->normalizarTelefono($contacto->telefono);
-                if ($clave === '' || isset($destinatarios[$clave])) {
-                    continue;
-                }
-
+        if ($contactoPrincipal) {
+            $clave = $this->normalizarTelefono($contactoPrincipal->telefono);
+            if ($clave !== '' && ! isset($destinatarios[$clave])) {
                 $destinatarios[$clave] = [
-                    'nombre' => $contacto->nombre,
+                    'nombre' => $contactoPrincipal->nombre,
                     'telefono' => $clave,
                     'tipo' => 'emergencia',
                 ];
