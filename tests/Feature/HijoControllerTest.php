@@ -7,9 +7,12 @@ use App\Jobs\SendHijoVinculacionWhatsAppJob;
 use App\Models\Grupo;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
+use App\Models\NutricionFicha;
 use App\Models\Paquete;
 use App\Models\Participante;
 use App\Models\PulseraNfc;
+use App\Models\SaludFicha;
+use App\Models\Subgrupo;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
@@ -289,6 +292,133 @@ class HijoControllerTest extends TestCase
             'search' => $docNumero,
             'formularios' => 'no',
         ]))->assertOk();
+    }
+
+    public function test_admin_pdf_exports_only_the_filtered_children(): void
+    {
+        $admin = $this->adminUser();
+        $parent = $this->parentUser();
+        $includedDoc = $this->uniqueDoc();
+        $excludedDoc = $this->uniqueDoc();
+        $included = Hijo::factory()->create([
+            'user_id' => $parent->id,
+            'doc_tipo' => 'DNI',
+            'doc_numero' => $includedDoc,
+            'nombres' => 'Alumno Exportado '.$includedDoc,
+        ]);
+        Hijo::factory()->create([
+            'user_id' => $parent->id,
+            'doc_tipo' => 'DNI',
+            'doc_numero' => $excludedDoc,
+            'nombres' => 'Alumno Oculto '.$excludedDoc,
+        ]);
+        SaludFicha::create([
+            'hijo_id' => $included->id,
+            'grupo_sanguineo' => 'O',
+            'factor_rh' => '+',
+            'alergias_medicas' => [[
+                'alergia' => 'Penicilina',
+                'observaciones' => 'Avisar al doctor',
+            ]],
+            'tratamientos_actuales' => [[
+                'condicion_medica' => 'Asma',
+                'medicamento' => 'Salbutamol',
+                'frecuencia' => 'Cada 8 horas',
+            ]],
+            'informacion_adicional' => 'Usa inhalador.',
+        ]);
+        NutricionFicha::create([
+            'hijo_id' => $included->id,
+            'especificar_dieta' => 'Omnívora',
+            'alimento_alergia' => 'Lactosa',
+            'alimentacion_medica' => 'No',
+            'alimento_evitar' => '__NO_APLICA__',
+        ]);
+        $participante = $this->preinscrito();
+        $halcones = Subgrupo::create([
+            'grupo_id' => $participante->grupo_id,
+            'nombre' => 'Halcones',
+            'tipo_encargado_principal' => 'padre',
+            'nombre_encargado_principal' => 'Ana Rojas',
+            'celular_encargado_principal' => '999888777',
+        ]);
+        $aguilas = Subgrupo::create([
+            'grupo_id' => $participante->grupo_id,
+            'nombre' => 'Aguilas',
+            'tipo_encargado_principal' => 'padre',
+            'nombre_encargado_principal' => 'Luis Rojas',
+            'celular_encargado_principal' => '999888776',
+        ]);
+        Inscripcion::create([
+            'hijo_id' => $included->id,
+            'paquete_id' => $participante->paquete_id,
+            'grupo_id' => $participante->grupo_id,
+            'subgrupo_id' => $halcones->id,
+            'usuario_id' => $parent->id,
+        ]);
+        $companero = Hijo::factory()->create([
+            'user_id' => $parent->id,
+            'doc_tipo' => 'DNI',
+            'doc_numero' => $this->uniqueDoc(),
+            'nombres' => 'Alumno Exportado '.$includedDoc.' B',
+        ]);
+        Inscripcion::create([
+            'hijo_id' => $companero->id,
+            'paquete_id' => $participante->paquete_id,
+            'grupo_id' => $participante->grupo_id,
+            'subgrupo_id' => $aguilas->id,
+            'usuario_id' => $parent->id,
+        ]);
+
+        $pdf = Mockery::mock(\Barryvdh\DomPDF\PDF::class);
+        $pdf->shouldReceive('loadView')
+            ->once()
+            ->with('fichas.hijos-filtrados-pdf', Mockery::on(function (array $data) use ($included, $includedDoc, $excludedDoc) {
+                $this->assertSame(2, $data['total']);
+                $this->assertSame(['Aguilas', 'Halcones'], $data['secciones']->pluck('titulo')->all());
+                $this->assertSame('Colegio Pío X', $data['secciones'][1]['grupo']);
+                $alumno = $data['secciones'][1]['alumnos'][0];
+                $this->assertSame($included->nombres, $alumno['nombre']);
+                $this->assertSame('DNI', $alumno['documentoEtiqueta']);
+                $this->assertSame($includedDoc, $alumno['documento']);
+                $this->assertTrue($alumno['medica']['registrada']);
+                $this->assertSame('O+', $alumno['medica']['sangre']);
+                $this->assertStringContainsString('Penicilina', $alumno['medica']['alergia']);
+                $this->assertSame('Asma', $alumno['medica']['enfermedad']);
+                $this->assertSame('Lactosa', $alumno['nutricion']['alergia']);
+                $this->assertSame('Omnívora', $alumno['nutricion']['dieta']);
+
+                $html = view('fichas.hijos-filtrados-pdf', $data)->render();
+                $this->assertStringNotContainsString('borde-hoja', $html);
+                $this->assertStringContainsString('DNI '.$includedDoc, $html);
+                $this->assertStringContainsString('Aguilas', $html);
+                $this->assertStringContainsString('Halcones', $html);
+                $this->assertLessThan(strpos($html, 'Halcones'), strpos($html, 'Aguilas'));
+                $this->assertStringContainsString('Penicilina', $html);
+                $this->assertStringContainsString('Lactosa', $html);
+                $this->assertStringContainsString($included->nombres, $html);
+                $this->assertStringNotContainsString('Alumno Oculto '.$excludedDoc, $html);
+
+                return true;
+            }))
+            ->andReturnSelf();
+        $pdf->shouldReceive('setPaper')->once()->with('a4', 'landscape')->andReturnSelf();
+        $pdf->shouldReceive('download')->once()->andReturn(response('pdf', 200, [
+            'Content-Type' => 'application/pdf',
+        ]));
+        $this->app->instance('dompdf.wrapper', $pdf);
+
+        $this->actingAs($admin)
+            ->get(route('hijos.all.pdf', ['search' => $includedDoc]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_parent_cannot_export_children_pdf(): void
+    {
+        $this->actingAs($this->parentUser())
+            ->get(route('hijos.all.pdf'))
+            ->assertForbidden();
     }
 
     public function test_admin_can_update_operational_data_without_erasing_legacy_data(): void

@@ -62,6 +62,15 @@ export default function AllChildren({ hijos, filters, grupos = [], isAdmin }) {
       nombre: `${grupo.nombre} — ${subgrupo.nombre}`,
     })));
   const hasFilters = Boolean(search.trim() || grupoId || subgrupoId || formularios || celular);
+  const appliedFilters = Object.fromEntries(
+    Object.entries({
+      search: filters.search || '',
+      grupo_id: filters.grupo_id || '',
+      subgrupo_id: filters.subgrupo_id || '',
+      formularios: filters.formularios || '',
+      celular: filters.celular || '',
+    }).filter(([, value]) => value !== '')
+  );
   const currentHijos = hijos.data || hijos;
   const currentPage = hijos.current_page || 1;
   const totalPages = hijos.last_page || 1;
@@ -149,7 +158,7 @@ export default function AllChildren({ hijos, filters, grupos = [], isAdmin }) {
                 Revisa el grupo y si el apoderado completó los formularios
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Link href={route('hijos.index')} className="w-full sm:w-auto">
                 <SecondaryButton size="lg" className="w-full sm:w-auto gap-2">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -158,6 +167,15 @@ export default function AllChildren({ hijos, filters, grupos = [], isAdmin }) {
                   Volver a Vista por Padres
                 </SecondaryButton>
               </Link>
+              <a
+                href={route('hijos.all.pdf', appliedFilters)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-6 py-3 text-base font-medium text-red-600 shadow-sm transition hover:border-red-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 sm:w-auto"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+                </svg>
+                Exportar PDF
+              </a>
               <Link href={route('hijos.create')} className="w-full sm:w-auto">
                 <PrimaryButton size="lg" className="w-full sm:w-auto gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

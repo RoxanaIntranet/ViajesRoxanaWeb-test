@@ -12,6 +12,8 @@ use App\Models\NutricionFicha;
 use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\User;
+use App\Services\FichasCompletasPdf;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -76,15 +78,154 @@ class HijoController extends Controller
         }
 
         $filters = $this->allChildrenFilters($request);
-        $query = Hijo::with([
-            'user:id,name,email,phone',
-            'inscripciones:id,hijo_id,grupo_id,subgrupo_id',
-            'inscripciones.grupo:id,nombre,ver_fichas,tipo_viaje,fecha_inicio,fecha_fin',
-            'inscripciones.subgrupo:id,nombre',
-            'saludFicha:id,hijo_id,porcentaje_salud',
-            'nutricionFicha:id,hijo_id,porcentaje_nutricion',
-            'contactosEmergencia:id,hijo_id,nombre,telefono,parentesco',
-        ])->withCount('equipajes');
+        $hijos = $this->filteredHijosQuery($filters)
+            ->with([
+                'user:id,name,email,phone',
+                'inscripciones:id,hijo_id,grupo_id,subgrupo_id',
+                'inscripciones.grupo:id,nombre,ver_fichas,tipo_viaje,fecha_inicio,fecha_fin',
+                'inscripciones.subgrupo:id,nombre',
+                'saludFicha:id,hijo_id,porcentaje_salud',
+                'nutricionFicha:id,hijo_id,porcentaje_nutricion',
+                'contactosEmergencia:id,hijo_id,nombre,telefono,parentesco',
+            ])
+            ->withCount('equipajes')
+            ->orderBy('nombres')
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('Hijos/AllChildren', [
+            'hijos' => $hijos,
+            'filters' => $filters,
+            'grupos' => $this->gruposParaFiltro(),
+            'isAdmin' => true,
+        ]);
+    }
+
+    /**
+     * PDF A4 horizontal de la lista filtrada. Cada subgrupo abre su propia
+     * sección, con el resumen de salud y nutrición para la doctora.
+     */
+    public function exportFilteredPdf(Request $request)
+    {
+        if (! Auth::user()->is_admin) {
+            abort(403, 'No tienes permisos para acceder a esta vista.');
+        }
+
+        $filters = $this->allChildrenFilters($request);
+        $hijos = $this->filteredHijosQuery($filters)
+            ->with([
+                'saludFicha',
+                'nutricionFicha',
+                'inscripciones.grupo:id,nombre',
+                'inscripciones.subgrupo:id,nombre',
+            ])
+            ->orderBy('nombres')
+            ->get();
+        $secciones = $this->seccionesPorSubgrupo($hijos, $filters);
+
+        return Pdf::loadView('fichas.hijos-filtrados-pdf', [
+            'secciones' => $secciones,
+            'total' => $hijos->count(),
+            'generadoEn' => now('America/Lima')->format('d/m/Y H:i'),
+            'logoSrc' => FichasCompletasPdf::logoSrc(),
+        ])
+            ->setPaper('a4', 'landscape')
+            ->download('fichas-alumnos-'.now('America/Lima')->format('Y-m-d').'.pdf');
+    }
+
+    /**
+     * Un alumno puede estar en más de un subgrupo: aparece en cada sección
+     * que corresponda. El filtro de grupo o subgrupo limita esas secciones.
+     */
+    private function seccionesPorSubgrupo($hijos, array $filters)
+    {
+        $secciones = [];
+
+        foreach ($hijos as $hijo) {
+            $fila = FichasCompletasPdf::clinica($hijo);
+            $inscripciones = $this->inscripcionesDelInforme($hijo, $filters);
+
+            if ($inscripciones->isEmpty()) {
+                $this->ubicarEnSeccion($secciones, 'sin', 'Sin subgrupo', '', $fila);
+
+                continue;
+            }
+
+            foreach ($inscripciones as $inscripcion) {
+                $grupo = trim((string) $inscripcion->grupo?->nombre);
+                $subgrupo = trim((string) $inscripcion->subgrupo?->nombre);
+                $clave = $inscripcion->subgrupo_id
+                    ? 'sub-'.$inscripcion->subgrupo_id
+                    : 'grupo-'.($inscripcion->grupo_id ?? 0).'-sin';
+                $this->ubicarEnSeccion(
+                    $secciones,
+                    $clave,
+                    $subgrupo !== '' ? $subgrupo : 'Sin subgrupo',
+                    $grupo,
+                    $fila
+                );
+            }
+        }
+
+        return collect($secciones)
+            ->sortBy('orden')
+            ->map(function (array $seccion) {
+                $seccion['alumnos'] = collect($seccion['alumnos'])
+                    ->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE)
+                    ->values()
+                    ->all();
+                unset($seccion['vistos'], $seccion['orden']);
+
+                return $seccion;
+            })
+            ->values();
+    }
+
+    private function inscripcionesDelInforme(Hijo $hijo, array $filters)
+    {
+        return $hijo->inscripciones
+            ->filter(function ($inscripcion) use ($filters) {
+                if ($filters['grupo_id'] && (int) $inscripcion->grupo_id !== (int) $filters['grupo_id']) {
+                    return false;
+                }
+                if ($filters['subgrupo_id'] && (int) $inscripcion->subgrupo_id !== (int) $filters['subgrupo_id']) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->unique(fn ($inscripcion) => ($inscripcion->subgrupo_id ?? 'sin').'-'.($inscripcion->grupo_id ?? 'sin'))
+            ->values();
+    }
+
+    private function ubicarEnSeccion(array &$secciones, string $clave, string $titulo, string $grupo, array $fila): void
+    {
+        if (! isset($secciones[$clave])) {
+            $secciones[$clave] = [
+                'titulo' => $titulo,
+                'grupo' => $grupo,
+                'orden' => ($grupo === '' ? '1' : '0'.mb_strtolower($grupo))
+                    .'|'.($titulo === 'Sin subgrupo' ? '1' : '0'.mb_strtolower($titulo)),
+                'alumnos' => [],
+                'vistos' => [],
+            ];
+        }
+
+        if (isset($secciones[$clave]['vistos'][$fila['id']])) {
+            return;
+        }
+
+        $secciones[$clave]['vistos'][$fila['id']] = true;
+        $secciones[$clave]['alumnos'][] = $fila;
+    }
+
+    /**
+     * Misma consulta para la tabla y el PDF, así el archivo no muestra
+     * alumnos distintos a los que el administrador está viendo.
+     */
+    private function filteredHijosQuery(array $filters)
+    {
+        $query = Hijo::query();
 
         if ($filters['search']) {
             $search = $filters['search'];
@@ -124,14 +265,7 @@ class HijoController extends Controller
             $this->whereFormulariosEstado($query, $filters['formularios']);
         }
 
-        $hijos = $query->orderBy('nombres')->paginate(15)->withQueryString();
-
-        return Inertia::render('Hijos/AllChildren', [
-            'hijos' => $hijos,
-            'filters' => $filters,
-            'grupos' => $this->gruposParaFiltro(),
-            'isAdmin' => true,
-        ]);
+        return $query;
     }
 
     /**

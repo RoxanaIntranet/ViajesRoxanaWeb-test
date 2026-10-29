@@ -33,6 +33,38 @@ class FichasCompletasPdf
         return 'fichas-'.($slug !== '' ? $slug : 'estudiante').'.pdf';
     }
 
+    public static function logoSrc(): ?string
+    {
+        return self::logoIncrustado();
+    }
+
+    /**
+     * Una fila del informe clínico: identidad y los datos que la doctora
+     * revisa en la lista, sin las preguntas largas de la ficha individual.
+     *
+     * @return array{
+     *     id: int,
+     *     nombre: string,
+     *     documentoEtiqueta: string,
+     *     documento: string,
+     *     medica: array{registrada: bool, sangre?: string, alergia?: string, enfermedad?: string, medicamento?: string, notas?: string},
+     *     nutricion: array{registrada: bool, dieta?: string, alergia?: string, indicacion?: string, evitar?: string}
+     * }
+     */
+    public static function clinica(Hijo $hijo): array
+    {
+        $hijo->loadMissing(['saludFicha', 'nutricionFicha']);
+
+        return [
+            'id' => $hijo->id,
+            'nombre' => self::texto($hijo->nombres),
+            'documentoEtiqueta' => self::etiquetaDocumento($hijo->doc_tipo),
+            'documento' => self::texto($hijo->doc_numero),
+            'medica' => self::medicaCompacta($hijo->saludFicha),
+            'nutricion' => self::nutricionCompacta($hijo->nutricionFicha),
+        ];
+    }
+
     /**
      * @return array{
      *     alumno: string,
@@ -135,6 +167,121 @@ class FichasCompletasPdf
             ],
             'emergencias' => $emergencias,
         ];
+    }
+
+    /**
+     * Columnas cortas de salud para la tabla del informe.
+     * Usa los mismos campos que la ficha individual, con el valor ya resumido.
+     *
+     * @return array{registrada: bool, sangre?: string, alergia?: string, enfermedad?: string, medicamento?: string, notas?: string}
+     */
+    private static function medicaCompacta(?SaludFicha $salud): array
+    {
+        if (! $salud) {
+            return ['registrada' => false];
+        }
+
+        $tratamiento = $salud->tratamientos_actuales[0] ?? [];
+        $enfermedad = $salud->enfermedades_preexistentes[0] ?? [];
+        $alergia = $salud->alergias_medicas[0] ?? [];
+
+        $detalleAlergia = self::limpio($alergia['alergia'] ?? null);
+        $cuidados = self::limpio($alergia['observaciones'] ?? null);
+        $condicion = self::limpio($tratamiento['condicion_medica'] ?? null)
+            ?: self::limpio($enfermedad['enfermedad'] ?? null);
+        $medicamento = self::limpio($tratamiento['medicamento'] ?? null);
+        $frecuencia = self::limpio($tratamiento['frecuencia'] ?? null);
+
+        $alergiaTexto = 'No';
+        if ($detalleAlergia !== null) {
+            $alergiaTexto = $detalleAlergia;
+            if ($cuidados !== null) {
+                $alergiaTexto .= "\nCuidados: ".$cuidados;
+            }
+        }
+
+        $medicamentoTexto = 'No';
+        if ($medicamento !== null) {
+            $medicamentoTexto = $frecuencia !== null
+                ? $medicamento."\n".$frecuencia
+                : $medicamento;
+        }
+
+        $notas = [];
+        $vacunas = self::vacunas($salud->vacunas_recibidas ?? []);
+        if ($vacunas !== 'No indicadas') {
+            $notas[] = 'Vacunas: '.$vacunas;
+        }
+        $seguros = collect($salud->seguros_medicos ?? []);
+        $particular = $seguros->first(fn ($seguro) => ($seguro['tipo'] ?? null) === 'particular');
+        if ($particular !== null) {
+            $seguro = self::limpio($particular['nombre'] ?? null) ?? 'Sí';
+            $poliza = self::limpio($particular['numero_poliza'] ?? null);
+            $notas[] = 'Seguro: '.($poliza !== null ? $seguro.' · '.$poliza : $seguro);
+        }
+        $adicional = self::limpio($salud->informacion_adicional);
+        if ($adicional !== null) {
+            $notas[] = $adicional;
+        }
+
+        return [
+            'registrada' => true,
+            'sangre' => self::sangreCorta($salud->grupo_sanguineo, $salud->factor_rh),
+            'alergia' => $alergiaTexto,
+            'enfermedad' => $condicion ?? 'No',
+            'medicamento' => $medicamentoTexto,
+            'notas' => $notas === [] ? '—' : implode("\n", $notas),
+        ];
+    }
+
+    /**
+     * Columnas cortas de nutrición para la misma tabla.
+     *
+     * @return array{registrada: bool, dieta?: string, alergia?: string, indicacion?: string, evitar?: string}
+     */
+    private static function nutricionCompacta(?NutricionFicha $nutricion): array
+    {
+        if (! $nutricion) {
+            return ['registrada' => false];
+        }
+
+        $alimento = self::limpio($nutricion->alimento_alergia);
+        $indicacion = 'No';
+        if ($nutricion->alimentacion_medica === 'Sí') {
+            $indicacion = self::limpio($nutricion->indicaciones_alimentarias) ?? 'Sí';
+        } elseif ($nutricion->alimentacion_medica !== 'No') {
+            $indicacion = '—';
+        }
+
+        $evitar = self::valorOpcional($nutricion->alimento_evitar) ?? 'No';
+        $asistencia = self::valorOpcional($nutricion->detalle_preferencia_alimentaria);
+        if ($asistencia !== null && $asistencia !== 'No') {
+            $evitar = ($evitar === 'No' ? '' : $evitar."\n").'Asistencia: '.$asistencia;
+        }
+
+        return [
+            'registrada' => true,
+            'dieta' => self::limpio($nutricion->especificar_dieta) ?? '—',
+            'alergia' => $alimento ?? 'No',
+            'indicacion' => $indicacion,
+            'evitar' => $evitar,
+        ];
+    }
+
+    private static function sangreCorta(?string $grupo, ?string $factor): string
+    {
+        $grupo = self::limpio($grupo);
+        $signo = match ($factor) {
+            '+' => '+',
+            '-' => '−',
+            default => null,
+        };
+
+        if ($grupo && $signo) {
+            return $grupo.$signo;
+        }
+
+        return $grupo ?? $signo ?? '—';
     }
 
     /**
@@ -412,6 +559,15 @@ class FichasCompletasPdf
         }
 
         return $nombres === [] ? null : implode("\n", $nombres);
+    }
+
+    private static function etiquetaDocumento(?string $tipo): string
+    {
+        return match ($tipo) {
+            'carnet_extranjeria' => 'Carné de extranjería',
+            'pasaporte' => 'Pasaporte',
+            default => 'DNI',
+        };
     }
 
     private static function seccionGrado(?string $seccion, ?string $grado): string

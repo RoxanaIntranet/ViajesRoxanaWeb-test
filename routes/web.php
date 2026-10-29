@@ -11,25 +11,26 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
-use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\AvisoProgramadoController;
-use App\Http\Controllers\GpsManualController;
+use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\EquipajeController;
 use App\Http\Controllers\FichaPublicaNfcController;
 use App\Http\Controllers\GeolocalizacionController;
+use App\Http\Controllers\GpsManualController;
 use App\Http\Controllers\GpsRapidoController;
 use App\Http\Controllers\GrupoController;
 use App\Http\Controllers\GrupoCronogramaController;
 use App\Http\Controllers\GrupoItinerarioController;
 use App\Http\Controllers\HijoController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MensajeAlumnoController;
 use App\Http\Controllers\MisViajesController;
 use App\Http\Controllers\MonitoreoController;
-use App\Http\Controllers\NfcModeController;
 use App\Http\Controllers\NfcEventGroupController;
+use App\Http\Controllers\NfcModeController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PagoCuotaController;
@@ -48,7 +49,6 @@ use App\Http\Controllers\VisorGpsController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Controllers\ImportController;
 
 Route::get('/', function () {
     $user = auth()->user();
@@ -163,7 +163,9 @@ Route::middleware(['guest', 'nocache'])->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
-    Route::get('forgot-password', function () {return redirect()->route('login');})->middleware('guest')->name('password.request');
+    Route::get('forgot-password', function () {
+        return redirect()->route('login');
+    })->middleware('guest')->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
         ->name('password.email');
@@ -256,6 +258,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::post('/importar-alumnos', [ImportController::class, 'importar'])->name('importar.alumnos');
         // Ruta específica debe ir antes del resource
         Route::get('/hijos-all', [HijoController::class, 'allChildren'])->name('hijos.all');
+        Route::get('/hijos-all/pdf', [HijoController::class, 'exportFilteredPdf'])->name('hijos.all.pdf');
         Route::patch('/hijos/{hijo}/pulsera-nfc', [HijoController::class, 'assignPulsera'])->name('hijos.assign-pulsera');
         Route::resource('hijos', HijoController::class)->except(['store']);
         Route::delete('/hijos/parent/{user}', [HijoController::class, 'destroyParent'])->name('hijos.destroy-parent');
