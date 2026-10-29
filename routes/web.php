@@ -44,6 +44,7 @@ use App\Http\Controllers\SubgrupoController;
 use App\Http\Controllers\TcDashboardController;
 use App\Http\Controllers\TrazabilidadController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VisorGpsController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -99,6 +100,10 @@ Route::get('/ficha/{token}/pdf', [FichaPublicaNfcController::class, 'exportEquip
 
 // Enlace propio que se puede usar como GPS manual en grupos o subgrupos.
 Route::get('/gps-manual/{gpsManual}', [GpsManualController::class, 'show'])->name('gps-manual.show');
+
+// Enlace público y estable que el administrador puede cambiar de fuente sin
+// tener que reenviarlo a las familias.
+Route::get('/gps-visor/{visorGps}', [VisorGpsController::class, 'show'])->name('gps-visor.show');
 
 Route::post('/ficha/{token}/asistencia', [FichaPublicaNfcController::class, 'solicitarAsistencia'])
     ->name('ficha-publica.asistencia')
@@ -225,6 +230,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('/gps/devices', [App\Http\Controllers\GpsController::class, 'index'])->name('gps.devices');
         Route::get('/gps-rapido', [GpsRapidoController::class, 'index'])->name('gps-rapido.index');
+        Route::get('/visores-gps', [VisorGpsController::class, 'index'])->name('gps-visor.index');
+        Route::post('/visores-gps', [VisorGpsController::class, 'store'])->name('gps-visor.store');
+        Route::patch('/visores-gps/{visorGps:id}', [VisorGpsController::class, 'update'])->name('gps-visor.update');
+        Route::delete('/visores-gps/{visorGps:id}', [VisorGpsController::class, 'destroy'])->name('gps-visor.destroy');
         Route::post('/gps-manual', [GpsManualController::class, 'store'])->name('gps-manual.store');
         Route::patch('/gps-manual/{gpsManual:id}', [GpsManualController::class, 'update'])->name('gps-manual.update');
         Route::delete('/gps-manual/{gpsManual:id}', [GpsManualController::class, 'destroy'])->name('gps-manual.destroy');

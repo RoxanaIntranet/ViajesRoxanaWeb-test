@@ -155,8 +155,11 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
 
         refreshControls();
         refreshLocation(controller.signal);
-        const controlsTimer = window.setInterval(refreshControls, 5_000);
-        const locationTimer = window.setInterval(() => refreshLocation(controller.signal), 30_000);
+        // La consulta inicial sigue siendo inmediata; después se refresca cada
+        // 15 minutos para no hacer solicitudes constantes mientras el padre
+        // mantiene abierto el estado del equipaje.
+        const controlsTimer = window.setInterval(refreshControls, 15 * 60_000);
+        const locationTimer = window.setInterval(() => refreshLocation(controller.signal), 15 * 60_000);
         return () => {
             controller.abort();
             window.clearInterval(controlsTimer);
@@ -231,7 +234,7 @@ export default function EquipajeStatusModal({ show, onClose, selectedChild }) {
 
             {bags.length > 0 && <section className="mt-3 rounded-2xl border border-red-100 bg-white p-4 sm:p-6">
                 <div className="flex items-center justify-between gap-3"><h3 className="text-base font-bold text-gray-950">Recorrido de mi maleta</h3><span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-800">{controls.length} controles</span></div>
-                <p role="status" className="mt-3 text-sm text-gray-600">{controlsError ? 'No se pudo consultar el seguimiento. Se volverá a intentar en unos segundos.' : !controls.length ? (controlsLoading ? 'Consultando puntos de control…' : 'Todavía no hay puntos de control registrados.') : ''}</p>
+                <p role="status" className="mt-3 text-sm text-gray-600">{controlsError ? 'No se pudo consultar el seguimiento. Se volverá a intentar en hasta 15 minutos.' : !controls.length ? (controlsLoading ? 'Consultando puntos de control…' : 'Todavía no hay puntos de control registrados.') : ''}</p>
                 <ol className="mt-5">{controls.map((item, index) => {
                     const isCompleted = item.tracking_status === 'completed' || (!item.tracking_status && item.status !== 'pending');
                     const isNext = item.tracking_status === 'next' || (!item.tracking_status && index === nextControlIndex);

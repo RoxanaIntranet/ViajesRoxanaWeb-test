@@ -126,7 +126,9 @@ export default function LocationModal({
     };
     setCheckpoints([]);
     fetchCheckpoints();
-    const timer = window.setInterval(fetchCheckpoints, 5_000);
+    // El primer resultado se muestra al abrir; las siguientes consultas se
+    // espacian para no actualizar el recorrido de forma continua.
+    const timer = window.setInterval(fetchCheckpoints, 15 * 60_000);
     return () => { controller.abort(); window.clearInterval(timer); };
   }, [isOpen, selectedChild?.id, group?.id]);
 
@@ -263,7 +265,7 @@ export default function LocationModal({
             {!!checkpoints.length && <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100" aria-label={`${completedCheckpoints} de ${checkpoints.length} eventos realizados`} role="progressbar" aria-valuemin="0" aria-valuemax={checkpoints.length} aria-valuenow={completedCheckpoints}>
               <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${(completedCheckpoints / checkpoints.length) * 100}%` }} />
             </div>}
-            {checkpointError ? <p role="status" className="mt-4 text-sm text-gray-700">No se pudo cargar el seguimiento. Se volverá a consultar en unos segundos.</p>
+            {checkpointError ? <p role="status" className="mt-4 text-sm text-gray-700">No se pudo cargar el seguimiento. Se volverá a consultar en hasta 15 minutos.</p>
               : !checkpoints.length ? <p role="status" className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">{checkpointLoading ? 'Consultando puntos de control…' : 'Todavía no hay puntos de control registrados para este viaje.'}</p>
               : <>
                 {!showFullRoute && checkpoints.length > focusedCheckpoints.length && <p className="mt-4 rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-600">Mostramos los eventos cercanos al momento actual.</p>}
