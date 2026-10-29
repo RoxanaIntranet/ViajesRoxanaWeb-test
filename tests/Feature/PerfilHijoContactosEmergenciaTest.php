@@ -122,7 +122,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             'genero' => '',
             'pais_origen' => '',
             'celular' => '+51987654321',
-        ])->assertRedirect('/')
+        ])->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'datos_personales')
             ->assertSessionHasNoErrors();
 
@@ -172,7 +172,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                     ],
                 ],
             ])
-            ->assertRedirect('/')
+            ->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'perfil')
             ->assertSessionHasNoErrors();
 
@@ -338,7 +338,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                     ],
                 ],
             ])
-            ->assertRedirect('/')
+            ->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'perfil')
             ->assertSessionHasNoErrors();
 
@@ -404,7 +404,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'informacion_adicional' => '',
                 'archivo_adjunto' => UploadedFile::fake()->create('receta.pdf', 100, 'application/pdf'),
             ])
-            ->assertRedirect(route('perfil.hijo', $hijo).'#salud')
+            ->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'salud');
 
         $ruta = SaludFicha::where('hijo_id', $hijo->id)->first()->archivos_adjuntos;
@@ -418,14 +418,14 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'tiene_seguro_particular' => 'No',
                 'informacion_adicional' => '',
             ])
-            ->assertRedirect(route('perfil.hijo', $hijo).'#salud')
+            ->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'salud');
 
         $this->assertSame($ruta, SaludFicha::where('hijo_id', $hijo->id)->first()->archivos_adjuntos);
         $this->assertSame('A', SaludFicha::where('hijo_id', $hijo->id)->first()->grupo_sanguineo);
     }
 
-    public function test_guardar_ficha_nutricion_sin_las_demas_sigue_en_el_perfil(): void
+    public function test_guardar_ficha_nutricion_sin_las_demas_vuelve_al_inicio(): void
     {
         Bus::fake();
         [$padre, $hijo] = $this->padreConHijo();
@@ -436,7 +436,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'tiene_alergia_alimentaria' => 'No',
                 'especificar_dieta' => 'Omnívora',
             ])
-            ->assertRedirect(route('perfil.hijo', $hijo).'#nutricion')
+            ->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'nutricion')
             ->assertSessionHasNoErrors();
 
@@ -460,7 +460,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'tiene_alergia_alimentaria' => 'No',
                 'especificar_dieta' => 'Omnívora',
             ])
-            ->assertRedirect('/')
+            ->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'nutricion')
             ->assertSessionHasNoErrors();
 
@@ -491,7 +491,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                 'tiene_alergia_alimentaria' => 'No',
                 'especificar_dieta' => 'Omnívora',
             ])
-            ->assertRedirect('/')
+            ->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'nutricion');
 
         Bus::assertNotDispatched(SendFichasCompletasEmailJob::class);
@@ -529,7 +529,7 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
                     ],
                 ],
             ])
-            ->assertRedirect('/')
+            ->assertRedirect($this->inicioDelHijo($hijo))
             ->assertSessionHas('ficha_toast', 'perfil');
 
         Bus::assertDispatched(SendFichasCompletasEmailJob::class);
@@ -726,6 +726,11 @@ class PerfilHijoContactosEmergenciaTest extends TestCase
             'factor_rh' => '+',
             'porcentaje_salud' => 100,
         ]);
+    }
+
+    private function inicioDelHijo(Hijo $hijo): string
+    {
+        return '/?tab=datos&hijo='.$hijo->id;
     }
 
     /**

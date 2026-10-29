@@ -142,14 +142,14 @@ class PerfilHijoController extends Controller
         ]);
 
         if ($request->input('seccion') === 'datos_personales') {
-            return redirect('/')->with('ficha_toast', 'datos_personales');
+            return $this->redirectAlInicio($hijo, 'datos_personales');
         }
 
         if (! $request->exists('contactos_emergencia')) {
             return redirect()->back()->with('message', 'Datos personales guardados correctamente.');
         }
 
-        // Con familiar de aviso: Welcome si ya no falta ninguna ficha; si no, el dashboard del perfil.
+        // Con familiar de aviso el perfil de contactos ya está listo: vuelve al inicio.
         if (($data['porcentaje_perfil'] ?? 0) === 100) {
             return $this->redirectAfterFicha($hijo, 'perfil', $yaEstabaCompleto);
         }
@@ -471,11 +471,16 @@ class PerfilHijoController extends Controller
             $this->notificarFichasCompletas($hijo);
         }
 
-        if ($completas) {
-            return redirect('/')->with('ficha_toast', $tipo);
-        }
+        // Siempre al inicio. Si se queda en el formulario, el padre cree que no terminó.
+        return $this->redirectAlInicio($hijo, $tipo);
+    }
 
-        return redirect()->to(route('perfil.hijo', $hijo).'#'.$tipo)->with('ficha_toast', $tipo);
+    /**
+     * El inicio muestra la lista de fichas y el aviso de que esta quedó guardada.
+     */
+    private function redirectAlInicio(Hijo $hijo, string $tipo)
+    {
+        return redirect('/?tab=datos&hijo='.$hijo->id)->with('ficha_toast', $tipo);
     }
 
     /**

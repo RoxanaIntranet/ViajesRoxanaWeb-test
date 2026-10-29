@@ -327,23 +327,23 @@ export function notifyWarning(title, text) {
     return showToast(title, 'warning', 'top-end', text);
 }
 
-/** Textos del toast al guardar cada ficha. Welcome los muestra al terminar las 3; el perfil, si aún falta alguna. */
+/** Aviso al volver al inicio después de guardar una ficha. */
 export const FICHA_TOASTS = {
     datos_personales: {
-        title: 'Datos del estudiante guardados',
+        title: 'Datos personales guardados correctamente',
         text: '',
     },
     perfil: {
-        title: 'Listo. Ya tienes el familiar de aviso.',
+        title: 'Contactos de emergencia guardados correctamente',
         text: '',
     },
     salud: {
-        title: 'Ficha médica guardada',
-        text: 'El doctor ya puede ver estos datos.',
+        title: 'Ficha médica guardada correctamente',
+        text: '',
     },
     nutricion: {
-        title: 'Ficha nutricional guardada',
-        text: 'El equipo ya sabe qué puede comer.',
+        title: 'Ficha nutricional guardada correctamente',
+        text: '',
     },
 };
 

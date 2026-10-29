@@ -202,7 +202,7 @@ Y cinco accesos:
 
 El perfil muestra un **porcentaje de avance**. El objetivo de comunicación: *“Completa las fichas antes del viaje para que el equipo médico y el coordinador tengan todo listo.”*
 
-Al guardar una ficha, si todavía falta otra, vuelve a las tres tarjetas del perfil para seguir. Cuando las **tres** están listas, pasa al **inicio** (panel familiar) con un mensaje de confirmación: el siguiente paso suele ser el equipaje. En ese momento recibe **correo y WhatsApp** de confirmación. El WhatsApp incluye un PDF con los datos personales, la ficha médica y la ficha nutricional. Si el grupo no pide fichas médicas, basta con completar los datos personales (ese caso no envía este aviso de las 3 fichas).
+Al guardar una ficha, vuelve al **inicio** (lista de formularios) y ve un aviso de que esa ficha quedó guardada correctamente. Ahí distingue las que ya están en Completado y las que siguen pendientes. El **correo y WhatsApp** de confirmación salen solo cuando las fichas obligatorias quedan listas por primera vez. El WhatsApp incluye un PDF con los datos personales, la ficha médica y la ficha nutricional. Si el grupo no pide fichas médicas, basta con completar los datos personales (ese caso no envía este aviso de las 3 fichas).
 
 ---
 
@@ -248,7 +248,7 @@ Puede agregar **1 familiar extra** (abuela, tía, hermano u otro familiar):
 
 Este familiar **no necesita crear una cuenta**. Si la casilla está activa, recibe avisos solo cuando el viaje ya empezó.
 
-Al guardar con el familiar de aviso, si aún faltan la ficha médica o la nutricional, vuelve a las tarjetas del perfil. Si ya no falta nada, va al **panel familiar** y, si las tres fichas quedaron completas, recibe correo y WhatsApp.
+Al guardar con el familiar de aviso, vuelve al **inicio** y ve el aviso de que los contactos quedaron guardados correctamente. Si las tres fichas quedaron completas, recibe correo y WhatsApp.
 
 ---
 
@@ -304,7 +304,7 @@ Medicinas, picaduras o **comida con reacción fuerte** (hinchazón, dificultad p
 
 Mensaje útil para campañas: *“Cinco minutos ahora evitan dudas el día del viaje.”*
 
-Al guardar, si aún faltan otras fichas, vuelve a las tarjetas del perfil. Si las tres están listas, va al **panel familiar** y recibe correo y WhatsApp.
+Al guardar, vuelve al **inicio** con el aviso de que la ficha médica quedó guardada correctamente. Si las tres están listas, recibe correo y WhatsApp.
 
 ---
 
@@ -328,7 +328,7 @@ Sirve para comidas del viaje y hoteles. Las alergias graves (reacción fuerte) v
 | ¿Hay algo que no deba comer? | No | Picante, mariscos |
 | ¿Algo más para las comidas? | No | Horarios, apoyo al comer |
 
-Al guardar, si las tres fichas ya están listas, va al **panel familiar** y recibe correo y WhatsApp. Si falta alguna, vuelve a las tarjetas del perfil.
+Al guardar, vuelve al **inicio** con el aviso de que la ficha nutricional quedó guardada correctamente. Si las tres fichas ya están listas, recibe correo y WhatsApp.
 
 ---
 

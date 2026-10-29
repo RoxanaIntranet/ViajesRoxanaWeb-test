@@ -85,7 +85,7 @@ En registro (paso 1: vacíos, formato y unicidad de correo/DNI/teléfono al Cont
 El login OTP también los usa para código enviado, verificado, incorrecto, expirado, intentos agotados y errores del proveedor.
 La ficha pública NFC (alumno y maleta) usa `showToast` para el aviso manual a padres que envían admin, TC o doctor. El botón verde «Enviar WhatsApp a Apoderado» abre el mismo modal con el select de itinerario. Si un administrador o TC abre cualquiera de las dos fichas con un modo NFC activo, `AutomaticModeResult` muestra el resultado automático en un recuadro: verde si entró a la cola, ámbar si ya fue procesado y rojo si no pudo programarse.
 Mensajes a alumnos usa el mismo `Select` por día para el cronograma del grupo: al elegir un aviso, el texto se copia al recuadro.
-Tras completar las fichas obligatorias del hijo, Welcome muestra el mismo toast de éxito (`flash.ficha_toast`), igual que el toast post-registro. Si aún falta una ficha, el toast aparece en el perfil.
+Al guardar una ficha del hijo, Welcome muestra el toast de éxito (`flash.ficha_toast`) en el inicio, igual que el toast post-registro. El texto dice que esa ficha quedó guardada correctamente.
 No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast` / `showConfirm`.
 `showWarning` sigue siendo un modal; la advertencia en esquina usa `showToast(..., 'warning')`.
 
