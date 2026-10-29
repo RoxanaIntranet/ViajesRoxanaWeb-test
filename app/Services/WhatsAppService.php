@@ -223,15 +223,12 @@ class WhatsAppService
         string $grupoNombre,
         string $urlMapa
     ): string {
-        $hora = now('America/Lima')->format('h:i a');
-
         $mensaje = "Hola, *{$nombreDestinatario}* 👋\n\n";
         $mensaje .= "Su hijo(a) *{$nombresHijos}* {$descripcion}\n\n";
         $mensaje .= "📍 Puedes seguir el recorrido del grupo en tiempo real desde aquí:\n\n";
         $mensaje .= "👉 *SEGUIR EL RECORRIDO*\n";
         $mensaje .= "{$urlMapa}\n\n";
         $mensaje .= "👥 Grupo: {$grupoNombre}\n";
-        $mensaje .= "🕐 Última actualización: {$hora}\n\n";
         $mensaje .= "🛡️ *Sistema de Seguridad y Seguimiento*\n";
         $mensaje .= 'Viajes Roxana';
 

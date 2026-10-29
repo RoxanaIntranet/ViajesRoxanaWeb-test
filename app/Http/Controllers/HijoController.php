@@ -8,7 +8,6 @@ use App\Jobs\SendHijoRegistradoEmailJob;
 use App\Jobs\SendHijoVinculacionWhatsAppJob;
 use App\Models\Grupo;
 use App\Models\Hijo;
-use App\Models\Inscripcion;
 use App\Models\NutricionFicha;
 use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
@@ -17,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -66,7 +66,7 @@ class HijoController extends Controller
     }
 
     /**
-     * Lista todos los hijos (pulseras NFC y datos de contacto).
+     * Lista todos los hijos con su grupo y el avance de los formularios del apoderado.
      */
     public function allChildren(Request $request)
     {
@@ -75,27 +75,139 @@ class HijoController extends Controller
             abort(403, 'No tienes permisos para acceder a esta vista.');
         }
 
-        $query = Hijo::with(['user', 'pulseraNfc:id,hijo_id,nombre,token,estado']);
+        $filters = $this->allChildrenFilters($request);
+        $query = Hijo::with([
+            'user:id,name,email,phone',
+            'inscripciones:id,hijo_id,grupo_id,subgrupo_id',
+            'inscripciones.grupo:id,nombre,ver_fichas,tipo_viaje,fecha_inicio,fecha_fin',
+            'inscripciones.subgrupo:id,nombre',
+            'saludFicha:id,hijo_id,porcentaje_salud',
+            'nutricionFicha:id,hijo_id,porcentaje_nutricion',
+            'contactosEmergencia:id,hijo_id,nombre,telefono,parentesco',
+        ])->withCount('equipajes');
 
-        if ($search = $this->searchTerm($request)) {
+        if ($filters['search']) {
+            $search = $filters['search'];
             $query->where(function ($q) use ($search) {
                 $q->where('nombres', 'like', "%{$search}%")
                     ->orWhere('doc_numero', 'like', "%{$search}%")
+                    ->orWhere('celular', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($userQuery) use ($search) {
                         $userQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('inscripciones.grupo', function ($grupoQuery) use ($search) {
+                        $grupoQuery->where('nombre', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('inscripciones.subgrupo', function ($subgrupoQuery) use ($search) {
+                        $subgrupoQuery->where('nombre', 'like', "%{$search}%");
                     });
             });
+        }
+
+        if ($filters['grupo_id'] || $filters['subgrupo_id']) {
+            $query->whereHas('inscripciones', function ($inscripcion) use ($filters) {
+                $inscripcion
+                    ->when($filters['grupo_id'], fn ($q) => $q->where('grupo_id', $filters['grupo_id']))
+                    ->when($filters['subgrupo_id'], fn ($q) => $q->where('subgrupo_id', $filters['subgrupo_id']));
+            });
+        }
+
+        if ($filters['celular'] === 'si') {
+            $query->whereNotNull('celular')->where('celular', '!=', '');
+        } elseif ($filters['celular'] === 'no') {
+            $query->where(fn ($q) => $q->whereNull('celular')->orWhere('celular', ''));
+        }
+
+        if ($filters['formularios']) {
+            $this->whereFormulariosEstado($query, $filters['formularios']);
         }
 
         $hijos = $query->orderBy('nombres')->paginate(15)->withQueryString();
 
         return Inertia::render('Hijos/AllChildren', [
             'hijos' => $hijos,
-            'filters' => $request->only(['search']),
+            'filters' => $filters,
+            'grupos' => $this->gruposParaFiltro(),
             'isAdmin' => true,
-            'pulserasDisponibles' => $this->getPulserasDisponibles(),
         ]);
+    }
+
+    /**
+     * Los selects vacíos llegan como texto. Se normalizan antes de validar
+     * para que "sin filtro" no se interprete como un id inválido.
+     */
+    private function allChildrenFilters(Request $request): array
+    {
+        foreach (['grupo_id', 'subgrupo_id', 'formularios', 'celular', 'search'] as $field) {
+            if (! $request->filled($field)) {
+                $request->merge([$field => null]);
+            }
+        }
+
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'grupo_id' => ['nullable', 'integer', 'exists:grupos,id'],
+            'subgrupo_id' => ['nullable', 'integer', 'exists:subgrupos,id'],
+            'formularios' => ['nullable', Rule::in(['si', 'no'])],
+            'celular' => ['nullable', Rule::in(['si', 'no'])],
+        ]);
+
+        return [
+            'search' => $validated['search'] ?? '',
+            'grupo_id' => $validated['grupo_id'] ?? '',
+            'subgrupo_id' => $validated['subgrupo_id'] ?? '',
+            'formularios' => $validated['formularios'] ?? '',
+            'celular' => $validated['celular'] ?? '',
+        ];
+    }
+
+    private function gruposParaFiltro()
+    {
+        return Grupo::query()
+            ->with(['subgrupos' => fn ($query) => $query->orderBy('nombre')->select('id', 'grupo_id', 'nombre')])
+            ->orderBy('nombre')
+            ->get(['id', 'nombre']);
+    }
+
+    /**
+     * "Sí" significa que cada formulario que el viaje exige ya fue completado.
+     * Las fichas aplican si algún grupo las muestra. El equipaje aplica salvo que
+     * todos los grupos del alumno sean full day.
+     */
+    private function whereFormulariosEstado($query, string $estado): void
+    {
+        $completos = function ($q) {
+            $q->where(function ($fichas) {
+                $fichas->whereDoesntHave('inscripciones.grupo', fn ($grupo) => $grupo->where('ver_fichas', true))
+                    ->orWhere(function ($listas) {
+                        $listas->whereHas('saludFicha', fn ($ficha) => $ficha->where('porcentaje_salud', '>=', 100))
+                            ->whereHas('nutricionFicha', fn ($ficha) => $ficha->where('porcentaje_nutricion', '>=', 100));
+                    });
+            })->where(function ($equipaje) {
+                $equipaje->whereHas('equipajes')
+                    ->orWhere(fn ($q) => $this->whereEquipajeNoAplica($q));
+            });
+        };
+
+        $estado === 'si'
+            ? $query->where($completos)
+            : $query->whereNot($completos);
+    }
+
+    private function whereEquipajeNoAplica($query): void
+    {
+        $query->whereHas('inscripciones')
+            ->whereDoesntHave('inscripciones', function ($inscripcion) {
+                $inscripcion->where(function ($row) {
+                    $row->whereNull('grupo_id')
+                        ->orWhereHas('grupo', function ($grupo) {
+                            $grupo->whereNull('tipo_viaje')
+                                ->orWhere('tipo_viaje', '!=', Grupo::TIPO_VIAJE_FULL_DAY);
+                        });
+                });
+            });
     }
 
     /**
@@ -243,61 +355,11 @@ class HijoController extends Controller
             ]);
         }
 
-        $validationRules = [
-            'nombres' => 'required|string|max:255',
-            'doc_tipo' => 'required|in:DNI,carnet_extranjeria,pasaporte',
-            'doc_numero' => 'required|string|max:20|unique:hijos,doc_numero',
-            'nums_emergencia' => 'nullable|array|max:5',
-            'nums_emergencia.*' => 'nullable|string|max:20',
-            'fecha_nacimiento' => 'nullable|date|before:today',
-            'foto' => 'nullable|string',
-            'pasatiempos' => 'nullable|string',
-            'deportes' => 'nullable|string',
-            'plato_favorito' => 'nullable|string|max:255',
-            'color_favorito' => 'nullable|string|max:100',
-            'informacion_adicional' => 'nullable|string',
-            'codigo_grupo' => 'nullable|string|exists:grupos,codigo',
-        ];
-
-        $requestData = $request->all();
-
-        if (Auth::user()->is_admin && empty($requestData['user_id'])) {
-            $requestData['user_id'] = Auth::id();
-        }
-
-        $request->merge($requestData);
-
-        if (Auth::user()->is_admin) {
-            $validationRules['user_id'] = 'required|exists:users,id';
-        } else {
-            $validationRules['user_id'] = 'sometimes|nullable|exists:users,id';
-        }
-
-        $validated = $request->validate($validationRules);
-
-        if (! Auth::user()->is_admin) {
-            $validated['user_id'] = Auth::id();
-        }
+        $validated = $request->validate($this->operationalRules());
 
         try {
-            $codigoGrupo = $validated['codigo_grupo'] ?? null;
-            unset($validated['codigo_grupo']);
-
             $hijo = Hijo::create($validated);
             $hijo->load('user');
-
-            if (! empty($codigoGrupo)) {
-                $grupo = Grupo::where('codigo', $codigoGrupo)->first();
-
-                if ($grupo) {
-                    Inscripcion::create([
-                        'hijo_id' => $hijo->id,
-                        'paquete_id' => $grupo->paquete_id,
-                        'grupo_id' => $grupo->id,
-                        'usuario_id' => $hijo->user_id,
-                    ]);
-                }
-            }
 
             if ($hijo->user && (int) $hijo->user->rol === 1) {
                 $this->notifyParentHijoLinked($hijo);
@@ -390,17 +452,7 @@ class HijoController extends Controller
             abort(403, 'No tienes permisos para editar este hijo.');
         }
 
-        $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
-            'nombres' => 'required|string|max:255',
-            'doc_numero' => 'required|string|max:20|unique:hijos,doc_numero,'.$hijo->id,
-            'nums_emergencia' => 'nullable|array|max:5',
-            'nums_emergencia.*' => 'nullable|string|max:20',
-            'fecha_nacimiento' => 'nullable|date|before:today',
-        ]);
-
-        // El tipo de documento no se puede cambiar, mantener el actual
-        $validated['doc_tipo'] = $hijo->doc_tipo;
+        $validated = $request->validate($this->operationalRules($hijo));
 
         // Si no es admin, mantener el usuario actual
         if (! Auth::user()->is_admin) {
@@ -416,6 +468,32 @@ class HijoController extends Controller
 
         return Redirect::route('hijos.index')
             ->with('success', 'Hijo actualizado exitosamente.');
+    }
+
+    /**
+     * Contrato del CRUD administrativo. Las preferencias y emergencias se
+     * gestionan en el perfil del alumno, por eso no se sobrescriben aquí.
+     */
+    private function operationalRules(?Hijo $hijo = null): array
+    {
+        return [
+            'user_id' => ['required', 'exists:users,id'],
+            'nombres' => ['required', 'string', 'max:255'],
+            'doc_tipo' => ['required', Rule::in(['DNI', 'carnet_extranjeria', 'pasaporte'])],
+            'doc_numero' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('hijos', 'doc_numero')->ignore($hijo?->id),
+            ],
+            'fecha_nacimiento' => ['nullable', 'date', 'before:today'],
+            'genero' => ['nullable', Rule::in(['masculino', 'femenino', 'otro'])],
+            'pais_origen' => ['nullable', 'string', 'max:100'],
+            'celular' => ['nullable', 'string', 'regex:/^[\d\s\+\-\(\)]+$/', 'max:20'],
+            'grado' => ['nullable', 'string', 'max:100'],
+            'seccion' => ['nullable', 'string', 'max:100'],
+            'pasaporte' => ['nullable', 'string', 'max:50'],
+        ];
     }
 
     /**

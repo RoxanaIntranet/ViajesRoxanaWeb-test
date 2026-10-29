@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -26,39 +26,16 @@ export default function Edit({ hijo, users }) {
   const { data, setData, put, processing, errors } = useForm({
     user_id: hijo.user_id || '',
     nombres: hijo.nombres || '',
-    doc_tipo: hijo.doc_tipo || 'CC',
+    doc_tipo: hijo.doc_tipo || 'DNI',
     doc_numero: hijo.doc_numero || '',
-    nums_emergencia: hijo.nums_emergencia || [''],
     fecha_nacimiento: formatDateForInput(hijo.fecha_nacimiento),
-     foto: hijo.foto || ''
+    genero: hijo.genero || '',
+    pais_origen: hijo.pais_origen || '',
+    celular: hijo.celular || '',
+    grado: hijo.grado || '',
+    seccion: hijo.seccion || '',
+    pasaporte: hijo.pasaporte || '',
    });
-
-  const [emergencyNumbers, setEmergencyNumbers] = useState(
-    hijo.nums_emergencia && hijo.nums_emergencia.length > 0 
-      ? hijo.nums_emergencia 
-      : ['']
-  );
-
-  const addEmergencyNumber = () => {
-    const newNumbers = [...emergencyNumbers, ''];
-    setEmergencyNumbers(newNumbers);
-    setData('nums_emergencia', newNumbers);
-  };
-
-  const removeEmergencyNumber = (index) => {
-    if (emergencyNumbers.length > 1) {
-      const newNumbers = emergencyNumbers.filter((_, i) => i !== index);
-      setEmergencyNumbers(newNumbers);
-      setData('nums_emergencia', newNumbers);
-    }
-  };
-
-  const updateEmergencyNumber = (index, value) => {
-    const newNumbers = [...emergencyNumbers];
-    newNumbers[index] = value;
-    setEmergencyNumbers(newNumbers);
-    setData('nums_emergencia', newNumbers);
-  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -111,6 +88,25 @@ export default function Edit({ hijo, users }) {
                   </h3>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="md:col-span-2">
+                      <InputLabel htmlFor="user_id" value="Padre/Tutor *" />
+                      <select
+                        id="user_id"
+                        value={data.user_id}
+                        onChange={(e) => setData('user_id', e.target.value)}
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500"
+                        required
+                      >
+                        <option value="">Seleccionar padre/tutor</option>
+                        {users?.map((user) => (
+                          <option key={user.id} value={user.id}>
+                            {user.name} - {user.email}
+                          </option>
+                        ))}
+                      </select>
+                      <InputError message={errors.user_id} className="mt-2" />
+                    </div>
+
                     <div>
                       <InputLabel htmlFor="nombres" value="Nombre completo *" />
                       <TextInput
@@ -127,10 +123,18 @@ export default function Edit({ hijo, users }) {
 
                     <div>
                       <InputLabel htmlFor="doc_tipo" value="Tipo de documento *" />
-                      <div className="mt-1 block w-full px-3 py-2 border border-gray-300 bg-gray-100 rounded-md shadow-sm text-gray-700">
-                        DNI
-                      </div>
-                      <p className="text-sm text-gray-500 mt-1">El tipo de documento no se puede modificar</p>
+                      <select
+                        id="doc_tipo"
+                        value={data.doc_tipo}
+                        onChange={(e) => setData('doc_tipo', e.target.value)}
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500"
+                        required
+                      >
+                        <option value="DNI">DNI</option>
+                        <option value="carnet_extranjeria">Carné de Extranjería</option>
+                        <option value="pasaporte">Pasaporte</option>
+                      </select>
+                      <InputError message={errors.doc_tipo} className="mt-2" />
                     </div>
 
                     <div>
@@ -148,7 +152,7 @@ export default function Edit({ hijo, users }) {
                     </div>
 
                     <div>
-                      <InputLabel htmlFor="fecha_nacimiento" value="Fecha de nacimiento *" />
+                      <InputLabel htmlFor="fecha_nacimiento" value="Fecha de nacimiento" />
                       <TextInput
                         id="fecha_nacimiento"
                         type="date"
@@ -156,58 +160,91 @@ export default function Edit({ hijo, users }) {
                         value={data.fecha_nacimiento}
                         className="mt-1 block w-full"
                         onChange={(e) => setData('fecha_nacimiento', e.target.value)}
-                        required
                       />
                       <InputError message={errors.fecha_nacimiento} className="mt-2" />
                     </div>
                   </div>
                 </div>
 
-                {/* Números de Emergencia */}
+                {/* Estos datos alimentan mensajería, fichas y organización escolar. */}
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                    </svg>
-                    Números de Emergencia *
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                    Información operativa
                   </h3>
-                  
-                  <div className="space-y-3">
-                    {emergencyNumbers.map((number, index) => (
-                      <div key={index} className="flex gap-2">
-                        <TextInput
-                          type="tel"
-                          value={number}
-                          onChange={(e) => updateEmergencyNumber(index, e.target.value)}
-                          placeholder="Número de emergencia"
-                          className="flex-1"
-                          required
-                        />
-                        {emergencyNumbers.length > 1 && (
-                          <SecondaryButton
-                            type="button"
-                            onClick={() => removeEmergencyNumber(index)}
-                            className="px-3 py-2 text-red-600 hover:text-red-800"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </SecondaryButton>
-                        )}
-                      </div>
-                    ))}
-                    <SecondaryButton
-                      type="button"
-                      onClick={addEmergencyNumber}
-                      className="gap-2"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                      </svg>
-                      Agregar número
-                    </SecondaryButton>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <InputLabel htmlFor="genero" value="Género" />
+                      <select
+                        id="genero"
+                        value={data.genero}
+                        onChange={(e) => setData('genero', e.target.value)}
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500"
+                      >
+                        <option value="">Sin especificar</option>
+                        <option value="masculino">Masculino</option>
+                        <option value="femenino">Femenino</option>
+                        <option value="otro">Otro</option>
+                      </select>
+                      <InputError message={errors.genero} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="pais_origen" value="País de origen" />
+                      <TextInput
+                        id="pais_origen"
+                        value={data.pais_origen}
+                        onChange={(e) => setData('pais_origen', e.target.value)}
+                        className="mt-1 block w-full"
+                      />
+                      <InputError message={errors.pais_origen} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="celular" value="Celular del alumno" />
+                      <TextInput
+                        id="celular"
+                        type="tel"
+                        value={data.celular}
+                        onChange={(e) => setData('celular', e.target.value)}
+                        className="mt-1 block w-full"
+                        placeholder="+51 912345678"
+                      />
+                      <InputError message={errors.celular} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="pasaporte" value="Pasaporte" />
+                      <TextInput
+                        id="pasaporte"
+                        value={data.pasaporte}
+                        onChange={(e) => setData('pasaporte', e.target.value)}
+                        className="mt-1 block w-full"
+                      />
+                      <InputError message={errors.pasaporte} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="grado" value="Grado" />
+                      <TextInput
+                        id="grado"
+                        value={data.grado}
+                        onChange={(e) => setData('grado', e.target.value)}
+                        className="mt-1 block w-full"
+                      />
+                      <InputError message={errors.grado} className="mt-2" />
+                    </div>
+
+                    <div>
+                      <InputLabel htmlFor="seccion" value="Sección" />
+                      <TextInput
+                        id="seccion"
+                        value={data.seccion}
+                        onChange={(e) => setData('seccion', e.target.value)}
+                        className="mt-1 block w-full"
+                      />
+                      <InputError message={errors.seccion} className="mt-2" />
+                    </div>
                   </div>
-                  <InputError message={errors.nums_emergencia} className="mt-2" />
                 </div>
 
 

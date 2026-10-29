@@ -6,10 +6,62 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import Card from '@/Components/Card';
 import { showDelete, showSuccess, showError } from '../../utils/swal';
-import { getPulserasSelect } from './hijoUtils';
+import { relevantEnrollment } from '@/utils/tripPresentation';
+import { TIPO_VIAJE_FULL_DAY } from '@/utils/tipoViaje';
 
-export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibles = [] }) {
+function formFilled(percentage) {
+  return Number(percentage) >= 100;
+}
+
+function luggageApplies(inscripciones = []) {
+  if (!inscripciones.length) return true;
+
+  return !inscripciones.every((inscripcion) => Number(inscripcion.grupo?.tipo_viaje) === TIPO_VIAJE_FULL_DAY);
+}
+
+function orderedEnrollments(inscripciones = []) {
+  const withGroup = inscripciones.filter((inscripcion) => inscripcion?.grupo);
+  const relevant = relevantEnrollment(withGroup);
+  const ordered = relevant
+    ? [relevant, ...withGroup.filter((inscripcion) => inscripcion.id !== relevant.id)]
+    : [];
+
+  return [...ordered, ...inscripciones.filter((inscripcion) => !inscripcion?.grupo)];
+}
+
+function FormChip({ short, title, filled, applies }) {
+  const text = !applies ? 'N/A' : filled ? 'Sí' : 'No';
+  const detail = !applies ? 'No aplica' : filled ? 'Completado' : 'Pendiente';
+  const tone = !applies
+    ? 'bg-gray-100 text-gray-500'
+    : filled
+      ? 'bg-emerald-50 text-emerald-700'
+      : 'bg-amber-50 text-amber-700';
+
+  return (
+    <span title={`${title}: ${detail}`} className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-4 ${tone}`}>
+      {short}
+      <span className="font-medium">{text}</span>
+    </span>
+  );
+}
+
+const selectClass = 'h-12 w-full rounded-lg border-gray-300 bg-white text-sm shadow-sm focus:border-red-500 focus:ring-red-500';
+
+export default function AllChildren({ hijos, filters, grupos = [], isAdmin }) {
   const [search, setSearch] = useState(filters.search || '');
+  const [grupoId, setGrupoId] = useState(String(filters.grupo_id || ''));
+  const [subgrupoId, setSubgrupoId] = useState(String(filters.subgrupo_id || ''));
+  const [formularios, setFormularios] = useState(filters.formularios || '');
+  const [celular, setCelular] = useState(filters.celular || '');
+  const selectedGroup = grupos.find((grupo) => String(grupo.id) === grupoId);
+  const subgrupoOptions = selectedGroup
+    ? selectedGroup.subgrupos || []
+    : grupos.flatMap((grupo) => (grupo.subgrupos || []).map((subgrupo) => ({
+      ...subgrupo,
+      nombre: `${grupo.nombre} — ${subgrupo.nombre}`,
+    })));
+  const hasFilters = Boolean(search.trim() || grupoId || subgrupoId || formularios || celular);
   const currentHijos = hijos.data || hijos;
   const currentPage = hijos.current_page || 1;
   const totalPages = hijos.last_page || 1;
@@ -17,30 +69,50 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
   const endIndex = hijos.to ?? currentHijos.length;
   const totalHijos = hijos.total ?? currentHijos.length;
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    router.get(route('hijos.all'), search.trim() ? { search: search.trim() } : {}, {
+  const visit = (next = {}) => {
+    const query = {
+      search: (next.search ?? search).trim(),
+      grupo_id: next.grupo_id ?? grupoId,
+      subgrupo_id: next.subgrupo_id ?? subgrupoId,
+      formularios: next.formularios ?? formularios,
+      celular: next.celular ?? celular,
+    };
+    const params = Object.fromEntries(Object.entries(query).filter(([, value]) => value !== '' && value != null));
+    if (next.page > 1) params.page = next.page;
+
+    router.get(route('hijos.all'), params, {
       preserveState: true,
       replace: true,
     });
   };
 
-  const clearSearch = () => {
+  const handleSearch = (e) => {
+    e.preventDefault();
+    visit();
+  };
+
+  const clearFilters = () => {
     setSearch('');
+    setGrupoId('');
+    setSubgrupoId('');
+    setFormularios('');
+    setCelular('');
     router.get(route('hijos.all'), {}, {
       preserveState: true,
       replace: true,
     });
   };
 
+  const handleGrupoChange = (value) => {
+    const options = grupos.find((grupo) => String(grupo.id) === value)?.subgrupos || [];
+    const nextSubgrupo = options.some((subgrupo) => String(subgrupo.id) === subgrupoId) ? subgrupoId : '';
+    setGrupoId(value);
+    setSubgrupoId(nextSubgrupo);
+    visit({ grupo_id: value, subgrupo_id: nextSubgrupo });
+  };
+
   const handlePageChange = (page) => {
-    const query = {};
-    if (search.trim()) query.search = search.trim();
-    if (page > 1) query.page = page;
-    router.get(route('hijos.all'), query, {
-      preserveState: true,
-      replace: true,
-    });
+    visit({ page });
   };
 
   const confirmDelete = async (hijo) => {
@@ -61,22 +133,12 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
     }
   };
 
-
-
-  const handleAssignPulsera = (hijo, pulseraId) => {
-    router.patch(
-      route('hijos.assign-pulsera', hijo.id),
-      { pulsera_id: pulseraId || null },
-      { preserveScroll: true, only: ['hijos', 'pulserasDisponibles'] }
-    );
-  };
-
   return (
     <AuthenticatedLayout>
       <Head title="Todos los Hijos" />
 
       <div className="px-3 sm:px-4 md:px-6 py-5 sm:py-6">
-        <div className="w-full max-w-screen-xl mx-auto">
+        <div className="w-full max-w-screen-2xl mx-auto">
           {/* Header */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
             <div>
@@ -84,7 +146,7 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                 Todos los Hijos
               </h2>
               <p className="text-sm text-gray-600 mt-1">
-                Administra pulseras NFC y datos de todos los hijos registrados
+                Revisa el grupo y si el apoderado completó los formularios
               </p>
             </div>
             <div className="flex gap-2">
@@ -110,42 +172,87 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
           <Card className="overflow-hidden">
             <div className="px-4 sm:px-6 md:px-8 py-5 sm:py-6 md:py-8">
               {/* Search bar */}
-              <div className="mb-5 sm:mb-8">
-                <form onSubmit={handleSearch} className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 sm:gap-4 items-end">
-                  <div>
-                    <TextInput
-                      type="text"
-                      placeholder="Buscar por nombre del hijo, documento, nombre del padre o email..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 placeholder-gray-400"
-                    />
-                  </div>
-                  <div className="flex w-full sm:w-auto gap-2 sm:gap-3">
-                    <PrimaryButton
-                      type="submit"
-                      className="flex-1 sm:flex-none gap-2 bg-red-600 hover:bg-red-700 focus:ring-red-500 px-4 sm:px-6 py-3"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                      </svg>
-                      Buscar
-                    </PrimaryButton>
-                    {search && (
-                      <SecondaryButton
-                        type="button"
-                        onClick={clearSearch}
-                        className="flex-1 sm:flex-none gap-2 px-4 sm:px-6 py-3"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                        Limpiar
-                      </SecondaryButton>
-                    )}
-                  </div>
-                </form>
-              </div>
+              <form onSubmit={handleSearch} className="mb-5 grid grid-cols-1 items-end gap-3 sm:mb-8 lg:grid-cols-[minmax(16rem,1.4fr)_repeat(4,minmax(9rem,1fr))_auto]">
+                <div>
+                  <label htmlFor="search" className="mb-1 block text-xs font-medium text-gray-500">Buscar</label>
+                  <TextInput
+                    id="search"
+                    type="text"
+                    placeholder="Alumno, documento o apoderado"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="h-12 w-full rounded-lg border-gray-300 px-4 shadow-sm focus:border-red-500 focus:ring-red-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="grupo_id" className="mb-1 block text-xs font-medium text-gray-500">Grupo</label>
+                  <select id="grupo_id" value={grupoId} onChange={(e) => handleGrupoChange(e.target.value)} className={selectClass}>
+                    <option value="">Todos</option>
+                    {grupos.map((grupo) => (
+                      <option key={grupo.id} value={grupo.id}>{grupo.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="subgrupo_id" className="mb-1 block text-xs font-medium text-gray-500">Subgrupo</label>
+                  <select
+                    id="subgrupo_id"
+                    value={subgrupoId}
+                    onChange={(e) => {
+                      setSubgrupoId(e.target.value);
+                      visit({ subgrupo_id: e.target.value });
+                    }}
+                    className={selectClass}
+                  >
+                    <option value="">Todos</option>
+                    {subgrupoOptions.map((subgrupo) => (
+                      <option key={subgrupo.id} value={subgrupo.id}>{subgrupo.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="formularios" className="mb-1 block text-xs font-medium text-gray-500">Formularios</label>
+                  <select
+                    id="formularios"
+                    value={formularios}
+                    onChange={(e) => {
+                      setFormularios(e.target.value);
+                      visit({ formularios: e.target.value });
+                    }}
+                    className={selectClass}
+                  >
+                    <option value="">Todos</option>
+                    <option value="si">Completados</option>
+                    <option value="no">Pendientes</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="celular" className="mb-1 block text-xs font-medium text-gray-500">Celular del alumno</label>
+                  <select
+                    id="celular"
+                    value={celular}
+                    onChange={(e) => {
+                      setCelular(e.target.value);
+                      visit({ celular: e.target.value });
+                    }}
+                    className={selectClass}
+                  >
+                    <option value="">Todos</option>
+                    <option value="si">Registrado</option>
+                    <option value="no">Sin registrar</option>
+                  </select>
+                </div>
+                <div className="flex gap-2">
+                  <PrimaryButton type="submit" className="h-12 gap-2 bg-red-600 px-4 hover:bg-red-700 focus:ring-red-500">
+                    Buscar
+                  </PrimaryButton>
+                  {hasFilters && (
+                    <SecondaryButton type="button" onClick={clearFilters} className="h-12 px-4">
+                      Limpiar
+                    </SecondaryButton>
+                  )}
+                </div>
+              </form>
 
               {/* Statistics */}
               <div className="grid grid-cols-1 sm:grid-cols-1 gap-4 mb-6 max-w-xs">
@@ -177,7 +284,16 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                           Padre/Madre
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Fichas NFC
+                          Celular
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Grupo / Subgrupo
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Formularios
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Emergencia
                         </th>
                         <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Acciones
@@ -185,7 +301,12 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {currentHijos.map((hijo) => (
+                      {currentHijos.map((hijo) => {
+                        const inscripciones = orderedEnrollments(hijo.inscripciones || []);
+                        const fichasAplican = inscripciones.some((inscripcion) => Boolean(inscripcion.grupo?.ver_fichas));
+                        const contactos = hijo.contactos_emergencia || [];
+
+                        return (
                         <tr key={hijo.id} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center">
@@ -203,20 +324,53 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm text-gray-900">{hijo.user?.name}</div>
                             <div className="text-sm text-gray-500">{hijo.user?.email}</div>
+                            {hijo.user?.phone && (
+                              <div className="text-sm text-gray-500">{hijo.user.phone}</div>
+                            )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <select
-                              value={hijo.pulsera_nfc?.id ?? ''}
-                              onChange={(e) => handleAssignPulsera(hijo, e.target.value)}
-                              className="min-w-[200px] max-w-[220px] rounded-lg border-gray-300 font-mono text-sm shadow-sm focus:border-red-500 focus:ring-red-500"
-                            >
-                              <option value="">Sin pulsera</option>
-                              {getPulserasSelect(hijo, pulserasDisponibles).map((pulsera) => (
-                                <option key={pulsera.id} value={pulsera.id}>
-                                  {pulsera.token}
-                                </option>
-                              ))}
-                            </select>
+                            <span className={hijo.celular ? 'text-sm text-gray-900' : 'text-sm text-gray-400'}>
+                              {hijo.celular || 'No registrado'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            {inscripciones.length > 0 ? (
+                              <div className="space-y-2">
+                                {inscripciones.map((inscripcion) => (
+                                  <div key={inscripcion.id}>
+                                    <div className="text-sm font-medium text-gray-900">
+                                      {inscripcion.grupo?.nombre || 'Sin grupo'}
+                                    </div>
+                                    <div className="text-sm text-gray-500">
+                                      {inscripcion.subgrupo?.nombre || 'Sin subgrupo'}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-sm text-gray-400">Sin inscripción</span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex flex-wrap gap-1">
+                              <FormChip short="Med" title="Ficha médica" filled={formFilled(hijo.salud_ficha?.porcentaje_salud)} applies={fichasAplican} />
+                              <FormChip short="Nut" title="Ficha nutricional" filled={formFilled(hijo.nutricion_ficha?.porcentaje_nutricion)} applies={fichasAplican} />
+                              <FormChip short="Eq" title="Equipaje" filled={Number(hijo.equipajes_count) > 0} applies={luggageApplies(inscripciones)} />
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            {contactos.length > 0 ? (
+                              <div className="space-y-1.5">
+                                {contactos.map((contacto) => (
+                                  <div key={contacto.id} className="text-sm leading-4">
+                                    <div className="font-medium text-gray-900">{contacto.nombre}</div>
+                                    <div className="text-gray-500">{contacto.telefono}</div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-sm text-gray-400">Sin contactos</span>
+                            )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div className="flex items-center justify-end gap-2">
@@ -253,7 +407,8 @@ export default function AllChildren({ hijos, filters, isAdmin, pulserasDisponibl
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

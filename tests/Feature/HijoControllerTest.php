@@ -6,6 +6,7 @@ use App\Jobs\SendHijoRegistradoEmailJob;
 use App\Jobs\SendHijoVinculacionWhatsAppJob;
 use App\Models\Grupo;
 use App\Models\Hijo;
+use App\Models\Inscripcion;
 use App\Models\Paquete;
 use App\Models\Participante;
 use App\Models\PulseraNfc;
@@ -37,6 +38,7 @@ class HijoControllerTest extends TestCase
             'database/migrations/2025_08_20_222336_create_hijos_table.php',
             'database/migrations/2025_09_15_120000_add_password_hijo_to_hijos_table.php',
             'database/migrations/2025_10_04_003239_add_ver_fichas_to_hijos_table.php',
+            'database/migrations/2026_08_14_010000_add_campos_estudiante_to_hijos.php',
             'database/migrations/2025_08_20_232712_create_inscripciones_table.php',
             'database/migrations/2025_08_20_234034_create_notificaciones_table.php',
             'database/migrations/2026_07_29_000000_create_participantes_table.php',
@@ -63,6 +65,39 @@ class HijoControllerTest extends TestCase
         }
 
         $this->ensureHijoRelatedTables();
+        $this->ensureAllChildrenColumns();
+    }
+
+    /** La tabla administrativa consulta columnas que los stubs mínimos no traen. */
+    private function ensureAllChildrenColumns(): void
+    {
+        if (! Schema::hasTable('subgrupos')) {
+            Artisan::call('migrate', [
+                '--path' => 'database/migrations/2025_09_23_000000_create_subgrupos_table.php',
+                '--force' => true,
+            ]);
+        }
+
+        if (Schema::hasTable('inscripciones') && ! Schema::hasColumn('inscripciones', 'subgrupo_id')) {
+            Artisan::call('migrate', [
+                '--path' => 'database/migrations/2025_09_23_000001_add_subgrupo_id_to_inscripciones_table.php',
+                '--force' => true,
+            ]);
+        }
+
+        if (Schema::hasTable('grupos') && ! Schema::hasColumn('grupos', 'ver_fichas')) {
+            Schema::table('grupos', function (Blueprint $table) {
+                $table->boolean('ver_fichas')->default(true);
+            });
+        }
+
+        foreach (['salud_fichas' => 'porcentaje_salud', 'nutricion_fichas' => 'porcentaje_nutricion'] as $table => $column) {
+            if (Schema::hasTable($table) && ! Schema::hasColumn($table, $column)) {
+                Schema::table($table, function (Blueprint $blueprint) use ($column) {
+                    $blueprint->unsignedTinyInteger($column)->default(0);
+                });
+            }
+        }
     }
 
     /** Tablas mínimas para que el borrado en cascada del modelo Hijo funcione en tests. */
@@ -170,6 +205,144 @@ class HijoControllerTest extends TestCase
             'nums_emergencia' => ['3001234567'],
             'fecha_nacimiento' => '2012-05-10',
         ])->assertSessionHasErrors('hijo');
+    }
+
+    public function test_admin_can_store_hijo_with_operational_data(): void
+    {
+        Bus::fake();
+
+        $admin = $this->adminUser();
+        $parent = $this->parentUser();
+        $docNumero = $this->uniqueDoc();
+
+        $this->actingAs($admin)
+            ->post(route('hijos.store'), [
+                'user_id' => $parent->id,
+                'nombres' => 'Ana Pérez',
+                'doc_tipo' => 'DNI',
+                'doc_numero' => $docNumero,
+                'fecha_nacimiento' => '2012-05-10',
+                'genero' => 'femenino',
+                'pais_origen' => 'Perú',
+                'celular' => '+51 912345678',
+                'grado' => '5to',
+                'seccion' => 'B',
+                'pasaporte' => 'PE123456',
+                'pasatiempos' => 'Este campo legacy debe ignorarse',
+            ])
+            ->assertRedirect(route('hijos.index'));
+
+        $this->assertDatabaseHas('hijos', [
+            'user_id' => $parent->id,
+            'doc_numero' => $docNumero,
+            'genero' => 'femenino',
+            'pais_origen' => 'Perú',
+            'celular' => '+51 912345678',
+            'grado' => '5to',
+            'seccion' => 'B',
+            'pasaporte' => 'PE123456',
+            'pasatiempos' => null,
+        ]);
+    }
+
+    public function test_admin_can_filter_all_children_by_phone_and_group(): void
+    {
+        $admin = $this->adminUser();
+        $parent = $this->parentUser();
+        $docNumero = $this->uniqueDoc();
+        $hijo = Hijo::factory()->create([
+            'user_id' => $parent->id,
+            'doc_tipo' => 'DNI',
+            'doc_numero' => $docNumero,
+            'celular' => '+51987654321',
+        ]);
+        $participante = $this->preinscrito();
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $participante->paquete_id,
+            'grupo_id' => $participante->grupo_id,
+            'usuario_id' => $parent->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('hijos.all', [
+                'search' => $docNumero,
+                'celular' => 'si',
+                'grupo_id' => $participante->grupo_id,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Hijos/AllChildren')
+                ->has('hijos.data', 1)
+                ->where('hijos.data.0.doc_numero', $docNumero)
+                ->has('grupos')
+            );
+
+        $this->get(route('hijos.all', [
+            'search' => $docNumero,
+            'celular' => 'no',
+        ]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('hijos.data', 0));
+
+        $this->get(route('hijos.all', [
+            'search' => $docNumero,
+            'formularios' => 'no',
+        ]))->assertOk();
+    }
+
+    public function test_admin_can_update_operational_data_without_erasing_legacy_data(): void
+    {
+        $admin = $this->adminUser();
+        $parent = $this->parentUser();
+        $newParent = $this->parentUser();
+        $hijo = Hijo::factory()->create([
+            'user_id' => $parent->id,
+            'doc_tipo' => 'DNI',
+            'pasatiempos' => 'Dibujar',
+            'nums_emergencia' => ['999111222'],
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('hijos.update', $hijo), [
+                'user_id' => $newParent->id,
+                'nombres' => 'Alumno Actualizado',
+                'doc_tipo' => 'pasaporte',
+                'doc_numero' => $hijo->doc_numero,
+                'fecha_nacimiento' => '2011-04-03',
+                'genero' => 'otro',
+                'pais_origen' => 'Chile',
+                'celular' => '+56 912345678',
+                'grado' => '6to',
+                'seccion' => 'A',
+                'pasaporte' => 'CL987654',
+            ])
+            ->assertRedirect(route('hijos.index'));
+
+        $hijo->refresh();
+
+        $this->assertSame($newParent->id, $hijo->user_id);
+        $this->assertSame('pasaporte', $hijo->doc_tipo);
+        $this->assertSame('Chile', $hijo->pais_origen);
+        $this->assertSame('Dibujar', $hijo->pasatiempos);
+        $this->assertSame(['999111222'], $hijo->nums_emergencia);
+    }
+
+    public function test_admin_cannot_duplicate_hijo_document_when_updating(): void
+    {
+        $admin = $this->adminUser();
+        $parent = $this->parentUser();
+        $existing = Hijo::factory()->create(['user_id' => $parent->id, 'doc_tipo' => 'DNI']);
+        $hijo = Hijo::factory()->create(['user_id' => $parent->id, 'doc_tipo' => 'DNI']);
+
+        $this->actingAs($admin)
+            ->put(route('hijos.update', $hijo), [
+                'user_id' => $parent->id,
+                'nombres' => $hijo->nombres,
+                'doc_tipo' => $hijo->doc_tipo,
+                'doc_numero' => $existing->doc_numero,
+            ])
+            ->assertSessionHasErrors('doc_numero');
     }
 
     public function test_parent_can_search_and_link_a_pending_preinscription(): void
