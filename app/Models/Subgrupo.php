@@ -38,6 +38,11 @@ class Subgrupo extends Model
         'capacidad_maxima' => 'integer',
     ];
 
+    public function avisoNfc()
+    {
+        return $this->hasOne(NfcAvisoSubgrupo::class);
+    }
+
     public function grupo()
     {
         return $this->belongsTo(Grupo::class);

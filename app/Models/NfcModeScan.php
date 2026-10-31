@@ -16,6 +16,7 @@ class NfcModeScan extends Model
 
     protected $fillable = [
         'nfc_mode_id',
+        'grupo_itinerario_id',
         'pulsera_nfc_id',
         'hijo_id',
         'grupo_id',
@@ -30,6 +31,11 @@ class NfcModeScan extends Model
     public function mode()
     {
         return $this->belongsTo(NfcMode::class, 'nfc_mode_id');
+    }
+
+    public function itinerario()
+    {
+        return $this->belongsTo(GrupoItinerario::class, 'grupo_itinerario_id');
     }
 
     public function pulsera()

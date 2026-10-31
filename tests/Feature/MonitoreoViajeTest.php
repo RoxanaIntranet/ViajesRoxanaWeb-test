@@ -5,9 +5,10 @@ namespace Tests\Feature;
 use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\ContactoEmergencia;
 use App\Models\Grupo;
+use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
-use App\Models\NfcMode;
+use App\Models\NfcAvisoSubgrupo;
 use App\Models\NfcModeScan;
 use App\Models\Notificacion;
 use App\Models\Paquete;
@@ -255,13 +256,18 @@ class MonitoreoViajeTest extends TestCase
             'hijo_id' => $hijo->id,
             'tipo' => PulseraNfc::TIPO_MALETA,
         ]);
-        NfcMode::create([
-            'name' => 'Salida del colegio',
-            'type' => 'departure',
-            'color' => 'orange',
-            'message' => 'Ya salimos',
-            'is_active' => true,
+        $item = GrupoItinerario::create([
+            'grupo_id' => $grupo->id,
+            'fecha' => today()->toDateString(),
+            'hora' => '08:00:00',
+            'mensaje' => 'Ya salimos',
+        ]);
+        NfcAvisoSubgrupo::create([
+            'subgrupo_id' => $subgrupo->id,
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $item->id,
             'visibility' => 'child',
+            'user_id' => $tc->id,
         ]);
 
         $resultado = app(NfcAutomaticModeService::class)->handle($pulsera, $tc);

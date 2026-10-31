@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\Grupo;
+use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
+use App\Models\NfcAvisoSubgrupo;
 use App\Models\NfcEventGroup;
 use App\Models\NfcMode;
 use App\Models\NfcModeScan;
@@ -33,7 +35,7 @@ class NfcModeTest extends TestCase
             ['nombre' => 'Segundo', 'telefono' => '922222222', 'parentesco' => 'Tío(a)', 'recibe_notificaciones' => true, 'es_principal' => false],
         ]);
         $bracelet = PulseraNfc::factory()->asignada()->create(['hijo_id' => $child->id]);
-        NfcMode::create(['name' => 'Llegada', 'type' => 'arrival', 'color' => 'green', 'message' => 'Hola {padre}', 'is_active' => true, 'visibility' => 'child']);
+        $this->avisoVivo($child, 'Hola {padre}');
 
         app(\App\Services\NfcAutomaticModeService::class)->handle($bracelet, $admin);
 
@@ -100,12 +102,12 @@ class NfcModeTest extends TestCase
         $child = Hijo::factory()->for($parent)->create(['nums_emergencia' => ['51987654321', '+51 987654321']]);
         $child->contactosEmergencia()->create(['nombre' => 'Rosa', 'telefono' => '51987654321', 'parentesco' => 'Madre', 'recibe_notificaciones' => true]);
         $bracelet = PulseraNfc::factory()->asignada()->create(['hijo_id' => $child->id]);
-        NfcMode::create(['name' => 'Llegada', 'type' => 'arrival', 'color' => 'green', 'message' => 'Hola {padre} {mapa}', 'is_active' => true, 'visibility' => 'child']);
+        $item = $this->avisoVivo($child, 'Hola {padre} {mapa}');
         $service = app(\App\Services\NfcAutomaticModeService::class);
         $this->assertSame('queued', $service->handle($bracelet, $admin)['status']);
         Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
         Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => $job->telefono === '51987654321' && str_contains($job->mensajeWhatsApp, 'Hola Rosa https://gps.viajesroxana.com/ui/map/objects/list'));
-        $this->assertDatabaseHas('nfc_mode_scans', ['hijo_id' => $child->id, 'visibility' => 'child', 'checkpoint_name' => 'Llegada']);
+        $this->assertDatabaseHas('nfc_mode_scans', ['hijo_id' => $child->id, 'visibility' => 'child', 'grupo_itinerario_id' => $item->id, 'checkpoint_name' => $item->etiquetaCorta()]);
     }
 
     public function test_admin_can_save_map_variable_and_three_state_visibility(): void
@@ -124,12 +126,11 @@ class NfcModeTest extends TestCase
         $parent = User::factory()->create(['phone' => '']);
         $child = Hijo::factory()->for($parent)->create(['nums_emergencia' => []]);
         $bracelet = PulseraNfc::factory()->asignada()->create(['hijo_id' => $child->id, 'tipo' => PulseraNfc::TIPO_MALETA]);
-        NfcMode::create(['name' => 'Maleta recibida', 'type' => 'custom', 'color' => 'red', 'message' => '{mapa}', 'is_active' => true, 'visibility' => 'luggage']);
+        $item = $this->avisoVivo($child, '{mapa}', 'luggage');
         $this->assertSame('skipped', app(\App\Services\NfcAutomaticModeService::class)->handle($bracelet, $admin)['status']);
-        $this->assertDatabaseHas('nfc_mode_scans', ['hijo_id' => $child->id, 'visibility' => 'luggage', 'checkpoint_name' => 'Maleta recibida']);
+        $this->assertDatabaseHas('nfc_mode_scans', ['hijo_id' => $child->id, 'visibility' => 'luggage', 'grupo_itinerario_id' => $item->id, 'checkpoint_name' => $item->etiquetaCorta()]);
         Bus::assertNothingDispatched();
     }
-
 
     public function test_bracelet_url_uses_application_url_instead_of_request_host(): void
     {
@@ -196,32 +197,23 @@ class NfcModeTest extends TestCase
             'hijo_id' => $hijo->id,
             'tipo' => PulseraNfc::TIPO_ALUMNO,
         ]);
-        $mode = NfcMode::create([
-            'name' => 'Entrada',
-            'type' => 'arrival',
-            'message' => 'Hola {padre}, {hijo} llegó correctamente.',
-            'color' => 'green',
-            'is_active' => true,
-            'created_by' => $admin->id,
-            'activated_at' => now(),
-        ]);
+        $item = $this->avisoVivo($hijo, 'Hola {padre}, {hijo} llegó correctamente.');
 
         $first = $this->actingAs($admin)->get(route('ficha-publica.show', $pulsera->token));
         $first->assertOk()->assertInertia(fn ($page) => $page
             ->where('automatic_mode_result.status', 'queued')
-            ->where('automatic_mode_result.mode.name', 'Entrada'));
+            ->where('automatic_mode_result.mode.name', $item->etiquetaCorta()));
 
         $second = $this->actingAs($admin)->get(route('ficha-publica.show', $pulsera->token));
         $second->assertOk()->assertInertia(fn ($page) => $page
             ->where('automatic_mode_result.status', 'duplicate'));
 
         Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
-        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn (SendTrazabilidadWhatsAppJob $job) =>
-            $job->telefono === '51987654321'
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn (SendTrazabilidadWhatsAppJob $job) => $job->telefono === '51987654321'
             && $job->mensajeWhatsApp === 'Hola Rosa, Ana López llegó correctamente.'
         );
 
-        $this->assertSame(1, NfcModeScan::query()->where('nfc_mode_id', $mode->id)->count());
+        $this->assertSame(1, NfcModeScan::query()->where('grupo_itinerario_id', $item->id)->count());
     }
 
     public function test_tc_triggers_active_mode_from_luggage_card_but_parent_and_doctor_do_not(): void
@@ -244,15 +236,7 @@ class NfcModeTest extends TestCase
             'hijo_id' => $child->id,
             'tipo' => PulseraNfc::TIPO_MALETA,
         ]);
-        $mode = NfcMode::create([
-            'name' => 'Maleta recibida',
-            'type' => 'custom',
-            'message' => 'La maleta de {hijo} fue recibida.',
-            'color' => 'green',
-            'visibility' => 'luggage',
-            'is_active' => true,
-            'activated_at' => now(),
-        ]);
+        $item = $this->avisoVivo($child, 'La maleta de {hijo} fue recibida.', 'luggage');
 
         foreach ([$parent, $doctor] as $user) {
             $this->actingAs($user)
@@ -267,11 +251,11 @@ class NfcModeTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('automatic_mode_result.status', 'queued')
-                ->where('automatic_mode_result.mode.name', 'Maleta recibida'));
+                ->where('automatic_mode_result.mode.name', $item->etiquetaCorta()));
 
         Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
         $this->assertDatabaseHas('nfc_mode_scans', [
-            'nfc_mode_id' => $mode->id,
+            'grupo_itinerario_id' => $item->id,
             'pulsera_nfc_id' => $luggageTag->id,
             'hijo_id' => $child->id,
             'scanned_by' => $tc->id,
@@ -333,12 +317,10 @@ class NfcModeTest extends TestCase
         $this->assertDatabaseMissing('nfc_mode_scans', ['nfc_mode_id' => $mode->id, 'hijo_id' => $children[2]->id]);
 
         $this->get(route('nfc-modes.index'))->assertOk()->assertInertia(fn ($page) => $page
-            ->where('modes.0.progress.scanned', 1)
-            ->where('modes.0.progress.total_active', 3)
-            ->where('modes.0.progress.excluded', 1)
-            ->where('modes.0.progress.missing', 1)
-            ->where('travelGroups.0.subgroups.0.name', 'A')
-            ->has('eventGroups.0.modes', 1));
+            ->component('NfcModes/Index')
+            ->where('grupos.0.nombre', 'Grupo 1')
+            ->where('grupos.0.subgrupos_count', 2)
+            ->where('grupos.0.avisos_vivos_count', 0));
     }
 
     public function test_admin_can_send_a_mode_to_a_group_with_activity_and_trip_exclusions(): void
@@ -392,8 +374,7 @@ class NfcModeTest extends TestCase
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
-        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn (SendTrazabilidadWhatsAppJob $job) =>
-            $job->hijoId === $children[0]->id
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn (SendTrazabilidadWhatsAppJob $job) => $job->hijoId === $children[0]->id
         );
         $this->assertDatabaseHas('nfc_mode_scans', [
             'nfc_mode_id' => $mode->id,
@@ -439,5 +420,50 @@ class NfcModeTest extends TestCase
             'nfc_mode_id' => $secondMode->id,
             'hijo_id' => $children[2]->id,
         ]);
+    }
+
+    /**
+     * El escaneo ya no mira un modo global: el alumno tiene que estar
+     * inscrito hoy y su subgrupo tiene que tener este aviso encendido.
+     */
+    private function avisoVivo(Hijo $hijo, string $mensaje, string $visibility = 'child'): GrupoItinerario
+    {
+        $package = Paquete::create(['nombre' => 'Viaje', 'destino' => 'Cusco', 'activo' => true]);
+        $group = Grupo::create([
+            'paquete_id' => $package->id,
+            'nombre' => 'Grupo',
+            'activo' => true,
+            'fecha_inicio' => today(),
+            'fecha_fin' => today()->addDays(3),
+        ]);
+        $subgroup = Subgrupo::create([
+            'grupo_id' => $group->id,
+            'nombre' => 'Bus',
+            'tipo_encargado_principal' => 'padre',
+            'nombre_encargado_principal' => 'Encargado',
+            'celular_encargado_principal' => '987654321',
+            'capacidad_maxima' => 10,
+        ]);
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'usuario_id' => $hijo->user_id,
+            'grupo_id' => $group->id,
+            'subgrupo_id' => $subgroup->id,
+            'paquete_id' => $package->id,
+        ]);
+        $item = GrupoItinerario::create([
+            'grupo_id' => $group->id,
+            'fecha' => today()->toDateString(),
+            'hora' => '08:00:00',
+            'mensaje' => $mensaje,
+        ]);
+        NfcAvisoSubgrupo::create([
+            'subgrupo_id' => $subgroup->id,
+            'grupo_id' => $group->id,
+            'grupo_itinerario_id' => $item->id,
+            'visibility' => $visibility,
+        ]);
+
+        return $item;
     }
 }

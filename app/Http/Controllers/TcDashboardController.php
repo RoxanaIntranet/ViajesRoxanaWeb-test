@@ -1,9 +1,10 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Models\Equipaje;
+use App\Models\NfcAvisoSubgrupo;
 use App\Models\Subgrupo;
-use App\Models\NfcMode;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,12 +13,6 @@ class TcDashboardController extends Controller
 {
     public function index()
     {
-        $activeMode = NfcMode::query()
-            ->with('eventGroup:id,name')
-            ->where('is_active', true)
-            ->latest('activated_at')
-            ->first();
-
         $subgrupos = Subgrupo::with(['grupo.paquete'])
             ->withCount('inscripciones')
             ->where('tc_id', auth()->id())
@@ -49,17 +44,22 @@ class TcDashboardController extends Controller
             ];
         });
 
+        $avisos = NfcAvisoSubgrupo::query()
+            ->with(['itinerario:id,hora,mensaje', 'subgrupo:id,nombre'])
+            ->whereIn('subgrupo_id', $subgrupos->pluck('id'))
+            ->get()
+            ->map(fn (NfcAvisoSubgrupo $aviso) => [
+                'id' => $aviso->id,
+                'name' => $aviso->itinerario?->etiquetaCorta(),
+                'subgrupo' => $aviso->subgrupo?->nombre,
+                'visibility' => $aviso->visibility,
+                'activated_at' => $aviso->updated_at?->toIso8601String(),
+            ])
+            ->values();
+
         return Inertia::render('TcDashboard/TcDashboard', [
             'subgrupos' => $subgruposAsignados,
-            'activeMode' => $activeMode ? [
-                'id' => $activeMode->id,
-                'name' => $activeMode->name,
-                'type' => $activeMode->type,
-                'color' => $activeMode->color,
-                'visibility' => $activeMode->visibility,
-                'activated_at' => $activeMode->activated_at?->toIso8601String(),
-                'event_group' => $activeMode->eventGroup?->name,
-            ] : null,
+            'avisos' => $avisos,
             'totales' => [
                 'subgrupos' => $subgruposAsignados->count(),
                 'en_curso' => $subgruposAsignados->where('status', 'en_curso')->count(),
@@ -104,9 +104,9 @@ class TcDashboardController extends Controller
                 $q->whereHas('hijo', function ($hq) use ($search) {
                     $hq->where('nombres', 'like', "%{$search}%");
                 })
-                ->orWhereHas('user', function ($uq) use ($search) {
-                    $uq->where('name', 'like', "%{$search}%");
-                });
+                    ->orWhereHas('user', function ($uq) use ($search) {
+                        $uq->where('name', 'like', "%{$search}%");
+                    });
             });
         }
 

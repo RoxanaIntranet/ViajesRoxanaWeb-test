@@ -6,6 +6,7 @@ use App\Models\Grupo;
 use App\Models\GrupoItinerario;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -51,7 +52,9 @@ class GrupoItinerarioController extends Controller
             'grupo_id' => $grupo->id,
             'fecha' => $fecha,
             'hora' => $validated['hora'],
+            'titulo' => $this->titulo($validated),
             'mensaje' => $validated['mensaje'],
+            'visibility' => $validated['visibility'] ?? 'child',
         ]);
 
         return back()->with('success', 'Mensaje agregado al itinerario.');
@@ -70,7 +73,9 @@ class GrupoItinerarioController extends Controller
         $grupoItinerario->update([
             'fecha' => $fecha,
             'hora' => $validated['hora'],
+            'titulo' => $this->titulo($validated),
             'mensaje' => $validated['mensaje'],
+            'visibility' => $validated['visibility'] ?? $grupoItinerario->visibility ?? 'child',
         ]);
 
         return back()->with('success', 'Mensaje actualizado.');
@@ -90,6 +95,7 @@ class GrupoItinerarioController extends Controller
         $this->normalizarHora($request);
         $request->merge([
             'mensaje' => trim((string) $request->input('mensaje')),
+            'titulo' => trim((string) $request->input('titulo', '')),
         ]);
 
         $inicio = $grupo->fecha_inicio->toDateString();
@@ -99,7 +105,9 @@ class GrupoItinerarioController extends Controller
 
         return $request->validate([
             'hora' => ['required', 'date_format:H:i'],
+            'titulo' => ['nullable', 'string', 'max:80'],
             'mensaje' => ['required', 'string', 'max:'.$limite],
+            'visibility' => ['nullable', Rule::in(GrupoItinerario::VISIBILIDADES)],
             'fecha' => array_filter([
                 $grupo->esViajeDeUnSoloDia() ? 'nullable' : 'required',
                 'date',
@@ -109,12 +117,33 @@ class GrupoItinerarioController extends Controller
         ], [
             'hora.required' => 'Indica la hora del mensaje.',
             'hora.date_format' => 'La hora debe tener el formato HH:MM.',
+            'titulo.max' => 'El título no puede superar 80 caracteres.',
             'mensaje.required' => 'Escribe el mensaje para los padres.',
             'mensaje.max' => "El mensaje no puede superar {$limite} caracteres.",
             'fecha.required' => 'El mensaje debe pertenecer a un día del viaje.',
             'fecha.after_or_equal' => 'La fecha no está dentro del viaje.',
             'fecha.before_or_equal' => 'La fecha no está dentro del viaje.',
         ]);
+    }
+
+    /**
+     * Si no escriben título, el padre igual ve un nombre corto sacado del mensaje.
+     *
+     * @param  array{titulo?:string,mensaje:string}  $validated
+     */
+    private function titulo(array $validated): string
+    {
+        $titulo = trim((string) ($validated['titulo'] ?? ''));
+        if ($titulo !== '') {
+            return $titulo;
+        }
+
+        $texto = trim(preg_replace('/\s+/', ' ', $validated['mensaje']) ?? '');
+        if (mb_strlen($texto) > 80) {
+            $texto = mb_substr($texto, 0, 77).'…';
+        }
+
+        return $texto !== '' ? $texto : 'Aviso';
     }
 
     /**
