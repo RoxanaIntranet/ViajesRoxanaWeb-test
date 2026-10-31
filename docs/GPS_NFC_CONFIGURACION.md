@@ -1,6 +1,6 @@
 # GPS y seguimiento NFC
 
-## Configuración
+## PConfiguración
 
 Variables agregadas a `.env` y `.env.example`:
 

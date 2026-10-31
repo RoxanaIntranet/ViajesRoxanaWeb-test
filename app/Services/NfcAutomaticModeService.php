@@ -7,6 +7,7 @@ use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\NfcMode;
 use App\Models\NfcModeScan;
+use App\Models\PresenciaViaje;
 use App\Models\PulseraNfc;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -148,7 +149,9 @@ class NfcAutomaticModeService
         $recipients = collect();
         $add = function ($phone, $name) use ($recipients) {
             $phone = WhatsAppService::formatPhoneE164((string) $phone);
-            if ($phone !== '' && !$recipients->has($phone)) $recipients->put($phone, $name);
+            if ($phone !== '' && ! $recipients->has($phone)) {
+                $recipients->put($phone, $name);
+            }
         };
         $add($hijo->user?->phone, $hijo->user?->name ?: 'apoderado');
         // Los avisos automáticos se limitan al titular y al contacto adicional 1.
@@ -165,13 +168,28 @@ class NfcAutomaticModeService
                 ? (string) ($inscripcion?->subgrupo?->url_mapa ?? '')
                 : '');
         $sent = 0;
+        $parentPhone = WhatsAppService::formatPhoneE164((string) ($hijo->user?->phone ?? ''));
+        $subgrupoId = $inscripcion?->subgrupo_id ? (int) $inscripcion->subgrupo_id : null;
         foreach ($recipients as $phone => $name) {
             try {
                 $message = WhatsAppService::armarMensajeSeguimiento(
                     $mode->message, $name, $hijo->nombres,
                     $inscripcion?->grupo?->nombre ?? '', $inscripcion?->subgrupo?->nombre ?? '', $mapUrl,
                 );
-                SendTrazabilidadWhatsAppJob::enqueue($hijo->id, $hijo->user_id, (string) $phone, $mode->message, $message, 'ficha-publica-nfc');
+                // Sin el subgrupo, Monitoreo no ve el aviso: filtra notificaciones por ese id.
+                // El teléfono va como clave de la colección: si es solo dígitos, PHP lo guarda como int.
+                $esPadre = WhatsAppService::formatPhoneE164((string) $phone) === $parentPhone;
+                SendTrazabilidadWhatsAppJob::enqueue(
+                    $hijo->id,
+                    (int) $hijo->user_id,
+                    (string) $phone,
+                    $mode->message,
+                    $message,
+                    'ficha-publica-nfc',
+                    $esPadre ? 'padre' : 'emergencia',
+                    $subgrupoId,
+                    [$hijo->id],
+                );
                 $sent++;
             } catch (Throwable) {
                 Log::warning('No se pudo encolar un aviso NFC.', ['scan_id' => $scan->id]);
@@ -179,6 +197,12 @@ class NfcAutomaticModeService
         }
         $status = $recipients->isEmpty() ? 'skipped' : ($sent === $recipients->count() ? 'queued' : 'failed');
         $scan->update(['status' => $status, 'recipients' => $sent, 'detail' => $sent.' avisos en cola']);
+
+        // Solo la pulsera del alumno. La maleta y el envío por grupo no confirman que él estuvo.
+        if ($pulsera && ! $pulsera->esMaleta()) {
+            PresenciaViaje::marcarAsistioPorEscaneo($hijo->id, $scanner?->id);
+        }
+
         return ['status' => $status, 'mode' => $modeData,
             'message' => $sent ? "Escaneo registrado. {$sent} avisos en cola para la familia." : 'Escaneo registrado; no se pudo encolar ningún aviso.'];
     }

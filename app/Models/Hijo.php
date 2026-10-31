@@ -10,7 +10,7 @@ class Hijo extends Model
     use HasFactory;
 
     protected $table = 'hijos';
-    
+
     protected $fillable = [
         'user_id',
         'nombres',
@@ -147,6 +147,22 @@ class Hijo extends Model
         return $this->nums_emergencia ?? [];
     }
 
+    /**
+     * Subgrupo del viaje que está en curso hoy.
+     * La asistencia del monitoreo es de ese día y de ese subgrupo.
+     * No es un dato fijo del alumno: mañana la lista vuelve a empezar.
+     */
+    public function subgrupoEnCursoHoyId(): ?int
+    {
+        $subgrupoId = $this->inscripciones()
+            ->whereNotNull('subgrupo_id')
+            ->whereHas('subgrupo', fn ($query) => $query->conViajeEnCursoHoy())
+            ->latest('id')
+            ->value('subgrupo_id');
+
+        return $subgrupoId ? (int) $subgrupoId : null;
+    }
+
     protected static function booted()
     {
         static::deleting(function ($hijo) {
@@ -174,12 +190,13 @@ class Hijo extends Model
         if (is_null($value) || $value === '') {
             return [];
         }
-        
+
         if (is_string($value)) {
             $decoded = json_decode($value, true);
+
             return is_array($decoded) ? $decoded : [];
         }
-        
+
         return is_array($value) ? $value : [];
     }
 }
