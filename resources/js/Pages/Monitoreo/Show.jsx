@@ -4,9 +4,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 const PRESENCIA = {
   sin_confirmar: 'Sin confirmar',
-  en_bus: 'En el bus',
-  no_viaja: 'No viaja',
-  bajo: 'Bajó',
+  asistio: 'Asistió',
+  no_asistio: 'No asistió',
+  falto: 'Faltó',
 };
 
 const AVISO = {
@@ -38,14 +38,14 @@ function claseAviso(estado) {
 function clasePresencia(estado, activo) {
   const base = 'min-h-11 rounded-xl px-2 text-xs font-semibold sm:text-sm';
   if (!activo) return `${base} bg-slate-50 text-slate-600 ring-1 ring-slate-200`;
-  if (estado === 'en_bus') return `${base} bg-green-600 text-white`;
-  if (estado === 'no_viaja') return `${base} bg-slate-700 text-white`;
-  if (estado === 'bajo') return `${base} bg-amber-500 text-white`;
+  if (estado === 'asistio') return `${base} bg-green-600 text-white`;
+  if (estado === 'no_asistio') return `${base} bg-slate-700 text-white`;
+  if (estado === 'falto') return `${base} bg-red-600 text-white`;
   return base;
 }
 
 function faltaAviso(alumno) {
-  if (!alumno.vinculado || alumno.presencia === 'no_viaja') return false;
+  if (!alumno.vinculado || alumno.presencia === 'no_asistio' || alumno.presencia === 'falto') return false;
 
   return ['sin_enviar', 'fallo', 'encolado', 'sin_numero'].includes(alumno.padre.estado);
 }
@@ -75,7 +75,7 @@ export default function Show({ subgrupo, enCurso = false, alumnos = [] }) {
   const [abierto, setAbierto] = useState(null);
   const [guardando, setGuardando] = useState(null);
 
-  const enBus = alumnos.filter((alumno) => alumno.presencia === 'en_bus').length;
+  const asistieron = alumnos.filter((alumno) => alumno.presencia === 'asistio').length;
   const sinConfirmar = alumnos.filter((alumno) => alumno.presencia === 'sin_confirmar').length;
   const faltan = alumnos.filter(faltaAviso).length;
   const conSalud = alumnos.filter((alumno) => alumno.salud.alerta || alumno.salud.ficha_vacia).length;
@@ -90,11 +90,12 @@ export default function Show({ subgrupo, enCurso = false, alumnos = [] }) {
   });
 
   const marcar = (alumno, estado) => {
+    const yaGuardado = alumno.presencia === estado && alumno.presencia_guardada;
     setGuardando(alumno.clave);
     router.patch(route('monitoreo.presencia', subgrupo.id), {
       tipo: alumno.tipo,
       id: alumno.id,
-      estado: alumno.presencia === estado ? 'sin_confirmar' : estado,
+      estado: yaGuardado ? 'sin_confirmar' : estado,
     }, {
       preserveScroll: true,
       onFinish: () => setGuardando(null),
@@ -138,7 +139,10 @@ export default function Show({ subgrupo, enCurso = false, alumnos = [] }) {
         ) : (
           <>
             <p className="mt-3 text-sm text-slate-600">
-              <span className="font-semibold text-slate-900">{enBus}</span> en el bus de {alumnos.length}
+              <span className="font-semibold text-slate-900">{asistieron}</span> asistieron de {alumnos.length}
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              Escanear la pulsera del alumno lo marca como Asistió. No asistió: avisaron que no viene. Faltó: no apareció.
             </p>
 
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -200,7 +204,7 @@ export default function Show({ subgrupo, enCurso = false, alumnos = [] }) {
                       </div>
 
                       <div className="mt-2 grid grid-cols-3 gap-1.5">
-                        {['en_bus', 'no_viaja', 'bajo'].map((estado) => (
+                        {['asistio', 'no_asistio', 'falto'].map((estado) => (
                           <button
                             key={estado}
                             type="button"
@@ -224,6 +228,10 @@ export default function Show({ subgrupo, enCurso = false, alumnos = [] }) {
                         {!alumno.tiene_pulsera && <span className="text-slate-500"> · Sin pulsera</span>}
                         {!alumno.vinculado && <span className="text-amber-700"> · Sin padre</span>}
                       </p>
+
+                      {alumno.ausente_viaje && (
+                        <p className="mt-1 text-sm font-medium text-slate-600">Ausente de todo el viaje</p>
+                      )}
 
                       {(alumno.salud.alerta || alumno.salud.ficha_vacia) && (
                         <p className="mt-1 text-sm font-medium leading-5 text-red-800">

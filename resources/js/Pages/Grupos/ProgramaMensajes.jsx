@@ -75,6 +75,10 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
     fecha: fecha || item?.fecha || '',
     hora: item?.hora || '',
     mensaje: item?.mensaje || '',
+    ...(programa.conTitulo ? {
+      titulo: item?.titulo || '',
+      visibility: item?.visibility || 'child',
+    } : {}),
   });
   const { ref: mensajeRef, insertar } = useInsercionHueco(data.mensaje, (texto) => setData('mensaje', texto));
 
@@ -93,7 +97,7 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
           onCancel?.();
           return;
         }
-        reset('hora', 'mensaje');
+        reset('hora', 'mensaje', ...(programa.conTitulo ? ['titulo'] : []));
       },
     };
 
@@ -107,6 +111,21 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
 
   return (
     <form onSubmit={handleSubmit} className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-2.5">
+      {programa.conTitulo && (
+        <label htmlFor={`titulo-${formId}`} className="mb-2 block">
+          <span className="mb-1 block text-xs font-semibold text-gray-600">Título para el padre</span>
+          <input
+            id={`titulo-${formId}`}
+            value={data.titulo}
+            onChange={(e) => setData('titulo', e.target.value)}
+            maxLength={80}
+            required
+            placeholder="Ej. Llegada al hotel"
+            className="w-full rounded-input border border-transparent bg-surface-input px-3 py-2 text-sm text-gray-900 focus:border-red-500 focus:ring-2 focus:ring-red-500"
+          />
+          <FormError message={errors.titulo} className="text-xs" />
+        </label>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-start gap-2">
         <div className="sm:w-[7.5rem] shrink-0">
           <label htmlFor={`hora-${formId}`} className="block mb-1 text-xs font-semibold text-gray-600">
@@ -151,6 +170,20 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
             <FormError message={errors.mensaje} className="text-xs" />
             <span className="ml-auto text-[11px] text-gray-400 tabular-nums">{data.mensaje.length}/{LIMITE_MENSAJE_SEGUIMIENTO}</span>
           </div>
+          {programa.conTitulo && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {[['child', 'Recorrido del alumno'], ['luggage', 'Maleta'], ['internal', 'Interno']].map(([valor, etiqueta]) => (
+                <button
+                  key={valor}
+                  type="button"
+                  onClick={() => setData('visibility', valor)}
+                  className={`min-h-9 rounded-full px-3 text-xs font-semibold ${data.visibility === valor ? 'bg-red-600 text-white' : 'bg-white text-gray-600 ring-1 ring-gray-200'}`}
+                >
+                  {etiqueta}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex gap-2 sm:pt-[22px] shrink-0">
@@ -210,7 +243,24 @@ function ListaMensajes({ grupoId, items, editingId, onEdit, onCancelEdit, progra
                 <span className="inline-flex items-center shrink-0 rounded-md bg-red-50 px-2 py-0.5 font-mono text-sm font-semibold text-brand-dark tabular-nums">
                   {item.hora}
                 </span>
-                <p className="text-sm text-gray-800 whitespace-pre-wrap break-words">{item.mensaje}</p>
+                <div className="min-w-0">
+                  {programa.conTitulo && item.titulo && (
+                    <p className="text-sm font-semibold text-gray-950">
+                      {item.titulo}
+                      <span className={`ml-2 inline-flex rounded-full px-2 py-0.5 align-middle text-[11px] font-semibold ${
+                        item.visibility === 'luggage'
+                          ? 'bg-amber-100 text-amber-800'
+                          : item.visibility === 'internal'
+                            ? 'bg-slate-200 text-slate-700'
+                            : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                      >
+                        {item.visibility === 'luggage' ? 'Maleta' : item.visibility === 'internal' ? 'Interno' : 'Recorrido del alumno'}
+                      </span>
+                    </p>
+                  )}
+                  <p className="text-sm text-gray-800 whitespace-pre-wrap break-words">{item.mensaje}</p>
+                </div>
               </div>
               <div className="flex items-center gap-1 shrink-0 sm:pl-2">
                 <button

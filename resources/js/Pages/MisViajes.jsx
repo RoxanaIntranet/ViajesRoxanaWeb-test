@@ -63,7 +63,8 @@ export default function MisViajes({ auth, viajes = [], estudiante = null }) {
     const lista = Array.isArray(viajes) ? viajes.filter(Boolean) : [];
     const [selectedId, setSelectedId] = useState(() => relevantTrip(lista)?.id ?? '');
     const trip = lista.find((item) => String(item.id) === String(selectedId)) || relevantTrip(lista);
-    const itinerary = Array.isArray(trip?.itinerario) ? trip.itinerario.filter(Boolean) : [];
+    const itinerary = (Array.isArray(trip?.itinerario) ? trip.itinerario.filter(Boolean) : [])
+        .filter((item) => item.tracking_status === 'completed' || (!item.tracking_status && item.status !== 'pending'));
     const itineraryGroups = groupItinerary(itinerary);
     const documents = Array.isArray(trip?.documentos_links)
         ? trip.documentos_links.filter((item) => item && safeDownloadUrl(item.download_url))
@@ -105,14 +106,14 @@ export default function MisViajes({ auth, viajes = [], estudiante = null }) {
                                         <h3 id={`itinerary-${group.key}`}>{group.name}</h3>
                                         <ol className="trip-details-list trip-details-itinerary-list">
                                             {group.items.map((item, index) => <li key={item.id ?? index}>
-                                                <strong>{item.description || 'Actividad del viaje'}</strong>
-                                                <p>{item.timestamp ? `Realizado el ${formatActivityTime(item.timestamp)}` : 'Programado'}</p>
+                                                <strong>{item.description || 'Aviso del viaje'}</strong>
+                                                {item.timestamp && <p>{formatActivityTime(item.timestamp)}</p>}
                                             </li>)}
                                         </ol>
                                     </section>
                                 ))}
                             </div>
-                        ) : <p>Las actividades del viaje todavía no están disponibles.</p>}
+                        ) : <p>El recorrido se actualizará durante el viaje.</p>}
                     </section>
 
                     <section className="trip-details-card" aria-labelledby="trip-documents-title">

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\SendTrazabilidadWhatsAppJob;
-use App\Models\Equipaje;
 use App\Models\Notificacion;
 use App\Models\NutricionFicha;
 use App\Models\PresenciaViaje;
@@ -486,9 +485,9 @@ class FichaPublicaNfcController extends Controller
             ], 500);
         }
 
-        // Enviar el parte desde la pulsera del alumno lo deja en el bus.
+        // El parte sale con el alumno delante. La etiqueta de maleta no prueba que él asistió.
         if (! $this->esPulseraMaleta($pulsera)) {
-            PresenciaViaje::marcarEnBusPorAviso($hijo->id, Auth::id());
+            PresenciaViaje::marcarAsistioPorEscaneo($hijo->id, Auth::id());
         }
 
         return response()->json([

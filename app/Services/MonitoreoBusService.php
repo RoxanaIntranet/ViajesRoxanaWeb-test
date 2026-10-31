@@ -65,7 +65,7 @@ class MonitoreoBusService
             ->get();
 
         $filas = $inscripciones
-            ->map(fn (Inscripcion $inscripcion) => $this->filaHijo($inscripcion->hijo, $verFichas, $presencias, $avisos))
+            ->map(fn (Inscripcion $inscripcion) => $this->filaHijo($inscripcion, $verFichas, $presencias, $avisos))
             ->concat($pendientes->map(fn (Participante $participante) => $this->filaPendiente($participante, $presencias)))
             ->filter()
             ->values();
@@ -81,9 +81,11 @@ class MonitoreoBusService
             ->all();
     }
 
-    private function filaHijo(Hijo $hijo, bool $verFichas, Collection $presencias, Collection $avisos): array
+    private function filaHijo(Inscripcion $inscripcion, bool $verFichas, Collection $presencias, Collection $avisos): array
     {
+        $hijo = $inscripcion->hijo;
         $presencia = $presencias->firstWhere('hijo_id', $hijo->id);
+        $ausenteViaje = $inscripcion->trip_attendance_status === Inscripcion::NO_ASISTE_VIAJE;
         $telefonoPadre = WhatsAppService::formatPhoneE164((string) ($hijo->user?->phone ?? ''));
         $padre = $this->estadoDeTelefono($avisos, $hijo->id, $telefonoPadre);
         $emergencias = $this->emergencias($hijo, $avisos, $telefonoPadre, $padre['estado']);
@@ -94,7 +96,10 @@ class MonitoreoBusService
             'id' => $hijo->id,
             'nombre' => $hijo->nombres,
             'vinculado' => true,
-            'presencia' => $presencia?->estado ?? PresenciaViaje::SIN_CONFIRMAR,
+            'presencia' => $presencia?->estado
+                ?? ($ausenteViaje ? PresenciaViaje::NO_ASISTIO : PresenciaViaje::SIN_CONFIRMAR),
+            'presencia_guardada' => $presencia !== null,
+            'ausente_viaje' => $ausenteViaje,
             'presencia_hora' => $presencia?->updated_at?->timezone(config('app.timezone'))->format('H:i'),
             'padre' => [
                 'estado' => $padre['estado'],
@@ -122,6 +127,8 @@ class MonitoreoBusService
             'nombre' => $participante->nombres,
             'vinculado' => false,
             'presencia' => $presencia?->estado ?? PresenciaViaje::SIN_CONFIRMAR,
+            'presencia_guardada' => $presencia !== null,
+            'ausente_viaje' => false,
             'presencia_hora' => $presencia?->updated_at?->timezone(config('app.timezone'))->format('H:i'),
             'padre' => [
                 'estado' => 'sin_vincular',
@@ -382,9 +389,9 @@ class MonitoreoBusService
     {
         return match ($estado) {
             PresenciaViaje::SIN_CONFIRMAR => 0,
-            PresenciaViaje::EN_BUS => 1,
-            PresenciaViaje::BAJO => 2,
-            PresenciaViaje::NO_VIAJA => 3,
+            PresenciaViaje::FALTO => 1,
+            PresenciaViaje::NO_ASISTIO => 2,
+            PresenciaViaje::ASISTIO => 3,
             default => 4,
         };
     }

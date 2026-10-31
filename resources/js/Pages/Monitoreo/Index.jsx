@@ -4,11 +4,11 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 export default function Index({ subgrupos = [], volver }) {
   return (
     <AuthenticatedLayout header="Monitoreo">
-      <Head title="Monitoreo del bus" />
+      <Head title="Monitoreo" />
 
       <div className="mx-auto w-full max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
         <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Monitoreo</h1>
-        <p className="mt-1 text-sm text-slate-500">Buses con viaje hoy</p>
+        <p className="mt-1 text-sm text-slate-500">Subgrupos con viaje hoy</p>
 
         {subgrupos.length === 0 ? (
           <div className="mt-4 rounded-2xl bg-white px-4 py-6 text-center ring-1 ring-slate-200">

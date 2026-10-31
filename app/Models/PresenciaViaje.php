@@ -11,19 +11,19 @@ class PresenciaViaje extends Model
 {
     protected $table = 'presencias_viaje';
 
-    public const EN_BUS = 'en_bus';
+    public const ASISTIO = 'asistio';
 
-    public const NO_VIAJA = 'no_viaja';
+    public const NO_ASISTIO = 'no_asistio';
 
-    public const BAJO = 'bajo';
+    public const FALTO = 'falto';
 
     public const SIN_CONFIRMAR = 'sin_confirmar';
 
     public const ESTADOS = [
         self::SIN_CONFIRMAR,
-        self::EN_BUS,
-        self::NO_VIAJA,
-        self::BAJO,
+        self::ASISTIO,
+        self::NO_ASISTIO,
+        self::FALTO,
     ];
 
     protected $fillable = [
@@ -115,22 +115,18 @@ class PresenciaViaje extends Model
     }
 
     /**
-     * El aviso de la ficha NFC confirma que el alumno está en el bus.
-     * Si hoy no tiene subgrupo en curso, el WhatsApp sale igual y no se marca presencia.
+     * El escaneo de la pulsera del alumno confirma que asistió hoy.
+     * No dice si va en el bus: el modo NFC solo encola el aviso del evento.
+     * Sin subgrupo en curso, el WhatsApp sale igual y esta lista no cambia.
      */
-    public static function marcarEnBusPorAviso(int $hijoId, ?int $userId): void
+    public static function marcarAsistioPorEscaneo(int $hijoId, ?int $userId): void
     {
-        $subgrupoId = Inscripcion::query()
-            ->where('hijo_id', $hijoId)
-            ->whereNotNull('subgrupo_id')
-            ->whereHas('subgrupo', fn ($query) => $query->conViajeEnCursoHoy())
-            ->latest('id')
-            ->value('subgrupo_id');
+        $subgrupoId = Hijo::query()->find($hijoId)?->subgrupoEnCursoHoyId();
 
         if (! $subgrupoId) {
             return;
         }
 
-        self::registrar((int) $subgrupoId, $hijoId, null, self::EN_BUS, $userId);
+        self::registrar($subgrupoId, $hijoId, null, self::ASISTIO, $userId);
     }
 }

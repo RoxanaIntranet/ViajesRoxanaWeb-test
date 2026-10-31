@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\ContactoEmergencia;
 use App\Models\Grupo;
+use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
+use App\Models\NfcAvisoSubgrupo;
+use App\Models\NfcModeScan;
 use App\Models\Notificacion;
 use App\Models\Paquete;
 use App\Models\PresenciaViaje;
@@ -14,7 +17,10 @@ use App\Models\PulseraNfc;
 use App\Models\SaludFicha;
 use App\Models\Subgrupo;
 use App\Models\User;
+use App\Services\NfcAutomaticModeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -83,14 +89,14 @@ class MonitoreoViajeTest extends TestCase
             ->patch(route('monitoreo.presencia', $subgrupo), [
                 'tipo' => 'hijo',
                 'id' => $hijo->id,
-                'estado' => PresenciaViaje::EN_BUS,
+                'estado' => PresenciaViaje::ASISTIO,
             ])
             ->assertRedirect();
 
         $this->assertDatabaseHas('presencias_viaje', [
             'subgrupo_id' => $subgrupo->id,
             'hijo_id' => $hijo->id,
-            'estado' => PresenciaViaje::EN_BUS,
+            'estado' => PresenciaViaje::ASISTIO,
             'user_id' => $tc->id,
         ]);
 
@@ -99,7 +105,7 @@ class MonitoreoViajeTest extends TestCase
             ->patch(route('monitoreo.presencia', $subgrupo), [
                 'tipo' => 'hijo',
                 'id' => $ajeno->id,
-                'estado' => PresenciaViaje::EN_BUS,
+                'estado' => PresenciaViaje::ASISTIO,
             ])
             ->assertSessionHasErrors('presencia');
 
@@ -192,7 +198,7 @@ class MonitoreoViajeTest extends TestCase
                 }));
     }
 
-    public function test_enviar_whatsapp_desde_la_ficha_deja_al_alumno_en_el_bus(): void
+    public function test_enviar_whatsapp_desde_la_ficha_marca_que_asistio(): void
     {
         config(['services.whatsapp.token' => null]);
         $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
@@ -228,8 +234,98 @@ class MonitoreoViajeTest extends TestCase
         $this->assertDatabaseHas('presencias_viaje', [
             'hijo_id' => $hijo->id,
             'subgrupo_id' => $subgrupo->id,
-            'estado' => PresenciaViaje::EN_BUS,
+            'estado' => PresenciaViaje::ASISTIO,
             'user_id' => $tc->id,
+        ]);
+    }
+
+    public function test_escanear_la_pulsera_con_modo_activo_marca_asistencia_y_el_aviso_del_subgrupo(): void
+    {
+        Bus::fake();
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'phone' => '51987654321',
+            'estado' => true,
+        ]);
+        [$paquete, $grupo, $subgrupo] = $this->viajeActivo($tc);
+        $hijo = Hijo::factory()->for($padre, 'user')->create();
+        $this->inscribir($hijo, $padre, $paquete, $grupo, $subgrupo);
+        $pulsera = PulseraNfc::factory()->asignada()->create(['hijo_id' => $hijo->id]);
+        $maleta = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_MALETA,
+        ]);
+        $item = GrupoItinerario::create([
+            'grupo_id' => $grupo->id,
+            'fecha' => today()->toDateString(),
+            'hora' => '08:00:00',
+            'mensaje' => 'Ya salimos',
+        ]);
+        NfcAvisoSubgrupo::create([
+            'subgrupo_id' => $subgrupo->id,
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $item->id,
+            'visibility' => 'child',
+            'user_id' => $tc->id,
+        ]);
+
+        $resultado = app(NfcAutomaticModeService::class)->handle($pulsera, $tc);
+
+        $this->assertSame('queued', $resultado['status']);
+        $this->assertDatabaseHas('presencias_viaje', [
+            'hijo_id' => $hijo->id,
+            'subgrupo_id' => $subgrupo->id,
+            'estado' => PresenciaViaje::ASISTIO,
+            'user_id' => $tc->id,
+        ]);
+        $this->assertDatabaseHas('notificaciones', [
+            'hijo_id' => $hijo->id,
+            'subgrupo_id' => $subgrupo->id,
+            'contexto' => 'ficha-publica-nfc',
+            'destinatario' => 'padre',
+            'estado' => 'encolado',
+        ]);
+
+        $this->actingAs($tc)
+            ->get(route('monitoreo.show', $subgrupo))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('alumnos.0.presencia', PresenciaViaje::ASISTIO)
+                ->where('alumnos.0.presencia_guardada', true)
+                ->where('alumnos.0.padre.estado', 'encolado'));
+
+        NfcModeScan::query()->where('hijo_id', $hijo->id)->delete();
+        PresenciaViaje::query()->where('hijo_id', $hijo->id)->delete();
+        Cache::flush();
+        app(NfcAutomaticModeService::class)->handle($maleta, $tc);
+
+        $this->assertDatabaseMissing('presencias_viaje', [
+            'hijo_id' => $hijo->id,
+        ]);
+    }
+
+    public function test_quien_no_asiste_al_viaje_aparece_como_no_asistio_sin_fila_del_dia(): void
+    {
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        [$paquete, $grupo, $subgrupo] = $this->viajeActivo($tc);
+        $padre = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create();
+        $this->inscribir($hijo, $padre, $paquete, $grupo, $subgrupo);
+        Inscripcion::query()->where('hijo_id', $hijo->id)->update([
+            'trip_attendance_status' => Inscripcion::NO_ASISTE_VIAJE,
+        ]);
+
+        $this->actingAs($tc)
+            ->get(route('monitoreo.show', $subgrupo))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('alumnos.0.presencia', PresenciaViaje::NO_ASISTIO)
+                ->where('alumnos.0.presencia_guardada', false)
+                ->where('alumnos.0.ausente_viaje', true));
+
+        $this->assertDatabaseMissing('presencias_viaje', [
+            'hijo_id' => $hijo->id,
         ]);
     }
 
