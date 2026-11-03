@@ -374,8 +374,11 @@ class AutorizacionService
         return [
             'respuesta_id' => $respuesta->id,
             'titulo' => $version->titulo,
-            'detalle' => $version->detalle,
+            'detalle_html' => AutorizacionTexto::htmlParaMostrar($version->detalle),
             'si_no_autoriza' => filled($version->si_no_autoriza) ? $version->si_no_autoriza : null,
+            'documento' => $respuesta->documento_hijo ?: null,
+            'declaracion' => Autorizacion::DECLARACION,
+            'casilla' => Autorizacion::CASILLA,
             'hijo_nombre' => $respuesta->nombre_hijo,
             'estado' => $respuesta->estado,
             'respuesta' => $respuesta->etiquetaRespuesta(),
@@ -498,7 +501,12 @@ class AutorizacionService
         $textos = [];
 
         foreach (Autorizacion::CAMPOS_TEXTO as $campo) {
-            $textos[$campo] = trim((string) ($datos[$campo] ?? ''));
+            $valor = trim((string) ($datos[$campo] ?? ''));
+
+            // El detalle queda en el HTML que verán el padre y el PDF.
+            $textos[$campo] = $campo === 'detalle'
+                ? AutorizacionTexto::canonical($valor)
+                : trim(strip_tags($valor));
         }
 
         return $textos;

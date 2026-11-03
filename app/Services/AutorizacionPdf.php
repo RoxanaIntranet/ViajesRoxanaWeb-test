@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Autorizacion;
 use App\Models\AutorizacionRespuesta;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
@@ -55,6 +56,11 @@ class AutorizacionPdf
             'detalle' => $version->detalle,
             'si_no_autoriza' => filled($version->si_no_autoriza) ? $version->si_no_autoriza : null,
             'version' => $version->numero,
+            'huella' => $version->contenido_hash,
+            'declaracion' => Autorizacion::DECLARACION,
+            'casilla' => Autorizacion::CASILLA,
+            'canal' => $respuesta->canal,
+            'ip' => $respuesta->ip,
         ];
     }
 }

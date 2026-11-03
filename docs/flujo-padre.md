@@ -217,7 +217,7 @@ En el inicio, arriba de **Llenar formularios** y de **Ver servicios**, ve una ta
 **Falta tu autorización — Salida en bote**  
 Para que María participe. Toca aquí para leer y responder.
 
-La pantalla muestra el título y el texto. Si Viajes Roxana escribió qué pasa al decir que no, esa frase aparece junto al botón. Marca **Leí esta información** y elige **Sí, autorizo** o **No autorizo**.
+La pantalla muestra el título, el nombre del alumno y el texto, con negritas y títulos si Viajes Roxana los usó. Si escribió qué pasa al decir que no, esa frase aparece antes de los botones. Marca **He leído las condiciones de la actividad** y elige **Autorizar participación** o **No autorizo la participación**.
 
 Después llega un código de 6 números por WhatsApp o por correo. Sin ese código la respuesta no queda guardada. Si tiene dos hijos, responde uno y luego el otro.
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AutorizacionTexto;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -18,8 +19,17 @@ class Autorizacion extends Model
     public const CERRADA = 'cerrada';
 
     /**
+     * Frases fijas de la pantalla y del PDF. No las escribe el administrador:
+     * si cambian, el padre tiene que volver a verlas antes de confirmar.
+     */
+    public const DECLARACION = 'Declaro haber revisado la información de la actividad y sus condiciones.';
+
+    public const CASILLA = 'He leído las condiciones de la actividad.';
+
+    /**
      * Estos textos forman la versión que el padre lee.
      * Si cambia cualquiera, la respuesta anterior no cubre el texto nuevo.
+     * En el detalle, una negrita o un título también cuentan como cambio.
      */
     public const CAMPOS_TEXTO = [
         'titulo',
@@ -73,7 +83,15 @@ class Autorizacion extends Model
         $partes = [];
 
         foreach (self::CAMPOS_TEXTO as $campo) {
-            $partes[] = trim((string) ($campos[$campo] ?? ''));
+            $valor = trim((string) ($campos[$campo] ?? ''));
+
+            // Misma limpieza que al guardar. Así un texto plano y su HTML
+            // equivalente no abren una versión nueva; una negrita sí.
+            if ($campo === 'detalle') {
+                $valor = AutorizacionTexto::canonical($valor);
+            }
+
+            $partes[] = $valor;
         }
 
         return hash('sha256', implode("\n---\n", $partes));

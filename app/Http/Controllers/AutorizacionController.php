@@ -8,6 +8,8 @@ use App\Models\AutorizacionRespuesta;
 use App\Models\Grupo;
 use App\Models\Subgrupo;
 use App\Services\AutorizacionService;
+use App\Services\AutorizacionTexto;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,6 +46,29 @@ class AutorizacionController extends Controller
         return Inertia::render('Autorizaciones/Form', [
             'autorizacion' => null,
             ...$this->catalogo(),
+            ...$this->textosFijos(),
+        ]);
+    }
+
+    public function vistaPrevia(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'detalle' => ['nullable', 'string', 'max:60000'],
+        ]);
+
+        $html = AutorizacionTexto::canonical((string) ($datos['detalle'] ?? ''));
+        $mostrar = AutorizacionTexto::htmlParaMostrar($html);
+        $plano = AutorizacionTexto::plano($html);
+
+        if ($html !== $mostrar || strlen($html) > 20000 || mb_strlen($plano) > 4000) {
+            return response()->json([
+                'message' => 'El texto puede tener hasta 4000 caracteres, sin contar negritas ni títulos.',
+            ], 422);
+        }
+
+        return response()->json([
+            'html' => $html,
+            'caracteres' => mb_strlen($plano),
         ]);
     }
 
@@ -84,7 +109,8 @@ class AutorizacionController extends Controller
             'autorizacion' => [
                 'id' => $autorizacion->id,
                 'titulo' => $autorizacion->titulo,
-                'detalle' => $autorizacion->detalle,
+                'detalle_html' => AutorizacionTexto::htmlParaMostrar($autorizacion->detalle),
+                'huella' => $autorizacion->versiones()->where('numero', $autorizacion->version_actual)->value('contenido_hash'),
                 'estado' => $autorizacion->estado,
                 'version' => $autorizacion->version_actual,
                 'fecha_limite' => $autorizacion->fecha_limite?->timezone('America/Lima')->format('d/m/Y H:i'),
@@ -111,13 +137,14 @@ class AutorizacionController extends Controller
                 'grupo_id' => $autorizacion->grupo_id,
                 'subgrupo_ids' => $autorizacion->subgrupos->pluck('id')->all(),
                 'titulo' => $autorizacion->titulo,
-                'detalle' => $autorizacion->detalle,
+                'detalle' => AutorizacionTexto::canonical($autorizacion->detalle),
                 'si_no_autoriza' => $autorizacion->si_no_autoriza,
                 'fecha_limite' => $autorizacion->fecha_limite?->format('Y-m-d\TH:i'),
                 'estado' => $autorizacion->estado,
                 'version' => $autorizacion->version_actual,
             ],
             ...$this->catalogo(),
+            ...$this->textosFijos(),
         ]);
     }
 
@@ -204,6 +231,17 @@ class AutorizacionController extends Controller
     /**
      * @return array{grupos: \Illuminate\Support\Collection, subgrupos: \Illuminate\Support\Collection}
      */
+    /**
+     * @return array{declaracion: string, casilla: string}
+     */
+    private function textosFijos(): array
+    {
+        return [
+            'declaracion' => Autorizacion::DECLARACION,
+            'casilla' => Autorizacion::CASILLA,
+        ];
+    }
+
     private function catalogo(): array
     {
         return [

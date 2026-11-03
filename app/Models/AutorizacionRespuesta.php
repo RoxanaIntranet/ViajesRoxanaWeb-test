@@ -70,8 +70,8 @@ class AutorizacionRespuesta extends Model
     public function etiquetaRespuesta(): string
     {
         return match ($this->estado) {
-            self::AUTORIZADO => 'Sí, autorizo',
-            self::NO_AUTORIZADO => 'No autorizo',
+            self::AUTORIZADO => 'Autorizado',
+            self::NO_AUTORIZADO => 'No autorizado',
             default => 'Pendiente',
         };
     }

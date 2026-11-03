@@ -118,7 +118,7 @@ erDiagram
     SUBGRUPO ||--o{ TRAZABILIDAD : contextualiza
 ```
 
-Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `GrupoItinerario`, `GrupoCronograma`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion`, `Notificacion`, `Autorizacion`, `AutorizacionVersion` y `AutorizacionRespuesta`. La autorización guarda, por versión, el texto que el padre leyó y su respuesta. Detalle en [modulos/autorizaciones.md](modulos/autorizaciones.md).
+Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `GrupoItinerario`, `GrupoCronograma`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion`, `Notificacion`, `Autorizacion`, `AutorizacionVersion` y `AutorizacionRespuesta`. La autorización guarda, por versión, el texto que el padre leyó (con negrita y títulos ya limpiados) y su respuesta. Detalle en [modulos/autorizaciones.md](modulos/autorizaciones.md).
 
 Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. `participantes` representa la plaza cargada por el colegio y puede recibir `subgrupo_id` y pulsera antes de tener apoderado. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. Al confirmar una pre-inscripción, `Participante::datosParaHijo()` copia los datos escolares al hijo, la inscripción hereda `subgrupo_id` y la pulsera cambia de `participante_id` a `hijo_id` sin modificar el token. La capacidad operativa cuenta inscripciones vinculadas más participantes pendientes, evitando contar dos veces una plaza recién vinculada.
 

@@ -36,11 +36,11 @@ flowchart TD
     Codigo --> Registro
 ```
 
-1. El administrador entra a **Autorizaciones**, elige el grupo y escribe el título y el texto que leerá el padre. La frase de qué pasa si no autoriza es opcional: si queda vacía, no se muestra. La fecha límite también es opcional.
+1. El administrador entra a **Autorizaciones**, elige el grupo y escribe el título y el texto que leerá el padre. El texto admite negrita, cursiva, subrayado, dos tamaños de título y listas. La frase de qué pasa si no autoriza es opcional: si queda vacía, no se muestra. La fecha límite también es opcional.
 2. Si no marca subgrupos, aplica a todo el grupo. Si marca alguno, solo a los alumnos de esos subgrupos.
 3. Guardar deja un borrador. Publicar crea la versión 1, una fila por alumno inscrito con padre y encola el WhatsApp.
 4. En el inicio del padre aparece la tarjeta, arriba de las fichas. Si falta responder, dice **Falta tu autorización**. Si ya respondió, queda una sola tarjeta: **Autorizaste** o **No autorizaste**. Al tocarla descarga el PDF. No cuenta como ficha.
-5. La pantalla muestra el texto de esa versión. Sin la casilla "Leí esta información" los botones no siguen.
+5. La pantalla muestra el texto de esa versión, con el mismo formato del borrador. Arriba van la marca, el título, el estado y el nombre del alumno. Sin la casilla "He leído las condiciones de la actividad" los botones no siguen.
 6. Después del sí o del no, pide un código por WhatsApp o correo. Ese código no sirve para entrar a la cuenta.
 7. Al confirmar se guardan la respuesta, el padre, el parentesco, la hora de Perú, la IP y el navegador. El padre vuelve al inicio y se descarga el PDF. También se encola por WhatsApp.
 8. Quien no responde sigue en **Pendiente**. Nadie queda autorizado por no contestar.
@@ -79,6 +79,7 @@ flowchart TD
 | --- | --- | --- |
 | GET | `/autorizaciones` | Administrador. Lista. |
 | GET/POST | `/autorizaciones/crear` | Administrador. Borrador. |
+| POST | `/autorizaciones/vista-previa` | Administrador. Devuelve el HTML ya limpio, el mismo que verá el padre. |
 | GET | `/autorizaciones/{autorizacion}` | Administrador. Seguimiento. |
 | PUT | `/autorizaciones/{autorizacion}` | Administrador. Editar. |
 | POST | `/autorizaciones/{autorizacion}/publicar` | Administrador. |
@@ -96,6 +97,9 @@ El padre solo abre respuestas de sus hijos. El administrador no puede marcar a n
 
 - Una fila por alumno y por versión. Dos hijos del mismo padre responden por separado.
 - El padre ve el texto de la versión de esa fila, no un texto que se haya reescrito después.
+- El detalle se guarda como HTML limitado: párrafos, negrita, cursiva, subrayado, título, subtítulo y listas. Se quitan scripts, enlaces, imágenes, color y tamaño libre. Una frase en letra diminuta o en blanco no puede quedar escondida.
+- Ese HTML es el que se muestra, el que entra en la huella y el que sale en el PDF. Poner una negrita abre otra versión. Escribir el mismo texto sin formato no.
+- La declaración y la casilla son frases fijas del sistema. Si la pantalla que tiene abierta no trae la frase vigente, la respuesta no se guarda.
 - El código dura 5 minutos, admite 5 intentos y hay que esperar 60 segundos para pedir otro del mismo trámite.
 - La fecha límite usa hora de Perú. Pasada la hora, la fila sigue pendiente y ya no se puede responder. Se puede ampliar la fecha sin crear versión.
 - El grupo y los subgrupos se fijan al publicar.
@@ -108,7 +112,9 @@ El padre solo abre respuestas de sus hijos. El administrador no puede marcar a n
 
 Fecha: noviembre 2026.
 
-La versión es una fila nueva, no un campo que se pisa. Así el PDF y la respuesta apuntan al texto que esa persona leyó. La alternativa era un casillero en las fichas del estudiante: no alcanza, porque las fichas se completan una vez y un cambio posterior quedaría sin cobertura.
+La versión es una fila nueva, no un campo que se pisa. Así el PDF y la respuesta apuntan al texto que esa persona leyó, incluido el formato. La alternativa era un casillero en las fichas del estudiante: no alcanza, porque las fichas se completan una vez y un cambio posterior quedaría sin cobertura.
+
+El formato no es un editor libre. Un HTML abierto permitiría color blanco o letra de un píxel, y el padre firmaría una frase que no vio. Por eso el servidor deja solo las etiquetas visibles y la vista previa pide ese resultado por `/autorizaciones/vista-previa` antes de publicar. La pantalla no dice "actividad seleccionada por el grupo": esa frase afirmaría una votación que este módulo no hace. La votación, si llega, sigue sin reemplazar el sí o el no de cada padre.
 
 El código de confirmación no reutiliza `login_otps`. Confirmar un sí no debe borrar ni servir como código para entrar.
 

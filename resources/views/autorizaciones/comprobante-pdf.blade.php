@@ -34,7 +34,13 @@
             background: #f8fafc;
             border: 1px solid #e5e7eb;
         }
+        .texto p { margin: 0 0 8px; }
+        .texto h2 { font-size: 16px; margin: 10px 0 4px; }
+        .texto h3 { font-size: 14px; margin: 8px 0 4px; }
+        .texto ul, .texto ol { margin: 0 0 8px 18px; }
+        .texto li { margin: 0 0 3px; }
         .nota { margin-top: 16px; font-size: 10px; color: #4b5563; }
+        .huella { margin-top: 6px; font-size: 9px; color: #6b7280; word-break: break-all; }
     </style>
 </head>
 <body>
@@ -50,10 +56,24 @@
         <tr><td class="etiqueta">Documento</td><td>{{ $documento }}</td></tr>
         <tr><td class="etiqueta">Quién respondió</td><td>{{ $padre }}{{ $parentesco ? ' ('.$parentesco.')' : '' }}</td></tr>
         <tr><td class="etiqueta">Versión</td><td>{{ $version }}</td></tr>
+        @if(!empty($canal))
+            <tr><td class="etiqueta">Código enviado por</td><td>{{ $canal === 'whatsapp' ? 'WhatsApp' : 'Correo' }}</td></tr>
+        @endif
+        @if(!empty($ip))
+            <tr><td class="etiqueta">IP</td><td>{{ $ip }}</td></tr>
+        @endif
     </table>
 
+    @if(!empty($declaracion))
+        <h2>Declaración</h2>
+        <div class="texto">
+            <p>{{ $declaracion }}</p>
+            <p>Marcó: {{ $casilla ?? 'He leído las condiciones de la actividad.' }}</p>
+        </div>
+    @endif
+
     <h2>Texto que leyó</h2>
-    <div class="texto">{!! nl2br(e($detalle)) !!}</div>
+    <div class="texto">{!! \App\Services\AutorizacionTexto::htmlParaMostrar($detalle ?? '') !!}</div>
 
     @if($si_no_autoriza)
         <h2>Si no autoriza</h2>
@@ -61,8 +81,12 @@
     @endif
 
     <p class="nota">
-        Este comprobante guarda el texto que la persona leyó al responder.
-        Si ese texto cambia, se pide una autorización nueva. La respuesta anterior no cubre el texto nuevo.
+        Este comprobante guarda el texto y el formato que la persona vio al responder.
+        Si ese texto cambia, aunque solo sea una negrita o un título, se pide una autorización nueva.
+        La respuesta anterior no cubre el texto nuevo.
     </p>
+    @if(!empty($huella))
+        <p class="huella">Huella del texto: {{ $huella }}</p>
+    @endif
 </body>
 </html>

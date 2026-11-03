@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { AutorizacionCuerpo } from '@/Components/AutorizacionTarjeta';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' };
@@ -27,7 +28,12 @@ export default function Show({ autorizacion, respuestas = [], historico = false,
                             <div>
                                 <p className="text-sm text-slate-500">{autorizacion.grupo} · {ESTADOS[autorizacion.estado]} · versión {autorizacion.version}</p>
                                 <h1 className="mt-1 text-2xl font-bold text-slate-900">{autorizacion.titulo}</h1>
-                                {autorizacion.detalle && <p className="mt-2 max-w-2xl whitespace-pre-line text-slate-600">{autorizacion.detalle}</p>}
+                                {autorizacion.detalle_html && (
+                                    <div className="mt-3 max-w-2xl rounded-2xl bg-[#f4f5f7] px-4 py-3">
+                                        <AutorizacionCuerpo html={autorizacion.detalle_html} />
+                                    </div>
+                                )}
+                                {autorizacion.huella && <p className="mt-2 max-w-2xl break-all text-xs text-slate-400">Huella del texto: {autorizacion.huella}</p>}
                                 <p className="mt-2 text-sm text-slate-500">
                                     {autorizacion.alcance?.length ? `Solo: ${autorizacion.alcance.join(', ')}` : 'Todo el grupo'}
                                     {autorizacion.fecha_limite ? ` · Límite: ${autorizacion.fecha_limite}` : ' · Sin fecha límite'}

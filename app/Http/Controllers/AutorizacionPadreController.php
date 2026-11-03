@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -71,12 +72,17 @@ class AutorizacionPadreController extends Controller
             'decision' => ['required', 'in:autorizado,no_autorizado'],
             'code' => ['required', 'digits:6'],
             'leyo' => ['accepted'],
+            // Si la pantalla que tiene abierta no trae la frase vigente, no se guarda.
+            'declaracion' => ['required', Rule::in([Autorizacion::DECLARACION])],
+            'casilla' => ['required', Rule::in([Autorizacion::CASILLA])],
         ], [
             'decision.required' => 'Elige si autorizas o no.',
             'decision.in' => 'Elige si autorizas o no.',
             'code.required' => 'Escribe el código de 6 números.',
             'code.digits' => 'El código tiene 6 números.',
-            'leyo.accepted' => 'Marca que leíste la información.',
+            'leyo.accepted' => 'Marca que leíste las condiciones.',
+            'declaracion.in' => 'La pantalla cambió. Vuelve a leer la autorización y responde otra vez.',
+            'casilla.in' => 'La pantalla cambió. Vuelve a leer la autorización y responde otra vez.',
         ]);
 
         $this->autorizaciones->confirmar(

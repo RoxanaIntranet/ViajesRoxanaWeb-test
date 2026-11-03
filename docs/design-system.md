@@ -116,3 +116,5 @@ la aplicación. Se migrarán módulo a módulo cuando sean modificados.
 
 Durante la migración no se deben crear nuevas versiones duplicadas. Primero se amplía la
 primitiva existente mediante una variante o una prop clara.
+
+La pantalla en la que el padre autoriza una actividad usa letra grande, una tarjeta blanca y dos botones de pastilla. El texto puede llevar negrita y títulos. Ese formato no vive en `ui/`: lo arma el módulo de autorizaciones y el servidor es quien decide qué etiquetas se conservan.

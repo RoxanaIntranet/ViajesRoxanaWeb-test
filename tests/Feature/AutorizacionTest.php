@@ -168,11 +168,7 @@ class AutorizacionTest extends TestCase
         });
 
         $this->actingAs($padre)
-            ->post(route('mis-autorizaciones.confirmar', $respuesta), [
-                'decision' => 'autorizado',
-                'code' => $code,
-                'leyo' => true,
-            ])
+            ->post(route('mis-autorizaciones.confirmar', $respuesta), $this->payload('autorizado', $code))
             ->assertRedirect('/')
             ->assertSessionHas('comprobante_url', route('mis-autorizaciones.comprobante', $respuesta));
 
@@ -237,11 +233,7 @@ class AutorizacionTest extends TestCase
 
         $anterior = AutorizacionRespuesta::query()->where('estado', AutorizacionRespuesta::AUTORIZADO)->first();
         $this->actingAs($padre)
-            ->post(route('mis-autorizaciones.confirmar', $anterior), [
-                'decision' => 'no_autorizado',
-                'code' => '000000',
-                'leyo' => true,
-            ])
+            ->post(route('mis-autorizaciones.confirmar', $anterior), $this->payload('no_autorizado', '000000'))
             ->assertSessionHasErrors('decision');
 
         $this->assertSame(AutorizacionRespuesta::AUTORIZADO, $anterior->fresh()->estado);
@@ -262,11 +254,7 @@ class AutorizacionTest extends TestCase
         $this->travel(2)->hours();
 
         $this->actingAs($padre)
-            ->post(route('mis-autorizaciones.confirmar', $respuesta), [
-                'decision' => 'autorizado',
-                'code' => '000000',
-                'leyo' => true,
-            ])
+            ->post(route('mis-autorizaciones.confirmar', $respuesta), $this->payload('autorizado', '000000'))
             ->assertSessionHasErrors('decision');
 
         $this->travelBack();
@@ -275,11 +263,7 @@ class AutorizacionTest extends TestCase
         $this->actingAs($admin)->post(route('autorizaciones.cerrar', $autorizacion))->assertRedirect();
 
         $this->actingAs($padre)
-            ->post(route('mis-autorizaciones.confirmar', $respuesta), [
-                'decision' => 'autorizado',
-                'code' => '000000',
-                'leyo' => true,
-            ])
+            ->post(route('mis-autorizaciones.confirmar', $respuesta), $this->payload('autorizado', '000000'))
             ->assertSessionHasErrors('decision');
 
         $this->assertSame(AutorizacionRespuesta::PENDIENTE, $respuesta->fresh()->estado);
@@ -309,6 +293,91 @@ class AutorizacionTest extends TestCase
 
         $nombres = AutorizacionRespuesta::query()->pluck('nombre_hijo')->all();
         $this->assertSame(['Ana Bus'], $nombres);
+    }
+
+    public function test_rich_text_is_cleaned_shown_to_the_parent_and_bold_asks_again(): void
+    {
+        Queue::fake();
+        [$admin, $padre, $grupo] = $this->viaje();
+
+        $this->actingAs($padre)
+            ->postJson(route('autorizaciones.vista-previa'), ['detalle' => '<p>Hola</p>'])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->postJson(route('autorizaciones.vista-previa'), [
+                'detalle' => '<p>Hola</p><script>no</script>',
+            ])
+            ->assertOk()
+            ->assertJsonPath('html', '<p>Hola</p>');
+
+        $this->actingAs($admin)->post(route('autorizaciones.store'), $this->datos($grupo, [
+            'detalle' => '<p onclick="x">Hola <b>padre</b></p><script>alert(1)</script><p style="font-size:1px;color:#fff">cláusula</p>',
+        ]))->assertRedirect();
+
+        $autorizacion = Autorizacion::query()->firstOrFail();
+        $this->assertSame('<p>Hola <strong>padre</strong></p><p>cláusula</p>', $autorizacion->detalle);
+
+        $this->actingAs($admin)->post(route('autorizaciones.publicar', $autorizacion))->assertRedirect();
+        $respuesta = AutorizacionRespuesta::query()->firstOrFail();
+
+        $this->actingAs($padre)
+            ->get(route('mis-autorizaciones.show', $respuesta))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('autorizacion.detalle_html', '<p>Hola <strong>padre</strong></p><p>cláusula</p>')
+                ->where('autorizacion.declaracion', Autorizacion::DECLARACION)
+                ->where('autorizacion.casilla', Autorizacion::CASILLA)
+                ->where('autorizacion.hijo_nombre', 'María López')
+            );
+
+        $this->actingAs($padre)
+            ->post(route('mis-autorizaciones.confirmar', $respuesta), [
+                'decision' => 'autorizado',
+                'code' => '000000',
+                'leyo' => true,
+                'declaracion' => 'Una frase distinta',
+                'casilla' => Autorizacion::CASILLA,
+            ])
+            ->assertSessionHasErrors('declaracion');
+        $this->assertSame(AutorizacionRespuesta::PENDIENTE, $respuesta->fresh()->estado);
+
+        $this->actingAs($admin)
+            ->put(route('autorizaciones.update', $autorizacion), $this->datos($grupo, [
+                'detalle' => $autorizacion->detalle,
+            ]))
+            ->assertRedirect();
+        $this->assertSame(1, $autorizacion->fresh()->version_actual);
+
+        $this->actingAs($admin)
+            ->put(route('autorizaciones.update', $autorizacion), $this->datos($grupo, [
+                'detalle' => '<p>Hola <strong>padre</strong></p><p><strong>cláusula</strong></p>',
+            ]))
+            ->assertRedirect();
+        $this->assertSame(2, $autorizacion->fresh()->version_actual);
+
+        $pdf = view('autorizaciones.comprobante-pdf', [
+            'logoSrc' => null,
+            'codigo' => 'VR-2',
+            'confirmadoEn' => '03/11/2026 10:00 (hora de Perú)',
+            'respuesta' => 'Autorizado',
+            'alumno' => 'María López',
+            'documento' => 'DNI 123',
+            'padre' => 'Padre',
+            'parentesco' => 'Madre',
+            'titulo' => 'Salida en bote',
+            'detalle' => $autorizacion->fresh()->detalle,
+            'si_no_autoriza' => null,
+            'version' => 2,
+            'huella' => 'abc123',
+            'declaracion' => Autorizacion::DECLARACION,
+            'casilla' => Autorizacion::CASILLA,
+        ])->render();
+
+        $this->assertStringContainsString('<strong>cláusula</strong>', $pdf);
+        $this->assertStringContainsString('Huella del texto: abc123', $pdf);
+        $this->assertStringContainsString(Autorizacion::CASILLA, $pdf);
+        $this->assertStringNotContainsString('<script', $pdf);
     }
 
     /**
@@ -398,10 +467,18 @@ class AutorizacionTest extends TestCase
             return true;
         });
 
-        $this->actingAs($padre)->post(route('mis-autorizaciones.confirmar', $respuesta), [
+        $this->actingAs($padre)->post(route('mis-autorizaciones.confirmar', $respuesta), $this->payload($decision, $code))
+            ->assertRedirect();
+    }
+
+    private function payload(string $decision, string $code): array
+    {
+        return [
             'decision' => $decision,
             'code' => $code,
             'leyo' => true,
-        ])->assertRedirect();
+            'declaracion' => Autorizacion::DECLARACION,
+            'casilla' => Autorizacion::CASILLA,
+        ];
     }
 }

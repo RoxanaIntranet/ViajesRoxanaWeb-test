@@ -1,4 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import AutorizacionEditor from '@/Components/AutorizacionEditor';
+import AutorizacionTarjeta from '@/Components/AutorizacionTarjeta';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 const VACIO = {
@@ -10,22 +13,27 @@ const VACIO = {
     fecha_limite: '',
 };
 
-function Campo({ label, hint, error, children }) {
+function Campo({ label, hint, error, children, bloque = false }) {
+    const Etiqueta = bloque ? 'div' : 'label';
+
     return (
-        <label className="block">
+        <Etiqueta className="block">
             <span className="text-sm font-semibold text-slate-800">{label}</span>
             {hint && <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>}
             {children}
             {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-        </label>
+        </Etiqueta>
     );
 }
 
 const inputClass = 'mt-1.5 w-full rounded-xl border-slate-300';
 
-export default function Form({ autorizacion = null, grupos = [], subgrupos = [] }) {
+export default function Form({ autorizacion = null, grupos = [], subgrupos = [], declaracion = '', casilla = '' }) {
     const publicada = autorizacion?.estado === 'publicada';
     const form = useForm({ ...VACIO, ...(autorizacion || {}), subgrupo_ids: autorizacion?.subgrupo_ids || [] });
+    const [vista, setVista] = useState(autorizacion?.detalle || '');
+    const [caracteres, setCaracteres] = useState(null);
+    const [errorVista, setErrorVista] = useState('');
     const delGrupo = subgrupos.filter((item) => String(item.grupo_id) === String(form.data.grupo_id));
 
     const toggleSubgrupo = (id) => {
@@ -34,6 +42,41 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [] 
             ? form.data.subgrupo_ids.filter((item) => String(item) !== String(id))
             : [...form.data.subgrupo_ids, id]);
     };
+
+    useEffect(() => {
+        const control = new AbortController();
+        const espera = setTimeout(async () => {
+            try {
+                const response = await fetch(route('autorizaciones.vista-previa'), {
+                    method: 'POST',
+                    signal: control.signal,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                    },
+                    body: JSON.stringify({ detalle: form.data.detalle }),
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    setErrorVista(data?.message || 'No se pudo preparar la vista.');
+                    return;
+                }
+                setErrorVista('');
+                setVista(data.html || '');
+                setCaracteres(data.caracteres ?? 0);
+            } catch (error) {
+                if (error?.name !== 'AbortError') {
+                    setErrorVista('No se pudo preparar la vista.');
+                }
+            }
+        }, 350);
+
+        return () => {
+            clearTimeout(espera);
+            control.abort();
+        };
+    }, [form.data.detalle]);
 
     const submit = (event) => {
         event.preventDefault();
@@ -48,7 +91,7 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [] 
         <AuthenticatedLayout header="Autorización">
             <Head title={autorizacion ? 'Editar autorización' : 'Nueva autorización'} />
             <main className="min-h-screen bg-gradient-to-br from-rose-50 via-orange-50/40 to-amber-50/70 py-7">
-                <form onSubmit={submit} className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8">
+                <form onSubmit={submit} className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:px-8">
                     <section className="rounded-3xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
                         <div className="mb-5 flex items-center justify-between gap-3">
                             <div>
@@ -85,8 +128,9 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [] 
                             <Campo label="Título" hint="Así aparece en la tarjeta. Ejemplo: Salida en bote" error={form.errors.titulo}>
                                 <input required maxLength={80} value={form.data.titulo} onChange={(event) => form.setData('titulo', event.target.value)} className={inputClass} />
                             </Campo>
-                            <Campo label="Texto" hint="Lo que el padre va a leer. Un dato por línea." error={form.errors.detalle}>
-                                <textarea required maxLength={4000} rows={8} value={form.data.detalle} onChange={(event) => form.setData('detalle', event.target.value)} className={inputClass} placeholder={'Sábado 15, de 9:00 a.m. a 12:00 m.\nDura 3 horas. Incluye bote, chaleco y snack.\nAcompaña el coordinador del grupo.'} />
+                            <Campo bloque label="Texto" hint="Negrita, cursiva y dos tamaños. El padre ve este mismo formato. No hay color ni tamaño libre: así no se esconde una frase." error={form.errors.detalle}>
+                                <AutorizacionEditor value={form.data.detalle} onChange={(html) => form.setData('detalle', html)} />
+                                <span className="mt-1 block text-xs text-slate-500">{caracteres === null ? '' : `${caracteres} de 4000 caracteres`}</span>
                             </Campo>
                             <Campo label="Si no autoriza" hint="Opcional. Si lo dejas vacío, el padre no ve esta frase." error={form.errors.si_no_autoriza}>
                                 <textarea maxLength={280} rows={2} value={form.data.si_no_autoriza} onChange={(event) => form.setData('si_no_autoriza', event.target.value)} className={inputClass} placeholder="No sube al bote. Se queda con el coordinador en el hotel." />
@@ -101,11 +145,26 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [] 
                         </button>
                     </section>
 
-                    <aside className="h-fit rounded-3xl border border-amber-200 bg-[#fff8e8] p-5 text-[#3f2a10]">
-                        <p className="text-xs font-bold uppercase tracking-wide">Así lo verá el padre</p>
-                        <h2 className="mt-2 text-xl font-bold">{form.data.titulo || 'Título'}</h2>
-                        <p className="mt-2 whitespace-pre-line text-sm leading-6">{form.data.detalle || 'El texto que leerá el padre.'}</p>
-                        {form.data.si_no_autoriza?.trim() && <p className="mt-3 text-sm">Si dice que no: {form.data.si_no_autoriza}</p>}
+                    <aside className="h-fit">
+                        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Así lo verá el padre</p>
+                        {errorVista && <p className="mb-2 text-sm font-semibold text-red-700">{errorVista}</p>}
+                        <AutorizacionTarjeta
+                            titulo={form.data.titulo}
+                            estado="pendiente"
+                            alumno="[Nombre del alumno]"
+                            html={vista}
+                            declaracion={declaracion}
+                            siNoAutoriza={form.data.si_no_autoriza?.trim()}
+                        >
+                            <label className="mt-5 flex items-start gap-3 text-lg font-semibold leading-7 text-slate-900">
+                                <span className="mt-1 h-6 w-6 shrink-0 rounded-full border-2 border-slate-300" />
+                                {casilla}
+                            </label>
+                            <div className="mt-4 grid gap-3">
+                                <span className="flex min-h-14 items-center justify-center rounded-full bg-[#eceff3] px-4 text-lg font-semibold text-slate-400">Autorizar participación</span>
+                                <span className="flex min-h-14 items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-lg font-semibold text-slate-900">No autorizo la participación</span>
+                            </div>
+                        </AutorizacionTarjeta>
                     </aside>
                 </form>
             </main>

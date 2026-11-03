@@ -326,6 +326,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
         Route::get('/autorizaciones', [AutorizacionController::class, 'index'])->name('autorizaciones.index');
         Route::get('/autorizaciones/crear', [AutorizacionController::class, 'create'])->name('autorizaciones.create');
+        Route::post('/autorizaciones/vista-previa', [AutorizacionController::class, 'vistaPrevia'])->name('autorizaciones.vista-previa');
         Route::post('/autorizaciones', [AutorizacionController::class, 'store'])->name('autorizaciones.store');
         Route::get('/autorizaciones/{autorizacion}', [AutorizacionController::class, 'show'])->name('autorizaciones.show');
         Route::get('/autorizaciones/{autorizacion}/editar', [AutorizacionController::class, 'edit'])->name('autorizaciones.edit');

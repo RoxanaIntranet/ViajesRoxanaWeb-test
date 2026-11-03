@@ -143,11 +143,11 @@ class WhatsAppService
         int $expiresInMinutes,
         string $nombreHijo
     ): bool {
-        $mensaje = "Código para confirmar tu autorización\n\n";
-        $mensaje .= "Es para la participación de *{$nombreHijo}*.\n\n";
-        $mensaje .= "*{$code}*\n\n";
-        $mensaje .= "Vence en {$expiresInMinutes} minutos y solo sirve una vez.\n";
-        $mensaje .= 'No lo compartas. Si no lo pediste, ignora este mensaje.';
+        $mensaje = "🔐 *Código para confirmar tu autorización*\n\n";
+        $mensaje .= "Para la participación de *{$nombreHijo}*.\n\n";
+        $mensaje .= "🔢 *{$code}*\n\n";
+        $mensaje .= "⏳ Vence en *{$expiresInMinutes} minutos* y solo puede usarse una vez.\n\n";
+        $mensaje .= "🔒 No compartas este código. Si no lo solicitaste, ignora este mensaje.";
 
         return self::enviarTexto($phone, $mensaje, 'autorizacion-otp');
     }
