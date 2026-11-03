@@ -204,6 +204,27 @@ El perfil muestra un **porcentaje de avance**. El objetivo de comunicación: *�
 
 Al guardar una ficha, vuelve al **inicio** (lista de formularios) y ve un aviso de que esa ficha quedó guardada correctamente. Ahí distingue las que ya están en Completado y las que siguen pendientes. El **correo y WhatsApp** de confirmación salen solo cuando las fichas obligatorias quedan listas por primera vez. El WhatsApp incluye un PDF con los datos personales, la ficha médica y la ficha nutricional. Si el grupo no pide fichas médicas, basta con completar los datos personales (ese caso no envía este aviso de las 3 fichas).
 
+Si el viaje cambia una actividad, arriba de las fichas aparece **Falta tu autorización**. No entra en el "4 de 5". El detalle está en la sección siguiente.
+
+---
+
+## Cuando el viaje cambia
+
+A veces el grupo cambia una salida, un horario o un lugar. Cada padre responde por su hijo. Una votación del grupo no reemplaza ese sí o ese no.
+
+En el inicio, arriba de **Llenar formularios** y de **Ver servicios**, ve una tarjeta:
+
+**Falta tu autorización — Salida en bote**  
+Para que María participe. Toca aquí para leer y responder.
+
+La pantalla muestra el título y el texto. Si Viajes Roxana escribió qué pasa al decir que no, esa frase aparece junto al botón. Marca **Leí esta información** y elige **Sí, autorizo** o **No autorizo**.
+
+Después llega un código de 6 números por WhatsApp o por correo. Sin ese código la respuesta no queda guardada. Si tiene dos hijos, responde uno y luego el otro.
+
+Al terminar, vuelve al inicio y el comprobante se descarga solo. Queda una sola tarjeta, **Autorizaste** o **No autorizaste**, y al tocarla baja otra vez el PDF. El mismo PDF llega por WhatsApp. Si Viajes Roxana cambia el texto, hay que responder otra vez. La respuesta anterior queda guardada, pero no cubre el texto nuevo.
+
+Quien no responde sigue en **Pendiente**. Nadie queda autorizado por no contestar.
+
 ---
 
 ## Paso 5 — Datos personales del estudiante
@@ -401,6 +422,8 @@ También existe una consulta de equipaje con el DNI del alumno, distinta del esc
 | Entra con código | Código de 6 dígitos | Código de 6 dígitos (si elige WhatsApp) |
 | Registra una maleta | — | Aviso de registro (cuando está activo) |
 | Hay un parte del viaje | — | Mensaje + mapa |
+| Falta una autorización | — | Enlace para leer y responder sí o no |
+| El padre confirma la autorización | — | Su respuesta y el comprobante en PDF |
 | Un administrador o TC escanea la pulsera o la maleta con un modo NFC activo | — | El mensaje de ese modo, una vez ese día |
 | Familiar extra con avisos activos | — | Los mismos partes del viaje |
 
@@ -466,6 +489,9 @@ Sí. Agrégalo como contacto de emergencia extra y deja las notificaciones activ
 
 **¿Qué pasa si no completo las fichas?**  
 El perfil queda incompleto. El coordinador y el doctor ven el avance. Completarlas es lo que permite un viaje más seguro.
+
+**¿Si no contesto una autorización, mi hijo igual participa?**  
+No queda autorizado por no contestar. La fila sigue en Pendiente y el equipo ve quién dijo sí, quién dijo no y quién no respondió.
 
 **¿Puedo registrar más de una maleta?**  
 Sí. Una ficha por pieza, con sus tres fotos.

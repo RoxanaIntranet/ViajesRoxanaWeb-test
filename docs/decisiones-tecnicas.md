@@ -53,6 +53,7 @@
 | Excel de fichas NFC | Lista del filtro, sin paginar: Nro, nombre físico, destinatario, documento, grupo, subgrupo, estado, token y link público. El Nro es el orden del archivo | [pulseraNFC.md](./modulos/pulseraNFC.md), [asignar-alumnos.md](./modulos/asignar-alumnos.md) |
 | Pagos + subtabla `pago_cuotas` | Obligación vs abonos; estado sincronizado por suma | [pago.md](./modulos/pago.md) |
 | Fichas del hijo completas → Welcome `/` | Solo al terminar las 3 (o solo datos si el grupo no pide médicas). El padre no sabe qué hacer si se queda en el último formulario; el inicio muestra el siguiente paso | flujo-sistema, flujo-padre |
+| Autorización de un cambio, aparte de las fichas | El padre responde sí o no sobre un texto congelado por versión, con código propio y PDF. No entra en el conteo de fichas y el silencio no autoriza. Cambiar el texto pide otra respuesta | [autorizaciones.md](./modulos/autorizaciones.md) |
 | 3 fichas al 100% → correo y WhatsApp en jobs | El aviso sale al cruzar a completo por primera vez, no en cada re-guardado. El WhatsApp adjunta el PDF de las 3 fichas en Base64 (`POST /send/media`); no se publica una URL. Si el archivo falla, se envía solo el texto. Fallo de SMTP o json.pe no deshace el guardado | flujo-sistema, flujo-padre |
 | PDF de grupo en storage privado | El admin sube el archivo; `documentos_links` guarda `path` (no URL). La descarga pasa por ruta autenticada de Mis viajes | [flujo-sistema.md](./flujo-sistema.md) |
 | Proveedores como catálogo mínimo | Select en pagos sin CRUD de proveedores aún | pago |
