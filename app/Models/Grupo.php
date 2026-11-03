@@ -94,6 +94,11 @@ class Grupo extends Model
         return $this->belongsTo(User::class, 'doctor_id');
     }
 
+    public function autorizaciones()
+    {
+        return $this->hasMany(Autorizacion::class);
+    }
+
     public function inscripciones()
     {
         return $this->hasMany(Inscripcion::class);

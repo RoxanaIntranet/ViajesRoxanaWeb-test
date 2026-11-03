@@ -33,7 +33,7 @@ function FamilyRow({ icon: Icon, title, description, status, action = 'Editar', 
     return <button type="button" onClick={onClick} className="family-row">{content}</button>;
 }
 
-export default function Welcome({ auth, laravelVersion, phpVersion, user_with_children }) {
+export default function Welcome({ auth, laravelVersion, phpVersion, user_with_children, autorizaciones_pendientes = [] }) {
     const { auth: authProps, flash } = usePage().props;
     const user = authProps.user;
     const userWithChildren = user_with_children || user;
@@ -49,6 +49,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
     const [showExportHint, setShowExportHint] = useState(false);
     // Evita mostrar el toast de registro o de ficha más de una vez en el mismo montaje
     const feedbackToastShown = useRef(false);
+    const comprobanteDescargado = useRef(false);
     
     // Estados para geolocalización
     const [currentAddress, setCurrentAddress] = useState('Obteniendo ubicación...');
@@ -111,6 +112,22 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
         return () => clearTimeout(timer);
     }, [flash?.registration_toast, flash?.ficha_toast]);
+
+    // La confirmación ya dejó al padre en el inicio. Este clic pide el PDF sin sacar de la página.
+    useEffect(() => {
+        const url = flash?.comprobante_url;
+        if (!url || comprobanteDescargado.current) {
+            return;
+        }
+
+        comprobanteDescargado.current = true;
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.rel = 'noopener';
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+    }, [flash?.comprobante_url]);
 
     useEffect(() => {
         setLastLocation(null);
@@ -397,6 +414,32 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
 
                 {!needsChildRegistration && selectedChild && <section className="family-services family-shell" aria-labelledby="family-actions-title">
                     <h2 id="family-actions-title">¿Qué desea hacer?</h2>
+                    {autorizaciones_pendientes.length > 0 && <div className="family-auth-list">
+                        {autorizaciones_pendientes.map((item) => {
+                            const pendiente = item.estado === 'pendiente';
+                            const titulo = pendiente
+                                ? `Falta tu autorización — ${item.titulo}`
+                                : item.estado === 'autorizado'
+                                    ? `Autorizaste — ${item.titulo}`
+                                    : `No autorizaste — ${item.titulo}`;
+
+                            if (!pendiente) {
+                                return (
+                                    <a key={item.respuesta_id} href={route('mis-autorizaciones.comprobante', item.respuesta_id)} className="family-auth-card is-done">
+                                        <strong>{titulo}</strong>
+                                        <span>Respuesta de {item.hijo_nombre}. Toca para descargar el comprobante.</span>
+                                    </a>
+                                );
+                            }
+
+                            return (
+                                <Link key={item.respuesta_id} href={route('mis-autorizaciones.show', item.respuesta_id)} className="family-auth-card">
+                                    <strong>{titulo}</strong>
+                                    <span>Para que {item.hijo_nombre} participe. Toca aquí para leer y responder.</span>
+                                </Link>
+                            );
+                        })}
+                    </div>}
                     <div className="family-tabs" role="tablist" aria-label="Información del estudiante y del viaje">
                         <button id="tab-datos" type="button" role="tab" aria-selected={familyTab === 'datos'} aria-controls="family-tab-panel" className={familyTab === 'datos' ? 'is-active' : ''} onClick={() => changeTab('datos')}>Llenar formularios</button>
                         <button id="tab-servicios" type="button" role="tab" aria-selected={familyTab === 'servicios'} aria-controls="family-tab-panel" className={familyTab === 'servicios' ? 'is-active' : ''} onClick={() => changeTab('servicios')}>Ver servicios</button>

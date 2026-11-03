@@ -11,6 +11,8 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\AutorizacionController;
+use App\Http\Controllers\AutorizacionPadreController;
 use App\Http\Controllers\AvisoProgramadoController;
 use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\DoctorDashboardController;
@@ -47,6 +49,7 @@ use App\Http\Controllers\TcDashboardController;
 use App\Http\Controllers\TrazabilidadController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VisorGpsController;
+use App\Services\AutorizacionService;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -79,6 +82,9 @@ Route::get('/', function () {
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
         'user_with_children' => $userData,
+        'autorizaciones_pendientes' => $user && $userData
+            ? app(AutorizacionService::class)->tarjetasInicio($user)
+            : [],
     ]);
 });
 
@@ -318,6 +324,18 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::resource('geolocalizacion', GeolocalizacionController::class);
         Route::get('geolocalizacion/{grupo}/history', [GeolocalizacionController::class, 'getGroupHistory'])->name('geolocalizacion.group.history');
 
+        Route::get('/autorizaciones', [AutorizacionController::class, 'index'])->name('autorizaciones.index');
+        Route::get('/autorizaciones/crear', [AutorizacionController::class, 'create'])->name('autorizaciones.create');
+        Route::post('/autorizaciones', [AutorizacionController::class, 'store'])->name('autorizaciones.store');
+        Route::get('/autorizaciones/{autorizacion}', [AutorizacionController::class, 'show'])->name('autorizaciones.show');
+        Route::get('/autorizaciones/{autorizacion}/editar', [AutorizacionController::class, 'edit'])->name('autorizaciones.edit');
+        Route::put('/autorizaciones/{autorizacion}', [AutorizacionController::class, 'update'])->name('autorizaciones.update');
+        Route::delete('/autorizaciones/{autorizacion}', [AutorizacionController::class, 'destroy'])->name('autorizaciones.destroy');
+        Route::post('/autorizaciones/{autorizacion}/publicar', [AutorizacionController::class, 'publicar'])->name('autorizaciones.publicar');
+        Route::post('/autorizaciones/{autorizacion}/cerrar', [AutorizacionController::class, 'cerrar'])->name('autorizaciones.cerrar');
+        Route::post('/autorizaciones/{autorizacion}/reenviar', [AutorizacionController::class, 'reenviar'])->name('autorizaciones.reenviar');
+        Route::get('/autorizaciones/{autorizacion}/exportar', [AutorizacionController::class, 'exportar'])->name('autorizaciones.exportar');
+
         Route::get('trazabilidad', [TrazabilidadController::class, 'index'])->name('trazabilidad.index');
         Route::get('trazabilidad/mensaje/{subgrupo}', [TrazabilidadController::class, 'mensaje'])->name('trazabilidad.mensaje');
         Route::post('trazabilidad/mensaje/{subgrupo}', [TrazabilidadController::class, 'enviarMensaje'])->name('trazabilidad.enviar-mensaje');
@@ -333,6 +351,16 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::post('/send-message/bulk/send', [SendMessageController::class, 'sendBulkMessage'])->name('send-message.bulk.send');
         Route::post('/send-message/bulk/users-by-groups', [SendMessageController::class, 'getUsersByGroups'])->name('send-message.bulk.users-by-groups');
     });
+
+    Route::get('/mis-autorizaciones/{respuesta}', [AutorizacionPadreController::class, 'show'])->name('mis-autorizaciones.show');
+    Route::post('/mis-autorizaciones/{respuesta}/codigo', [AutorizacionPadreController::class, 'codigo'])
+        ->middleware('throttle:6,1')
+        ->name('mis-autorizaciones.codigo');
+    Route::post('/mis-autorizaciones/{respuesta}/confirmar', [AutorizacionPadreController::class, 'confirmar'])
+        ->middleware('throttle:6,1')
+        ->name('mis-autorizaciones.confirmar');
+    Route::get('/mis-autorizaciones/{respuesta}/comprobante', [AutorizacionPadreController::class, 'comprobante'])
+        ->name('mis-autorizaciones.comprobante');
 
     // Rutas para perfil del hijo
     Route::get('/perfil/hijo/{hijo}', [PerfilHijoController::class, 'show'])->name('perfil.hijo');

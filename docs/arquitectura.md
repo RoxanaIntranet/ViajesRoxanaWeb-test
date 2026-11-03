@@ -118,7 +118,7 @@ erDiagram
     SUBGRUPO ||--o{ TRAZABILIDAD : contextualiza
 ```
 
-Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `GrupoItinerario`, `GrupoCronograma`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion` y `Notificacion`.
+Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `GrupoItinerario`, `GrupoCronograma`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion`, `Notificacion`, `Autorizacion`, `AutorizacionVersion` y `AutorizacionRespuesta`. La autorización guarda, por versión, el texto que el padre leyó y su respuesta. Detalle en [modulos/autorizaciones.md](modulos/autorizaciones.md).
 
 Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. `participantes` representa la plaza cargada por el colegio y puede recibir `subgrupo_id` y pulsera antes de tener apoderado. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. Al confirmar una pre-inscripción, `Participante::datosParaHijo()` copia los datos escolares al hijo, la inscripción hereda `subgrupo_id` y la pulsera cambia de `participante_id` a `hijo_id` sin modificar el token. La capacidad operativa cuenta inscripciones vinculadas más participantes pendientes, evitando contar dos veces una plaza recién vinculada.
 
@@ -175,6 +175,8 @@ La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nomb
 | `SendFichasCompletasEmailJob` | Envía el correo al completar las 3 fichas del hijo (`emails.fichas-completas`). |
 | `SendTrazabilidadWhatsAppJob` | Envía el WhatsApp de seguimiento por destinatario fuera del POST HTTP. Lo usan trazabilidad y la ficha NFC (`contexto` `ficha-publica-nfc`). En DigitalOcean lo procesa `queue:work` bajo Supervisor. |
 | `FichasCompletasPdf` | Arma en memoria el PDF de datos personales, ficha médica y ficha nutricional. | 
+| `AutorizacionService` | Publica autorizaciones, congela cada versión del texto y registra el sí o el no del padre. |
+| `AutorizacionPdf` | Guarda el comprobante en el disco privado y lo adjunta al WhatsApp. |
 | `SendFichasCompletasWhatsAppJob` | Envía al padre el WhatsApp de fichas completas con ese PDF. Si el archivo no sale, envía solo el texto. |
 | `MigrateGeolocalizacionToDatabase` | Migra periódicamente ubicaciones desde Redis hacia MySQL. |
 | `app:send-whatsapp-notifications` | Procesa notificaciones pendientes mediante la configuración Twilio. |

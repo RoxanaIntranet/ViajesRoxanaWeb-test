@@ -115,6 +115,81 @@ class WhatsAppService
         return self::enviarTexto($phone, $mensaje, 'login-otp');
     }
 
+    /**
+     * Aviso de que falta una autorización. El enlace abre la pantalla del padre.
+     */
+    public static function enviarAvisoAutorizacion(
+        string $phone,
+        string $nombrePadre,
+        string $nombreHijo,
+        string $titulo,
+        string $url
+    ): bool {
+        $primerNombre = self::primerNombreDe($nombrePadre);
+        $mensaje = "Hola, {$primerNombre}.\n\n";
+        $mensaje .= "Falta tu autorización para que *{$nombreHijo}* participe en: *{$titulo}*.\n\n";
+        $mensaje .= "Entra aquí, lee la información y responde sí o no:\n";
+        $mensaje .= $url;
+
+        return self::enviarTexto($phone, $mensaje, 'autorizacion-aviso');
+    }
+
+    /**
+     * Código para confirmar un sí o un no. No sirve para iniciar sesión.
+     */
+    public static function enviarCodigoAutorizacion(
+        string $phone,
+        string $code,
+        int $expiresInMinutes,
+        string $nombreHijo
+    ): bool {
+        $mensaje = "Código para confirmar tu autorización\n\n";
+        $mensaje .= "Es para la participación de *{$nombreHijo}*.\n\n";
+        $mensaje .= "*{$code}*\n\n";
+        $mensaje .= "Vence en {$expiresInMinutes} minutos y solo sirve una vez.\n";
+        $mensaje .= 'No lo compartas. Si no lo pediste, ignora este mensaje.';
+
+        return self::enviarTexto($phone, $mensaje, 'autorizacion-otp');
+    }
+
+    /**
+     * Comprobante en PDF. Si el archivo no sale, se envía solo el texto.
+     */
+    public static function enviarComprobanteAutorizacion(
+        string $phone,
+        string $nombrePadre,
+        string $nombreHijo,
+        string $titulo,
+        string $respuesta,
+        ?string $pdf,
+        string $filename
+    ): bool {
+        $primerNombre = self::primerNombreDe($nombrePadre);
+        $mensaje = "Hola, {$primerNombre}. Quedó registrada tu respuesta sobre *{$titulo}* de *{$nombreHijo}*: {$respuesta}.";
+
+        if (is_string($pdf) && $pdf !== '' && ! empty(config('services.whatsapp.token'))) {
+            $enviado = self::enviarDocumento(
+                $phone,
+                $mensaje."\n\nAdjuntamos el comprobante.",
+                $pdf,
+                $filename,
+                'autorizacion-comprobante'
+            );
+
+            if ($enviado) {
+                return true;
+            }
+
+            Log::warning('PDF de autorización no enviado; se intenta solo el texto.', [
+                'contexto' => 'autorizacion-comprobante',
+                'phone' => $phone,
+                'filename' => $filename,
+            ]);
+        }
+
+        return self::enviarTexto($phone, $mensaje, 'autorizacion-comprobante');
+    }
+
     public static function enviarMensajeTrazabilidad($phone, $mensaje)
     {
         return self::enviarTexto($phone, $mensaje, 'trazabilidad');
