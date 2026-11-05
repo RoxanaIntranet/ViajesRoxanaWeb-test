@@ -15,6 +15,7 @@ use App\Models\Paquete;
 use App\Models\Subgrupo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -131,6 +132,12 @@ class AutorizacionTest extends TestCase
         $respuesta = AutorizacionRespuesta::query()->firstOrFail();
         $this->assertSame(AutorizacionRespuesta::PENDIENTE, $respuesta->estado);
         $this->assertSame(1, AutorizacionVersion::query()->count());
+
+        Queue::assertNotPushed(SendAutorizacionAvisoJob::class);
+
+        $this->actingAs($admin)
+            ->post(route('autorizaciones.reenviar', $autorizacion))
+            ->assertRedirect();
 
         Queue::assertPushed(SendAutorizacionAvisoJob::class);
 
@@ -293,6 +300,23 @@ class AutorizacionTest extends TestCase
 
         $nombres = AutorizacionRespuesta::query()->pluck('nombre_hijo')->all();
         $this->assertSame(['Ana Bus'], $nombres);
+
+        $autorizacion = Autorizacion::query()->firstOrFail();
+        $this->actingAs($admin)
+            ->get(route('autorizaciones.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('autorizaciones.0.subgrupo_ids', [$bus1->id])
+            );
+
+        $this->actingAs($admin)
+            ->get(route('autorizaciones.show', $autorizacion))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('respuestas.0.alumno', 'Ana Bus')
+                ->where('respuestas.0.subgrupo', 'Bus 1')
+                ->where('subgrupos.0.nombre', 'Bus 1')
+            );
     }
 
     public function test_rich_text_is_cleaned_shown_to_the_parent_and_bold_asks_again(): void
@@ -329,6 +353,8 @@ class AutorizacionTest extends TestCase
                 ->where('autorizacion.declaracion', Autorizacion::DECLARACION)
                 ->where('autorizacion.casilla', Autorizacion::CASILLA)
                 ->where('autorizacion.hijo_nombre', 'María López')
+                ->where('autorizacion.apoderado', $padre->name)
+                ->where('autorizacion.parentesco', null)
             );
 
         $this->actingAs($padre)
@@ -378,6 +404,111 @@ class AutorizacionTest extends TestCase
         $this->assertStringContainsString('Huella del texto: abc123', $pdf);
         $this->assertStringContainsString(Autorizacion::CASILLA, $pdf);
         $this->assertStringNotContainsString('<script', $pdf);
+    }
+
+    public function test_constancia_pdf_is_opened_on_the_phone_and_a_new_file_asks_again(): void
+    {
+        Mail::fake();
+        Queue::fake();
+        Storage::fake('local');
+
+        [$admin, $padre, $grupo] = $this->viaje();
+        $frases = Autorizacion::frases(Autorizacion::CONFORMIDAD, true);
+
+        $this->actingAs($admin)->post(route('autorizaciones.store'), $this->datos($grupo, [
+            'finalidad' => Autorizacion::CONFORMIDAD,
+            'titulo' => 'Constancia del viaje',
+        ]))->assertRedirect();
+
+        $sinPdf = Autorizacion::query()->firstOrFail();
+        $this->assertSame(Autorizacion::CONFORMIDAD, $sinPdf->finalidad);
+        $this->assertNull($sinPdf->anexo_path);
+        $sinPdf->delete();
+
+        $this->actingAs($admin)->post(route('autorizaciones.store'), $this->datos($grupo, [
+            'finalidad' => Autorizacion::CONFORMIDAD,
+            'titulo' => 'Constancia del viaje',
+            'anexo' => $this->pdfSubido('no es pdf'),
+        ]))->assertSessionHasErrors('anexo');
+
+        $this->actingAs($admin)->post(route('autorizaciones.store'), $this->datos($grupo, [
+            'finalidad' => Autorizacion::CONFORMIDAD,
+            'titulo' => 'Constancia del viaje',
+            'detalle' => "Viaje a Punta Cana.\nDevuelven US$ 35 por el Party Boat.",
+            'si_no_autoriza' => '',
+            'anexo' => $this->pdfSubido("%PDF-1.4\nacta\n%%EOF\n", 'Acta_Buen_Pastor.pdf'),
+        ]))->assertRedirect();
+
+        $autorizacion = Autorizacion::query()->firstOrFail();
+        $this->actingAs($admin)->post(route('autorizaciones.publicar', $autorizacion))->assertRedirect();
+        $respuesta = AutorizacionRespuesta::query()->firstOrFail();
+        $sha = $autorizacion->fresh()->anexo_sha256;
+
+        $this->actingAs($padre)
+            ->get(route('mis-autorizaciones.show', $respuesta))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('autorizacion.boton_si', 'Doy mi conformidad')
+                ->where('autorizacion.anexo.nombre', 'Acta_Buen_Pastor.pdf')
+                ->where('autorizacion.anexo_visto', false)
+            );
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('mis-autorizaciones.anexo', $respuesta))
+            ->assertForbidden();
+
+        $this->actingAs($padre)
+            ->postJson(route('mis-autorizaciones.codigo', $respuesta), ['channel' => 'email'])
+            ->assertOk();
+        $code = null;
+        Mail::assertSent(AutorizacionOtpMail::class, function (AutorizacionOtpMail $mail) use (&$code) {
+            $code = $mail->code;
+
+            return true;
+        });
+
+        $this->actingAs($padre)->post(route('mis-autorizaciones.confirmar', $respuesta), [
+            'decision' => 'autorizado',
+            'code' => $code,
+            'leyo' => true,
+            'declaracion' => $frases['declaracion'],
+            'casilla' => $frases['casilla'],
+        ])->assertSessionHasErrors('leyo');
+        $this->assertNull($respuesta->fresh()->anexo_visto_at);
+        $this->assertSame(AutorizacionRespuesta::PENDIENTE, $respuesta->fresh()->estado);
+
+        $this->actingAs($padre)
+            ->get(route('mis-autorizaciones.anexo', $respuesta))
+            ->assertOk();
+        $this->assertNotNull($respuesta->fresh()->anexo_visto_at);
+        Storage::disk('local')->assertExists($autorizacion->fresh()->anexo_path);
+
+        $this->actingAs($padre)->post(route('mis-autorizaciones.confirmar', $respuesta), [
+            'decision' => 'autorizado',
+            'code' => $code,
+            'leyo' => true,
+            'declaracion' => $frases['declaracion'],
+            'casilla' => $frases['casilla'],
+        ])->assertRedirect();
+
+        $respuesta->refresh();
+        $this->assertSame('Conforme', $respuesta->etiquetaRespuesta());
+        $this->assertSame($sha, $respuesta->version->anexo_sha256);
+
+        $this->actingAs($admin)->post(route('autorizaciones.update', $autorizacion), [
+            '_method' => 'put',
+            ...$this->datos($grupo, [
+                'finalidad' => Autorizacion::CONFORMIDAD,
+                'titulo' => 'Constancia del viaje',
+                'detalle' => $autorizacion->fresh()->detalle,
+                'si_no_autoriza' => '',
+            ]),
+            'anexo' => $this->pdfSubido("%PDF-1.4\notra acta\n%%EOF\n", 'Acta_v2.pdf'),
+        ])->assertRedirect();
+
+        $this->assertSame(2, $autorizacion->fresh()->version_actual);
+        $this->assertNotSame($sha, $autorizacion->fresh()->anexo_sha256);
+        $this->assertSame($sha, AutorizacionVersion::query()->where('numero', 1)->value('anexo_sha256'));
     }
 
     /**
@@ -480,5 +611,13 @@ class AutorizacionTest extends TestCase
             'declaracion' => Autorizacion::DECLARACION,
             'casilla' => Autorizacion::CASILLA,
         ];
+    }
+
+    private function pdfSubido(string $contenido, string $nombre = 'acta.pdf'): UploadedFile
+    {
+        $ruta = tempnam(sys_get_temp_dir(), 'acta');
+        file_put_contents($ruta, $contenido);
+
+        return new UploadedFile($ruta, $nombre, 'application/pdf', null, true);
     }
 }

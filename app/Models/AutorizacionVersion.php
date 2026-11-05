@@ -15,9 +15,13 @@ class AutorizacionVersion extends Model
     protected $fillable = [
         'autorizacion_id',
         'numero',
+        'finalidad',
         'titulo',
         'detalle',
         'si_no_autoriza',
+        'anexo_path',
+        'anexo_nombre',
+        'anexo_sha256',
         'contenido_hash',
     ];
 
@@ -35,5 +39,4 @@ class AutorizacionVersion extends Model
     {
         return $this->hasMany(AutorizacionRespuesta::class);
     }
-
 }

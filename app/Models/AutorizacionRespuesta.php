@@ -27,6 +27,7 @@ class AutorizacionRespuesta extends Model
         'parentesco',
         'estado',
         'leyo_at',
+        'anexo_visto_at',
         'confirmado_at',
         'canal',
         'ip',
@@ -38,6 +39,7 @@ class AutorizacionRespuesta extends Model
 
     protected $casts = [
         'leyo_at' => 'datetime',
+        'anexo_visto_at' => 'datetime',
         'confirmado_at' => 'datetime',
         'aviso_enviado_at' => 'datetime',
     ];
@@ -69,9 +71,11 @@ class AutorizacionRespuesta extends Model
 
     public function etiquetaRespuesta(): string
     {
+        $frases = Autorizacion::frases($this->version?->finalidad, filled($this->version?->anexo_sha256));
+
         return match ($this->estado) {
-            self::AUTORIZADO => 'Autorizado',
-            self::NO_AUTORIZADO => 'No autorizado',
+            self::AUTORIZADO => $frases['badge_si'],
+            self::NO_AUTORIZADO => $frases['badge_no'],
             default => 'Pendiente',
         };
     }

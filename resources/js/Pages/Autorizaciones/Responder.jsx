@@ -13,6 +13,9 @@ const pill = 'min-h-14 w-full rounded-full px-4 text-lg font-semibold transition
 export default function Responder({ autorizacion }) {
     const { flash } = usePage().props;
     const [leido, setLeido] = useState(false);
+    const [abrioDocumento, setAbrioDocumento] = useState(Boolean(autorizacion.anexo_visto));
+    const [abriendo, setAbriendo] = useState(false);
+    const [errorAnexo, setErrorAnexo] = useState('');
     const [decision, setDecision] = useState('');
     const [code, setCode] = useState('');
     const [enviandoCodigo, setEnviandoCodigo] = useState(false);
@@ -64,7 +67,56 @@ export default function Responder({ autorizacion }) {
         confirmar.post(route('mis-autorizaciones.confirmar', autorizacion.respuesta_id));
     };
 
+    const puedeMarcar = !autorizacion.anexo || abrioDocumento;
+
+    const abrirDocumento = async () => {
+        if (!autorizacion.anexo?.url) {
+            return;
+        }
+
+        setAbriendo(true);
+        setErrorAnexo('');
+        const ventana = window.open('', '_blank');
+
+        try {
+            const response = await fetch(autorizacion.anexo.url, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/pdf' },
+            });
+
+            if (!response.ok) {
+                ventana?.close();
+                setErrorAnexo('No se pudo abrir el documento. Inténtalo otra vez.');
+                return;
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+
+            if (ventana) {
+                ventana.location = url;
+            } else {
+                const enlace = document.createElement('a');
+                enlace.href = url;
+                enlace.target = '_blank';
+                enlace.rel = 'noopener';
+                document.body.appendChild(enlace);
+                enlace.click();
+                enlace.remove();
+            }
+
+            setAbrioDocumento(true);
+        } catch {
+            ventana?.close();
+            setErrorAnexo('No se pudo abrir el documento. Inténtalo otra vez.');
+        } finally {
+            setAbriendo(false);
+        }
+    };
+
     const respondida = autorizacion.estado !== 'pendiente';
+    const botonSi = autorizacion.boton_si || 'Autorizar participación';
+    const botonNo = autorizacion.boton_no || 'No autorizo la participación';
 
     return (
         <>
@@ -78,9 +130,15 @@ export default function Responder({ autorizacion }) {
                         estado={autorizacion.estado}
                         alumno={autorizacion.hijo_nombre}
                         documento={autorizacion.documento}
+                        apoderado={autorizacion.apoderado}
+                        parentesco={autorizacion.parentesco}
                         html={autorizacion.detalle_html}
                         declaracion={autorizacion.declaracion}
                         siNoAutoriza={autorizacion.si_no_autoriza}
+                        tituloTexto={autorizacion.titulo_texto}
+                        tituloBloque={autorizacion.titulo_bloque}
+                        prefijoSiNo={autorizacion.prefijo_si_no}
+                        etiquetaEstado={autorizacion.respuesta}
                     >
                         {respondida ? (
                             <div className="mt-5">
@@ -99,11 +157,23 @@ export default function Responder({ autorizacion }) {
 
                                 {autorizacion.puede_responder && (
                                     <>
-                                        <label className="mt-1 flex items-start gap-3 text-lg font-semibold leading-7">
+                                        {autorizacion.anexo && (
+                                            <div className="mb-4">
+                                                <p className="text-lg leading-7">Abre el documento en tu celular. No hace falta imprimirlo ni enviarlo de vuelta.</p>
+                                                <button type="button" disabled={abriendo} onClick={abrirDocumento} className={`${pill} mt-3 bg-[#1f2937] text-white disabled:opacity-50`}>
+                                                    {abriendo ? 'Abriendo…' : abrioDocumento ? 'Volver a abrir el documento' : 'Abrir el documento'}
+                                                </button>
+                                                <p className="mt-2 text-base text-slate-600">{autorizacion.anexo.nombre}</p>
+                                                {errorAnexo && <p className="mt-2 text-base font-semibold text-red-700">{errorAnexo}</p>}
+                                                {!abrioDocumento && <p className="mt-2 text-base text-slate-600">Cuando lo abras, podrás marcar que lo leíste.</p>}
+                                            </div>
+                                        )}
+                                        <label className={`mt-1 flex items-start gap-3 text-lg font-semibold leading-7 ${puedeMarcar ? '' : 'text-slate-400'}`}>
                                             <input
                                                 type="checkbox"
                                                 className="mt-1 h-6 w-6 rounded-full border-slate-300 text-slate-900 focus:ring-slate-400"
                                                 checked={leido}
+                                                disabled={!puedeMarcar}
                                                 onChange={(event) => {
                                                     setLeido(event.target.checked);
                                                     if (!event.target.checked) {
@@ -121,7 +191,7 @@ export default function Responder({ autorizacion }) {
                                                 onClick={() => setDecision('autorizado')}
                                                 className={`${pill} ${!leido ? 'bg-[#eceff3] text-slate-400' : decision === 'autorizado' ? 'bg-[#111827] text-white ring-4 ring-slate-200' : 'bg-[#1f2937] text-white'}`}
                                             >
-                                                Autorizar participación
+                                                {botonSi}
                                             </button>
                                             <button
                                                 type="button"
@@ -130,14 +200,14 @@ export default function Responder({ autorizacion }) {
                                                 onClick={() => setDecision('no_autorizado')}
                                                 className={`${pill} border ${!leido ? 'border-slate-200 bg-white text-slate-400' : decision === 'no_autorizado' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-900'}`}
                                             >
-                                                No autorizo la participación
+                                                {botonNo}
                                             </button>
                                         </div>
 
                                         {decision && (
                                             <form onSubmit={enviarRespuesta} className="mt-5 border-t border-slate-200 pt-5">
                                                 <p className="text-lg font-semibold">
-                                                    Elegiste: {decision === 'autorizado' ? 'Autorizar participación' : 'No autorizo la participación'}
+                                                    Elegiste: {decision === 'autorizado' ? botonSi : botonNo}
                                                 </p>
                                                 <h2 className="mt-4 text-xl font-bold">Confirma que eres tú</h2>
                                                 <p className="mt-1 text-lg leading-7">Te enviamos un código de 6 números. Sin ese código la respuesta no queda guardada.</p>

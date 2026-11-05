@@ -184,7 +184,7 @@ La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscrip
 - Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad (el texto se elige del itinerario del grupo por fecha).
 - Puede enviar un aviso al celular de los alumnos del subgrupo. El texto se elige del cronograma del grupo (fecha y hora) o se escribe a mano. No usa el itinerario de los padres, no lleva plantilla fija ni captura GPS.
 - Puede enviar mensajes masivos a padres filtrados por grupo.
-- Crea autorizaciones por grupo. Publicar abre una respuesta pendiente por alumno y encola el WhatsApp. El tablero muestra quién autorizó, quién no y quién no respondió. Cambiar el texto publicado abre una versión nueva. Ver [modulos/autorizaciones.md](modulos/autorizaciones.md).
+- Crea autorizaciones por grupo. Publicar abre una respuesta pendiente por alumno. El WhatsApp de aviso sale con el botón **Avisar por WhatsApp**, no al publicar. El tablero muestra quién autorizó, quién no y quién no respondió. Cambiar el texto publicado abre una versión nueva. Ver [modulos/autorizaciones.md](modulos/autorizaciones.md).
 - Consulta las notificaciones compartidas en la interfaz administrativa.
 
 ### Trazabilidad

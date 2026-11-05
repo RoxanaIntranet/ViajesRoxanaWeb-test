@@ -21,7 +21,7 @@ flowchart TD
     Publicar[Publicar]
     Version[Versión congelada]
     Fila[Una fila pendiente por alumno]
-    Aviso[WhatsApp con el enlace]
+    Aviso[Botón Avisar por WhatsApp]
     Padre[Padre lee y elige sí o no]
     Codigo[Código de 6 números]
     Registro[Respuesta, hora y PDF]
@@ -36,11 +36,11 @@ flowchart TD
     Codigo --> Registro
 ```
 
-1. El administrador entra a **Autorizaciones**, elige el grupo y escribe el título y el texto que leerá el padre. El texto admite negrita, cursiva, subrayado, dos tamaños de título y listas. La frase de qué pasa si no autoriza es opcional: si queda vacía, no se muestra. La fecha límite también es opcional.
-2. Si no marca subgrupos, aplica a todo el grupo. Si marca alguno, solo a los alumnos de esos subgrupos.
-3. Guardar deja un borrador. Publicar crea la versión 1, una fila por alumno inscrito con padre y encola el WhatsApp.
+1. El administrador entra a **Autorizaciones**, elige el grupo y escribe el título y el texto que leerá el padre. El texto admite negrita, cursiva, subrayado, dos tamaños de título y listas. El PDF es opcional: el mensaje puede ir solo, o con el archivo. Si hay PDF, el padre lo abre en el celular antes de responder. La frase de qué pasa si no autoriza es opcional: si queda vacía, no se muestra. La fecha límite también es opcional.
+2. Si no marca subgrupos, aplica a todo el grupo. Si marca alguno, solo a los alumnos de esos subgrupos. La lista se puede filtrar por subgrupo: una autorización de todo el grupo aparece en cada subgrupo de ese grupo.
+3. Guardar deja un borrador. Publicar crea la versión 1 y una fila por alumno inscrito con padre. El WhatsApp de "falta tu autorización" no sale solo: en el seguimiento está el botón **Avisar por WhatsApp**.
 4. En el inicio del padre aparece la tarjeta, arriba de las fichas. Si falta responder, dice **Falta tu autorización**. Si ya respondió, queda una sola tarjeta: **Autorizaste** o **No autorizaste**. Al tocarla descarga el PDF. No cuenta como ficha.
-5. La pantalla muestra el texto de esa versión, con el mismo formato del borrador. Arriba van la marca, el título, el estado y el nombre del alumno. Sin la casilla "He leído las condiciones de la actividad" los botones no siguen.
+5. La pantalla muestra el texto de esa versión, con el mismo formato del borrador. Arriba van la marca, el título, el estado, el nombre del alumno y el nombre del apoderado que está leyendo. Si hay PDF, el padre lo abre en el celular antes de poder marcar la casilla; no lo imprime ni lo devuelve. Sin la casilla los botones no siguen. En una actividad los botones son **Autorizar participación** y **No autorizo la participación**. En una conformidad son **Doy mi conformidad** y **No doy mi conformidad**. En el seguimiento, la lista de respuestas también se filtra por subgrupo.
 6. Después del sí o del no, pide un código por WhatsApp o correo. Ese código no sirve para entrar a la cuenta.
 7. Al confirmar se guardan la respuesta, el padre, el parentesco, la hora de Perú, la IP y el navegador. El padre vuelve al inicio y se descarga el PDF. También se encola por WhatsApp.
 8. Quien no responde sigue en **Pendiente**. Nadie queda autorizado por no contestar.
@@ -89,6 +89,8 @@ flowchart TD
 | GET | `/mis-autorizaciones/{respuesta}` | Padre del alumno. |
 | POST | `/mis-autorizaciones/{respuesta}/codigo` | Padre. Código de 6 números. |
 | POST | `/mis-autorizaciones/{respuesta}/confirmar` | Padre. Guarda sí o no. |
+| GET | `/autorizaciones/{autorizacion}/anexo` | Administrador. El PDF adjunto. |
+| GET | `/mis-autorizaciones/{respuesta}/anexo` | Padre del alumno. Abre el PDF y deja constancia de la hora. |
 | GET | `/mis-autorizaciones/{respuesta}/comprobante` | Padre dueño o administrador. PDF. |
 
 El padre solo abre respuestas de sus hijos. El administrador no puede marcar a nadie como autorizado.
@@ -99,14 +101,16 @@ El padre solo abre respuestas de sus hijos. El administrador no puede marcar a n
 - El padre ve el texto de la versión de esa fila, no un texto que se haya reescrito después.
 - El detalle se guarda como HTML limitado: párrafos, negrita, cursiva, subrayado, título, subtítulo y listas. Se quitan scripts, enlaces, imágenes, color y tamaño libre. Una frase en letra diminuta o en blanco no puede quedar escondida.
 - Ese HTML es el que se muestra, el que entra en la huella y el que sale en el PDF. Poner una negrita abre otra versión. Escribir el mismo texto sin formato no.
-- La declaración y la casilla son frases fijas del sistema. Si la pantalla que tiene abierta no trae la frase vigente, la respuesta no se guarda.
+- El PDF es opcional. Si se adjunta, se guarda en el disco privado y entra en la misma huella. Cambiar el archivo, aunque el texto corto siga igual, abre otra versión. La versión vieja conserva el archivo que esa persona abrió. El padre tiene que abrirlo antes de responder, y esa hora queda en la respuesta y en el comprobante.
+- El aviso "falta tu autorización" sale solo con el botón **Avisar por WhatsApp**. Publicar, cambiar el texto o vincular a un padre después no lo envían.
+- La declaración y la casilla son frases fijas del sistema, distintas si autoriza una actividad o da conformidad. Si la pantalla que tiene abierta no trae la frase vigente, la respuesta no se guarda.
 - El código dura 5 minutos, admite 5 intentos y hay que esperar 60 segundos para pedir otro del mismo trámite.
 - La fecha límite usa hora de Perú. Pasada la hora, la fila sigue pendiente y ya no se puede responder. Se puede ampliar la fecha sin crear versión.
 - El grupo y los subgrupos se fijan al publicar.
 - Cualquier autorización se puede eliminar, esté en borrador, publicada o cerrada. Con ella se van las respuestas y los comprobantes. Cerrar solo impide respuestas nuevas.
 - Borrar al alumno está bloqueado mientras exista su fila, para no perder el comprobante.
-- Si el padre se vincula después de publicar, al entrar al inicio se crea su fila y se encola el aviso.
-- El WhatsApp no se envía dentro de la petición: entra a la cola, igual que los partes del viaje.
+- Si el padre se vincula después de publicar, al entrar al inicio se crea su fila. El WhatsApp espera al botón.
+- El WhatsApp del botón no se envía dentro de la petición: entra a la cola, igual que los partes del viaje.
 
 ## Decisiones técnicas
 
@@ -114,7 +118,7 @@ Fecha: noviembre 2026.
 
 La versión es una fila nueva, no un campo que se pisa. Así el PDF y la respuesta apuntan al texto que esa persona leyó, incluido el formato. La alternativa era un casillero en las fichas del estudiante: no alcanza, porque las fichas se completan una vez y un cambio posterior quedaría sin cobertura.
 
-El formato no es un editor libre. Un HTML abierto permitiría color blanco o letra de un píxel, y el padre firmaría una frase que no vio. Por eso el servidor deja solo las etiquetas visibles y la vista previa pide ese resultado por `/autorizaciones/vista-previa` antes de publicar. La pantalla no dice "actividad seleccionada por el grupo": esa frase afirmaría una votación que este módulo no hace. La votación, si llega, sigue sin reemplazar el sí o el no de cada padre.
+El formato no es un editor libre. Un HTML abierto permitiría color blanco o letra de un píxel, y el padre firmaría una frase que no vio. Por eso el servidor deja solo las etiquetas visibles y la vista previa pide ese resultado por `/autorizaciones/vista-previa` antes de publicar. Un acta larga no se copia al texto: se adjunta el PDF original y en pantalla queda un resumen corto. El padre lo abre en el celular. La pantalla no dice "actividad seleccionada por el grupo": esa frase afirmaría una votación que este módulo no hace. La votación, si llega, sigue sin reemplazar el sí o el no de cada padre.
 
 El código de confirmación no reutiliza `login_otps`. Confirmar un sí no debe borrar ni servir como código para entrar.
 

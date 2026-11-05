@@ -54,7 +54,7 @@
     <table>
         <tr><td class="etiqueta">Estudiante</td><td>{{ $alumno }}</td></tr>
         <tr><td class="etiqueta">Documento</td><td>{{ $documento }}</td></tr>
-        <tr><td class="etiqueta">Quién respondió</td><td>{{ $padre }}{{ $parentesco ? ' ('.$parentesco.')' : '' }}</td></tr>
+        <tr><td class="etiqueta">Apoderado</td><td>{{ $padre }}{{ $parentesco ? ' ('.$parentesco.')' : '' }}</td></tr>
         <tr><td class="etiqueta">Versión</td><td>{{ $version }}</td></tr>
         @if(!empty($canal))
             <tr><td class="etiqueta">Código enviado por</td><td>{{ $canal === 'whatsapp' ? 'WhatsApp' : 'Correo' }}</td></tr>
@@ -76,14 +76,26 @@
     <div class="texto">{!! \App\Services\AutorizacionTexto::htmlParaMostrar($detalle ?? '') !!}</div>
 
     @if($si_no_autoriza)
-        <h2>Si no autoriza</h2>
+        <h2>{{ $prefijo_si_no ?? 'Si no autorizas' }}</h2>
         <div class="texto">{{ $si_no_autoriza }}</div>
+    @endif
+
+    @if(!empty($anexo_sha256))
+        <h2>Documento que abrió</h2>
+        <div class="texto">
+            <p>{{ $anexo_nombre ?: 'documento.pdf' }}</p>
+            @if(!empty($anexo_visto_en))
+                <p>Lo abrió el {{ $anexo_visto_en }}.</p>
+            @endif
+        </div>
+        <p class="huella">Huella del documento: {{ $anexo_sha256 }}</p>
     @endif
 
     <p class="nota">
         Este comprobante guarda el texto y el formato que la persona vio al responder.
-        Si ese texto cambia, aunque solo sea una negrita o un título, se pide una autorización nueva.
-        La respuesta anterior no cubre el texto nuevo.
+        Si ese texto cambia, aunque solo sea una negrita o un título, se pide una respuesta nueva.
+        Si había un documento, también queda la huella de ese archivo. Cambiar el archivo pide otra respuesta.
+        La respuesta anterior no cubre el texto ni el documento nuevos.
     </p>
     @if(!empty($huella))
         <p class="huella">Huella del texto: {{ $huella }}</p>

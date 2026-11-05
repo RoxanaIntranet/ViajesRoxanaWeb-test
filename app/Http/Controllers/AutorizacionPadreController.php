@@ -68,21 +68,27 @@ class AutorizacionPadreController extends Controller
     {
         $this->autorizar($request, $respuesta);
 
+        $respuesta->loadMissing('version');
+        $frases = Autorizacion::frases(
+            $respuesta->version?->finalidad,
+            filled($respuesta->version?->anexo_sha256)
+        );
+
         $datos = $request->validate([
             'decision' => ['required', 'in:autorizado,no_autorizado'],
             'code' => ['required', 'digits:6'],
             'leyo' => ['accepted'],
             // Si la pantalla que tiene abierta no trae la frase vigente, no se guarda.
-            'declaracion' => ['required', Rule::in([Autorizacion::DECLARACION])],
-            'casilla' => ['required', Rule::in([Autorizacion::CASILLA])],
+            'declaracion' => ['required', Rule::in([$frases['declaracion']])],
+            'casilla' => ['required', Rule::in([$frases['casilla']])],
         ], [
-            'decision.required' => 'Elige si autorizas o no.',
-            'decision.in' => 'Elige si autorizas o no.',
+            'decision.required' => $frases['elige'],
+            'decision.in' => $frases['elige'],
             'code.required' => 'Escribe el código de 6 números.',
             'code.digits' => 'El código tiene 6 números.',
-            'leyo.accepted' => 'Marca que leíste las condiciones.',
-            'declaracion.in' => 'La pantalla cambió. Vuelve a leer la autorización y responde otra vez.',
-            'casilla.in' => 'La pantalla cambió. Vuelve a leer la autorización y responde otra vez.',
+            'leyo.accepted' => 'Marca que leíste antes de responder.',
+            'declaracion.in' => 'La pantalla cambió. Vuelve a leer y responde otra vez.',
+            'casilla.in' => 'La pantalla cambió. Vuelve a leer y responde otra vez.',
         ]);
 
         $this->autorizaciones->confirmar(
@@ -121,6 +127,28 @@ class AutorizacionPadreController extends Controller
         $path = $this->autorizaciones->asegurarPdf($respuesta);
 
         return Storage::disk('local')->download($path, 'comprobante-'.$respuesta->codigo.'.pdf');
+    }
+
+    public function anexo(Request $request, AutorizacionRespuesta $respuesta): StreamedResponse
+    {
+        $this->autorizar($request, $respuesta);
+        $respuesta->loadMissing('version');
+        $path = $respuesta->version?->anexo_path;
+
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            abort(404);
+        }
+
+        // La primera apertura queda fechada. Confirmar sin este registro no se guarda.
+        if ($respuesta->anexo_visto_at === null && $respuesta->estado === AutorizacionRespuesta::PENDIENTE) {
+            $respuesta->anexo_visto_at = now();
+            $respuesta->save();
+        }
+
+        return Storage::disk('local')->response(
+            $path,
+            Autorizacion::nombreAnexoDescarga($respuesta->version->anexo_nombre)
+        );
     }
 
     private function autorizar(Request $request, AutorizacionRespuesta $respuesta): void

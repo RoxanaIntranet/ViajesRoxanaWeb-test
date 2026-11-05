@@ -417,11 +417,12 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                     {autorizaciones_pendientes.length > 0 && <div className="family-auth-list">
                         {autorizaciones_pendientes.map((item) => {
                             const pendiente = item.estado === 'pendiente';
+                            const conformidad = item.finalidad === 'conformidad';
                             const titulo = pendiente
-                                ? `Falta tu autorización — ${item.titulo}`
+                                ? `${conformidad ? 'Falta tu conformidad' : 'Falta tu autorización'} — ${item.titulo}`
                                 : item.estado === 'autorizado'
-                                    ? `Autorizaste — ${item.titulo}`
-                                    : `No autorizaste — ${item.titulo}`;
+                                    ? `${conformidad ? 'Diste tu conformidad' : 'Autorizaste'} — ${item.titulo}`
+                                    : `${conformidad ? 'No diste conformidad' : 'No autorizaste'} — ${item.titulo}`;
 
                             if (!pendiente) {
                                 return (
@@ -435,7 +436,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             return (
                                 <Link key={item.respuesta_id} href={route('mis-autorizaciones.show', item.respuesta_id)} className="family-auth-card">
                                     <strong>{titulo}</strong>
-                                    <span>Para que {item.hijo_nombre} participe. Toca aquí para leer y responder.</span>
+                                    <span>{conformidad ? 'Toca aquí para leer el documento y responder.' : `Para que ${item.hijo_nombre} participe. Toca aquí para leer y responder.`}</span>
                                 </Link>
                             );
                         })}

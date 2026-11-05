@@ -336,6 +336,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::post('/autorizaciones/{autorizacion}/cerrar', [AutorizacionController::class, 'cerrar'])->name('autorizaciones.cerrar');
         Route::post('/autorizaciones/{autorizacion}/reenviar', [AutorizacionController::class, 'reenviar'])->name('autorizaciones.reenviar');
         Route::get('/autorizaciones/{autorizacion}/exportar', [AutorizacionController::class, 'exportar'])->name('autorizaciones.exportar');
+        Route::get('/autorizaciones/{autorizacion}/anexo', [AutorizacionController::class, 'anexo'])->name('autorizaciones.anexo');
 
         Route::get('trazabilidad', [TrazabilidadController::class, 'index'])->name('trazabilidad.index');
         Route::get('trazabilidad/mensaje/{subgrupo}', [TrazabilidadController::class, 'mensaje'])->name('trazabilidad.mensaje');
@@ -360,6 +361,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/mis-autorizaciones/{respuesta}/confirmar', [AutorizacionPadreController::class, 'confirmar'])
         ->middleware('throttle:6,1')
         ->name('mis-autorizaciones.confirmar');
+    Route::get('/mis-autorizaciones/{respuesta}/anexo', [AutorizacionPadreController::class, 'anexo'])
+        ->name('mis-autorizaciones.anexo');
     Route::get('/mis-autorizaciones/{respuesta}/comprobante', [AutorizacionPadreController::class, 'comprobante'])
         ->name('mis-autorizaciones.comprobante');
 

@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' };
@@ -15,8 +16,24 @@ function formatoFecha(fecha) {
         : 'Sin fecha límite';
 }
 
-export default function Index({ autorizaciones = [] }) {
+export default function Index({ autorizaciones = [], subgrupos = [] }) {
     const { flash } = usePage().props;
+    const [subgrupoId, setSubgrupoId] = useState('');
+    const elegido = subgrupos.find((item) => String(item.id) === String(subgrupoId));
+    const visibles = useMemo(() => {
+        if (!elegido) {
+            return autorizaciones;
+        }
+
+        return autorizaciones.filter((item) => {
+            if (item.subgrupo_ids?.length) {
+                return item.subgrupo_ids.map(String).includes(String(elegido.id));
+            }
+
+            return String(item.grupo_id) === String(elegido.grupo_id);
+        });
+    }, [autorizaciones, elegido]);
+    const grupos = [...new Map(subgrupos.map((item) => [item.grupo_id, item.grupo || 'Grupo'])).entries()];
 
     return (
         <AuthenticatedLayout header="Autorizaciones">
@@ -35,6 +52,20 @@ export default function Index({ autorizaciones = [] }) {
 
                     {flash?.success && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 font-medium text-emerald-800">{flash.success}</div>}
 
+                    <label className="block max-w-md text-sm font-semibold text-slate-800">
+                        Subgrupo
+                        <select value={subgrupoId} onChange={(event) => setSubgrupoId(event.target.value)} className="mt-1.5 w-full rounded-xl border-slate-300">
+                            <option value="">Todos los subgrupos</option>
+                            {grupos.map(([grupoId, grupo]) => (
+                                <optgroup key={grupoId} label={grupo}>
+                                    {subgrupos.filter((item) => String(item.grupo_id) === String(grupoId)).map((item) => (
+                                        <option key={item.id} value={item.id}>{item.nombre}</option>
+                                    ))}
+                                </optgroup>
+                            ))}
+                        </select>
+                    </label>
+
                     <section className="overflow-hidden rounded-3xl border border-white bg-white/90 shadow-sm">
                         <table className="min-w-full text-left text-sm">
                             <thead className="border-b text-xs uppercase tracking-wide text-slate-500">
@@ -47,11 +78,11 @@ export default function Index({ autorizaciones = [] }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {autorizaciones.map((item) => (
+                                {visibles.map((item) => (
                                     <tr key={item.id} className="border-b border-slate-100">
                                         <td className="px-4 py-4">
                                             <Link href={route('autorizaciones.show', item.id)} className="font-semibold text-slate-900 hover:text-[#9b2025]">{item.titulo}</Link>
-                                            <p className="text-xs text-slate-500">{item.grupo} · versión {item.version}</p>
+                                            <p className="text-xs text-slate-500">{item.grupo} · {item.finalidad === 'conformidad' ? 'Conformidad · ' : ''}{item.subgrupos?.length ? item.subgrupos.join(', ') : 'Todo el grupo'}{item.tiene_anexo ? ' · con documento' : ''} · versión {item.version}</p>
                                         </td>
                                         <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${estadoClass(item.estado)}`}>{ESTADOS[item.estado] || item.estado}</span></td>
                                         <td className="px-4 py-4 text-slate-600">{item.conteos.autorizados} sí · {item.conteos.no_autorizados} no · {item.conteos.pendientes} pendientes</td>
@@ -71,7 +102,7 @@ export default function Index({ autorizaciones = [] }) {
                                         </td>
                                     </tr>
                                 ))}
-                                {!autorizaciones.length && <tr><td colSpan="5" className="px-4 py-8 text-center text-slate-500">Todavía no hay autorizaciones.</td></tr>}
+                                {!visibles.length && <tr><td colSpan="5" className="px-4 py-8 text-center text-slate-500">{subgrupoId ? 'Ninguna autorización de este subgrupo.' : 'Todavía no hay autorizaciones.'}</td></tr>}
                             </tbody>
                         </table>
                     </section>

@@ -11,6 +11,7 @@ use App\Models\ContactoEmergencia;
 use App\Models\Inscripcion;
 use App\Models\Subgrupo;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -48,10 +49,8 @@ class AutorizacionService
             ->whereIn('grupo_id', $grupoIds)
             ->get()
             ->each(function (Autorizacion $autorizacion) {
-                // Quien se vincula después de publicar igual recibe el aviso, una sola vez.
-                if ($this->sincronizarRespuestas($autorizacion) > 0) {
-                    $this->encolarAvisos($autorizacion, true);
-                }
+                // La fila aparece en el inicio. El WhatsApp sale solo si el administrador pulsa el botón.
+                $this->sincronizarRespuestas($autorizacion);
             });
 
         return AutorizacionRespuesta::query()
@@ -61,7 +60,7 @@ class AutorizacionService
             ->whereIn('autorizaciones.estado', [Autorizacion::PUBLICADA, Autorizacion::CERRADA])
             ->whereColumn('autorizacion_versiones.numero', 'autorizaciones.version_actual')
             ->whereIn('autorizacion_respuestas.hijo_id', $hijoIds)
-            ->with('version:id,titulo')
+            ->with('version:id,titulo,finalidad')
             ->orderByRaw("case when autorizacion_respuestas.estado = 'pendiente' then 0 else 1 end")
             ->orderBy('autorizacion_respuestas.id')
             ->get()
@@ -70,6 +69,7 @@ class AutorizacionService
                 'hijo_nombre' => $respuesta->nombre_hijo,
                 'respuesta_id' => $respuesta->id,
                 'titulo' => $respuesta->version->titulo,
+                'finalidad' => $respuesta->version->finalidad,
                 'estado' => $respuesta->estado,
             ])
             ->all();
@@ -78,19 +78,26 @@ class AutorizacionService
     /**
      * @param  array<string, mixed>  $datos
      */
-    public function crear(User $admin, array $datos): Autorizacion
+    public function crear(User $admin, array $datos, ?UploadedFile $anexo = null): Autorizacion
     {
-        return DB::transaction(function () use ($admin, $datos) {
+        $finalidad = Autorizacion::normalizarFinalidad($datos['finalidad'] ?? null);
+
+        return DB::transaction(function () use ($admin, $datos, $anexo, $finalidad) {
             $this->validarSubgrupos($datos);
 
             $autorizacion = new Autorizacion($this->textos($datos));
             $autorizacion->grupo_id = (int) $datos['grupo_id'];
+            $autorizacion->finalidad = $finalidad;
             $autorizacion->fecha_limite = $datos['fecha_limite'] ?: null;
             $autorizacion->estado = Autorizacion::BORRADOR;
             $autorizacion->version_actual = 1;
             $autorizacion->created_by = $admin->id;
             $autorizacion->save();
             $autorizacion->subgrupos()->sync($this->idsSubgrupo($datos));
+
+            if ($anexo) {
+                $autorizacion->fill($this->guardarAnexo($autorizacion, $anexo))->save();
+            }
 
             return $autorizacion;
         });
@@ -99,7 +106,7 @@ class AutorizacionService
     /**
      * @param  array<string, mixed>  $datos
      */
-    public function actualizar(Autorizacion $autorizacion, array $datos): string
+    public function actualizar(Autorizacion $autorizacion, array $datos, ?UploadedFile $anexo = null): string
     {
         if ($autorizacion->estado === Autorizacion::CERRADA) {
             throw ValidationException::withMessages([
@@ -107,21 +114,35 @@ class AutorizacionService
             ]);
         }
 
-        return DB::transaction(function () use ($autorizacion, $datos) {
+        return DB::transaction(function () use ($autorizacion, $datos, $anexo) {
             $textos = $this->textos($datos);
-            $cambioTexto = Autorizacion::hashContenido($textos) !== Autorizacion::hashContenido($autorizacion->only(Autorizacion::CAMPOS_TEXTO));
+            $finalidad = Autorizacion::normalizarFinalidad($datos['finalidad'] ?? $autorizacion->finalidad);
+            $anterior = $autorizacion->anexo_path;
+            $documento = $this->anexoPropuesto($autorizacion, $datos, $anexo);
+
+            $cambioTexto = Autorizacion::hashContenido([
+                ...$textos,
+                'finalidad' => $finalidad,
+                'anexo_sha256' => $documento['anexo_sha256'],
+            ]) !== Autorizacion::hashContenido([
+                ...$autorizacion->only(Autorizacion::CAMPOS_TEXTO),
+                'finalidad' => $autorizacion->finalidad,
+                'anexo_sha256' => $autorizacion->anexo_sha256,
+            ]);
 
             if ($autorizacion->estado === Autorizacion::PUBLICADA) {
-                $autorizacion->fill($cambioTexto ? $textos : []);
                 $autorizacion->fecha_limite = $datos['fecha_limite'] ?: null;
 
                 if ($cambioTexto) {
+                    $autorizacion->fill($textos);
+                    $autorizacion->finalidad = $finalidad;
+                    $autorizacion->fill($documento);
                     // La versión anterior queda intacta, con las respuestas que ya se dieron.
                     $autorizacion->version_actual++;
                     $autorizacion->save();
                     $this->crearVersion($autorizacion);
                     $this->sincronizarRespuestas($autorizacion);
-                    $this->encolarAvisos($autorizacion, true);
+                    $this->olvidarAnexoSiNadieLoUsa($autorizacion, $anterior);
 
                     return 'version';
                 }
@@ -133,10 +154,13 @@ class AutorizacionService
 
             $this->validarSubgrupos($datos);
             $autorizacion->fill($textos);
+            $autorizacion->finalidad = $finalidad;
+            $autorizacion->fill($documento);
             $autorizacion->grupo_id = (int) $datos['grupo_id'];
             $autorizacion->fecha_limite = $datos['fecha_limite'] ?: null;
             $autorizacion->save();
             $autorizacion->subgrupos()->sync($this->idsSubgrupo($datos));
+            $this->olvidarAnexoSiNadieLoUsa($autorizacion, $anterior);
 
             return 'borrador';
         });
@@ -164,7 +188,6 @@ class AutorizacionService
             }
 
             $this->sincronizarRespuestas($autorizacion);
-            $this->encolarAvisos($autorizacion, true);
         });
     }
 
@@ -184,11 +207,18 @@ class AutorizacionService
     {
         // El comprobante vive en un archivo. La base no lo borra al caer la fila.
         $pdfs = $autorizacion->respuestas()->whereNotNull('pdf_path')->pluck('pdf_path')->all();
+        $anexos = $autorizacion->versiones()->whereNotNull('anexo_path')->pluck('anexo_path')->all();
+
+        if ($autorizacion->anexo_path) {
+            $anexos[] = $autorizacion->anexo_path;
+        }
 
         $autorizacion->delete();
 
-        if ($pdfs !== []) {
-            Storage::disk('local')->delete($pdfs);
+        $archivos = array_values(array_unique(array_filter([...$pdfs, ...$anexos])));
+
+        if ($archivos !== []) {
+            Storage::disk('local')->delete($archivos);
         }
     }
 
@@ -243,7 +273,7 @@ class AutorizacionService
         return DB::transaction(function () use ($autorizacion) {
             $this->sincronizarRespuestas($autorizacion);
 
-            return $this->encolarAvisos($autorizacion, false);
+            return $this->encolarAvisos($autorizacion);
         });
     }
 
@@ -254,6 +284,15 @@ class AutorizacionService
         if ($motivo !== null) {
             throw ValidationException::withMessages([
                 'decision' => $this->mensajeBloqueo($motivo),
+            ]);
+        }
+
+        $respuesta->loadMissing('version');
+
+        // Antes del código: si todavía no abrió el PDF, no se gasta el código.
+        if (filled($respuesta->version?->anexo_sha256) && $respuesta->anexo_visto_at === null) {
+            throw ValidationException::withMessages([
+                'leyo' => 'Abre el documento antes de responder.',
             ]);
         }
 
@@ -271,6 +310,14 @@ class AutorizacionService
             if (! $fresh || $fresh->estado !== AutorizacionRespuesta::PENDIENTE) {
                 throw ValidationException::withMessages([
                     'decision' => 'Ya respondiste esta autorización.',
+                ]);
+            }
+
+            $fresh->loadMissing('version');
+
+            if (filled($fresh->version?->anexo_sha256) && $fresh->anexo_visto_at === null) {
+                throw ValidationException::withMessages([
+                    'leyo' => 'Abre el documento antes de responder.',
                 ]);
             }
 
@@ -371,15 +418,27 @@ class AutorizacionService
                 ->value('autorizacion_respuestas.id');
         }
 
+        $pendiente = $respuesta->estado === AutorizacionRespuesta::PENDIENTE;
+        $parentesco = $pendiente
+            ? ($padre->parentesco ? ContactoEmergencia::parentescoDesdeUsuario((int) $padre->parentesco) : null)
+            : ($respuesta->parentesco ?: null);
+
         return [
             'respuesta_id' => $respuesta->id,
             'titulo' => $version->titulo,
             'detalle_html' => AutorizacionTexto::htmlParaMostrar($version->detalle),
             'si_no_autoriza' => filled($version->si_no_autoriza) ? $version->si_no_autoriza : null,
             'documento' => $respuesta->documento_hijo ?: null,
-            'declaracion' => Autorizacion::DECLARACION,
-            'casilla' => Autorizacion::CASILLA,
+            ...$this->frasesDe($version),
+            'anexo' => filled($version->anexo_sha256) ? [
+                'nombre' => $version->anexo_nombre ?: 'documento.pdf',
+                'url' => route('mis-autorizaciones.anexo', $respuesta),
+            ] : null,
+            'anexo_visto' => $respuesta->anexo_visto_at !== null,
             'hijo_nombre' => $respuesta->nombre_hijo,
+            // Antes de responder se muestra la cuenta que está leyendo. Al confirmar queda el nombre guardado.
+            'apoderado' => $pendiente ? $padre->name : ($respuesta->nombre_padre ?: $padre->name),
+            'parentesco' => $parentesco,
             'estado' => $respuesta->estado,
             'respuesta' => $respuesta->etiquetaRespuesta(),
             'puede_responder' => $motivo === null,
@@ -426,10 +485,18 @@ class AutorizacionService
 
     private function crearVersion(Autorizacion $autorizacion): AutorizacionVersion
     {
+        $campos = $autorizacion->only([
+            ...Autorizacion::CAMPOS_TEXTO,
+            'finalidad',
+            'anexo_path',
+            'anexo_nombre',
+            'anexo_sha256',
+        ]);
+
         return $autorizacion->versiones()->create([
-            ...$autorizacion->only(Autorizacion::CAMPOS_TEXTO),
+            ...$campos,
             'numero' => $autorizacion->version_actual,
-            'contenido_hash' => Autorizacion::hashContenido($autorizacion->only(Autorizacion::CAMPOS_TEXTO)),
+            'contenido_hash' => Autorizacion::hashContenido($campos),
         ]);
     }
 
@@ -458,7 +525,7 @@ class AutorizacionService
         return $query->get();
     }
 
-    private function encolarAvisos(Autorizacion $autorizacion, bool $soloSinAviso): int
+    private function encolarAvisos(Autorizacion $autorizacion): int
     {
         $version = $this->versionVigente($autorizacion);
 
@@ -466,15 +533,10 @@ class AutorizacionService
             return 0;
         }
 
-        $query = AutorizacionRespuesta::query()
+        $ids = AutorizacionRespuesta::query()
             ->where('autorizacion_version_id', $version->id)
-            ->where('estado', AutorizacionRespuesta::PENDIENTE);
-
-        if ($soloSinAviso) {
-            $query->whereNull('aviso_enviado_at');
-        }
-
-        $ids = $query->pluck('id');
+            ->where('estado', AutorizacionRespuesta::PENDIENTE)
+            ->pluck('id');
 
         if ($ids->isEmpty()) {
             return 0;
@@ -556,5 +618,97 @@ class AutorizacionService
         } while (AutorizacionRespuesta::query()->where('codigo', $codigo)->exists());
 
         return $codigo;
+    }
+
+    /**
+     * @return array{declaracion: string, casilla: string, boton_si: string, boton_no: string, titulo_texto: string, titulo_bloque: string, prefijo_si_no: string, badge_si: string, badge_no: string}
+     */
+    private function frasesDe(AutorizacionVersion $version): array
+    {
+        $frases = Autorizacion::frases($version->finalidad, filled($version->anexo_sha256));
+
+        return [
+            'declaracion' => $frases['declaracion'],
+            'casilla' => $frases['casilla'],
+            'boton_si' => $frases['si'],
+            'boton_no' => $frases['no'],
+            'titulo_texto' => $frases['titulo_texto'],
+            'titulo_bloque' => $frases['titulo_bloque'],
+            'prefijo_si_no' => $frases['si_no'],
+            'badge_si' => $frases['badge_si'],
+            'badge_no' => $frases['badge_no'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $datos
+     * @return array{anexo_path: ?string, anexo_nombre: ?string, anexo_sha256: ?string}
+     */
+    private function anexoPropuesto(Autorizacion $autorizacion, array $datos, ?UploadedFile $archivo): array
+    {
+        if ($archivo) {
+            return $this->guardarAnexo($autorizacion, $archivo);
+        }
+
+        if (! empty($datos['quitar_anexo'])) {
+            return [
+                'anexo_path' => null,
+                'anexo_nombre' => null,
+                'anexo_sha256' => null,
+            ];
+        }
+
+        return [
+            'anexo_path' => $autorizacion->anexo_path,
+            'anexo_nombre' => $autorizacion->anexo_nombre,
+            'anexo_sha256' => $autorizacion->anexo_sha256,
+        ];
+    }
+
+    /**
+     * El nombre del archivo no entra en la ruta: la huella sí. Así no se puede
+     * cambiar el PDF por otro con el mismo nombre sin abrir una versión nueva.
+     *
+     * @return array{anexo_path: string, anexo_nombre: string, anexo_sha256: string}
+     */
+    private function guardarAnexo(Autorizacion $autorizacion, UploadedFile $archivo): array
+    {
+        $bytes = file_get_contents($archivo->getRealPath());
+
+        if (! is_string($bytes) || ! str_starts_with($bytes, '%PDF-')) {
+            throw ValidationException::withMessages([
+                'anexo' => 'El archivo no es un PDF válido.',
+            ]);
+        }
+
+        $sha = hash('sha256', $bytes);
+        $path = 'autorizaciones/anexos/'.$autorizacion->id.'/'.$sha.'.pdf';
+        Storage::disk('local')->put($path, $bytes);
+
+        $nombre = basename(str_replace('\\', '/', $archivo->getClientOriginalName()));
+        $nombre = trim((string) preg_replace('/[\r\n"]/', '', $nombre));
+
+        if ($nombre === '' || ! str_ends_with(strtolower($nombre), '.pdf')) {
+            $nombre = 'documento.pdf';
+        }
+
+        return [
+            'anexo_path' => $path,
+            'anexo_nombre' => Str::limit($nombre, 120, ''),
+            'anexo_sha256' => $sha,
+        ];
+    }
+
+    private function olvidarAnexoSiNadieLoUsa(Autorizacion $autorizacion, ?string $path): void
+    {
+        if (! $path || $autorizacion->anexo_path === $path) {
+            return;
+        }
+
+        $usado = $autorizacion->versiones()->where('anexo_path', $path)->exists();
+
+        if (! $usado) {
+            Storage::disk('local')->delete($path);
+        }
     }
 }

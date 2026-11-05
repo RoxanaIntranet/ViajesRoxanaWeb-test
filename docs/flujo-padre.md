@@ -217,7 +217,7 @@ En el inicio, arriba de **Llenar formularios** y de **Ver servicios**, ve una ta
 **Falta tu autorización — Salida en bote**  
 Para que María participe. Toca aquí para leer y responder.
 
-La pantalla muestra el título, el nombre del alumno y el texto, con negritas y títulos si Viajes Roxana los usó. Si escribió qué pasa al decir que no, esa frase aparece antes de los botones. Marca **He leído las condiciones de la actividad** y elige **Autorizar participación** o **No autorizo la participación**.
+La pantalla muestra el título, el nombre del alumno, el nombre del apoderado y el texto, con negritas y títulos si Viajes Roxana los usó. Si hay un documento, lo abre ahí mismo, en el celular, y no tiene que imprimirlo ni devolverlo. Si escribió qué pasa al decir que no, esa frase aparece antes de los botones. Marca que lo leyó y elige **Autorizar participación** o **No autorizo la participación**. Si el documento es una constancia, los botones dicen **Doy mi conformidad** y **No doy mi conformidad**.
 
 Después llega un código de 6 números por WhatsApp o por correo. Sin ese código la respuesta no queda guardada. Si tiene dos hijos, responde uno y luego el otro.
 
@@ -422,7 +422,7 @@ También existe una consulta de equipaje con el DNI del alumno, distinta del esc
 | Entra con código | Código de 6 dígitos | Código de 6 dígitos (si elige WhatsApp) |
 | Registra una maleta | — | Aviso de registro (cuando está activo) |
 | Hay un parte del viaje | — | Mensaje + mapa |
-| Falta una autorización | — | Enlace para leer y responder sí o no |
+| Falta una autorización | — | Enlace para leer y responder, solo si Viajes Roxana pulsa **Avisar por WhatsApp** |
 | El padre confirma la autorización | — | Su respuesta y el comprobante en PDF |
 | Un administrador o TC escanea la pulsera o la maleta con un modo NFC activo | — | El mensaje de ese modo, una vez ese día |
 | Familiar extra con avisos activos | — | Los mismos partes del viaje |

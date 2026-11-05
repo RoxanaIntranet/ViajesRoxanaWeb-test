@@ -18,8 +18,14 @@ class Autorizacion extends Model
 
     public const CERRADA = 'cerrada';
 
+    /** El padre autoriza que su hijo participe en una actividad. */
+    public const PARTICIPACION = 'participacion';
+
+    /** El padre da conformidad a un documento, por ejemplo un acta ya firmada por el grupo. */
+    public const CONFORMIDAD = 'conformidad';
+
     /**
-     * Frases fijas de la pantalla y del PDF. No las escribe el administrador:
+     * Frases fijas de una actividad sin documento. No las escribe el administrador:
      * si cambian, el padre tiene que volver a verlas antes de confirmar.
      */
     public const DECLARACION = 'Declaro haber revisado la información de la actividad y sus condiciones.';
@@ -39,9 +45,13 @@ class Autorizacion extends Model
 
     protected $fillable = [
         'grupo_id',
+        'finalidad',
         'titulo',
         'detalle',
         'si_no_autoriza',
+        'anexo_path',
+        'anexo_nombre',
+        'anexo_sha256',
         'fecha_limite',
         'estado',
         'version_actual',
@@ -94,6 +104,89 @@ class Autorizacion extends Model
             $partes[] = $valor;
         }
 
+        // El archivo entra en la huella. Otro PDF, aunque el texto corto no cambie, pide otra respuesta.
+        $partes[] = self::normalizarFinalidad($campos['finalidad'] ?? null);
+        $partes[] = strtolower(trim((string) ($campos['anexo_sha256'] ?? '')));
+
         return hash('sha256', implode("\n---\n", $partes));
+    }
+
+    public static function normalizarFinalidad(?string $finalidad): string
+    {
+        return $finalidad === self::CONFORMIDAD ? self::CONFORMIDAD : self::PARTICIPACION;
+    }
+
+    /**
+     * Frases que el padre ve y que el comprobante repite. Dependen de si autoriza
+     * una actividad o da conformidad, y de si hay un PDF que tuvo que abrir.
+     *
+     * @return array{declaracion: string, casilla: string, si: string, no: string, titulo_texto: string, titulo_bloque: string, si_no: string, badge_si: string, badge_no: string, elige: string}
+     */
+    public static function frases(?string $finalidad, bool $conAnexo = false): array
+    {
+        if (self::normalizarFinalidad($finalidad) === self::CONFORMIDAD) {
+            $base = [
+                'si' => 'Doy mi conformidad',
+                'no' => 'No doy mi conformidad',
+                'titulo_texto' => 'Qué estás confirmando',
+                'titulo_bloque' => 'Conformidad del apoderado',
+                'si_no' => 'Si no das conformidad',
+                'badge_si' => 'Conforme',
+                'badge_no' => 'No conforme',
+                'elige' => 'Elige si das conformidad o no.',
+            ];
+
+            if ($conAnexo) {
+                return $base + [
+                    'declaracion' => 'Declaro haber revisado el texto y el documento adjunto.',
+                    'casilla' => 'He leído el texto y abrí el documento.',
+                ];
+            }
+
+            return $base + [
+                'declaracion' => 'Declaro haber revisado la información que se me muestra.',
+                'casilla' => 'He leído el texto.',
+            ];
+        }
+
+        if ($conAnexo) {
+            return [
+                'declaracion' => 'Declaro haber revisado la información de la actividad, sus condiciones y el documento adjunto.',
+                'casilla' => 'He leído las condiciones y abrí el documento.',
+                'si' => 'Autorizar participación',
+                'no' => 'No autorizo la participación',
+                'titulo_texto' => 'Condiciones de la actividad',
+                'titulo_bloque' => 'Autorización del apoderado',
+                'si_no' => 'Si no autorizas',
+                'badge_si' => 'Autorizado',
+                'badge_no' => 'No autorizado',
+                'elige' => 'Elige si autorizas o no.',
+            ];
+        }
+
+        return [
+            'declaracion' => self::DECLARACION,
+            'casilla' => self::CASILLA,
+            'si' => 'Autorizar participación',
+            'no' => 'No autorizo la participación',
+            'titulo_texto' => 'Condiciones de la actividad',
+            'titulo_bloque' => 'Autorización del apoderado',
+            'si_no' => 'Si no autorizas',
+            'badge_si' => 'Autorizado',
+            'badge_no' => 'No autorizado',
+            'elige' => 'Elige si autorizas o no.',
+        ];
+    }
+
+    public static function nombreAnexoDescarga(?string $nombre): string
+    {
+        $base = basename(str_replace('\\', '/', (string) $nombre));
+        $limpio = trim((string) preg_replace('/[^A-Za-z0-9._ -]/', '', $base));
+
+        if ($limpio === '' || ! str_ends_with(strtolower($limpio), '.pdf')) {
+            return 'documento.pdf';
+        }
+
+        return $limpio;
     }
 }
