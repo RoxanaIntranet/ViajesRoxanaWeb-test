@@ -71,12 +71,28 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->post('/login', [
+        $response = $this->post('/login', [
             'email' => $user->email,
             'password' => 'wrong-password',
         ]);
 
         $this->assertGuest();
+        $response->assertSessionHasErrors([
+            'email' => trans('auth.failed'),
+        ]);
+    }
+
+    public function test_unknown_email_is_told_the_account_does_not_exist(): void
+    {
+        $response = $this->post('/login', [
+            'email' => 'nadie@example.com',
+            'password' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response->assertSessionHasErrors([
+            'email' => trans('auth.not_found'),
+        ]);
     }
 
     public function test_inactive_users_can_not_authenticate(): void

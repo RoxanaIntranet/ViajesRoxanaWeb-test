@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -42,8 +43,21 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
+        // El registro guarda el correo en minúsculas. Normalizar aquí permite
+        // avisar "no existe" y autenticar aunque el usuario escriba mayúsculas.
+        $email = Str::lower(trim($this->string('email')->toString()));
+
+        if (! User::query()->where('email', $email)->exists()) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => trans('auth.not_found'),
+            ]);
+        }
+
         $credentials = [
-            ...$this->only('email', 'password'),
+            'email' => $email,
+            'password' => $this->input('password'),
             // Un usuario desactivado no debe recuperar acceso aunque conserve credenciales válidas.
             'estado' => true,
         ];

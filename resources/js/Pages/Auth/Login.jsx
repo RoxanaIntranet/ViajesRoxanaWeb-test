@@ -54,6 +54,23 @@ const responseMessage = (error, fallback) => (
     ?? fallback
 );
 
+// El backend distingue "esta cuenta no existe" del resto de fallos de acceso.
+const notifyAccessError = (message, fallbackTitle) => {
+    const detail = typeof message === 'string' && message.trim()
+        ? message
+        : 'Verifique el correo e inténtelo nuevamente.';
+    const accountMissing = /no existe/i.test(detail);
+
+    showToast(
+        accountMissing ? 'Esta cuenta no existe' : fallbackTitle,
+        'error',
+        'top-end',
+        accountMissing
+            ? 'Revise el correo o regístrese para crear una cuenta.'
+            : detail
+    );
+};
+
 const formatTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
     const remainder = seconds % 60;
@@ -208,17 +225,9 @@ export default function Login({
                 );
             },
             onError: (errs) => {
-                const emailError = errs?.email;
-                const detail =
-                    typeof emailError === 'string' &&
-                    emailError.trim()
-                        ? emailError
-                        : 'Revise su correo y contraseña.';
-                showToast(
-                    'No pudimos iniciar sesión',
-                    'error',
-                    'top-end',
-                    detail
+                notifyAccessError(
+                    errs?.email,
+                    'No pudimos iniciar sesión'
                 );
             },
         });
@@ -297,8 +306,10 @@ export default function Login({
             setSelectedChannel('email');
             setOtpStep(OTP_STEP.FORGOT_CHOICE);
         } catch (error) {
-            showToast('No pudimos continuar', 'error', 'top-end',
-                responseMessage(error, 'Verifique el correo e inténtelo nuevamente.'));
+            notifyAccessError(
+                responseMessage(error, 'Verifique el correo e inténtelo nuevamente.'),
+                'No pudimos continuar'
+            );
         } finally {
             setOtpProcessing(false);
         }

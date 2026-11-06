@@ -35,10 +35,17 @@ class LoginOtpController extends Controller
 
         $user = User::query()
             ->where('email', $email)
-            ->where('estado', true)
             ->first();
 
         if (! $user) {
+            throw ValidationException::withMessages([
+                'email' => trans('auth.not_found'),
+            ]);
+        }
+
+        // Una cuenta desactivada existe, pero no puede pedir un código.
+        // El mensaje sigue siendo genérico para no revelar que está inactiva.
+        if (! $user->estado) {
             throw ValidationException::withMessages([
                 'email' => 'No pudimos continuar con los datos ingresados.',
             ]);

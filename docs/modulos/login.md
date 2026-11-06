@@ -49,7 +49,8 @@ session()->regenerate()
   ↓
 Toast SweetAlert2:
   - success: «Inicio de sesión exitoso» / «Bienvenido nuevamente»
-  - error: «No pudimos iniciar sesión» / «Revisa tu correo y contraseña e inténtalo de nuevo.»
+  - correo sin cuenta: «Esta cuenta no existe» / «Revise el correo o regístrese para crear una cuenta.»
+  - error: «No pudimos iniciar sesión» / mensaje de `auth.failed` o `auth.throttle`
   ↓
 Redirección según rol:
   - is_admin → dashboard
@@ -64,6 +65,8 @@ Redirección según rol:
 Usuario escribe correo
   ↓
 POST /login/otp/channels
+  ↓
+Si el correo no está registrado: toast «Esta cuenta no existe»
   ↓
 Cuenta activa + destinos enmascarados guardados temporalmente en sesión
   ↓
@@ -163,7 +166,8 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 ### Autenticación
 
 - Se acepta **correo + contraseña** o **OTP** del guard `web`, únicamente para usuarios con `estado = true`.
-- Credenciales inválidas o cuenta inactiva: mensaje en `email` (`auth.failed`), sin revelar cuál condición falló.
+- Si el correo no corresponde a ninguna cuenta: mensaje en `email` (`auth.not_found`), «Esta cuenta no existe.» El mismo aviso aparece en el login con contraseña y al pedir canales OTP.
+- Credenciales inválidas o cuenta inactiva: mensaje en `email` (`auth.failed` en contraseña; texto genérico en OTP), sin revelar si la cuenta está desactivada.
 - Tras login correcto se **regenera la sesión** para mitigar fijación de sesión y se limpia el historial Inertia (`clearHistory`) para que **Atrás** no vuelva al formulario.
 - El OTP se persiste solo como hash; nunca se devuelve al navegador ni se incluye como dato estructurado en logs.
 - El OTP no marca el correo como verificado y no se aplica al login de la API móvil.
@@ -237,8 +241,9 @@ El mismo destino (sin `url.intended`) se usa cuando un usuario ya autenticado ab
 
 | Situación | Comportamiento |
 | --- | --- |
-| Correo o contraseña incorrectos | Error en `email`, incremento de rate limiter |
-| Usuario con `estado = false` | Se rechaza el acceso con el mismo error genérico y se incrementa el rate limiter |
+| Correo sin cuenta registrada | Error `auth.not_found` en `email` y toast «Esta cuenta no existe»; incrementa el rate limiter |
+| Correo o contraseña incorrectos | Error en `email` (`auth.failed`), incremento de rate limiter |
+| Usuario con `estado = false` | Se rechaza el acceso con el error genérico (no se dice que la cuenta no existe) y se incrementa el rate limiter |
 | Demasiados intentos | Bloqueo temporal, mensaje con tiempo de espera |
 | Código OTP incorrecto | Toast de error con intentos restantes |
 | Código OTP expirado | Se elimina y se solicita uno nuevo |

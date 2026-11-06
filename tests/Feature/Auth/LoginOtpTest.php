@@ -43,7 +43,7 @@ class LoginOtpTest extends TestCase
         $this->assertSame($user->id, session('login_otp_user_id'));
     }
 
-    public function test_unknown_and_inactive_users_receive_the_same_error(): void
+    public function test_unknown_email_is_told_the_account_does_not_exist(): void
     {
         $inactive = User::factory()->create(['estado' => false]);
 
@@ -54,12 +54,12 @@ class LoginOtpTest extends TestCase
             'email' => $inactive->email,
         ]);
 
-        $unknownResponse->assertUnprocessable();
-        $inactiveResponse->assertUnprocessable();
-        $this->assertSame(
-            $unknownResponse->json('errors.email.0'),
-            $inactiveResponse->json('errors.email.0')
-        );
+        $unknownResponse
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', trans('auth.not_found'));
+        $inactiveResponse
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'No pudimos continuar con los datos ingresados.');
     }
 
     public function test_code_can_be_sent_by_email_and_is_stored_as_a_hash(): void
