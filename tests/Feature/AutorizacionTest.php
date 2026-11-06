@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Jobs\SendAutorizacionAvisoJob;
 use App\Jobs\SendAutorizacionComprobanteJob;
+use App\Jobs\SendEliminacionCuentaConfirmacionJob;
 use App\Mail\AutorizacionOtpMail;
+use App\Mail\EliminacionCuentaMail;
 use App\Models\Autorizacion;
 use App\Models\AutorizacionRespuesta;
 use App\Models\AutorizacionVersion;
@@ -14,6 +16,7 @@ use App\Models\Inscripcion;
 use App\Models\Paquete;
 use App\Models\Subgrupo;
 use App\Models\User;
+use App\Services\WhatsAppService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -509,6 +512,94 @@ class AutorizacionTest extends TestCase
         $this->assertSame(2, $autorizacion->fresh()->version_actual);
         $this->assertNotSame($sha, $autorizacion->fresh()->anexo_sha256);
         $this->assertSame($sha, AutorizacionVersion::query()->where('numero', 1)->value('anexo_sha256'));
+    }
+
+    public function test_eliminar_cuenta_solo_guarda_el_mensaje_y_la_aceptacion(): void
+    {
+        Mail::fake();
+        Queue::fake();
+
+        [$admin, $padre, $grupo, $hijo] = $this->viaje();
+        $frases = Autorizacion::frases(Autorizacion::ELIMINAR_CUENTA);
+
+        $this->actingAs($admin)->post(route('autorizaciones.store'), $this->datos($grupo, [
+            'finalidad' => Autorizacion::ELIMINAR_CUENTA,
+            'titulo' => 'Eliminar cuenta',
+            'detalle' => 'Pedimos borrar la cuenta por privacidad.',
+            'si_no_autoriza' => 'Esta frase no debe guardarse.',
+            'anexo' => $this->pdfSubido("%PDF-1.4\nno va\n%%EOF\n"),
+        ]))->assertRedirect();
+
+        $autorizacion = Autorizacion::query()->firstOrFail();
+        $this->assertSame(Autorizacion::ELIMINAR_CUENTA, $autorizacion->finalidad);
+        $this->assertSame('', (string) $autorizacion->si_no_autoriza);
+        $this->assertNull($autorizacion->anexo_path);
+
+        $this->actingAs($admin)->post(route('autorizaciones.publicar', $autorizacion))->assertRedirect();
+        $respuesta = AutorizacionRespuesta::query()->firstOrFail();
+
+        $this->actingAs($padre)
+            ->get(route('mis-autorizaciones.show', $respuesta))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('autorizacion.finalidad', Autorizacion::ELIMINAR_CUENTA)
+                ->where('autorizacion.boton_si', 'Sí, aceptar eliminar cuenta')
+                ->where('autorizacion.boton_confirmar', 'Confirmar eliminación')
+                ->where('autorizacion.confirmacion', $frases['confirmacion'])
+                ->where('autorizacion.anexo', null)
+                ->where('autorizacion.hijo_nombre', $hijo->nombres)
+            );
+
+        $this->actingAs($padre)
+            ->postJson(route('mis-autorizaciones.codigo', $respuesta), ['channel' => 'email'])
+            ->assertOk();
+        $code = null;
+        Mail::assertSent(AutorizacionOtpMail::class, function (AutorizacionOtpMail $mail) use (&$code) {
+            $code = $mail->code;
+
+            return true;
+        });
+
+        $this->actingAs($padre)->post(route('mis-autorizaciones.confirmar', $respuesta), [
+            'decision' => 'no_autorizado',
+            'code' => $code,
+            'leyo' => true,
+            'declaracion' => $frases['declaracion'],
+            'casilla' => $frases['casilla'],
+        ])->assertSessionHasErrors('decision');
+
+        $this->actingAs($padre)->post(route('mis-autorizaciones.confirmar', $respuesta), [
+            'decision' => 'autorizado',
+            'code' => $code,
+            'leyo' => true,
+            'declaracion' => $frases['declaracion'],
+            'casilla' => $frases['casilla'],
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('cuenta_eliminada', true);
+
+        $this->assertGuest();
+        $respuesta->refresh();
+        $this->assertSame(AutorizacionRespuesta::AUTORIZADO, $respuesta->estado);
+        $this->assertSame('Aceptó eliminar la cuenta', $respuesta->etiquetaRespuesta());
+        $this->assertSame('María López', $respuesta->nombre_hijo);
+        $this->assertNull($respuesta->user_id);
+        $this->assertNull($respuesta->hijo_id);
+        $this->assertNull($padre->fresh());
+        $this->assertNull($hijo->fresh());
+        Queue::assertNotPushed(SendAutorizacionComprobanteJob::class);
+        Queue::assertNotPushed(SendEliminacionCuentaConfirmacionJob::class);
+
+        $aviso = WhatsAppService::mensajeAvisoEliminacion('https://ejemplo.test/solicitud');
+        $this->assertStringContainsString('Sí, aceptar eliminar cuenta', $aviso);
+        $this->assertStringContainsString('https://ejemplo.test/solicitud', $aviso);
+        $confirmacion = WhatsAppService::mensajeConfirmacionEliminacion();
+        $this->assertStringContainsString('Confirmación de eliminación de cuenta', $confirmacion);
+        $this->assertStringContainsString('Estimado usuario:', $confirmacion);
+        $this->assertStringContainsString('Viajes Roxana | Siempre Conectados', $confirmacion);
+
+        Mail::assertSent(EliminacionCuentaMail::class, function (EliminacionCuentaMail $mail) {
+            return $mail->tipo === 'confirmacion' && $mail->hasTo('padre@example.com');
+        });
     }
 
     /**

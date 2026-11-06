@@ -263,6 +263,7 @@ class AutorizacionController extends Controller
                 'participacion_anexo' => Autorizacion::frases(Autorizacion::PARTICIPACION, true),
                 'conformidad' => Autorizacion::frases(Autorizacion::CONFORMIDAD, false),
                 'conformidad_anexo' => Autorizacion::frases(Autorizacion::CONFORMIDAD, true),
+                'eliminar_cuenta' => Autorizacion::frases(Autorizacion::ELIMINAR_CUENTA, false),
             ],
         ];
     }

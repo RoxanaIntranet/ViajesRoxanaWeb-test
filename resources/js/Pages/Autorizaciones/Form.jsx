@@ -38,12 +38,18 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [],
     const [archivo, setArchivo] = useState(null);
     const [quitar, setQuitar] = useState(false);
     const delGrupo = subgrupos.filter((item) => String(item.grupo_id) === String(form.data.grupo_id));
-    const documentoNombre = archivo?.name || (!quitar ? autorizacion?.anexo_nombre : '');
+    const esEliminar = form.data.finalidad === 'eliminar_cuenta';
+    const documentoNombre = esEliminar ? '' : (archivo?.name || (!quitar ? autorizacion?.anexo_nombre : ''));
     const tieneDocumento = Boolean(documentoNombre);
-    const claveFrase = form.data.finalidad === 'conformidad'
-        ? (tieneDocumento ? 'conformidad_anexo' : 'conformidad')
-        : (tieneDocumento ? 'participacion_anexo' : 'participacion');
+    const claveFrase = esEliminar
+        ? 'eliminar_cuenta'
+        : form.data.finalidad === 'conformidad'
+            ? (tieneDocumento ? 'conformidad_anexo' : 'conformidad')
+            : (tieneDocumento ? 'participacion_anexo' : 'participacion');
     const frase = frases[claveFrase] || frases.participacion || {};
+    const confirmacion = (frase.confirmacion || '')
+        .replaceAll('{apoderado}', '[Nombre del apoderado]')
+        .replaceAll('{hijo}', '[Nombre del alumno]');
 
     const toggleSubgrupo = (id) => {
         const actual = form.data.subgrupo_ids.map(String);
@@ -97,12 +103,12 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [],
                 finalidad: data.finalidad,
                 titulo: data.titulo,
                 detalle: data.detalle,
-                si_no_autoriza: data.si_no_autoriza,
+                si_no_autoriza: data.finalidad === 'eliminar_cuenta' ? '' : data.si_no_autoriza,
                 fecha_limite: data.fecha_limite,
-                quitar_anexo: quitar ? 1 : 0,
+                quitar_anexo: data.finalidad === 'eliminar_cuenta' || quitar ? 1 : 0,
             };
 
-            if (archivo) {
+            if (archivo && data.finalidad !== 'eliminar_cuenta') {
                 payload.anexo = archivo;
             }
 
@@ -172,17 +178,21 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [],
                                         <input type="radio" name="finalidad" className="mt-1" checked={form.data.finalidad === 'conformidad'} onChange={() => form.setData('finalidad', 'conformidad')} />
                                         <span><span className="font-semibold">Da conformidad.</span> Puede ser solo el mensaje, o el mensaje más un PDF.</span>
                                     </label>
+                                    <label className="flex items-start gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                                        <input type="radio" name="finalidad" className="mt-1" checked={esEliminar} onChange={() => form.setData({ ...form.data, finalidad: 'eliminar_cuenta', si_no_autoriza: '' })} />
+                                        <span><span className="font-semibold">Elimina la cuenta.</span> Solo un mensaje. El padre acepta y luego confirma que se borra su cuenta y la de su hijo.</span>
+                                    </label>
                                 </div>
                             </fieldset>
 
                             <Campo label="Título" hint="Así aparece en la tarjeta. Ejemplo: Constancia del viaje a Punta Cana" error={form.errors.titulo}>
                                 <input required maxLength={80} value={form.data.titulo} onChange={(event) => form.setData('titulo', event.target.value)} className={inputClass} />
                             </Campo>
-                            <Campo bloque label="Texto" hint={form.data.finalidad === 'conformidad' ? 'Este texto es el mensaje. Si además subes un PDF, el padre lo abre en el celular antes de responder.' : 'Negrita, cursiva y dos tamaños. El padre ve este mismo formato. No hay color ni tamaño libre: así no se esconde una frase.'} error={form.errors.detalle}>
+                            <Campo bloque label="Texto" hint={esEliminar ? 'Este mensaje es lo único que lee el padre antes de aceptar eliminar su cuenta y la de su hijo.' : form.data.finalidad === 'conformidad' ? 'Este texto es el mensaje. Si además subes un PDF, el padre lo abre en el celular antes de responder.' : 'Negrita, cursiva y dos tamaños. El padre ve este mismo formato. No hay color ni tamaño libre: así no se esconde una frase.'} error={form.errors.detalle}>
                                 <AutorizacionEditor value={form.data.detalle} onChange={(html) => form.setData('detalle', html)} />
                                 <span className="mt-1 block text-xs text-slate-500">{caracteres === null ? '' : `${caracteres} de 4000 caracteres`}</span>
                             </Campo>
-                            <Campo label="Documento PDF" hint="Opcional. El mensaje puede ir solo, o con este archivo. Si lo adjuntas, el padre lo abre en el celular antes de responder. Máximo 5 MB." error={form.errors.anexo}>
+                            {!esEliminar && <Campo label="Documento PDF" hint="Opcional. El mensaje puede ir solo, o con este archivo. Si lo adjuntas, el padre lo abre en el celular antes de responder. Máximo 5 MB." error={form.errors.anexo}>
                                 <input
                                     type="file"
                                     accept="application/pdf,.pdf"
@@ -206,10 +216,10 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [],
                                         Quitar el documento
                                     </label>
                                 )}
-                            </Campo>
-                            <Campo label={frase.si_no || 'Si no autoriza'} hint="Opcional. Si lo dejas vacío, el padre no ve esta frase." error={form.errors.si_no_autoriza}>
+                            </Campo>}
+                            {!esEliminar && <Campo label={frase.si_no || 'Si no autoriza'} hint="Opcional. Si lo dejas vacío, el padre no ve esta frase." error={form.errors.si_no_autoriza}>
                                 <textarea maxLength={280} rows={2} value={form.data.si_no_autoriza} onChange={(event) => form.setData('si_no_autoriza', event.target.value)} className={inputClass} placeholder="No sube al bote. Se queda con el coordinador en el hotel." />
-                            </Campo>
+                            </Campo>}
                             <Campo label="Fecha límite" hint="Hora de Perú. Si la dejas vacía, pueden responder hasta que la cierres." error={form.errors.fecha_limite}>
                                 <input type="datetime-local" value={form.data.fecha_limite || ''} onChange={(event) => form.setData('fecha_limite', event.target.value)} className={inputClass} />
                             </Campo>
@@ -231,7 +241,7 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [],
                             parentesco="Madre"
                             html={vista}
                             declaracion={frase.declaracion}
-                            siNoAutoriza={form.data.si_no_autoriza?.trim()}
+                            siNoAutoriza={esEliminar ? '' : form.data.si_no_autoriza?.trim()}
                             tituloTexto={frase.titulo_texto}
                             tituloBloque={frase.titulo_bloque}
                             prefijoSiNo={frase.si_no}
@@ -244,8 +254,12 @@ export default function Form({ autorizacion = null, grupos = [], subgrupos = [],
                                 {frase.casilla}
                             </label>
                             <div className="mt-4 grid gap-3">
-                                <span className="flex min-h-14 items-center justify-center rounded-full bg-[#eceff3] px-4 text-lg font-semibold text-slate-400">{frase.si || 'Autorizar participación'}</span>
-                                <span className="flex min-h-14 items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-lg font-semibold text-slate-900">{frase.no || 'No autorizo la participación'}</span>
+                                <span className="flex min-h-14 items-center justify-center rounded-full bg-[#eceff3] px-4 text-center text-lg font-semibold text-slate-400">{frase.si || 'Autorizar participación'}</span>
+                                {esEliminar ? (
+                                    confirmacion ? <p className="rounded-2xl bg-amber-50 px-4 py-3 text-base leading-7 text-amber-950">{confirmacion} Luego confirma con un código de 6 números.</p> : null
+                                ) : (
+                                    <span className="flex min-h-14 items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-center text-lg font-semibold text-slate-900">{frase.no || 'No autorizo la participación'}</span>
+                                )}
                             </div>
                         </AutorizacionTarjeta>
                     </aside>

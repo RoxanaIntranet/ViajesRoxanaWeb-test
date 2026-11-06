@@ -17,12 +17,16 @@ class AutorizacionRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $finalidad = Autorizacion::normalizarFinalidad($this->input('finalidad'));
+        $eliminaCuenta = $finalidad === Autorizacion::ELIMINAR_CUENTA;
+
         $this->merge([
             'titulo' => trim(strip_tags((string) $this->input('titulo', ''))),
             'detalle' => AutorizacionTexto::canonical((string) $this->input('detalle', '')),
-            'si_no_autoriza' => trim(strip_tags((string) $this->input('si_no_autoriza', ''))),
-            'finalidad' => Autorizacion::normalizarFinalidad($this->input('finalidad')),
-            'quitar_anexo' => $this->boolean('quitar_anexo'),
+            // Eliminar cuenta solo lleva el mensaje. No hay PDF ni frase de "si no autoriza".
+            'si_no_autoriza' => $eliminaCuenta ? '' : trim(strip_tags((string) $this->input('si_no_autoriza', ''))),
+            'finalidad' => $finalidad,
+            'quitar_anexo' => $eliminaCuenta || $this->boolean('quitar_anexo'),
         ]);
     }
 
@@ -36,7 +40,7 @@ class AutorizacionRequest extends FormRequest
             'grupo_id' => [$publicada ? 'nullable' : 'required', 'integer', 'exists:grupos,id'],
             'subgrupo_ids' => ['nullable', 'array'],
             'subgrupo_ids.*' => ['integer', 'exists:subgrupos,id'],
-            'finalidad' => ['required', Rule::in([Autorizacion::PARTICIPACION, Autorizacion::CONFORMIDAD])],
+            'finalidad' => ['required', Rule::in([Autorizacion::PARTICIPACION, Autorizacion::CONFORMIDAD, Autorizacion::ELIMINAR_CUENTA])],
             'titulo' => ['required', 'string', 'max:80'],
             'detalle' => ['required', 'string', 'max:20000', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (AutorizacionTexto::plano((string) $value) === '') {
@@ -101,6 +105,10 @@ class AutorizacionRequest extends FormRequest
 
     public function anexo(): ?UploadedFile
     {
+        if ($this->input('finalidad') === Autorizacion::ELIMINAR_CUENTA) {
+            return null;
+        }
+
         $archivo = $this->file('anexo');
 
         return $archivo instanceof UploadedFile ? $archivo : null;

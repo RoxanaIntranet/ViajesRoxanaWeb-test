@@ -418,11 +418,12 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                         {autorizaciones_pendientes.map((item) => {
                             const pendiente = item.estado === 'pendiente';
                             const conformidad = item.finalidad === 'conformidad';
+                            const elimina = item.finalidad === 'eliminar_cuenta';
                             const titulo = pendiente
-                                ? `${conformidad ? 'Falta tu conformidad' : 'Falta tu autorización'} — ${item.titulo}`
+                                ? `${elimina ? 'Falta tu respuesta' : conformidad ? 'Falta tu conformidad' : 'Falta tu autorización'} — ${item.titulo}`
                                 : item.estado === 'autorizado'
-                                    ? `${conformidad ? 'Diste tu conformidad' : 'Autorizaste'} — ${item.titulo}`
-                                    : `${conformidad ? 'No diste conformidad' : 'No autorizaste'} — ${item.titulo}`;
+                                    ? `${elimina ? 'Aceptaste eliminar la cuenta' : conformidad ? 'Diste tu conformidad' : 'Autorizaste'} — ${item.titulo}`
+                                    : `${elimina ? 'No aceptaste eliminar la cuenta' : conformidad ? 'No diste conformidad' : 'No autorizaste'} — ${item.titulo}`;
 
                             if (!pendiente) {
                                 return (
@@ -436,7 +437,7 @@ export default function Welcome({ auth, laravelVersion, phpVersion, user_with_ch
                             return (
                                 <Link key={item.respuesta_id} href={route('mis-autorizaciones.show', item.respuesta_id)} className="family-auth-card">
                                     <strong>{titulo}</strong>
-                                    <span>{conformidad ? 'Toca aquí para leer el documento y responder.' : `Para que ${item.hijo_nombre} participe. Toca aquí para leer y responder.`}</span>
+                                    <span>{elimina ? 'Toca aquí para leer y confirmar que se elimina tu cuenta y la de tu hijo.' : conformidad ? 'Toca aquí para leer el documento y responder.' : `Para que ${item.hijo_nombre} participe. Toca aquí para leer y responder.`}</span>
                                 </Link>
                             );
                         })}

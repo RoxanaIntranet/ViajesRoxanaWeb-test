@@ -25,7 +25,7 @@ import {
     Label,
     TextLink,
 } from '@/Components/ui';
-import { showToast } from '@/utils/swal';
+import { showSuccessModal, showToast } from '@/utils/swal';
 
 // ============================================
 // CONFIGURACIÓN
@@ -76,6 +76,7 @@ const remainingSeconds = (timestamp) => {
 export default function Login({
     canResetPassword,
     status,
+    cuentaEliminada = false,
 }) {
     // Inicio de sesión normal
     const {
@@ -119,6 +120,14 @@ export default function Login({
     // NOTIFICACIONES
     // ========================================
     useEffect(() => {
+        if (cuentaEliminada) {
+            showSuccessModal(
+                'Cuenta eliminada exitosamente',
+                'Su cuenta y los datos de su hijo(a) han sido eliminados de nuestra plataforma.'
+            );
+            return;
+        }
+
         if (status) {
             showToast(
                 status,
@@ -126,7 +135,7 @@ export default function Login({
                 'top-end'
             );
         }
-    }, [status]);
+    }, [status, cuentaEliminada]);
 
     // ========================================
     // TEMPORIZADORES

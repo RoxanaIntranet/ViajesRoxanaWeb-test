@@ -115,8 +115,12 @@ export default function Responder({ autorizacion }) {
     };
 
     const respondida = autorizacion.estado !== 'pendiente';
+    const eliminaCuenta = autorizacion.finalidad === 'eliminar_cuenta';
     const botonSi = autorizacion.boton_si || 'Autorizar participación';
     const botonNo = autorizacion.boton_no || 'No autorizo la participación';
+    const confirmacion = (autorizacion.confirmacion || '')
+        .replaceAll('{apoderado}', autorizacion.apoderado || 'tu cuenta')
+        .replaceAll('{hijo}', autorizacion.hijo_nombre || 'tu hijo');
 
     return (
         <>
@@ -193,24 +197,33 @@ export default function Responder({ autorizacion }) {
                                             >
                                                 {botonSi}
                                             </button>
-                                            <button
-                                                type="button"
-                                                aria-pressed={decision === 'no_autorizado'}
-                                                disabled={!leido}
-                                                onClick={() => setDecision('no_autorizado')}
-                                                className={`${pill} border ${!leido ? 'border-slate-200 bg-white text-slate-400' : decision === 'no_autorizado' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-900'}`}
-                                            >
-                                                {botonNo}
-                                            </button>
+                                            {!eliminaCuenta && (
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={decision === 'no_autorizado'}
+                                                    disabled={!leido}
+                                                    onClick={() => setDecision('no_autorizado')}
+                                                    className={`${pill} border ${!leido ? 'border-slate-200 bg-white text-slate-400' : decision === 'no_autorizado' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-900'}`}
+                                                >
+                                                    {botonNo}
+                                                </button>
+                                            )}
                                         </div>
 
                                         {decision && (
                                             <form onSubmit={enviarRespuesta} className="mt-5 border-t border-slate-200 pt-5">
-                                                <p className="text-lg font-semibold">
-                                                    Elegiste: {decision === 'autorizado' ? botonSi : botonNo}
-                                                </p>
-                                                <h2 className="mt-4 text-xl font-bold">Confirma que eres tú</h2>
-                                                <p className="mt-1 text-lg leading-7">Te enviamos un código de 6 números. Sin ese código la respuesta no queda guardada.</p>
+                                                {eliminaCuenta ? (
+                                                    <div className="rounded-2xl bg-amber-50 px-4 py-3 text-lg leading-7 text-amber-950">
+                                                        <p className="font-bold">Confirmación</p>
+                                                        <p className="mt-1">{confirmacion}</p>
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-lg font-semibold">
+                                                        Elegiste: {decision === 'autorizado' ? botonSi : botonNo}
+                                                    </p>
+                                                )}
+                                                <h2 className="mt-4 text-xl font-bold">{eliminaCuenta ? 'Confirma la eliminación' : 'Confirma que eres tú'}</h2>
+                                                <p className="mt-1 text-lg leading-7">Te enviamos un código de 6 números. Sin ese código {eliminaCuenta ? 'la eliminación no queda registrada.' : 'la respuesta no queda guardada.'}</p>
                                                 <div className="mt-3 grid gap-2">
                                                     {autorizacion.canales.whatsapp && <button type="button" disabled={enviandoCodigo} onClick={() => pedirCodigo('whatsapp')} className="min-h-12 rounded-full bg-emerald-600 px-4 font-semibold text-white disabled:opacity-50">Enviar por WhatsApp</button>}
                                                     {autorizacion.canales.email && <button type="button" disabled={enviandoCodigo} onClick={() => pedirCodigo('email')} className="min-h-12 rounded-full border border-slate-300 bg-white px-4 font-semibold text-slate-800 disabled:opacity-50">Enviar por correo</button>}
@@ -227,7 +240,7 @@ export default function Responder({ autorizacion }) {
                                                 {confirmar.errors.declaracion && <p className="mt-2 text-base font-semibold text-red-700">{confirmar.errors.declaracion}</p>}
                                                 {confirmar.errors.casilla && <p className="mt-2 text-base font-semibold text-red-700">{confirmar.errors.casilla}</p>}
                                                 <button disabled={confirmar.processing || code.length !== 6} className={`${pill} mt-4 bg-[#1f2937] text-white disabled:bg-[#eceff3] disabled:text-slate-400`}>
-                                                    {confirmar.processing ? 'Guardando…' : 'Confirmar respuesta'}
+                                                    {confirmar.processing ? 'Guardando…' : (autorizacion.boton_confirmar || 'Confirmar respuesta')}
                                                 </button>
                                             </form>
                                         )}

@@ -88,6 +88,7 @@ Mensajes a alumnos usa el mismo `Select` por día para el cronograma del grupo: 
 Al guardar una ficha del hijo, Welcome muestra el toast de éxito (`flash.ficha_toast`) en el inicio, igual que el toast post-registro. El texto dice que esa ficha quedó guardada correctamente.
 No crear toasts ad hoc con `Swal.fire` en páginas: reutilizar `showSuccess` / `showToast` / `showConfirm`.
 `showWarning` sigue siendo un modal; la advertencia en esquina usa `showToast(..., 'warning')`.
+Cuando el padre confirma la eliminación de su cuenta, el login no usa el toast de esquina. Muestra `showSuccessModal`: un SweetAlert2 centrado, con el check verde, el título «Cuenta eliminada exitosamente» y el texto de que la cuenta y los datos de su hijo ya no están.
 
 ## Botón flotante de WhatsApp
 
@@ -117,4 +118,4 @@ la aplicación. Se migrarán módulo a módulo cuando sean modificados.
 Durante la migración no se deben crear nuevas versiones duplicadas. Primero se amplía la
 primitiva existente mediante una variante o una prop clara.
 
-La pantalla en la que el padre autoriza una actividad usa letra grande, una tarjeta blanca y dos botones de pastilla. El texto puede llevar negrita y títulos. Ese formato no vive en `ui/`: lo arma el módulo de autorizaciones y el servidor es quien decide qué etiquetas se conservan.
+La pantalla en la que el padre autoriza una actividad usa letra grande, una tarjeta blanca y dos botones de pastilla. El texto puede llevar negrita y títulos. Si la autorización es para eliminar la cuenta, hay un solo botón y, debajo, un recuadro ámbar con la confirmación: el padre lee su nombre y el de su hijo antes del código. Ese formato no vive en `ui/`: lo arma el módulo de autorizaciones y el servidor es quien decide qué etiquetas se conservan.

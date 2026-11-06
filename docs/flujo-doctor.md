@@ -2,7 +2,7 @@
 
 Esta guía es para el médico del viaje. Explica cómo entrar, cómo revisar la información de los alumnos de tus grupos y cómo usar la pulsera NFC del estudiante durante el viaje.
 
-Solo ves los grupos en los que la agencia te asignó como doctor. La información se consulta; no se edita ni se borran inscripciones.
+Solo ves los grupos en los que la agencia te asignó como doctor. La información se consulta; no se edita ni se borran inscripciones. Si una familia confirma eliminar su cuenta, el sistema borra esa cuenta desde la pantalla del padre. Desde este panel no se borra ninguna cuenta.
 
 ---
 

@@ -219,6 +219,8 @@ Para que María participe. Toca aquí para leer y responder.
 
 La pantalla muestra el título, el nombre del alumno, el nombre del apoderado y el texto, con negritas y títulos si Viajes Roxana los usó. Si hay un documento, lo abre ahí mismo, en el celular, y no tiene que imprimirlo ni devolverlo. Si escribió qué pasa al decir que no, esa frase aparece antes de los botones. Marca que lo leyó y elige **Autorizar participación** o **No autorizo la participación**. Si el documento es una constancia, los botones dicen **Doy mi conformidad** y **No doy mi conformidad**.
 
+Si Viajes Roxana pide eliminar la cuenta por privacidad, llega un WhatsApp y un correo con los pasos. La tarjeta no ofrece un no. El padre lee el mensaje, pulsa **Sí, aceptar eliminar cuenta** y ve una confirmación con su nombre y el de su hijo. El código, por WhatsApp o por correo, borra la cuenta y los datos de los hijos vinculados. La pantalla vuelve al inicio de sesión y muestra un aviso centrado: **Cuenta eliminada exitosamente**. En ese momento llega el WhatsApp «Confirmación de eliminación de cuenta» y el mismo aviso por correo. No espera a la cola.
+
 Después llega un código de 6 números por WhatsApp o por correo. Sin ese código la respuesta no queda guardada. Si tiene dos hijos, responde uno y luego el otro.
 
 Al terminar, vuelve al inicio y el comprobante se descarga solo. Queda una sola tarjeta, **Autorizaste** o **No autorizaste**, y al tocarla baja otra vez el PDF. El mismo PDF llega por WhatsApp. Si Viajes Roxana cambia el texto, hay que responder otra vez. La respuesta anterior queda guardada, pero no cubre el texto nuevo.

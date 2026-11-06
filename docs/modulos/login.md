@@ -174,8 +174,8 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 
 ### Mensaje flash (`status`)
 
-- Tras un **reset de contraseña** exitoso, `NewPasswordController` redirige a login con `->with('status', trans('passwords.reset'))`.
-- `Login.jsx` muestra el texto en verde bajo el título (mismo patrón que `ForgotPassword.jsx`).
+- Tras un **reset de contraseña** exitoso, `NewPasswordController` redirige a login con `->with('status', trans('passwords.reset'))`. Ese texto se muestra con el toast de esquina.
+- Si el padre acaba de eliminar su cuenta, el login recibe `cuentaEliminada`. No es un toast: es un SweetAlert2 centrado, «Cuenta eliminada exitosamente».
 
 ### Rate limiting
 

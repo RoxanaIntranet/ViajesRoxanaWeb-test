@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\AutorizacionOtpMail;
+use App\Models\Autorizacion;
 use App\Models\AutorizacionOtp;
 use App\Models\AutorizacionRespuesta;
 use App\Models\User;
@@ -178,8 +179,16 @@ class AutorizacionOtpService
 
     private function sendEmail(User $user, AutorizacionRespuesta $respuesta, string $code): bool
     {
+        $respuesta->loadMissing('version');
+
         Mail::to($user->email, $user->name)->send(
-            new AutorizacionOtpMail($user, $respuesta->nombre_hijo, $code, self::EXPIRES_IN_MINUTES)
+            new AutorizacionOtpMail(
+                $user,
+                $respuesta->nombre_hijo,
+                $code,
+                self::EXPIRES_IN_MINUTES,
+                $respuesta->version?->finalidad === Autorizacion::ELIMINAR_CUENTA,
+            )
         );
 
         return true;

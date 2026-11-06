@@ -82,7 +82,7 @@ export default function Index({ autorizaciones = [], subgrupos = [] }) {
                                     <tr key={item.id} className="border-b border-slate-100">
                                         <td className="px-4 py-4">
                                             <Link href={route('autorizaciones.show', item.id)} className="font-semibold text-slate-900 hover:text-[#9b2025]">{item.titulo}</Link>
-                                            <p className="text-xs text-slate-500">{item.grupo} · {item.finalidad === 'conformidad' ? 'Conformidad · ' : ''}{item.subgrupos?.length ? item.subgrupos.join(', ') : 'Todo el grupo'}{item.tiene_anexo ? ' · con documento' : ''} · versión {item.version}</p>
+                                            <p className="text-xs text-slate-500">{item.grupo} · {item.finalidad === 'conformidad' ? 'Conformidad · ' : item.finalidad === 'eliminar_cuenta' ? 'Eliminar cuenta · ' : ''}{item.subgrupos?.length ? item.subgrupos.join(', ') : 'Todo el grupo'}{item.tiene_anexo ? ' · con documento' : ''} · versión {item.version}</p>
                                         </td>
                                         <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${estadoClass(item.estado)}`}>{ESTADOS[item.estado] || item.estado}</span></td>
                                         <td className="px-4 py-4 text-slate-600">{item.conteos.autorizados} sí · {item.conteos.no_autorizados} no · {item.conteos.pendientes} pendientes</td>

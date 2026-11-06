@@ -85,6 +85,23 @@ export const showSuccess = (title, text = '') => {
   return showToast(title, 'success', 'top-end', text);
 };
 
+/**
+ * Aviso centrado, no esquina. Lo usa el login cuando la cuenta ya se eliminó.
+ */
+export const showSuccessModal = (title, text = '') => {
+  return Swal.fire({
+    icon: 'success',
+    title,
+    text,
+    confirmButtonText: 'Aceptar',
+    confirmButtonColor: '#16a34a',
+    customClass: {
+      popup: 'rounded-2xl',
+      title: 'text-slate-900',
+    },
+  });
+};
+
 export const showError = (title, text = '') => {
   return Swal.fire({
     ...swalConfig,

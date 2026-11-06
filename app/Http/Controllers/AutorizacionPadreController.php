@@ -7,14 +7,15 @@ use App\Models\AutorizacionRespuesta;
 use App\Services\AutorizacionOtpService;
 use App\Services\AutorizacionService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AutorizacionPadreController extends Controller
@@ -64,7 +65,7 @@ class AutorizacionPadreController extends Controller
         return response()->json($resultado);
     }
 
-    public function confirmar(Request $request, AutorizacionRespuesta $respuesta): RedirectResponse
+    public function confirmar(Request $request, AutorizacionRespuesta $respuesta): SymfonyResponse
     {
         $this->autorizar($request, $respuesta);
 
@@ -74,8 +75,11 @@ class AutorizacionPadreController extends Controller
             filled($respuesta->version?->anexo_sha256)
         );
 
+        $eliminaCuenta = $respuesta->version?->finalidad === Autorizacion::ELIMINAR_CUENTA;
+
         $datos = $request->validate([
-            'decision' => ['required', 'in:autorizado,no_autorizado'],
+            // Eliminar cuenta solo se acepta. No hay un "no" que guardar.
+            'decision' => ['required', $eliminaCuenta ? 'in:autorizado' : 'in:autorizado,no_autorizado'],
             'code' => ['required', 'digits:6'],
             'leyo' => ['accepted'],
             // Si la pantalla que tiene abierta no trae la frase vigente, no se guarda.
@@ -91,7 +95,7 @@ class AutorizacionPadreController extends Controller
             'casilla.in' => 'La pantalla cambió. Vuelve a leer y responde otra vez.',
         ]);
 
-        $this->autorizaciones->confirmar(
+        $efecto = $this->autorizaciones->confirmar(
             $request->user(),
             $respuesta,
             $datos['decision'],
@@ -100,10 +104,23 @@ class AutorizacionPadreController extends Controller
             $request->userAgent()
         );
 
+        if ($efecto === 'eliminada') {
+            // La cuenta ya no existe. Si logout guarda el usuario en memoria, lo volvería a crear.
+            $request->setUserResolver(static fn () => null);
+            Auth::guard('web')->forgetUser();
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            $request->session()->flash('cuenta_eliminada', true);
+            Inertia::clearHistory();
+
+            return Inertia::location(route('login'));
+        }
+
         $respuesta->refresh();
 
         // El inicio dispara la descarga. La ruta del PDF sigue comprobando que este padre sea el del alumno.
-        $vuelta = redirect('/')->with('success', 'Tu respuesta quedó registrada.');
+        $vuelta = redirect('/')->with('success', $frases['guardado']);
 
         if ($respuesta->pdf_path) {
             $vuelta->with('comprobante_url', route('mis-autorizaciones.comprobante', $respuesta));

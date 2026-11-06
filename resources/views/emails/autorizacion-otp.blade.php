@@ -57,8 +57,13 @@
                             <tr>
                                 <td align="center" style="padding-top:24px;">
                                     <div style="max-width:520px;font-size:15px;line-height:24px;color:#303236;">
-                                        Úsalo para confirmar tu respuesta sobre la participación de
-                                        <strong>{{ $nombreHijo }}</strong>.
+                                        @if($eliminaCuenta)
+                                            Úsalo para confirmar la eliminación de tu cuenta y los datos de
+                                            <strong>{{ $nombreHijo }}</strong>.
+                                        @else
+                                            Úsalo para confirmar tu respuesta sobre la participación de
+                                            <strong>{{ $nombreHijo }}</strong>.
+                                        @endif
                                         No sirve para entrar a tu cuenta.
                                     </div>
                                 </td>

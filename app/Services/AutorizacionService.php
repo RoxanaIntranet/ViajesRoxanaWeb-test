@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Jobs\SendAutorizacionAvisoJob;
 use App\Jobs\SendAutorizacionComprobanteJob;
+use App\Jobs\SendEliminacionCuentaConfirmacionJob;
 use App\Models\Autorizacion;
 use App\Models\AutorizacionRespuesta;
 use App\Models\AutorizacionVersion;
@@ -277,7 +278,10 @@ class AutorizacionService
         });
     }
 
-    public function confirmar(User $padre, AutorizacionRespuesta $respuesta, string $decision, string $code, string $ip, ?string $userAgent): void
+    /**
+     * @return 'registrada'|'eliminada'
+     */
+    public function confirmar(User $padre, AutorizacionRespuesta $respuesta, string $decision, string $code, string $ip, ?string $userAgent): string
     {
         $motivo = $this->motivoBloqueo($respuesta);
 
@@ -304,7 +308,9 @@ class AutorizacionService
             ]);
         }
 
-        DB::transaction(function () use ($padre, $respuesta, $decision, $verificacion, $ip, $userAgent) {
+        $avisoEliminacion = null;
+
+        $efecto = DB::transaction(function () use ($padre, $respuesta, $decision, $verificacion, $ip, $userAgent, &$avisoEliminacion) {
             $fresh = AutorizacionRespuesta::query()->whereKey($respuesta->id)->lockForUpdate()->first();
 
             if (! $fresh || $fresh->estado !== AutorizacionRespuesta::PENDIENTE) {
@@ -338,7 +344,36 @@ class AutorizacionService
                 'ip' => $ip,
                 'user_agent' => Str::limit((string) $userAgent, 255, ''),
             ])->save();
+
+            if ($decision === AutorizacionRespuesta::AUTORIZADO
+                && $fresh->version?->finalidad === Autorizacion::ELIMINAR_CUENTA) {
+                // Se copia antes de borrar: el aviso sale en esta misma petición, no en la cola.
+                $avisoEliminacion = [
+                    'phone' => (string) $padre->phone,
+                    'email' => (string) $padre->email,
+                    'nombre' => (string) $padre->name,
+                ];
+
+                // Borra la cuenta y, con ella, los hijos vinculados. La respuesta queda con los nombres ya copiados.
+                if ($padre->delete() !== true) {
+                    throw ValidationException::withMessages([
+                        'decision' => 'No se pudo eliminar la cuenta. Inténtalo otra vez.',
+                    ]);
+                }
+
+                return 'eliminada';
+            }
+
+            return 'registrada';
         });
+
+        if (is_array($avisoEliminacion)) {
+            (new SendEliminacionCuentaConfirmacionJob(
+                $avisoEliminacion['phone'],
+                $avisoEliminacion['email'],
+                $avisoEliminacion['nombre'],
+            ))->handle();
+        }
 
         $respuesta->refresh();
 
@@ -348,7 +383,11 @@ class AutorizacionService
             report($exception);
         }
 
-        SendAutorizacionComprobanteJob::dispatch($respuesta->id)->afterCommit();
+        if ($efecto === 'registrada') {
+            SendAutorizacionComprobanteJob::dispatch($respuesta->id)->afterCommit();
+        }
+
+        return $efecto;
     }
 
     public function perteneceAlPadre(AutorizacionRespuesta $respuesta, User $padre): bool
@@ -621,13 +660,14 @@ class AutorizacionService
     }
 
     /**
-     * @return array{declaracion: string, casilla: string, boton_si: string, boton_no: string, titulo_texto: string, titulo_bloque: string, prefijo_si_no: string, badge_si: string, badge_no: string}
+     * @return array{finalidad: string, declaracion: string, casilla: string, boton_si: string, boton_no: string, titulo_texto: string, titulo_bloque: string, prefijo_si_no: string, badge_si: string, badge_no: string, confirmacion: string, boton_confirmar: string}
      */
     private function frasesDe(AutorizacionVersion $version): array
     {
         $frases = Autorizacion::frases($version->finalidad, filled($version->anexo_sha256));
 
         return [
+            'finalidad' => Autorizacion::normalizarFinalidad($version->finalidad),
             'declaracion' => $frases['declaracion'],
             'casilla' => $frases['casilla'],
             'boton_si' => $frases['si'],
@@ -637,6 +677,8 @@ class AutorizacionService
             'prefijo_si_no' => $frases['si_no'],
             'badge_si' => $frases['badge_si'],
             'badge_no' => $frases['badge_no'],
+            'confirmacion' => $frases['confirmacion'],
+            'boton_confirmar' => $frases['boton_confirmar'],
         ];
     }
 

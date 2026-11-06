@@ -135,6 +135,50 @@ class WhatsAppService
     }
 
     /**
+     * Pasos para eliminar la cuenta. El enlace abre la solicitud del padre.
+     */
+    public static function mensajeAvisoEliminacion(string $url): string
+    {
+        $mensaje = "🔒 *ELIMINACIÓN DE CUENTA Y DATOS PERSONALES*\n\n";
+        $mensaje .= "Estimado padre de familia:\n\n";
+        $mensaje .= "Si desea eliminar su cuenta y los datos de su hijo(a) de nuestra plataforma, siga estos pasos:\n\n";
+        $mensaje .= "1. Ingrese a su cuenta:\n{$url}\n\n";
+        $mensaje .= "2. En la pantalla principal, seleccione \"Solicitud de eliminación de datos\".\n\n";
+        $mensaje .= "3. Lea la información, marque la casilla de aceptación y presione \"Sí, aceptar eliminar cuenta\".\n\n";
+        $mensaje .= "4. Solicite su código de verificación por WhatsApp o correo electrónico.\n\n";
+        $mensaje .= "5. Ingrese el código recibido y presione \"Confirmar eliminación\".\n\n";
+        $mensaje .= "✅ *¡Listo!* Su cuenta será eliminada y recibirá un mensaje de confirmación. El sistema lo llevará automáticamente a la pantalla de inicio de sesión.\n\n";
+        $mensaje .= "⚠️ *Importante:* Esta acción es definitiva y perderá el acceso a su cuenta.\n\n";
+        $mensaje .= 'Viajes Roxana | Siempre Conectados';
+
+        return $mensaje;
+    }
+
+    public static function enviarAvisoEliminacion(string $phone, string $url): bool
+    {
+        return self::enviarTexto($phone, self::mensajeAvisoEliminacion($url), 'eliminacion-cuenta-aviso');
+    }
+
+    /**
+     * Aviso final, cuando la cuenta ya fue borrada. No incluye datos del hijo.
+     */
+    public static function mensajeConfirmacionEliminacion(): string
+    {
+        $mensaje = "✅ Confirmación de eliminación de cuenta\n";
+        $mensaje .= "Estimado usuario:\n";
+        $mensaje .= "Le confirmamos que su cuenta ha sido eliminada correctamente de nuestra plataforma.\n";
+        $mensaje .= "Gracias por haber utilizado nuestros servicios.\n";
+        $mensaje .= 'Viajes Roxana | Siempre Conectados';
+
+        return $mensaje;
+    }
+
+    public static function enviarConfirmacionEliminacion(string $phone): bool
+    {
+        return self::enviarTexto($phone, self::mensajeConfirmacionEliminacion(), 'eliminacion-cuenta-confirmacion');
+    }
+
+    /**
      * Código para confirmar un sí o un no. No sirve para iniciar sesión.
      */
     public static function enviarCodigoAutorizacion(
@@ -144,7 +188,6 @@ class WhatsAppService
         string $nombreHijo
     ): bool {
         $mensaje = "🔐 *Código para confirmar tu autorización*\n\n";
-        $mensaje .= "Para la participación de *{$nombreHijo}*.\n\n";
         $mensaje .= "🔢 *{$code}*\n\n";
         $mensaje .= "⏳ Vence en *{$expiresInMinutes} minutos* y solo puede usarse una vez.\n\n";
         $mensaje .= "🔒 No compartas este código. Si no lo solicitaste, ignora este mensaje.";

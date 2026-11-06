@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Autorizacion extends Model
 {
+    
     protected $table = 'autorizaciones';
 
     public const BORRADOR = 'borrador';
@@ -23,6 +24,12 @@ class Autorizacion extends Model
 
     /** El padre da conformidad a un documento, por ejemplo un acta ya firmada por el grupo. */
     public const CONFORMIDAD = 'conformidad';
+
+    /**
+     * El padre acepta eliminar su cuenta y la de su hijo por privacidad.
+     * No es un sí o un no de una actividad: solo lee un mensaje y confirma.
+     */
+    public const ELIMINAR_CUENTA = 'eliminar_cuenta';
 
     /**
      * Frases fijas de una actividad sin documento. No las escribe el administrador:
@@ -113,17 +120,42 @@ class Autorizacion extends Model
 
     public static function normalizarFinalidad(?string $finalidad): string
     {
-        return $finalidad === self::CONFORMIDAD ? self::CONFORMIDAD : self::PARTICIPACION;
+        return match ($finalidad) {
+            self::CONFORMIDAD => self::CONFORMIDAD,
+            self::ELIMINAR_CUENTA => self::ELIMINAR_CUENTA,
+            default => self::PARTICIPACION,
+        };
     }
 
     /**
      * Frases que el padre ve y que el comprobante repite. Dependen de si autoriza
-     * una actividad o da conformidad, y de si hay un PDF que tuvo que abrir.
+     * una actividad, da conformidad o acepta eliminar la cuenta, y de si hay un PDF.
      *
-     * @return array{declaracion: string, casilla: string, si: string, no: string, titulo_texto: string, titulo_bloque: string, si_no: string, badge_si: string, badge_no: string, elige: string}
+     * En eliminar cuenta, {apoderado} y {hijo} se cambian por los nombres reales.
+     * Esos textos se editan aquí.
+     *
+     * @return array{declaracion: string, casilla: string, si: string, no: string, titulo_texto: string, titulo_bloque: string, si_no: string, badge_si: string, badge_no: string, elige: string, confirmacion: string, boton_confirmar: string, guardado: string}
      */
     public static function frases(?string $finalidad, bool $conAnexo = false): array
     {
+        if (self::normalizarFinalidad($finalidad) === self::ELIMINAR_CUENTA) {
+            return [
+                'declaracion' => 'Declaro que pido eliminar mi cuenta y la de mi hijo por privacidad.',
+                'casilla' => 'Entiendo que se elimina mi cuenta y la de mi hijo.',
+                'si' => 'Sí, aceptar eliminar cuenta',
+                'no' => '',
+                'titulo_texto' => 'Mensaje',
+                'titulo_bloque' => 'Eliminar cuenta',
+                'si_no' => '',
+                'badge_si' => 'Aceptó eliminar la cuenta',
+                'badge_no' => 'No aceptó',
+                'elige' => 'Acepta eliminar la cuenta para continuar.',
+                'confirmacion' => 'Confirmas eliminar la cuenta de {apoderado} y los datos de {hijo}.',
+                'boton_confirmar' => 'Confirmar eliminación',
+                'guardado' => 'Quedó registrada tu aceptación para eliminar la cuenta.',
+            ];
+        }
+
         if (self::normalizarFinalidad($finalidad) === self::CONFORMIDAD) {
             $base = [
                 'si' => 'Doy mi conformidad',
@@ -134,6 +166,9 @@ class Autorizacion extends Model
                 'badge_si' => 'Conforme',
                 'badge_no' => 'No conforme',
                 'elige' => 'Elige si das conformidad o no.',
+                'confirmacion' => '',
+                'boton_confirmar' => 'Confirmar respuesta',
+                'guardado' => 'Tu respuesta quedó registrada.',
             ];
 
             if ($conAnexo) {
@@ -161,6 +196,9 @@ class Autorizacion extends Model
                 'badge_si' => 'Autorizado',
                 'badge_no' => 'No autorizado',
                 'elige' => 'Elige si autorizas o no.',
+                'confirmacion' => '',
+                'boton_confirmar' => 'Confirmar respuesta',
+                'guardado' => 'Tu respuesta quedó registrada.',
             ];
         }
 
@@ -175,6 +213,9 @@ class Autorizacion extends Model
             'badge_si' => 'Autorizado',
             'badge_no' => 'No autorizado',
             'elige' => 'Elige si autorizas o no.',
+            'confirmacion' => '',
+            'boton_confirmar' => 'Confirmar respuesta',
+            'guardado' => 'Tu respuesta quedó registrada.',
         ];
     }
 

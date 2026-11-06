@@ -2,8 +2,11 @@
 
 namespace App\Jobs;
 
+use App\Mail\EliminacionCuentaMail;
+use App\Models\Autorizacion;
 use App\Models\AutorizacionRespuesta;
 use App\Services\WhatsAppService;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -31,19 +34,40 @@ class SendAutorizacionAvisoJob implements ShouldQueue
             return;
         }
 
+        $url = route('mis-autorizaciones.show', $respuesta);
+        $usuario = $respuesta->hijo->user;
+
         try {
-            WhatsAppService::enviarAvisoAutorizacion(
-                $phone,
-                (string) $respuesta->hijo->user->name,
-                $respuesta->nombre_hijo,
-                (string) $respuesta->version?->titulo,
-                route('mis-autorizaciones.show', $respuesta)
-            );
+            if ($respuesta->version?->finalidad === Autorizacion::ELIMINAR_CUENTA) {
+                WhatsAppService::enviarAvisoEliminacion($phone, $url);
+            } else {
+                WhatsAppService::enviarAvisoAutorizacion(
+                    $phone,
+                    (string) $usuario->name,
+                    $respuesta->nombre_hijo,
+                    (string) $respuesta->version?->titulo,
+                    $url
+                );
+            }
         } catch (\Throwable $exception) {
             Log::error('No se pudo avisar la autorización por WhatsApp.', [
                 'respuesta_id' => $respuesta->id,
                 'error' => $exception->getMessage(),
             ]);
+        }
+
+        // El correo repite los pasos. El código, si lo pide por correo, sale en otro mensaje.
+        if ($respuesta->version?->finalidad === Autorizacion::ELIMINAR_CUENTA && filled($usuario->email)) {
+            try {
+                Mail::to($usuario->email, $usuario->name)->send(
+                    new EliminacionCuentaMail((string) $usuario->name, 'aviso', $url)
+                );
+            } catch (\Throwable $exception) {
+                Log::error('No se pudo avisar la eliminación por correo.', [
+                    'respuesta_id' => $respuesta->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
     }
 }

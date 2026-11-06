@@ -66,9 +66,9 @@ export default function Show({ autorizacion, respuestas = [], subgrupos = [], hi
                                 <button type="button" onClick={() => preguntar('¿Eliminar esta autorización? Se borran también las respuestas y los comprobantes.', () => router.delete(route('autorizaciones.destroy', autorizacion.id)))} className="rounded-xl px-4 py-2 text-sm font-bold text-red-700">Eliminar</button>
                             </div>
                         </div>
-                        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                            <p className="rounded-2xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-800">{autorizacion.conteos.autorizados} {autorizacion.finalidad === 'conformidad' ? 'dieron conformidad' : 'autorizaron'}</p>
-                            <p className="rounded-2xl bg-slate-100 px-4 py-3 font-semibold text-slate-700">{autorizacion.conteos.no_autorizados} {autorizacion.finalidad === 'conformidad' ? 'no dieron conformidad' : 'no autorizaron'}</p>
+                        <div className={`mt-5 grid gap-3 ${autorizacion.finalidad === 'eliminar_cuenta' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+                            <p className="rounded-2xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-800">{autorizacion.conteos.autorizados} {autorizacion.finalidad === 'eliminar_cuenta' ? 'aceptaron eliminar la cuenta' : autorizacion.finalidad === 'conformidad' ? 'dieron conformidad' : 'autorizaron'}</p>
+                            {autorizacion.finalidad !== 'eliminar_cuenta' && <p className="rounded-2xl bg-slate-100 px-4 py-3 font-semibold text-slate-700">{autorizacion.conteos.no_autorizados} {autorizacion.finalidad === 'conformidad' ? 'no dieron conformidad' : 'no autorizaron'}</p>}
                             <p className="rounded-2xl bg-amber-50 px-4 py-3 font-semibold text-amber-900">{autorizacion.conteos.pendientes} pendientes</p>
                         </div>
                     </section>
