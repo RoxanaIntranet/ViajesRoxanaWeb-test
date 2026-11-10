@@ -257,9 +257,9 @@ class WhatsAppService
 
     /**
      * Arma el WhatsApp de un parte del viaje.
-     * Si el texto trae huecos ({padre}, {hijo}, {grupo}, {subgrupo}, {hora}, {mapa}),
-     * se envía tal cual y solo se rellenan esos datos. Si no trae ninguno, se usa
-     * la plantilla fija para no cambiar los itinerarios ya cargados.
+     * Con plantilla y sin huecos, el texto entra en el molde fijo (saludo, hijo y mapa).
+     * Sin plantilla, o si el texto ya trae {padre}, {hijo}, {grupo}, {subgrupo}, {hora} o {mapa},
+     * se envía ese texto y solo se rellenan los huecos. Así un comunicado no hereda el molde.
      */
     public static function armarMensajeSeguimiento(
         string $texto,
@@ -268,8 +268,9 @@ class WhatsAppService
         string $grupoNombre,
         string $subgrupoNombre,
         string $urlMapa,
+        bool $usarPlantilla = true,
     ): string {
-        if (! self::tieneHuecos($texto)) {
+        if ($usarPlantilla && ! self::tieneHuecos($texto)) {
             return self::plantillaSeguimientoViaje(
                 $nombreDestinatario,
                 $nombresHijos,
@@ -314,12 +315,12 @@ class WhatsAppService
     }
 
     /**
-     * La plantilla fija siempre incluye el mapa. En un texto libre, el enlace
-     * solo hace falta cuando el autor escribió {mapa}.
+     * La plantilla fija siempre incluye el mapa. Si está apagada, o el texto ya
+     * trae huecos, el enlace solo hace falta cuando el autor escribió {mapa}.
      */
-    public static function requiereEnlaceMapa(string $texto): bool
+    public static function requiereEnlaceMapa(string $texto, bool $usarPlantilla = true): bool
     {
-        if (! self::tieneHuecos($texto)) {
+        if ($usarPlantilla && ! self::tieneHuecos($texto)) {
             return true;
         }
 

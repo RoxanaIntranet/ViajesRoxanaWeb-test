@@ -253,6 +253,30 @@ class GrupoItinerarioTest extends TestCase
         );
     }
 
+    public function test_guarda_un_comunicado_interno_sin_plantilla(): void
+    {
+        $admin = $this->admin();
+        $fecha = now()->addWeek()->toDateString();
+        $grupo = $this->grupo($fecha, $fecha);
+
+        $this->actingAs($admin)
+            ->post(route('grupos.itinerario.store', $grupo), [
+                'hora' => '10:00',
+                'titulo' => 'Aviso general',
+                'mensaje' => 'Estimados padres, mañana salimos a las 6 am.',
+                'visibility' => 'internal',
+                'usar_plantilla' => false,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $item = GrupoItinerario::query()->first();
+        $this->assertNotNull($item);
+        $this->assertFalse($item->usaPlantilla());
+        $this->assertSame('internal', $item->visibility);
+        $this->assertFalse($item->toListado()['usar_plantilla']);
+    }
+
     private function admin(): User
     {
         return User::factory()->create([

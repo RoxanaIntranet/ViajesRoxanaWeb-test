@@ -94,6 +94,7 @@ class NfcAutomaticModeService
             'name' => $item->etiquetaCorta(),
             'message' => (string) $item->mensaje,
             'visibility' => $visibility,
+            'usar_plantilla' => $item->usaPlantilla(),
             'color' => 'red',
         ], $hijo, $scanner, $pulsera, $inscripcion, $forceResend);
     }
@@ -124,7 +125,7 @@ class NfcAutomaticModeService
     }
 
     /**
-     * @param  array{mode_id:?int,itinerario_id:?int,name:string,message:string,visibility:string,color:string}  $evento
+     * @param  array{mode_id:?int,itinerario_id:?int,name:string,message:string,visibility:string,color:string,usar_plantilla?:bool}  $evento
      * @return array{status:string,mode:array,message:string}
      */
     private function enviarAviso(
@@ -250,6 +251,7 @@ class NfcAutomaticModeService
                 $message = WhatsAppService::armarMensajeSeguimiento(
                     $evento['message'], $name, $hijo->nombres,
                     $inscripcion?->grupo?->nombre ?? '', $inscripcion?->subgrupo?->nombre ?? '', $mapUrl,
+                    (bool) ($evento['usar_plantilla'] ?? true),
                 );
                 // Sin el subgrupo, Monitoreo no ve el aviso: filtra notificaciones por ese id.
                 // El teléfono va como clave de la colección: si es solo dígitos, PHP lo guarda como int.

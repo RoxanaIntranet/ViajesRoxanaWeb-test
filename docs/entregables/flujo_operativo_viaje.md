@@ -1,4 +1,4 @@
-# Flujo operativo del viaje
+# Flujo operativo del viaje en campo 
 
 ## Guía rápida para TC y padres acompañantes
 
@@ -6,31 +6,33 @@
 
 En todo momento debemos tener:
 
-- alumnos contados;
-- maletas identificadas;
-- registros actualizados;
-- familias informadas;
+- alumnos reunidos en su bus;
+- asistencia del día marcada;
+- familias avisadas solo del subgrupo que ya está en esa actividad;
+- maletas identificadas, cuando el viaje las lleva;
 - incidentes atendidos.
 
-La regla es:
+La regla en campo es:
 
-**Identificar → contar → escanear → verificar → avanzar.**
+**Ordenar → reunir por subgrupo → marcar asistencia → activar el aviso solo en los buses listos → escanear → revisar Monitoreo antes de un envío masivo.**
 
-El sistema registra el control, pero **no reemplaza el conteo físico**.
+El sistema registra el control y el WhatsApp, pero **no reemplaza el conteo físico**.
+
+Este orden vale para viajes de **estudio** y de **promoción**. El **full day** usa el mismo orden, sin tag maleta NFC.
 
 ---
 
 ## 2. Responsables
 
-### TC: coordinador del grupo
+### TC: coordinador del subgrupo
 
-- Dirige al grupo y toma las decisiones operativas.
-- Cuenta alumnos y actualiza su presencia.
-- Escanea pulseras y tags de maleta.
-- Informa cambios e incidentes a Central.
-- Confirma cuándo el grupo puede avanzar.
+- Ordena a sus alumnos según la lista de su subgrupo.
+- Los reúne en el colegio o en el punto acordado y los sube al bus que les toca.
+- Escanea las pulseras de los alumnos que ya están en su bus.
+- Escanea el tag de la maleta solo en los dos momentos del aeropuerto.
+- Avisa a Central si alguien faltó o si a última hora cambió de subgrupo.
 
-### Padres acompañantes
+### Padres o Profesores acompañantes
 
 - Apoyan para reunir, contar y supervisar.
 - Revisan bus, habitaciones y objetos olvidados.
@@ -38,51 +40,74 @@ El sistema registra el control, pero **no reemplaza el conteo físico**.
 
 No modifican registros ni envían avisos por su cuenta. El TC coordina las acciones.
 
-### Central / Monitoreo
+### Central / administrador
 
-- Verifica registros y pendientes.
-- Activa y cierra los eventos NFC.
-- Envía avisos generales a las familias.
+- Cambia de subgrupo a quien se movió de bus a última hora, antes de que salga el aviso.
+- En **Modos NFC** enciende el mensaje del itinerario solo en los subgrupos que ya están listos.
+- Revisa **Monitoreo** antes de un envío masivo sin escaneo.
 - Apoya al TC ante problemas.
 
 ### Doctor y guía
 
 - El doctor atiende salud y alimentación.
-- El guía coordina actividades y entrega el box lunch cuando corresponde.
+- El doctor no tiene modo nfc pero puede escanear pulsera normal y mandar aviso medico al padre.
 
 ---
 
-## 3. Flujo del sistema
+## 3. Orden del día, de estudio y de promoción
 
-1. El TC inicia sesión y abre **Mi panel de viaje**.
-2. Verifica que aparezca su grupo y la lista de alumnos.
-3. En **Monitoreo** registra la presencia.
-4. Central activa el evento NFC.
-5. El TC escanea lo indicado.
-6. Central revisa los registros y envía el aviso general.
+1. Cada TC ordena a sus alumnos con la lista de su subgrupo.
+2. El grupo se reúne en el colegio o en el punto acordado.
+3. Ahí se reparten en los buses, en el orden del subgrupo que ya tienen asignado.
+4. En **Monitoreo** se muestra la asitencia de los alumnos escaneados como asistio automaticamente, eso lo ve el admin pero tenerlo monitoreado:
+   - **Asistió:** está en el bus o en la actividad.
+   - **No asistió:** avisaron que no viene.
+   - **Faltó:** no apareció.
+   - **Sin confirmar:** todavía no se revisó.
+5. Si alguien cambió de bus a última hora, Central lo pasa al subgrupo correcto antes del aviso. Si se queda en el subgrupo anterior, el mensaje de ese bus le llega al padre equivocado.
+6. Cuando un subgrupo ya está completo, el administrador abre **Modos NFC**, elige el mensaje del itinerario de esa actividad (en la salida, “su hijo está en el bus”) y lo **activa solo en esos subgrupos**. Los buses que aún no están listos no se marcan: conservan el aviso que ya tenían, o siguen apagados.
+7. El TC del bus, con la sesión abierta, escanea la pulsera de cada alumno. El WhatsApp sale solo en ese momento, y solo si el padre ya vinculó. La pulsera sin vincular abre la ficha como **vinculación pendiente** y no escribe a nadie.
+8. Escanear la pulsera del alumno también lo deja en **Asistió**. Escanear la maleta no cambia la asistencia.
+9. El mismo ciclo se repite en cada actividad: bus, desayuno, almuerzo, cena, juegos y el resto del itinerario. Cambia el mensaje que se activa. No se reutiliza el de la actividad anterior.
 
-### Estados de presencia
-
-- **Sin confirmar:** falta verificar al alumno.
-- **En el bus:** fue visto y contado dentro.
-- **Bajó:** está fuera por una parada o actividad.
-- **No viaja:** su ausencia fue confirmada.
-
-Antes de mover el bus no debe quedar ningún alumno **Sin confirmar** sin explicación.
+Un subgrupo sin mensaje activo se puede escanear: la ficha abre y no sale WhatsApp.
 
 ---
 
-## 4. Cómo escanear una pulsera
+## 4. Asistencia y Monitoreo
 
-1. Confirmar con Central el evento activo.
-2. Verificar que el evento solicite **alumno**.
-3. Mantener abierta la sesión del TC.
-4. Acercar la parte trasera del celular a la pulsera.
-5. Esperar la confirmación.
-6. Revisar el nombre mostrado.
-7. Continuar con el siguiente alumno.
+**Monitoreo** es la lista del subgrupo para hoy. Muestra quién está, si el padre ya vinculó y si el aviso de hoy ya salió.
 
-Si no funciona:
+Sirve para no mandar el parte de una actividad a quien no la está haciendo. Hay dos envíos masivos, sin acercar la pulsera:
+
+- **Modos NFC → Enviar ahora a los marcados.** Manda el mensaje del itinerario a los alumnos vinculados de los subgrupos que se marcaron.
+- **Trazabilidad.** Manda el parte a todos los padres vinculados que siguen en ese subgrupo.
+
+Ninguno de los dos lee solo los que están en **Asistió**. Marcar **Faltó** o **No asistió** no detiene el envío. Por eso, antes de pulsar el envío masivo, Central mira Monitoreo y solo incluye subgrupos cuya lista coincide con quien está de verdad en esa actividad. Quien faltó o se cambió de bus se corrige antes.
+
+El escaneo sigue siendo el camino seguro: el mensaje sale alumno por alumno, y solo de los que el TC tiene delante.
+
+Quien figura como ausente de **todo** el viaje no recibe los avisos NFC siguientes. Esa marca es distinta de la asistencia del día.
+
+---
+
+## 5. Cómo escanear una pulsera
+
+1. Confirmar que el subgrupo ya tiene activo el mensaje de esta actividad.
+2. Mantener abierta la sesión del TC o del administrador. Sin esa sesión la ficha abre y no sale el aviso.
+3. Acercar la parte trasera del celular a la pulsera.
+4. Esperar la confirmación.
+5. Revisar el nombre mostrado.
+6. Continuar con el siguiente alumno.
+
+Qué puede pasar:
+
+- **Vinculado:** el WhatsApp entra en cola para el padre y para el primer contacto de emergencia. **En cola** no significa leído.
+- **Vinculación pendiente:** la pulsera sigue en el padrón, el padre no vinculó y no hay a quién escribir. Se anota y se sigue con el resto.
+- **Ya registrado hoy:** el mismo mensaje, el mismo alumno y el mismo día no se vuelven a enviar. Hace falta un reenvío manual para repetirlo.
+- **Sin mensaje activo en su subgrupo:** solo abre la ficha.
+
+Si el celular no lee:
 
 - mover lentamente el celular sobre la pulsera;
 - retirar la funda si interfiere;
@@ -90,43 +115,28 @@ Si no funciona:
 - intentar una vez más;
 - usar la lista de respaldo y avisar a Central.
 
-**No hacer pruebas durante un evento real ni intercambiar pulseras.** La pulsera registra un paso; no es un GPS.
+**No hacer pruebas durante un evento real ni intercambiar pulseras.** La pulsera identifica al alumno y dispara el aviso del subgrupo. No es un GPS.
 
 ---
 
-## 5. Cómo escanear una maleta
+## 6. Tag NFC de la maleta
 
-1. Confirmar que el evento solicite **maleta**.
-2. Revisar color, marca y características.
-3. Acercar el celular al tag.
-4. Confirmar el nombre del alumno.
-5. Separar la maleta verificada.
-6. Repetir hasta conciliar todas las piezas.
+El tag es una tarjeta NFC pegada en la maleta. El escaneo sigue el mismo camino que la pulsera: abre la ficha y, si ese subgrupo tiene un mensaje activo, encola ese WhatsApp solo para quien ya vinculó.
 
-Si aparece **Ficha pendiente**, el tag identifica al alumno, pero no una maleta específica:
+En la operación se usa para un solo aviso, **maleta registrada**, y solo en dos momentos:
 
-- comparar fotos y características;
-- no adivinar;
-- informar a Central;
-- resolver antes de cerrar el control.
+1. Antes de llevar las maletas a la bodega del aeropuerto.
+2. Después de recogerlas, para ver si volvieron en buen estado.
 
-En el aeropuerto, los tags se escanean **antes del check-in o entrega a la aerolínea**.
+Al registrar la maleta quedaron guardadas las fotos. El escaneo abre esa ficha para comparar color, marca, señas y estado. No se adivina cuál es si la ficha sale pendiente.
 
----
+Para que el padre reciba “maleta registrada” y no el parte de otra actividad, Central activa **ese** mensaje del itinerario en los subgrupos que ya están en el control de maletas. El tag no tiene un texto propio: manda el aviso que esté encendido en el subgrupo del alumno.
 
-## 6. Regla de cada movimiento
+El WhatsApp **Equipaje registrado** que sale al guardar la maleta es otro aviso. Ocurre en el registro, con las fotos, no en la puerta de la bodega.
 
-Siempre seguir esta secuencia:
+La maleta de cabina no lleva tag. El tag es de la bodega de 23 kg.
 
-1. **Avisar** la siguiente actividad.
-2. **Reunir** al grupo.
-3. **Contar** físicamente por nombre.
-4. **Escanear** si hay un evento activo.
-5. **Registrar** la presencia.
-6. **Avanzar** solo cuando todo coincida.
-7. **Recontar** al llegar.
-
-Un padre acompañante realiza el segundo conteo.
+El mismo alumno y el mismo mensaje, el mismo día, solo se envían una vez. Si la pulsera ya disparó “maleta registrada”, el tag no lo repite. Por eso ese texto va aparte del parte del bus, del almuerzo o de los juegos.
 
 ---
 
@@ -135,28 +145,39 @@ Un padre acompañante realiza el segundo conteo.
 ### Antes del viaje
 
 - Revisar alumnos, alertas médicas y dietas.
-- Confirmar pulseras, tags y trackers.
+- Confirmar pulseras y, si el viaje no es full day, tags de maleta.
 - Probar sistema, NFC, cargador y power bank.
-- Descargar o imprimir la lista.
+- Descargar o imprimir la lista de cada subgrupo.
 - Conocer itinerario, puntos de control y canal sin señal.
 
 ### Salida del colegio
 
-1. Confirmar alumno, documentos, pulsera y equipaje.
-2. Marcar **En el bus** después de verlo dentro.
-3. Realizar dos conteos.
-4. Comparar lista, sistema y total físico.
-5. Informar a Central.
-6. Salir solo cuando todo coincida.
+1. El TC ordena a sus alumnos según su lista.
+2. Se reúnen en el colegio o en el punto acordado y se dividen en los buses por subgrupo.
+3. Se marca la asistencia y se corrigen los cambios de bus de última hora.
+4. Central activa “su hijo está en el bus” solo en los subgrupos ya listos.
+5. El TC escanea las pulseras de su bus.
+6. Se hace el conteo físico. El bus sale cuando la lista, Monitoreo y el total coinciden.
+
+### Cada actividad
+
+Desayuno, almuerzo, cena, juegos y el resto del programa usan el mismo orden:
+
+1. Reunir al subgrupo en el punto de esa actividad.
+2. Actualizar la asistencia de quien está, faltó o se cambió de grupo.
+3. Activar el mensaje del itinerario de **esa** actividad, solo en los subgrupos listos.
+4. Escanear las pulseras de quienes están ahí, o hacer el envío masivo después de mirar Monitoreo.
+5. Recontar al cerrar la actividad.
 
 ### Aeropuerto
 
 1. Contar al bajar del bus y revisar que quede vacío.
 2. Confirmar documentos y pasajes.
 3. Separar equipaje de cabina y bodega.
-4. Contar y escanear tags antes del check-in.
-5. Reagrupar después de seguridad y migraciones.
-6. Contar y escanear en la puerta si corresponde.
+4. Activar el mensaje de maleta registrada en los subgrupos que ya entregaron el equipaje.
+5. Escanear el tag antes de que las maletas pasen a bodega. Comparar con las fotos.
+6. Al recogerlas, volver a escanear el tag y revisar que sigan en buen estado.
+7. Reagrupar, contar y, si corresponde, escanear pulseras en la puerta con el mensaje de esa actividad.
 
 **Alumnos contados = pasajeros listados = controles justificados.**
 
@@ -164,10 +185,9 @@ Un padre acompañante realiza el segundo conteo.
 
 1. Reunir y contar al desembarcar.
 2. Mantener unido el subgrupo.
-3. Recoger, contar y verificar maletas.
-4. Escanear equipaje cuando corresponda.
-5. Confirmar bus y registrar abordaje.
-6. Recontar al llegar al hotel.
+3. Recoger maletas, escanear el tag y comparar con las fotos.
+4. Confirmar el bus y activar el aviso de abordaje solo cuando ese subgrupo esté completo.
+5. Recontar al llegar al hotel.
 
 ### Hotel y actividades
 
@@ -181,15 +201,21 @@ Un padre acompañante realiza el segundo conteo.
 - En fiestas, supervisar contactos con personas ajenas al grupo.
 - Revisar habitaciones, equipaje y objetos antes del check-out.
 
-En cada actividad: **contar → escanear salida → supervisar → escanear retorno → recontar**.
+En cada actividad se repite el orden de la sección anterior. No se escanea “de salida y de regreso” con el mismo mensaje: cada parte del itinerario es un aviso distinto.
 
 ### Regreso
 
 - Conciliar alumnos y maletas por bus.
 - Repetir los controles de aeropuerto y embarque.
-- Contar y retirar equipaje al llegar.
+- Al recoger el equipaje, escanear el tag y comparar con las fotos.
 - Entregar cada alumno al adulto autorizado.
 - Registrar cualquier excepción.
+
+### Full day
+
+El full day sigue este mismo flujo: lista, reunión, reparto por subgrupo, asistencia, aviso solo en los subgrupos listos, escaneo de pulsera y Monitoreo antes de un envío masivo.
+
+No hay maletas y no hay tag NFC. No se abre el control de equipaje ni se escanea tarjeta de maleta.
 
 ---
 
@@ -197,13 +223,13 @@ En cada actividad: **contar → escanear salida → supervisar → escanear reto
 
 ### Mensajes
 
-- Central envía el aviso general.
-- El TC puede enviar un aviso individual desde la ficha NFC.
+- El escaneo manda el aviso del subgrupo al padre vinculado y al primer contacto.
+- El envío masivo, desde Modos NFC o desde Trazabilidad, no mira la asistencia del día. Monitoreo se revisa antes.
 - **En cola** significa pendiente de procesamiento.
 - **Enviado** no significa leído.
 - Si es urgente, llamar.
 
-No repetir el envío varias veces.
+No repetir el envío varias veces. El mismo mensaje, el mismo día, no sale dos veces para el mismo alumno, salvo reenvío manual.
 
 ### GPS y trackers
 
@@ -215,11 +241,10 @@ El GPS necesita tracker, cobertura y servicio. El NFC no geolocaliza.
 
 ### Sin internet
 
-1. Continuar con el conteo físico.
-2. Usar la lista de respaldo.
-3. Anotar lugar, hora y pendiente.
-4. Usar llamada o canal alternativo.
-5. Actualizar el sistema al recuperar señal.
+1. Continuar con el conteo físico y anotar la asistencia en la lista de respaldo.
+2. Anotar lugar, hora y pendiente.
+3. Usar llamada o canal alternativo.
+4. Escanear o enviar el aviso al recuperar señal. Sin sesión y sin red, el WhatsApp no sale en el momento.
 
 ---
 
@@ -253,10 +278,10 @@ Nunca enviar a otros alumnos a buscarlo.
 ## 10. Material del TC
 
 - carnet y polo;
-- celular con sesión iniciada;
+- celular con sesión iniciada y NFC activado;
 - cargador y power bank;
 - laptop, si fue asignada;
-- lista de respaldo;
+- lista de respaldo de su subgrupo;
 - paleta numerada o banderola;
 - bolsita roja;
 - kit viajero de la agencia;
@@ -270,7 +295,7 @@ Antes del bus de regreso:
 
 - recoger pulseras;
 - recoger trackers;
-- retirar tags de maletas;
+- retirar tags de maletas, si el viaje las usó;
 - contar todos los equipos;
 - reportar faltantes.
 
@@ -285,11 +310,13 @@ Antes de bajar definitivamente:
 
 ## 12. Checklist antes de salir
 
-- [ ] Todos los alumnos están contados.
-- [ ] El segundo conteo está confirmado.
-- [ ] Los estados del sistema coinciden.
-- [ ] Se escaneó lo solicitado.
-- [ ] El equipaje está conciliado.
+- [ ] Los alumnos están en el subgrupo de su bus.
+- [ ] La asistencia del día está marcada.
+- [ ] Los cambios de última hora ya se pasaron de subgrupo.
+- [ ] El mensaje del itinerario está activo solo en los subgrupos listos.
+- [ ] Se escanearon las pulseras de quienes están, o el envío masivo se revisó en Monitoreo.
+- [ ] Las pulseras con vinculación pendiente quedaron anotadas.
+- [ ] El equipaje, si hay, está conciliado con las fotos.
 - [ ] Central conoce los pendientes.
 - [ ] Está claro el siguiente control.
 
@@ -297,7 +324,7 @@ Antes de bajar definitivamente:
 
 ## 13. Punta Cana: puntos especiales
 
-Aplicar controles en:
+Aplicar el mismo orden en:
 
 - colegio, buses y aeropuerto de Lima;
 - embarque y llegada a República Dominicana;
@@ -305,6 +332,8 @@ Aplicar controles en:
 - muelles, catamaranes y actividades por turnos;
 - Olimpiadas, Fiesta Blanca y eventos nocturnos;
 - check-out, aeropuerto y entrega final.
+
+En el control de maletas, el tag se escanea al entregarlas a bodega y al recogerlas. En cada actividad se activa el mensaje de esa actividad, no el del bus anterior.
 
 La cobertura de Claro, Altice y Viva en hotel, playa, piscinas, ruta y aeropuerto debe probarse en campo.
 
@@ -319,4 +348,4 @@ Usar únicamente el itinerario oficial confirmado por Operaciones.
 
 ---
 
-> El TC coordina, los padres acompañantes apoyan y Central verifica. El grupo solo avanza cuando el conteo, el escaneo y el sistema coinciden.
+> El TC ordena y escanea su bus. Central enciende el aviso solo en los subgrupos listos y mira Monitoreo antes de un envío masivo. El grupo avanza cuando el conteo y la lista coinciden.

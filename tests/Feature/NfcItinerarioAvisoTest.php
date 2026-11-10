@@ -60,6 +60,34 @@ class NfcItinerarioAvisoTest extends TestCase
         Bus::assertNotDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => str_contains($job->mensajeWhatsApp, 'Llegamos al museo'));
     }
 
+    public function test_scanning_a_comunicado_does_not_wrap_it_in_the_template(): void
+    {
+        Bus::fake();
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        [$grupo, $paquete] = $this->grupoEnCurso('Grupo');
+        $bus = $this->subgrupo($grupo, 'Bus A');
+        $padre = User::factory()->create(['name' => 'María López', 'phone' => '987654321']);
+        $hijo = Hijo::factory()->for($padre, 'user')->create(['nombres' => 'Ana', 'nums_emergencia' => []]);
+        $this->inscribir($hijo, $grupo, $paquete, $bus);
+        $comunicado = $this->itinerario($grupo, 'Estimados padres, mañana salimos a las 6 am.');
+        $comunicado->update(['usar_plantilla' => false]);
+        NfcAvisoSubgrupo::create([
+            'subgrupo_id' => $bus->id,
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $comunicado->id,
+            'visibility' => 'internal',
+        ]);
+        $pulsera = PulseraNfc::factory()->asignada()->create(['hijo_id' => $hijo->id]);
+
+        $resultado = app(NfcAutomaticModeService::class)->handle($pulsera, $admin);
+
+        $this->assertSame('queued', $resultado['status']);
+        Bus::assertDispatched(
+            SendTrazabilidadWhatsAppJob::class,
+            fn ($job) => $job->mensajeWhatsApp === 'Estimados padres, mañana salimos a las 6 am.',
+        );
+    }
+
     public function test_activating_replaces_only_the_checked_subgroups(): void
     {
         $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
