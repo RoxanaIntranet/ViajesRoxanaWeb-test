@@ -161,12 +161,18 @@ class NfcItinerarioController extends Controller
                 return back()->with($resultado['status'] === 'duplicate' ? 'error' : 'success', $mensaje);
             }
 
-            $conteo = $this->avisos->enviarSubgrupos($grupo, $item, $ids, $visibility, $request->user(), $force);
+            $alcance = $request->input('alcance', 'subgrupo');
+            $conteo = $this->avisos->enviarSubgrupos($grupo, $item, $ids, $visibility, $request->user(), $force, $alcance);
         } catch (ValidationException $exception) {
             return back()->withErrors($exception->errors());
         }
 
-        return back()->with('success', "En cola: {$conteo['enviados']}. Ya lo tenían hoy: {$conteo['duplicados']}. Sin envío: {$conteo['ausentes']}.");
+        $mensaje = "En cola: {$conteo['enviados']}. Ya lo tenían hoy: {$conteo['duplicados']}. Sin envío: {$conteo['ausentes']}.";
+        if ($request->input('alcance') === 'asistieron') {
+            $mensaje .= " Sin Asistió hoy: {$conteo['omitidos']}.";
+        }
+
+        return back()->with('success', $mensaje);
     }
 
     /**
@@ -181,6 +187,7 @@ class NfcItinerarioController extends Controller
             'visibility' => ['required', Rule::in(NfcAvisoSubgrupo::VISIBILIDADES)],
             'hijo_id' => ['nullable', 'integer', 'exists:hijos,id'],
             'force_resend' => ['nullable', 'boolean'],
+            'alcance' => ['nullable', Rule::in(['subgrupo', 'asistieron'])],
         ]);
 
         $item = GrupoItinerario::query()->findOrFail($validated['grupo_itinerario_id']);

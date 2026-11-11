@@ -35,6 +35,7 @@ function TarjetaMensaje({ item, subgrupos, alumnos, grupoId, avance }) {
   const [busqueda, setBusqueda] = useState('');
   const [hijoId, setHijoId] = useState('');
   const [reenviar, setReenviar] = useState(false);
+  const [alcance, setAlcance] = useState('subgrupo');
   const [enviando, setEnviando] = useState(false);
   const vivo = activos.length > 0;
 
@@ -136,6 +137,33 @@ function TarjetaMensaje({ item, subgrupos, alumnos, grupoId, avance }) {
         Volver a enviar a quien ya lo recibió hoy
       </label>
 
+      <fieldset className="mt-3">
+        <legend className="text-sm font-semibold text-slate-800">Enviar ahora a</legend>
+        <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+          {[
+            ['subgrupo', 'Todos los marcados'],
+            ['asistieron', 'Solo quienes asistieron'],
+          ].map(([valor, etiqueta]) => (
+            <label key={valor} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold ${alcance === valor ? 'bg-[#b9272d] text-white' : 'bg-slate-100 text-slate-700'}`}>
+              <input
+                type="radio"
+                name={`alcance-${item.id}`}
+                value={valor}
+                checked={alcance === valor}
+                onChange={() => setAlcance(valor)}
+                className="text-[#b9272d] focus:ring-[#b9272d]"
+              />
+              {etiqueta}
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-slate-500">
+          {alcance === 'asistieron'
+            ? 'Solo alumnos con Asistió hoy en Monitoreo, dentro de los subgrupos marcados.'
+            : 'Todos los alumnos vinculados de los subgrupos marcados.'}
+        </p>
+      </fieldset>
+
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <button type="button" disabled={enviando || marcados.length === 0} onClick={() => postear('nfc-modes.activar')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#b9272d] px-4 text-sm font-semibold text-white disabled:opacity-50">
           <Power className="h-4 w-4" /> Activar
@@ -143,8 +171,8 @@ function TarjetaMensaje({ item, subgrupos, alumnos, grupoId, avance }) {
         <button type="button" disabled={enviando || marcados.length === 0 || !vivo} onClick={() => postear('nfc-modes.desactivar')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 disabled:opacity-50">
           <Power className="h-4 w-4" /> Desactivar
         </button>
-        <button type="button" disabled={enviando || marcados.length === 0} onClick={() => postear('nfc-modes.enviar')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#b9272d] ring-1 ring-red-200 disabled:opacity-50 sm:col-span-2">
-          <Users className="h-4 w-4" /> Enviar ahora a los marcados
+        <button type="button" disabled={enviando || marcados.length === 0} onClick={() => postear('nfc-modes.enviar', { alcance })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#b9272d] ring-1 ring-red-200 disabled:opacity-50 sm:col-span-2">
+          <Users className="h-4 w-4" /> {alcance === 'asistieron' ? 'Enviar ahora a quienes asistieron' : 'Enviar ahora a los marcados'}
         </button>
       </div>
 

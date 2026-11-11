@@ -122,6 +122,23 @@ class MonitoreoController extends Controller
         return back();
     }
 
+    public function limpiarPresencia(Subgrupo $subgrupo)
+    {
+        $this->usuarioAutorizado($subgrupo);
+
+        if (! $subgrupo->viajeEnCursoHoy()) {
+            return back()->withErrors([
+                'presencia' => 'Este subgrupo no tiene viaje en curso hoy.',
+            ]);
+        }
+
+        $cantidad = PresenciaViaje::limpiarDia($subgrupo->id);
+
+        return back()->with('success', $cantidad
+            ? "Se limpió la asistencia de hoy ({$cantidad}). La lista volvió a Sin confirmar."
+            : 'No había asistencia marcada hoy.');
+    }
+
     private function usuarioAutorizado(?Subgrupo $subgrupo = null): User
     {
         $user = auth()->user();

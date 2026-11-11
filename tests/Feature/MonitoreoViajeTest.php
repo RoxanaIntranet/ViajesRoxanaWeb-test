@@ -122,6 +122,37 @@ class MonitoreoViajeTest extends TestCase
         ]);
     }
 
+    public function test_limpiar_asistencia_borra_el_dia_de_ese_bus(): void
+    {
+        $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        $otro = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);
+        [$paquete, $grupo, $subgrupo] = $this->viajeActivo($tc);
+        [, , $ajeno] = $this->viajeActivo($otro);
+        $padre = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create();
+        $this->inscribir($hijo, $padre, $paquete, $grupo, $subgrupo);
+        $inscripcion = Inscripcion::query()->where('hijo_id', $hijo->id)->first();
+        $inscripcion->update(['trip_attendance_status' => Inscripcion::NO_ASISTE_VIAJE]);
+        PresenciaViaje::registrar($subgrupo->id, $hijo->id, null, PresenciaViaje::ASISTIO, $tc->id);
+        PresenciaViaje::registrar($ajeno->id, $hijo->id, null, PresenciaViaje::FALTO, $otro->id);
+
+        $this->actingAs($tc)
+            ->delete(route('monitoreo.presencia.limpiar', $subgrupo))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('presencias_viaje', [
+            'subgrupo_id' => $subgrupo->id,
+            'hijo_id' => $hijo->id,
+        ]);
+        $this->assertDatabaseHas('presencias_viaje', [
+            'subgrupo_id' => $ajeno->id,
+            'hijo_id' => $hijo->id,
+            'estado' => PresenciaViaje::FALTO,
+        ]);
+        $this->assertSame(Inscripcion::NO_ASISTE_VIAJE, $inscripcion->fresh()->trip_attendance_status);
+    }
+
     public function test_la_lista_muestra_el_parte_al_padre_la_salud_y_cubre_hermanos(): void
     {
         $tc = User::factory()->create(['rol' => User::ROL_TC, 'estado' => true]);

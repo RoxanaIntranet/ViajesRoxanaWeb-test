@@ -231,6 +231,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::get('/monitoreo', [MonitoreoController::class, 'index'])->name('monitoreo.index');
     Route::get('/monitoreo/{subgrupo}', [MonitoreoController::class, 'show'])->name('monitoreo.show');
     Route::patch('/monitoreo/{subgrupo}/presencia', [MonitoreoController::class, 'presencia'])->name('monitoreo.presencia');
+    Route::delete('/monitoreo/{subgrupo}/presencia', [MonitoreoController::class, 'limpiarPresencia'])->name('monitoreo.presencia.limpiar');
 
     Route::get('/avisos-programados', [AvisoProgramadoController::class, 'index'])->name('avisos-programados.index');
     Route::post('/avisos-programados', [AvisoProgramadoController::class, 'store'])->name('avisos-programados.store');

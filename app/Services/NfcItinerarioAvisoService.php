@@ -7,6 +7,7 @@ use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\NfcAvisoSubgrupo;
+use App\Models\PresenciaViaje;
 use App\Models\Subgrupo;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -83,10 +84,17 @@ class NfcItinerarioAvisoService
      * Manda el mensaje ahora, sin cambiar lo que el escaneo enviará después.
      *
      * @param  list<int>  $subgrupoIds
-     * @return array{enviados:int,duplicados:int,ausentes:int}
+     * @return array{enviados:int,duplicados:int,ausentes:int,omitidos:int}
      */
-    public function enviarSubgrupos(Grupo $grupo, GrupoItinerario $item, array $subgrupoIds, string $visibility, User $user, bool $forceResend = false): array
-    {
+    public function enviarSubgrupos(
+        Grupo $grupo,
+        GrupoItinerario $item,
+        array $subgrupoIds,
+        string $visibility,
+        User $user,
+        bool $forceResend = false,
+        string $alcance = 'subgrupo',
+    ): array {
         $this->mismoGrupo($grupo, $item);
         $ids = $this->subgruposDelGrupo($grupo, $subgrupoIds);
 
@@ -97,7 +105,24 @@ class NfcItinerarioAvisoService
             ->whereNotNull('hijo_id')
             ->get();
 
-        return $this->enviarInscripciones($item, $visibility, $inscripciones, $user, $forceResend);
+        $omitidos = 0;
+        if ($alcance === 'asistieron') {
+            // Solo la lista de hoy en Monitoreo. Sin fila, o con Faltó / No asistió, no entra.
+            $asistieron = PresenciaViaje::query()
+                ->whereIn('subgrupo_id', $ids)
+                ->whereDate('fecha', today())
+                ->where('estado', PresenciaViaje::ASISTIO)
+                ->whereNotNull('hijo_id')
+                ->pluck('hijo_id');
+
+            $omitidos = $inscripciones->whereNotIn('hijo_id', $asistieron)->count();
+            $inscripciones = $inscripciones->whereIn('hijo_id', $asistieron)->values();
+        }
+
+        $conteo = $this->enviarInscripciones($item, $visibility, $inscripciones, $user, $forceResend);
+        $conteo['omitidos'] = $omitidos;
+
+        return $conteo;
     }
 
     /**

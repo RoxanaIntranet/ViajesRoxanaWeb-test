@@ -113,6 +113,13 @@ Desde la tarjeta del modo, **Enviar por grupo o subgrupo** manda el mismo mensaj
 
 **Reenvío manual** permite volver a escribir a quien ya recibió ese evento hoy. Sin esa casilla, el segundo intento del mismo día no duplica el WhatsApp.
 
+En la pantalla del grupo (`NfcModes/Show`), **Enviar ahora a los marcados** elige a quién escribe, dentro de los subgrupos marcados:
+
+- **Todos los marcados:** cada alumno vinculado de esos subgrupos.
+- **Solo quienes asistieron:** solo quienes tienen `asistio` hoy en `presencias_viaje` (la lista de Monitoreo). Sin confirmar, No asistió y Faltó no entran.
+
+Esa lista es del día y del subgrupo. En Monitoreo, **Limpiar asistencia** borra Asistió, No asistió y Faltó de hoy en ese bus para empezar la siguiente actividad. No quita la ausencia de todo el viaje.
+
 ---
 
 ## Qué ocurre en cada escaneo
