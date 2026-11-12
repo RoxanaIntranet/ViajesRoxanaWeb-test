@@ -12,7 +12,7 @@ El coordinador o administrador:
 
 1. Entra a **Trazabilidad** y ve los subgrupos con viaje en curso hoy.
 2. Elige un subgrupo, selecciona un mensaje del **itinerario del grupo** (según la fecha del viaje) o redacta uno, pega el **enlace del mapa** de ese subgrupo y confirma su ubicación GPS.
-3. Al confirmar, el sistema envía WhatsApp al **padre de la cuenta** (`users.rol = 1`) y, aparte, a los **contactos de emergencia extra** del hijo que tengan notificaciones activas.
+3. Al confirmar, el sistema envía WhatsApp al **padre de la cuenta** (`users.rol = 1`) y, aparte, a **un contacto adicional habilitado**, priorizando el principal.
 4. Se registra un evento en la tabla `trazabilidad` por cada hijo y una notificación en `notificaciones`.
 
 **Ya no existe** el flujo por DNI/NFC (`/nfc/{dni}`) ni el escáner NFC del panel admin.
@@ -88,15 +88,12 @@ queue:work → WhatsApp json.pe + Notificacion (enviado / fallo)
 
 1. Solo subgrupos **activos** cuyo grupo tenga `fecha_inicio <= hoy <= fecha_fin`.
 2. El padre de la cuenta (`rol = 1`) recibe WhatsApp si tiene `users.phone`.
-3. Los contactos de emergencia son **familiares extra** (máximo 2), distintos del padre que llena la ficha. Reciben WhatsApp solo con `recibe_notificaciones = true`. El teléfono se guarda con código de país (E.164, ej. `51987654321`) para que json.pe entregue el mensaje.
+3. Recibe un único contacto adicional habilitado para notificaciones, priorizando `es_principal` y luego el menor ID. Se normalizan teléfonos y no se repite el del padre.
 4. Si un padre tiene varios hijos en el mismo subgrupo, recibe **un solo mensaje** con todos los nombres.
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
-6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp. El POST HTTP no espera a json.pe: encola un job por destinatario para no saturar nginx (504).
+6. Se crea **un registro de trazabilidad por hijo de las familias con destinatarios**, aunque haya varios WhatsApp. El POST HTTP no espera a json.pe: encola un job por destinatario para no saturar nginx (504).
 7. El enlace del mapa (`subgrupos.url_mapa`) lo pega el coordinador. Cada subgrupo puede tener un mapa distinto. Si el aviso lo usa, al enviar se guarda para el próximo. Un cierre sin mapa no borra el enlace anterior.
-8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Cada mensaje tiene un **tipo**:
-   - `seguimiento`: el texto corto se inserta en la plantilla fija (saludo, hijo, mapa, grupo y hora). El mapa es obligatorio.
-   - `en_camino`, `llegada` y `libre`: el texto del itinerario es el WhatsApp. Al enviar se reemplazan `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`. Instagram, TikTok y la asesora se escriben en el texto, no son huecos.
-   El mapa solo es obligatorio si el texto trae `{mapa}`. El máximo es 1500 caracteres. Al elegir un mensaje se copia el texto y el tipo; se puede editar antes de enviar. Si ese día no tiene itinerario, se escribe a mano y sale como seguimiento. La misma regla la usa la ficha NFC (`WhatsAppService::armarMensajeParte`).
+8. El formulario ofrece el itinerario del grupo por día. `armarMensajeSeguimiento` usa plantilla fija cuando no hay variables; si hay variables, conserva el texto y reemplaza `{padre}`, `{hijo}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`. El límite es 1500 caracteres. Con GPS habilitado se exige enlace cuando no hay variables o aparece `{mapa}`. No se envía un tipo de parte para elegir plantilla.
 9. Requiere `QUEUE_CONNECTION=database` (o redis) y un worker `php artisan queue:work`. En producción, Supervisor lo mantiene activo en el servidor de DigitalOcean: en campo la señal es baja y el POST no puede esperar a json.pe. Con `sync`, el job corre después de responder al navegador (`afterResponse`) para evitar el 504, pero un subgrupo muy grande aún puede chocar con el tiempo máximo de PHP.
 
 ---
@@ -174,7 +171,7 @@ Los mensajes al celular del estudiante usan el cronograma del grupo, no este iti
 | 504 Gateway Time-out      | El POST esperaba a json.pe por cada padre. Debe encolarse; verificar `QUEUE_CONNECTION` y `queue:work`. |
 | Aviso registrado pero no llega WhatsApp | Cola sin worker, token vacío o json.pe lento; la notificación queda en `fallo` |
 | “El campo url mapa debe ser una URL válida” | El enlace no empieza con `http://` o `https://` |
-| “Pega el enlace de seguimiento GPS” | El tipo es seguimiento, o el texto incluye `{mapa}`, y el enlace está vacío |
+| “Pega el enlace de seguimiento GPS” | GPS está habilitado y el texto no tiene variables o incluye `{mapa}`, pero falta enlace |
 | “Data too long for column mensaje” | Columna antigua `VARCHAR(255)`; debe ser `TEXT`. Correr migraciones. |
 
 
@@ -214,11 +211,8 @@ Los mensajes al celular del estudiante usan el cronograma del grupo, no este iti
 
 **Alternativa descartada:** Subir `fastcgi_read_timeout` en nginx. Enmascara el problema y sigue bloqueando al coordinador.
 
-### Tipos de parte en el itinerario
+## Relación con la operación actual
 
-**Fecha:** Octubre 2026
+El itinerario también alimenta [Modos NFC](modos-nfc.md), que mantiene un aviso activo por subgrupo. El envío de trazabilidad no sustituye esa configuración. Sus notificaciones alimentan [Monitoreo](monitoreo.md). Para temporizar un aviso se usa [Avisos programados](avisos-programados.md).
 
-**Por qué:** La plantilla fija siempre ponía «Su hijo(a) {nombre}» delante del texto. Un aviso de bus (tiempo de llegada y mapa en la misma línea) y el cierre en el colegio (hijo dentro de la frase, sin mapa, con redes escritas a mano) no cabían en esa frase. Cada fila del itinerario elige el tipo. `seguimiento` conserva el molde anterior. Los demás envían el texto y solo rellenan `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`.
-
-**Alternativa descartada:** Dejar que el coordinador redacte el WhatsApp completo en el bus, familia por familia. Con poca señal se equivoca el nombre y se pierde el aviso único por padre.
-
+Las coordenadas registradas en trazabilidad no son la fuente del iframe familiar actual: el mapa del hijo usa el enlace de su subgrupo. Ver [Ubicación del alumno](ubicacion_alumno.md).

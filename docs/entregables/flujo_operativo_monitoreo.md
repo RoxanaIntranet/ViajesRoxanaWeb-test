@@ -66,9 +66,9 @@ Monitoreo no reemplaza el conteo físico, la llamada urgente ni la supervisión 
 ### Estados de presencia
 
 - **Sin confirmar:** falta revisar.
-- **En el bus:** fue visto y contado dentro.
-- **Bajó:** está fuera por una parada o actividad.
-- **No viaja:** la ausencia fue confirmada.
+- **Asistió:** asistencia confirmada hoy; no certifica que siga dentro del bus.
+- **Faltó:** registrar la falta de hoy.
+- **No asistió:** no asistió hoy; la ausencia de todo el viaje se gestiona por separado.
 
 ### Estados de mensajes
 
@@ -114,7 +114,7 @@ El TC prueba:
 
 1. Recibe e identifica a cada alumno.
 2. Confirma documentos, pulsera y equipaje.
-3. Marca **En el bus** después de verlo dentro.
+3. Marca **Asistió** después de verlo dentro.
 4. Realiza el conteo físico.
 5. Pide un segundo conteo a un padre acompañante.
 6. Informa el total a Central.
@@ -278,7 +278,7 @@ Todo incidente debe indicar qué pasó, lugar, hora, acciones, responsable y cie
 Entregar:
 
 - ubicación y conteo actual;
-- alumnos Bajó o Sin confirmar;
+- alumnos con presencia sin resolver o Sin confirmar;
 - mensajes fallidos o En cola;
 - alertas e incidentes;
 - equipos faltantes;

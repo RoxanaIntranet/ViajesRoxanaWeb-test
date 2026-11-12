@@ -15,6 +15,7 @@ class Subgrupo extends Model
     protected $fillable = [
         'grupo_id',
         'tc_id',
+        'encargado_id',
         'nombre',
         'descripcion',
         'tipo_encargado_principal',
@@ -48,6 +49,7 @@ class Subgrupo extends Model
         return $this->belongsTo(Grupo::class);
     }
 
+    public function encargado() { return $this->belongsTo(User::class, 'encargado_id'); }
     public function tc()
     {
         return $this->belongsTo(User::class, 'tc_id');

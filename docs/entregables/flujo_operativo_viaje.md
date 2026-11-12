@@ -64,9 +64,9 @@ No modifican registros ni envían avisos por su cuenta. El TC coordina las accio
 ### Estados de presencia
 
 - **Sin confirmar:** falta verificar al alumno.
-- **En el bus:** fue visto y contado dentro.
-- **Bajó:** está fuera por una parada o actividad.
-- **No viaja:** su ausencia fue confirmada.
+- **Asistió:** asistencia confirmada hoy; no certifica que siga dentro del bus.
+- **Faltó:** registrar la falta de hoy.
+- **No asistió:** no asistió hoy; la ausencia de todo el viaje se gestiona por separado.
 
 Antes de mover el bus no debe quedar ningún alumno **Sin confirmar** sin explicación.
 
@@ -143,7 +143,7 @@ Un padre acompañante realiza el segundo conteo.
 ### Salida del colegio
 
 1. Confirmar alumno, documentos, pulsera y equipaje.
-2. Marcar **En el bus** después de verlo dentro.
+2. Marcar **Asistió** después de verlo dentro.
 3. Realizar dos conteos.
 4. Comparar lista, sistema y total físico.
 5. Informar a Central.

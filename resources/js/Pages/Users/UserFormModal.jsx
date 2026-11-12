@@ -49,6 +49,7 @@ export const roleLabels = {
   2: 'Admin',
   3: 'TC',
   4: 'Doctor',
+  5: 'Encargado',
 };
 
 export default function UserFormModal({ show, user = null, onClose }) {
@@ -154,10 +155,9 @@ export default function UserFormModal({ show, user = null, onClose }) {
                 className="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 disabled:bg-gray-100 disabled:text-gray-500"
                 required
               >
-                <option value="1">Padre</option>
-                <option value="2">Admin</option>
-                <option value="3">TC</option>
-                <option value="4">Doctor</option>
+                {Object.entries(roleLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
               {isCurrentUser && (
                 <p className="mt-1 text-xs text-gray-500">

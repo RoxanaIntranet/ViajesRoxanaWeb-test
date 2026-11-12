@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta UX/UI · Asistencia · Viajes Roxana</title>
+<style>
+  :root{
+    --red:#b9272d;
+    --red-dark:#8f1f24;
+    --red-soft:#fbecec;
+    --ink:#1f2937;
+    --ink-2:#374151;
+    --muted:#5b6472;
+    --line:#e2e5e9;
+    --line-dark:#cbd2d9;
+    --bg:#f4f5f6;
+    --white:#ffffff;
+    --green:#15803d;
+    --green-soft:#ecfdf3;
+    --green-line:#b7e4c7;
+    --amber:#a34d08;
+    --amber-soft:#fff7e6;
+    --amber-line:#f2d7a4;
+    --blue:#1d4ed8;
+    --blue-soft:#eff6ff;
+    --blue-line:#bfdbfe;
+    --slate-soft:#eef1f4;
+    --font:"Figtree","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:#e9ecef;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.45}
+  a{color:var(--red);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .board{max-width:1640px;margin:0 auto;padding:0 28px 90px}
+  .cover{background:var(--ink);color:#fff;margin:0 -28px;padding:52px 54px 46px;position:relative;overflow:hidden}
+  .cover:after{content:"";position:absolute;right:-100px;bottom:-150px;width:430px;height:430px;border:1px solid rgba(255,255,255,.13);border-radius:50%}
+  .cover-top{display:flex;align-items:center;justify-content:space-between;gap:24px;position:relative;z-index:1}
+  .cover-logo{height:38px;width:auto;display:block}
+  .cover-tag{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 13px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  .cover h1{font-size:clamp(34px,4vw,58px);line-height:1.04;letter-spacing:-.035em;margin:46px 0 16px;max-width:900px;position:relative;z-index:1}
+  .cover p{font-size:18px;line-height:1.55;max-width:700px;margin:0;color:#d7dce3;position:relative;z-index:1}
+  .cover-meta{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:32px;font-size:13px;color:#aeb6c1;position:relative;z-index:1}
+  .cover-meta strong{color:#fff;font-weight:600}
+  .section{padding:64px 0 0;scroll-margin-top:18px}
+  .section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:28px;margin-bottom:28px}
+  .eyebrow{color:var(--red);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px}
+  .section h2{font-size:clamp(26px,2.6vw,38px);line-height:1.1;letter-spacing:-.025em;margin:0;color:var(--ink)}
+  .section-intro{max-width:760px;color:var(--muted);font-size:16px;line-height:1.6;margin:10px 0 0}
+  .principles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .principle{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+  .principle .num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--red-soft);color:var(--red);font-weight:800;font-size:13px;margin-bottom:14px}
+  .principle h3{font-size:16px;line-height:1.3;margin:0 0 6px}
+  .principle p{font-size:14px;line-height:1.5;color:var(--muted);margin:0}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#f8f9fa;color:var(--muted);font-size:13px}
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  .grid-screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(410px,1fr));gap:38px 30px;align-items:start}
+  .flow-grid{grid-template-columns:repeat(auto-fit,minmax(410px,1fr))}
+  .screen-card{min-width:0}
+  .card-label{display:flex;align-items:baseline;gap:10px;margin:0 0 10px 2px}
+  .card-label b{color:var(--red);font-size:12px;letter-spacing:.08em}
+  .card-label span{font-weight:700;font-size:15px;color:var(--ink)}
+  .card-label em{font-style:normal;font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
+  .phone{width:100%;max-width:390px;margin:0 auto;background:#0f141b;border-radius:38px;padding:9px;box-shadow:0 18px 42px rgba(15,20,27,.17)}
+  .screen{position:relative;display:flex;flex-direction:column;width:100%;height:844px;background:var(--bg);border-radius:30px;overflow:hidden;isolation:isolate}
+  .screen.short{height:704px}
+  .screen.tall{height:920px}
+  .appbar{flex:0 0 58px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--red);padding:0 17px;color:#fff}
+  .appbar-logo{height:29px;width:auto;display:block}
+  .appbar-link{display:inline-flex;align-items:center;gap:5px;height:40px;padding:0 7px;border:0;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:600;border-radius:8px;cursor:default}
+  .appbar-link svg{width:16px;height:16px}
+  .pagehead{flex:0 0 auto;background:#fff;padding:20px 18px 12px;border-bottom:1px solid var(--line)}
+  .pagehead-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .pagehead h2{font-size:29px;line-height:1.1;letter-spacing:-.03em;margin:0;color:var(--ink)}
+  .context{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-top:10px;font-size:15px;color:var(--ink-2)}
+  .context svg{width:17px;height:17px;color:var(--red);flex:none}
+  .context strong{font-weight:800;color:var(--ink)}
+  .context .change{margin-left:auto;border:0;background:transparent;padding:5px 0;color:var(--red);font:inherit;font-size:13px;font-weight:800;cursor:default;min-height:32px}
+  .trip-name{font-size:13px;color:var(--muted);margin:4px 0 0}
+  .tabs{flex:0 0 50px;display:grid;grid-template-columns:1fr 1fr;background:#fff;border-bottom:1px solid var(--line);padding:0 18px}
+  .tab{position:relative;border:0;background:transparent;color:var(--muted);font:inherit;font-size:16px;font-weight:700;cursor:default;min-height:50px}
+  .tab.active{color:var(--red)}
+  .tab.active:after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--red)}
+  .content{flex:1;overflow:hidden;padding:14px 18px 20px}
+  .content.scrolly{overflow-y:auto;scrollbar-width:none}
+  .content.scrolly::-webkit-scrollbar{display:none}
+  .content.pad-bottom{padding-bottom:98px}
+  .summary{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 15px 14px;margin-bottom:12px}
+  .summary-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .summary-top strong{font-size:22px;line-height:1.1;letter-spacing:-.02em}
+  .summary-top .of{font-size:14px;color:var(--muted);font-weight:600}
+  .summary-top .pending-pill{margin-left:auto}
+  .progress{height:8px;background:#e8ebee;border-radius:99px;overflow:hidden;margin:11px 0 9px}
+  .progress span{display:block;height:100%;background:var(--green);border-radius:99px}
+  .breakdown{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+  .breakdown span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+  .dot.green{background:var(--green)}
+  .dot.slate{background:#596273}
+  .dot.amber{background:var(--amber)}
+  .batch-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:1.5px solid var(--red);border-radius:10px;background:#fff;color:var(--red);font:inherit;font-size:14px;font-weight:800;padding:9px 11px;margin-bottom:10px;text-align:center;cursor:default}
+  .batch-btn svg{width:18px;height:18px;flex:none}
+  .search{position:relative;margin-bottom:12px}
+  .search input{width:100%;height:48px;border:1px solid var(--line-dark);border-radius:10px;background:#fff;padding:0 13px 0 42px;font:inherit;font-size:15px;color:var(--ink);outline:none}
+  .search input::placeholder{color:#6b7280;opacity:1}
+  .search svg{position:absolute;left:13px;top:15px;width:18px;height:18px;color:#596273}
+  .list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .student{padding:13px 14px 14px;border-bottom:1px solid var(--line)}
+  .student:last-child{border-bottom:0}
+  .student-top{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+  .student-name{font-size:17px;line-height:1.25;font-weight:750;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
+  .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 9px;font-size:13px;line-height:1.2;font-weight:800;white-space:nowrap;flex:none}
+  .pill svg{width:13px;height:13px}
+  .pill-pending{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
+  .pill-ok{background:var(--green-soft);color:var(--green);border:1px solid var(--green-line)}
+  .pill-neutral{background:var(--slate-soft);color:#3f4856;border:1px solid #d5dbe2}
+  .pill-draft{background:var(--amber-soft);color:var(--amber);border:1px dashed #d89a36}
+  .pill-locked{background:#eef1f4;color:#374151;border:1px solid #d5dbe2}
+  .pill-info{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue-line)}
+  .student-meta{display:flex;align-items:flex-start;gap:5px;margin-top:5px;font-size:13px;line-height:1.35;color:var(--muted)}
+  .student-meta svg{width:13px;height:13px;margin-top:2px;flex:none}
+  .student-meta.warn{color:var(--amber)}
+  .student-meta.info{color:var(--blue)}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .choice-btn{display:flex;align-items:center;justify-content:center;gap:5px;min-height:48px;border:1.5px solid var(--line-dark);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:16px;line-height:1.1;font-weight:750;padding:7px 5px;cursor:default}
+  .choice-btn svg{width:17px;height:17px;flex:none}
+  .choice-btn.selected.ok{background:var(--green);border-color:var(--green);color:#fff}
+  .choice-btn.selected.no{background:#3f4856;border-color:#3f4856;color:#fff}
+  .choice-btn:disabled{opacity:.5}
+  .choice.small .choice-btn{min-height:44px;font-size:14px}
+  .locked-note{display:flex;align-items:center;gap:6px;margin-top:10px;padding:9px 10px;border-radius:8px;background:#f5f6f7;color:#4b5563;font-size:13px;line-height:1.35}
+  .locked-note svg{width:14px;height:14px;flex:none}
+  .sticky{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:11px;background:#fff;border-top:1px solid var(--line);padding:11px 16px calc(11px + env(safe-area-inset-bottom));min-height:78px}
+  .sticky-copy{min-width:0;flex:1}
+  .sticky-copy strong{display:block;font-size:14px;line-height:1.2;color:var(--ink)}
+  .sticky-copy span{display:block;font-size:12px;line-height:1.3;color:var(--muted);margin-top:3px}
+  .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:50px;border:1px solid var(--red);border-radius:10px;background:var(--red);color:#fff;font:inherit;font-size:14px;font-weight:800;line-height:1.15;padding:8px 13px;text-align:center;cursor:default;flex:none;max-width:206px}
+  .btn-primary svg{width:16px;height:16px}
+  .btn-primary:disabled{background:#8a9099;border-color:#8a9099;color:#fff}
+  .btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:50px;border:1.5px solid var(--line-dark);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:750;padding:9px 14px;text-align:center;cursor:default}
+  .btn-outline.full{width:100%}
+  .banner{display:flex;align-items:flex-start;gap:9px;border-radius:10px;padding:10px 11px;margin-bottom:11px;font-size:13px;line-height:1.4}
+  .banner svg{width:17px;height:17px;margin-top:1px;flex:none}
+  .banner strong{display:block;font-size:13px}
+  .banner span{display:block;margin-top:1px}
+  .banner.warn{background:var(--amber-soft);border:1px solid var(--amber-line);color:#6b3d0a}
+  .banner.error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+  .banner.info{background:var(--blue-soft);border:1px solid var(--blue-line);color:#1e3a8a}
+  .banner.offline{background:#374151;border:1px solid #374151;color:#fff}
+  .banner.offline svg{color:#fff}
+  .banner .link{border:0;background:transparent;padding:0;color:inherit;font:inherit;font-weight:800;text-decoration:underline;cursor:default}
+  .selector{display:flex;align-items:center;gap:11px;width:100%;min-height:58px;border:1px solid var(--line-dark);border-radius:11px;background:#fff;padding:9px 12px;margin-bottom:12px;text-align:left;cursor:default}
+  .selector-icon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:var(--red-soft);color:var(--red);flex:none}
+  .selector-icon svg{width:18px;height:18px}
+  .selector-copy{min-width:0;flex:1}
+  .selector-copy small{display:block;font-size:11px;line-height:1.2;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .selector-copy strong{display:block;font-size:15px;line-height:1.3;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .selector>svg{width:18px;height:18px;color:#596273;flex:none}
+  .activity-head{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px}
+  .activity-head h3{font-size:20px;line-height:1.2;letter-spacing:-.02em;margin:0;color:var(--ink)}
+  .activity-head p{font-size:13px;color:var(--muted);margin:5px 0 0}
+  .activity-head .activity-context{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--ink-2)}
+  .activity-head .activity-context svg{width:15px;height:15px;color:var(--red)}
+  .review-head{background:#fff;padding:14px 18px 13px;border-bottom:1px solid var(--line)}
+  .back-link{display:inline-flex;align-items:center;gap:5px;min-height:36px;border:0;background:transparent;color:var(--red);font:inherit;font-size:13px;font-weight:800;padding:0;cursor:default}
+  .back-link svg{width:16px;height:16px}
+  .review-head h2{font-size:26px;line-height:1.1;letter-spacing:-.03em;margin:5px 0 0}
+  .review-head p{font-size:13px;color:var(--muted);margin:5px 0 0}
+  .review-count{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:11px}
+  .review-count strong{font-size:16px}
+  .review-count span{font-size:13px;color:var(--muted);text-align:right}
+  .review-row{padding:11px 14px 12px;border-bottom:1px solid var(--line)}
+  .review-row:last-child{border-bottom:0}
+  .review-row .student-name{font-size:15px}
+  .review-row .choice{margin-top:8px;gap:7px}
+  .review-row .choice-btn{min-height:44px;font-size:14px}
+  .warning{display:flex;align-items:flex-start;gap:8px;background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:10px;padding:10px 11px;margin-top:12px;font-size:13px;line-height:1.4;color:#6b3d0a}
+  .warning svg{width:17px;height:17px;margin-top:1px;flex:none}
+  .warning strong{display:block;font-size:13px}
+  .confirm-sticky{position:absolute;left:0;right:0;bottom:0;z-index:3;background:#fff;border-top:1px solid var(--line);padding:11px 16px calc(11px + env(safe-area-inset-bottom))}
+  .confirm-sticky .btn-primary{width:100%;max-width:none;min-height:52px;font-size:15px}
+  .confirm-sticky p{font-size:11px;line-height:1.3;color:var(--muted);text-align:center;margin:6px 0 0}
+  .success-wrap{flex:1;display:flex;flex-direction:column;padding:26px 22px 22px;overflow:hidden}
+  .success-icon{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--green-soft);border:1px solid var(--green-line);color:var(--green);margin:4px auto 16px}
+  .success-icon svg{width:32px;height:32px}
+  .success-wrap h2{font-size:27px;line-height:1.1;letter-spacing:-.03em;text-align:center;margin:0 0 7px}
+  .success-wrap .lead{font-size:15px;line-height:1.5;text-align:center;color:var(--muted);margin:0 auto 18px;max-width:300px}
+  .success-list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:13px}
+  .success-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line)}
+  .success-item:last-child{border-bottom:0}
+  .success-item strong{font-size:14px;line-height:1.3}
+  .success-item .pill{font-size:12px;padding:4px 7px}
+  .success-note{display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.45;color:var(--muted);margin:0 0 16px}
+  .success-note svg{width:15px;height:15px;flex:none;margin-top:2px}
+  .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:25px 26px;min-height:360px}
+  .empty-icon{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--muted);margin-bottom:15px}
+  .empty-icon svg{width:27px;height:27px}
+  .empty h3{font-size:20px;line-height:1.2;margin:0 0 7px;letter-spacing:-.02em}
+  .empty p{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 17px;max-width:290px}
+  .empty .btn-outline{min-height:48px;font-size:14px;max-width:290px;width:100%}
+  .empty.small{padding:20px 20px}
+  .skeleton{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .sk-row{padding:15px;border-bottom:1px solid var(--line)}
+  .sk-row:last-child{border-bottom:0}
+  .sk-line{height:13px;border-radius:6px;background:#e8ebee;margin-bottom:9px}
+  .sk-line.w60{width:60%}
+  .sk-line.w40{width:40%}
+  .sk-line.w85{width:85%}
+  .sk-btn{height:44px;border-radius:9px;background:#eef1f4;margin-top:11px}
+  .loading-label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:10px}
+  .spinner{width:16px;height:16px;border:2px solid #d5dbe2;border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .detail-list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
+  .detail-row{display:flex;justify-content:space-between;gap:12px;padding:10px 13px;border-bottom:1px solid var(--line)}
+  .detail-row:last-child{border-bottom:0}
+  .detail-row span:first-child{color:var(--muted)}
+  .detail-row span:last-child{text-align:right;font-weight:650;color:var(--ink)}
+  .caption{max-width:390px;margin:13px auto 0;font-size:13px;line-height:1.55;color:var(--muted)}
+  .caption strong{color:var(--ink-2);font-weight:750}
+  .caption .rule{display:block;margin-top:5px;color:var(--ink-2);font-size:12px;line-height:1.45}
+  .spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .spec-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+  .spec-card h3{font-size:17px;margin:0 0 12px;letter-spacing:-.01em}
+  .spec-card p{font-size:14px;line-height:1.55;color:var(--muted);margin:0 0 10px}
+  .spec-card p:last-child{margin-bottom:0}
+  .swatches{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+  .swatch{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;color:var(--muted);background:#fafbfc}
+  .swatch i{width:16px;height:16px;border-radius:4px;display:inline-block;border:1px solid rgba(0,0,0,.08)}
+  .checklist{list-style:none;padding:0;margin:0}
+  .checklist li{position:relative;padding-left:24px;margin-bottom:8px;font-size:14px;line-height:1.5;color:var(--muted)}
+  .checklist li:before{content:"✓";position:absolute;left:0;top:0;color:var(--green);font-weight:800}
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table.spec{width:100%;border-collapse:collapse;font-size:13px;line-height:1.5;min-width:720px}
+  table.spec th{text-align:left;background:#f7f8f9;color:var(--ink-2);font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:11px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.spec td{padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--muted)}
+  table.spec tr:last-child td{border-bottom:0}
+  table.spec td strong{color:var(--ink);font-weight:700}
+  .priority{display:inline-flex;align-items:center;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800;white-space:nowrap}
+  .priority.critical{background:#fee2e2;color:#991b1b}
+  .priority.high{background:#ffedd5;color:#9a3412}
+  .priority.medium{background:#fef3c7;color:#854d0e}
+  .priority.low{background:#e5e7eb;color:#374151}
+  .note{background:#fff;border-left:3px solid var(--red);padding:15px 18px;border-radius:0 10px 10px 0;font-size:14px;line-height:1.6;color:var(--ink-2);margin:18px 0}
+  .footer{margin-top:60px;padding-top:22px;border-top:1px solid #cfd4da;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  @media(max-width:980px){
+    .board{padding:0 18px 60px}
+    .cover{margin:0 -18px;padding:36px 24px 34px}
+    .cover h1{margin-top:32px}
+    .principles{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .spec-grid{grid-template-columns:1fr}
+    .section-head{display:block}
+    .grid-screens{grid-template-columns:1fr;gap:34px}
+    .screen-card{max-width:430px;margin:0 auto;width:100%}
+  }
+  @media(max-width:520px){
+    body{font-size:15px}
+    .board{padding:0 10px 44px}
+    .cover{margin:0 -10px;padding:28px 18px}
+    .cover-logo{height:30px}
+    .cover-tag{font-size:10px;padding:5px 9px}
+    .cover h1{font-size:34px;margin-top:26px}
+    .cover p{font-size:15px}
+    .cover-meta{font-size:12px;gap:8px 16px}
+    .principles{grid-template-columns:1fr}
+    .section{padding-top:44px}
+    .phone{border-radius:30px;padding:7px;max-width:390px}
+    .screen{height:820px;border-radius:24px}
+    .screen.short{height:690px}
+    .screen.tall{height:900px}
+    .phone{max-width:390px}
+    .grid-screens{min-width:0}
+    .screen-card{max-width:390px}
+    .caption{max-width:390px}
+    .appbar{padding:0 14px}
+    .pagehead{padding:17px 15px 11px}
+    .pagehead h2{font-size:27px}
+    .content{padding:12px 14px 18px}
+    .sticky{padding-left:13px;padding-right:13px;gap:8px}
+    .sticky-copy strong{font-size:13px}
+    .sticky-copy span{font-size:11px}
+    .btn-primary{font-size:13px;padding:7px 10px;max-width:190px}
+    .review-head{padding:12px 15px 11px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="board">
+<section class="cover" aria-labelledby="cover-title">
+  <div class="cover-top">
+    <img class="cover-logo" src="logo-roxana-blanco.png" alt="Viajes Roxana">
+    <span class="cover-tag">Propuesta UX/UI · Módulo Encargado</span>
+  </div>
+  <h1 id="cover-title">Asistencia del viaje y de cada actividad</h1>
+  <p>Rediseño Mobile First del módulo actual "Control de subgrupos". Un flujo para que un encargado identifique a sus alumnos, registre la asistencia y sepa con certeza qué quedó guardado.</p>
+  <div class="cover-meta">
+    <span><strong>Vista prioritaria:</strong> 360–430 px</span>
+    <span><strong>Roles:</strong> Encargado (padre, profesor, coordinador, autorizado)</span>
+    <span><strong>Regla central:</strong> confirmado queda bloqueado para el encargado</span>
+    <span><strong>Estado:</strong> diseño documentado, sin cambios de código ni base de datos</span>
+  </div>
+</section>
+<section class="section" id="principios">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Principios aplicados</p>
+      <h2>Menos decisiones, más claridad</h2>
+      <p class="section-intro">El rediseño elimina la mezcla de asistencia del viaje y asistencia por actividad, separa la selección provisional del registro guardado y reserva el rojo institucional para la identidad y la acción principal.</p>
+    </div>
+  </div>
+  <div class="principles">
+    <article class="principle">
+      <span class="num">1</span>
+      <h3>Una tarea por vista</h3>
+      <p>La navegación principal tiene solo dos opciones: Viaje y Actividades. No hay filtros combinados ni listas que mezclen contextos.</p>
+    </article>
+    <article class="principle">
+      <span class="num">2</span>
+      <h3>Provisional vs guardado</h3>
+      <p>La selección se ve como "Sin guardar". El registro aparece como "Confirmado" solo después de la respuesta del servidor.</p>
+    </article>
+    <article class="principle">
+      <span class="num">3</span>
+      <h3>Acción grupal segura</h3>
+      <p>Se marcan todos los pendientes y la revisión lista cada alumno afectado antes de confirmar.</p>
+    </article>
+    <article class="principle">
+      <span class="num">4</span>
+      <h3>Accesible por defecto</h3>
+      <p>Texto mínimo 16 px, botones mínimo 48 × 48 px, contraste AA, icono + texto y sin gestos complejos.</p>
+    </article>
+  </div>
+  <div class="legend">
+    <span><span class="dot amber"></span>Pendiente o sin guardar</span>
+    <span><span class="dot green"></span>Viajó / Asistió</span>
+    <span><span class="dot slate"></span>No viajó / No asistió</span>
+    <span><span class="pill pill-locked">Confirmado</span> Bloqueado para el encargado</span>
+    <span><span class="pill pill-info">Actualizado por administración</span> Cambio administrativo</span>
+  </div>
+</section>
+<section class="section" id="flujo">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Entregable B · Flujo principal</p>
+      <h2>Pantallas móviles clave</h2>
+      <p class="section-intro">Los recuadros representan pantallas de 390 px. Cada pantalla es estática para documentar el estado; la aplicación real debe mantener las selecciones en memoria y no refrescarlas mientras haya cambios sin guardar.</p>
+    </div>
+  </div>
+  <div class="grid-screens flow-grid" id="flowScreens"></div>
+</section>
+<section class="section" id="estados">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Entregable B · Estados</p>
+      <h2>Estados que deben diseñarse</h2>
+      <p class="section-intro">Cada estado explica qué sucede y qué puede hacer el usuario. Ninguno presenta un registro como guardado hasta que el servidor confirme la persistencia.</p>
+    </div>
+  </div>
+  <div class="grid-screens" id="stateScreens"></div>
+</section>
+<section class="section" id="especificaciones">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Especificaciones de implementación</p>
+      <h2>Criterios visuales, táctiles y accesibles</h2>
+      <p class="section-intro">Estas especificaciones mantienen la identidad de Viajes Roxana y evitan sombras, degradados y componentes decorativos en la interfaz.</p>
+    </div>
+  </div>
+  <div class="spec-grid">
+    <article class="spec-card">
+      <h3>Colores</h3>
+      <div class="swatches">
+        <span class="swatch"><i style="background:#b9272d"></i>Rojo institucional · #B9272D</span>
+        <span class="swatch"><i style="background:#8f1f24"></i>Rojo hover · #8F1F24</span>
+        <span class="swatch"><i style="background:#1f2937"></i>Gris oscuro · #1F2937</span>
+        <span class="swatch"><i style="background:#f4f5f6;border:1px solid #d1d5db"></i>Superficie neutra · #F4F5F6</span>
+        <span class="swatch"><i style="background:#15803d"></i>Éxito · #15803D</span>
+        <span class="swatch"><i style="background:#a34d08"></i>Pendiente · #A34D08</span>
+        <span class="swatch"><i style="background:#3f4856"></i>No viajó · #3F4856</span>
+        <span class="swatch"><i style="background:#1d4ed8"></i>Información · #1D4ED8</span>
+      </div>
+      <p>El rojo se reserva para la barra superior, el título, la pestaña activa y la acción principal. Los estados negativos usan gris oscuro para no parecer error.</p>
+    </article>
+    <article class="spec-card">
+      <h3>Tipografía y espaciado</h3>
+      <p>Contenido principal mínimo 16 px. Nombres de alumno 17 px con peso 750. Botones 16 px. Textos auxiliares 13–14 px.</p>
+      <p>Padding horizontal 18 px, separación entre filas 1 px, separación entre grupos 12 px y margen inferior de 98 px cuando hay barra fija.</p>
+      <p>Familia base Figtree o equivalente del sistema, sin fuentes decorativas.</p>
+    </article>
+    <article class="spec-card">
+      <h3>Objetivos táctiles</h3>
+      <ul class="checklist">
+        <li>Botones de elección: 48 × 48 px mínimo.</li>
+        <li>Botón principal de confirmación: 50–52 px de alto.</li>
+        <li>Búsqueda: 48 px de alto.</li>
+        <li>Pestañas: 50 px de alto.</li>
+        <li>Separación mínima entre controles: 8 px.</li>
+        <li>Sin gestos de deslizamiento obligatorios.</li>
+      </ul>
+    </article>
+    <article class="spec-card">
+      <h3>Accesibilidad</h3>
+      <ul class="checklist">
+        <li>Cada fila es un grupo de opciones con aria-label con el nombre del alumno.</li>
+        <li>Estados con icono + texto, no solo color.</li>
+        <li>Mensajes de éxito con role="status" y errores con role="alert".</li>
+        <li>Foco visible de 3 px con contraste AA.</li>
+        <li>Zoom hasta 200 % sin pérdida de información.</li>
+        <li>WhatsApp no debe superponerse a la barra fija.</li>
+      </ul>
+    </article>
+    <article class="spec-card">
+      <h3>Navegación propuesta</h3>
+      <p>Dos pestañas de texto: Viaje y Actividades. No se ocultan en menús. El selector de bus o subgrupo se muestra como texto con "Cambiar" solo cuando el encargado tiene más de un grupo.</p>
+      <p>El selector de actividad usa una lista nativa o un campo grande de 58 px, no un menú oculto.</p>
+    </article>
+    <article class="spec-card">
+      <h3>Adaptación a escritorio</h3>
+      <p>La aplicación puede mantener una columna central de 640–720 px. No se añaden paneles, estadísticas ni filtros nuevos solo por tener espacio disponible.</p>
+      <p>La barra superior institucional conserva el logotipo y el acceso de perfil.</p>
+    </article>
+  </div>
+  <div class="note">
+    La confirmación es el único punto de persistencia. Antes de ese punto, todo es selección local. Después de esa respuesta, la fila queda bloqueada para el encargado y solo administración puede corregirla.
+  </div>
+</section>
+
+<div class="footer">
+  <span>Viajes Roxana · Propuesta UX/UI para el módulo de asistencia del rol Encargado</span>
+  <span>Documento de diseño · No modifica código, permisos, base de datos ni registros</span>
+</div>
+</div>
+<script>
+const busIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h13a3 3 0 0 1 3 3v8H4V6Z"/><path d="M4 11h16M7 17v2M17 17v2"/></svg>';
+const helpIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 4"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></svg>';
+const searchIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const infoIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+const usersIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+const calendarIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+const emptyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>';
+const warnIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.3 3.86 1.82 18a2 2 0 0 0 1.72 3h16.92a2 2 0 0 0 1.72-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>';
+const offlineIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0 1 19 12.58M5 12.58a10.94 10.94 0 0 1 5.17-2.39M10.71 5.05A16 16 0 0 1 22.58 9M1.42 9a16 16 0 0 1 4.7-2.88M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>';
+const successIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 10"/></svg>';
+const backIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+const chevronIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+function appbar() {
+  return '<div class="appbar"><img class="appbar-logo" src="logo-roxana-blanco.png" alt="Viajes Roxana"><button class="appbar-link" type="button" aria-label="Ayuda">' + helpIcon + 'Ayuda</button></div>';
+}
+function pagehead(context, trip, change) {
+  const changeBtn = change ? '<button class="change" type="button">Cambiar</button>' : '';
+  return '<div class="pagehead"><div class="pagehead-row"><h2>Asistencia</h2></div><div class="context">' + busIcon + '<strong>' + context + '</strong>' + changeBtn + '</div><p class="trip-name">' + trip + '</p></div>';
+}
+function tabs(active) {
+  return '<div class="tabs" role="tablist"><button class="tab ' + (active === 'trip' ? 'active' : '') + '" type="button" role="tab" aria-selected="' + (active === 'trip') + '">Viaje</button><button class="tab ' + (active === 'act' ? 'active' : '') + '" type="button" role="tab" aria-selected="' + (active === 'act') + '">Actividades</button></div>';
+}
+function summary(done, total, pending, okText, noText) {
+  const pct = Math.round(done / total * 100);
+  return '<div class="summary"><div class="summary-top"><strong>' + done + ' de ' + total + '</strong><span class="of">registrados</span><span class="pending-pill pill pill-pending"><span class="dot amber"></span>' + pending + ' pendientes</span></div><div class="progress" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + total + '"><span style="width:' + pct + '%"></span></div><div class="breakdown"><span><span class="dot green"></span>' + okText + '</span><span><span class="dot slate"></span>' + noText + '</span></div></div>';
+}
+function batch(text) {
+  return '<button class="batch-btn" type="button">' + usersIcon + text + '</button>';
+}
+function search(ph) {
+  return '<div class="search">' + searchIcon + '<input type="search" value="" placeholder="' + ph + '" aria-label="' + ph + '"></div>';
+}
+function list(rows) {
+  return '<div class="list">' + rows + '</div>';
+}
+function noteIcon(type) {
+  if (type === 'draft') return '<span class="dot amber"></span>';
+  if (type === 'admin') return infoIcon;
+  return lockIcon;
+}
+function studentRow(opts) {
+  const noteClass = opts.noteType === 'draft' ? 'warn' : opts.noteType === 'admin' ? 'info' : '';
+  const noteHtml = opts.note ? '<div class="student-meta ' + noteClass + '">' + noteIcon(opts.noteType || '') + ' ' + opts.note + '</div>' : '';
+  let choiceHtml = '';
+  if (opts.editable) {
+    choiceHtml = '<div class="choice"><button class="choice-btn ' + (opts.selected1 ? 'selected ok' : '') + '" type="button" aria-pressed="' + (opts.selected1 || false) + '">✓ ' + (opts.choice1 || 'Viajó') + '</button><button class="choice-btn ' + (opts.selected2 ? 'selected no' : '') + '" type="button" aria-pressed="' + (opts.selected2 || false) + '">− ' + (opts.choice2 || 'No viajó') + '</button></div>';
+  } else {
+    const icon = opts.noteType === 'admin' ? infoIcon : lockIcon;
+    choiceHtml = '<div class="locked-note ' + (opts.noteType === 'admin' ? 'info' : '') + '">' + icon + ' ' + opts.note + '</div>';
+  }
+  const meta = opts.editable ? noteHtml : '';
+  return '<div class="student"><div class="student-top"><div><div class="student-name">' + opts.name + '</div>' + meta + '</div><span class="pill ' + opts.statusClass + '">' + opts.status + '</span></div>' + choiceHtml + '</div>';
+}
+function sticky(count, offline) {
+  const btn = offline ? '<button class="btn-primary" type="button" disabled>Sin conexión</button>' : '<button class="btn-primary" type="button">Revisar y confirmar</button>';
+  const copy = offline ? '<strong>Sin conexión</strong><span>No se puede guardar. Las selecciones siguen aquí.</span>' : '<strong>' + count + ' cambio' + (count === 1 ? '' : 's') + ' sin guardar</strong><span>Se guardarán al confirmar</span>';
+  return '<div class="sticky">' + (offline ? '<div class="banner offline" style="margin:0;flex:1"><span>Sin conexión. Puedes revisar, pero no guardar.</span></div>' : '<div class="sticky-copy">' + copy + '</div>' + btn) + '</div>';
+}
+function reviewRow(name, s1, s2, c1, c2) {
+  return '<div class="review-row"><div class="student-top"><div class="student-name">' + name + '</div></div><div class="choice small"><button class="choice-btn ' + (s1 ? 'selected ok' : '') + '" type="button" aria-pressed="' + s1 + '">✓ ' + c1 + '</button><button class="choice-btn ' + (s2 ? 'selected no' : '') + '" type="button" aria-pressed="' + s2 + '">− ' + c2 + '</button></div></div>';
+}
+function reviewScreen(opts) {
+  const rows = opts.rows.map(function (r) { return reviewRow(r.name, r.s1, r.s2, opts.c1, opts.c2); }).join('');
+  return appbar() + '<div class="review-head"><button class="back-link" type="button">' + backIcon + 'Volver a la lista</button><h2>Revisar registro</h2><p>' + opts.context + '</p></div><div class="content scrolly pad-bottom"><div class="review-count"><strong>' + opts.total + ' alumnos seleccionados</strong><span>' + opts.okCount + ' ' + opts.okWord + ' · ' + opts.noCount + ' ' + opts.noWord + '</span></div><div class="list">' + rows + '</div><div class="warning">' + warnIcon + '<div><strong>Al confirmar, estos registros quedarán bloqueados.</strong><span>Solo administración podrá corregirlos. Revisa las excepciones antes de continuar.</span></div></div></div><div class="confirm-sticky"><button class="btn-primary" type="button">' + opts.confirmText + '</button><p>No podrás cambiarlos después.</p></div>';
+}
+function selector(title, subtitle) {
+  return '<button class="selector" type="button"><span class="selector-icon">' + calendarIcon + '</span><span class="selector-copy"><small>Actividad</small><strong>' + title + '</strong>' + (subtitle ? '<span style="display:block;font-size:12px;color:#a34d08;font-weight:700;margin-top:2px">' + subtitle + '</span>' : '') + '</span>' + chevronIcon + '</button>';
+}
+function activityHead(title, when, context) {
+  return '<div class="activity-head"><h3>' + title + '</h3><p>' + when + '</p><div class="activity-context">' + busIcon + context + '</div></div>';
+}
+function emptyState(icon, title, text, btn) {
+  return '<div class="empty"><div class="empty-icon">' + icon + '</div><h3>' + title + '</h3><p>' + text + '</p><button class="btn-outline full" type="button">' + btn + '</button></div>';
+}
+function stateScreen(html, size) {
+  return appbar() + html;
+}
+function screenCard(num, label, detail, html, size) {
+  const sizeClass = size === 'short' ? 'short' : size === 'tall' ? 'tall' : '';
+  return '<article class="screen-card"><div class="card-label"><b>' + num + '</b><span>' + label + '</span><em>' + detail + '</em></div><div class="phone"><div class="screen ' + sizeClass + '">' + html + '</div></div><p class="caption"><strong>' + label + '.</strong> ' + detail + '</p></article>';
+}
+
+const flowScreens = [
+  {
+    label: 'Viaje · inicio',
+    detail: 'Estado inicial. Ninguna selección provisional, por eso no hay barra de confirmación.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom">' + summary(18, 24, 6, 'Viajaron 16', 'No viajaron 2') + batch('Marcar los 6 pendientes como Viajaron') + search('Buscar alumno por nombre') + list([
+      studentRow({name:'María Fernández López', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Diego Ramírez Soto', status:'Viajó', statusClass:'pill-ok', note:'Confirmado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Lucía Torres Vega', status:'No viajó', statusClass:'pill-neutral', note:'Confirmado 10:39 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Andrés Paredes Ruiz', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + '</div>'
+  },
+  {
+    label: 'Viaje · selección individual',
+    detail: 'Registrar individualmente es tocar Viajó o No viajó. La barra aparece solo cuando hay cambios sin guardar.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom">' + summary(18, 24, 6, 'Viajaron 16', 'No viajaron 2') + batch('Marcar los 6 pendientes como Viajaron') + search('Buscar alumno por nombre') + list([
+      studentRow({name:'María Fernández López', status:'Sin guardar', statusClass:'pill-draft', note:'Se guardará al confirmar', noteType:'draft', editable:true, selected1:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Diego Ramírez Soto', status:'Viajó', statusClass:'pill-ok', note:'Confirmado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Lucía Torres Vega', status:'No viajó', statusClass:'pill-neutral', note:'Confirmado 10:39 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Andrés Paredes Ruiz', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + sticky(1) + '</div>'
+  },
+  {
+    label: 'Viaje · acción grupal',
+    detail: 'Marcar todos los pendientes selecciona únicamente a los no registrados. Los confirmados no se tocan.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom">' + summary(18, 24, 6, 'Viajaron 16', 'No viajaron 2') + batch('6 pendientes ya seleccionados') + search('Buscar alumno por nombre') + list([
+      studentRow({name:'María Fernández López', status:'Sin guardar', statusClass:'pill-draft', note:'Se guardará al confirmar', noteType:'draft', editable:true, selected1:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Andrés Paredes Ruiz', status:'Sin guardar', statusClass:'pill-draft', note:'Se guardará al confirmar', noteType:'draft', editable:true, selected1:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Sofía Mendoza Díaz', status:'Sin guardar', statusClass:'pill-draft', note:'Se guardará al confirmar', noteType:'draft', editable:true, selected1:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Diego Ramírez Soto', status:'Viajó', statusClass:'pill-ok', note:'Confirmado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + sticky(6) + '</div>'
+  },
+  {
+    label: 'Revisar y confirmar',
+    detail: 'La revisión muestra cada alumno afectado y permite cambiar excepciones antes de confirmar. No se oculta a nadie.',
+    html: reviewScreen({context:'Viaje · Bus 3 · Grupo A', total:6, okCount:5, noCount:1, okWord:'Viajaron', noWord:'No viajaron', c1:'Viajó', c2:'No viajó', confirmText:'Confirmar y guardar 6 registros', rows:[
+      {name:'María Fernández López', s1:true, s2:false},
+      {name:'Andrés Paredes Ruiz', s1:true, s2:false},
+      {name:'Sofía Mendoza Díaz', s1:true, s2:false},
+      {name:'Javier Quispe Huamán', s1:false, s2:true},
+      {name:'Camila Rojas Pérez', s1:true, s2:false},
+      {name:'Bruno Castro León', s1:true, s2:false}
+    ]})
+  },
+  {
+    label: 'Guardado y bloqueado',
+    detail: 'El estado confirmado aparece solo después de la respuesta del servidor. La fila queda bloqueada para el encargado.',
+    html: appbar() + '<div class="success-wrap"><div class="success-icon">' + successIcon + '</div><h2>Asistencia guardada</h2><p class="lead">6 registros guardados. Ya no se pueden editar desde tu cuenta.</p><div class="success-list"><div class="success-item"><strong>María Fernández López</strong><span class="pill pill-ok">✓ Viajó</span></div><div class="success-item"><strong>Andrés Paredes Ruiz</strong><span class="pill pill-ok">✓ Viajó</span></div><div class="success-item"><strong>Javier Quispe Huamán</strong><span class="pill pill-neutral">− No viajó</span></div></div><div class="success-note">' + infoIcon + '<span>Si hay un error, solo administración puede corregirlo. Contacta a la agencia si necesitas un cambio.</span></div><button class="btn-outline full" type="button">Volver a la lista</button></div>'
+  },
+  {
+    label: 'Actividades · inicio',
+    detail: 'Cada actividad tiene su propia asistencia. Registrar aquí no cambia la asistencia del viaje ni la de otra actividad.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('act') + '<div class="content scrolly pad-bottom">' + selector('City Tour · Vie 14 nov · 09:00', '') + activityHead('City Tour', 'Viernes 14 de noviembre · 09:00', 'Bus 3 · Grupo A') + summary(12, 17, 5, 'Asistieron 10', 'No asistieron 2') + batch('Marcar los 5 pendientes como Asistieron') + search('Buscar alumno por nombre') + list([
+      studentRow({name:'María Fernández López', status:'Asistió', statusClass:'pill-ok', note:'Confirmado 11:02 · bloqueado', noteType:'locked', editable:false, choice1:'Asistió', choice2:'No asistió'}),
+      studentRow({name:'Andrés Paredes Ruiz', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Asistió', choice2:'No asistió'}),
+      studentRow({name:'Lucía Torres Vega', status:'No asistió', statusClass:'pill-neutral', note:'Confirmado 10:58 · bloqueado', noteType:'locked', editable:false, choice1:'Asistió', choice2:'No asistió'}),
+      studentRow({name:'Sofía Mendoza Díaz', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Asistió', choice2:'No asistió'})
+    ].join('')) + '</div>'
+  },
+  {
+    label: 'Actividades · revisar',
+    detail: 'La revisión de una actividad repite el mismo flujo que el viaje, pero solo afecta a esa actividad.',
+    html: reviewScreen({context:'Actividad City Tour · Bus 3 · Grupo A', total:5, okCount:4, noCount:1, okWord:'Asistieron', noWord:'No asistieron', c1:'Asistió', c2:'No asistió', confirmText:'Confirmar y guardar 5 registros', rows:[
+      {name:'Andrés Paredes Ruiz', s1:true, s2:false},
+      {name:'Sofía Mendoza Díaz', s1:true, s2:false},
+      {name:'Javier Quispe Huamán', s1:false, s2:true},
+      {name:'Camila Rojas Pérez', s1:true, s2:false},
+      {name:'Bruno Castro León', s1:true, s2:false}
+    ]})
+  }
+];
+
+const stateScreens = [
+  {
+    label: 'Pendiente de registro',
+    detail: 'Pendiente no es un resultado; indica que todavía no existe una decisión registrada.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom">' + summary(0, 24, 24, 'Viajaron 0', 'No viajaron 0') + batch('Marcar los 24 pendientes como Viajaron') + search('Buscar alumno por nombre') + list([
+      studentRow({name:'María Fernández López', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Diego Ramírez Soto', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Lucía Torres Vega', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + '</div>',
+    size: ''
+  },
+  {
+    label: 'Asistencia registrada',
+    detail: 'El estado aparece solo después de la respuesta del servidor, con hora y bloqueo.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom"><div class="banner info">' + infoIcon + '<div><strong>Asistencia guardada.</strong><span>2 registros guardados a las 10:42.</span></div></div>' + summary(2, 24, 22, 'Viajaron 2', 'No viajaron 0') + list([
+      studentRow({name:'María Fernández López', status:'Viajó', statusClass:'pill-ok', note:'Registrado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Diego Ramírez Soto', status:'Viajó', statusClass:'pill-ok', note:'Registrado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + '</div>',
+    size: ''
+  },
+  {
+    label: 'Confirmado y bloqueado',
+    detail: 'La fila no muestra opciones. El bloqueo es visual y debe reforzarse en el servidor.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom">' + summary(24, 24, 0, 'Viajaron 22', 'No viajaron 2') + list([
+      studentRow({name:'María Fernández López', status:'Viajó', statusClass:'pill-ok', note:'Confirmado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Lucía Torres Vega', status:'No viajó', statusClass:'pill-neutral', note:'Confirmado 10:39 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + '</div>',
+    size: ''
+  },
+  {
+    label: 'Actividad no habilitada',
+    detail: 'La actividad existe, pero no está disponible para registrar. El encargado no puede habilitarla.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('act') + '<div class="content">' + selector('City Tour · Vie 14 nov · 09:00', 'Aún no habilitada') + emptyState(lockIcon, 'Esta actividad aún no está habilitada', 'Podrás registrar asistencia cuando administración la habilite. Mientras tanto, puedes seguir con el viaje.', 'Elegir otra actividad') + '</div>',
+    size: 'short'
+  },
+  {
+    label: 'Sin actividades disponibles',
+    detail: 'No hay actividades habilitadas para este viaje. El encargado no crea ni habilita actividades.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('act') + '<div class="content"><button class="selector" type="button" disabled style="opacity:.65"><span class="selector-icon">' + calendarIcon + '</span><span class="selector-copy"><small>Actividad</small><strong>No hay actividades</strong></span></button>' + emptyState(calendarIcon, 'No hay actividades disponibles', 'Administración todavía no habilitó actividades para este viaje. Cuando lo haga, aparecerán aquí.', 'Volver a Viaje') + '</div>',
+    size: 'short'
+  },
+  {
+    label: 'Sin alumnos asignados',
+    detail: 'No hay acciones disponibles. Se explica el siguiente paso y cómo contactar a la agencia.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content">' + emptyState(emptyIcon, 'No tienes alumnos asignados', 'Administración debe asignar alumnos a tu bus. Si crees que es un error, contacta a la agencia.', 'Contactar a la agencia') + '</div>',
+    size: 'short'
+  },
+  {
+    label: 'Sin resultados de búsqueda',
+    detail: 'La búsqueda es opcional y solo filtra nombres. No se confunde con un error de carga.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content"><div class="search">' + searchIcon + '<input type="search" value="Javier" aria-label="Buscar alumno por nombre"></div><div class="empty small"><div class="empty-icon">' + searchIcon + '</div><h3>No encontramos ese nombre</h3><p>Revisa cómo se escribe o borra la búsqueda.</p><button class="btn-outline full" type="button">Borrar búsqueda</button></div></div>',
+    size: 'short'
+  },
+  {
+    label: 'Guardando información',
+    detail: 'La barra muestra progreso y bloquea la edición. No se muestra éxito hasta la respuesta.',
+    html: reviewScreen({context:'Viaje · Bus 3 · Grupo A', total:6, okCount:5, noCount:1, okWord:'Viajaron', noWord:'No viajaron', c1:'Viajó', c2:'No viajó', confirmText:'Guardando…', rows:[
+      {name:'María Fernández López', s1:true, s2:false},
+      {name:'Andrés Paredes Ruiz', s1:true, s2:false},
+      {name:'Sofía Mendoza Díaz', s1:true, s2:false},
+      {name:'Javier Quispe Huamán', s1:false, s2:true},
+      {name:'Camila Rojas Pérez', s1:true, s2:false},
+      {name:'Bruno Castro León', s1:true, s2:false}
+    ]}).replace('<div class="confirm-sticky"><button class="btn-primary" type="button">Guardando…</button><p>No podrás cambiarlos después.</p></div>', '<div class="banner warn" style="margin:10px 16px 0"><span class="spinner"></span><div><strong>Guardando…</strong><span>No cierres esta pantalla.</span></div></div><div class="confirm-sticky"><button class="btn-primary" type="button" disabled><span class="spinner" style="border-top-color:#fff;border-color:rgba(255,255,255,.35)"></span>Guardando…</button><p>No podrás cambiarlos después.</p></div>')
+  },
+  {
+    label: 'Error al guardar',
+    detail: 'Las selecciones se conservan. No se guardó ningún cambio y se puede reintentar.',
+    html: reviewScreen({context:'Viaje · Bus 3 · Grupo A', total:6, okCount:5, noCount:1, okWord:'Viajaron', noWord:'No viajaron', c1:'Viajó', c2:'No viajó', confirmText:'Reintentar', rows:[
+      {name:'María Fernández López', s1:true, s2:false},
+      {name:'Andrés Paredes Ruiz', s1:true, s2:false},
+      {name:'Sofía Mendoza Díaz', s1:true, s2:false},
+      {name:'Javier Quispe Huamán', s1:false, s2:true},
+      {name:'Camila Rojas Pérez', s1:true, s2:false},
+      {name:'Bruno Castro León', s1:true, s2:false}
+    ]}).replace('<div class="warning">' + warnIcon, '<div class="banner error">' + warnIcon + '<div><strong>No se pudo guardar.</strong><span>No se guardó ningún cambio. Revisa tu conexión y vuelve a intentarlo.</span></div></div><div class="warning">' + warnIcon)
+  },
+  {
+    label: 'Sin conexión a internet',
+    detail: 'Sin conexión se puede revisar, pero no guardar. Las selecciones siguen en la pantalla.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom"><div class="banner offline">' + offlineIcon + '<div><strong>Sin conexión.</strong><span>No se pueden guardar cambios. Tus selecciones siguen en esta pantalla.</span></div><button class="link" type="button">Reintentar</button></div>' + summary(18, 24, 6, 'Viajaron 16', 'No viajaron 2') + list([
+      studentRow({name:'María Fernández López', status:'Sin guardar', statusClass:'pill-draft', note:'Se guardará al confirmar', noteType:'draft', editable:true, selected1:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Diego Ramírez Soto', status:'Viajó', statusClass:'pill-ok', note:'Confirmado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + sticky(1, true) + '</div>',
+    size: ''
+  },
+  {
+    label: 'Datos no sincronizados',
+    detail: 'La lista sigue visible, pero se avisa que puede estar desactualizada y se ofrece actualizar.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom"><div class="banner warn">' + warnIcon + '<div><strong>Datos sin actualizar.</strong><span>No pudimos consultar cambios nuevos. Lo que ves puede estar desactualizado.</span></div><button class="link" type="button">Actualizar</button></div>' + summary(18, 24, 6, 'Viajaron 16', 'No viajaron 2') + list([
+      studentRow({name:'María Fernández López', status:'Pendiente', statusClass:'pill-pending', editable:true, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Diego Ramírez Soto', status:'Viajó', statusClass:'pill-ok', note:'Confirmado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + '<p style="text-align:center;font-size:12px;color:#5b6472;margin:12px 0 0">Última actualización: 10:32</p></div>',
+    size: ''
+  },
+  {
+    label: 'Modificado por administración',
+    detail: 'El encargado no puede editar el registro, pero ve el cambio y la fecha.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content scrolly pad-bottom"><div class="banner info">' + infoIcon + '<div><strong>Administración actualizó 1 registro.</strong><span>María Fernández López ahora figura como No viajó.</span></div><button class="link" type="button">Ver detalle</button></div>' + summary(24, 24, 0, 'Viajaron 21', 'No viajaron 3') + list([
+      studentRow({name:'María Fernández López', status:'No viajó', statusClass:'pill-neutral', note:'Actualizado por administración · 14 nov 10:42', noteType:'admin', editable:false, choice1:'Viajó', choice2:'No viajó'}),
+      studentRow({name:'Diego Ramírez Soto', status:'Viajó', statusClass:'pill-ok', note:'Confirmado 10:42 · bloqueado', noteType:'locked', editable:false, choice1:'Viajó', choice2:'No viajó'})
+    ].join('')) + '</div>',
+    size: ''
+  },
+  {
+    label: 'Carga de información',
+    detail: 'Se muestra estructura y texto mientras cargan los datos. No solo un indicador giratorio.',
+    html: appbar() + pagehead('Bus 3 · Grupo A', 'Colegio Buen Pastor · Punta Cana', true) + tabs('trip') + '<div class="content"><div class="loading-label"><span class="spinner"></span>Cargando alumnos…</div><div class="skeleton"><div class="sk-row"><div class="sk-line w60"></div><div class="sk-line w40"></div><div class="sk-btn"></div></div><div class="sk-row"><div class="sk-line w85"></div><div class="sk-line w40"></div><div class="sk-btn"></div></div><div class="sk-row"><div class="sk-line w60"></div><div class="sk-line w40"></div><div class="sk-btn"></div></div></div></div>',
+    size: 'short'
+  }
+];
+
+function renderScreens(containerId, screens) {
+  const root = document.getElementById(containerId);
+  root.innerHTML = screens.map(function (screen, index) {
+    const num = String(index + 1).padStart(2, '0');
+    return screenCard(num, screen.label, screen.detail, screen.html, screen.size || '');
+  }).join('');
+}
+
+renderScreens('flowScreens', flowScreens);
+renderScreens('stateScreens', stateScreens);
+</script>
+</body>
+</html>
