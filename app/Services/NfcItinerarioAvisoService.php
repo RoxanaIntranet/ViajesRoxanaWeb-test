@@ -7,9 +7,11 @@ use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\NfcAvisoSubgrupo;
+use App\Models\NfcEnvioProgramado;
 use App\Models\PresenciaViaje;
 use App\Models\Subgrupo;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -184,6 +186,60 @@ class NfcItinerarioAvisoService
         }
 
         return compact('enviados', 'duplicados', 'ausentes');
+    }
+
+    /**
+     * Deja el mensaje armado para una hora. No enciende el aviso que sale al escanear.
+     *
+     * @param  list<int>  $subgrupoIds
+     */
+    public function programar(
+        Grupo $grupo,
+        GrupoItinerario $item,
+        array $subgrupoIds,
+        string $visibility,
+        string $alcance,
+        Carbon $cuando,
+        User $user,
+    ): NfcEnvioProgramado {
+        $this->mismoGrupo($grupo, $item);
+        $ids = $this->subgruposDelGrupo($grupo, $subgrupoIds);
+
+        // El admin escribe la hora de Perú. Se compara con ese reloj, no con el del celular.
+        $horaPeru = $cuando->copy()->timezone('America/Lima');
+        if ($horaPeru->lessThanOrEqualTo(now('America/Lima'))) {
+            throw ValidationException::withMessages([
+                'programado_para' => 'Elige una hora de Perú que todavía no haya pasado.',
+            ]);
+        }
+
+        return NfcEnvioProgramado::create([
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $item->id,
+            'visibility' => $visibility,
+            'alcance' => $alcance,
+            'subgrupo_ids' => $ids->all(),
+            'programado_para' => $horaPeru->timezone(config('app.timezone')),
+            'created_by' => $user->id,
+        ]);
+    }
+
+    public function cancelar(Grupo $grupo, NfcEnvioProgramado $envio): void
+    {
+        if ((int) $envio->grupo_id !== (int) $grupo->id) {
+            abort(404);
+        }
+
+        if ($envio->estado !== NfcEnvioProgramado::ESTADO_PROGRAMADO) {
+            throw ValidationException::withMessages([
+                'envio' => 'Esta alarma ya no se puede cancelar.',
+            ]);
+        }
+
+        $envio->update([
+            'estado' => NfcEnvioProgramado::ESTADO_CANCELADO,
+            'cancelado_at' => now(),
+        ]);
     }
 
     private function mismoGrupo(Grupo $grupo, GrupoItinerario $item): void

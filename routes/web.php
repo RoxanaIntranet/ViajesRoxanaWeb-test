@@ -13,7 +13,6 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\AutorizacionController;
 use App\Http\Controllers\AutorizacionPadreController;
-use App\Http\Controllers\AvisoProgramadoController;
 use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\EquipajeController;
@@ -233,10 +232,6 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::patch('/monitoreo/{subgrupo}/presencia', [MonitoreoController::class, 'presencia'])->name('monitoreo.presencia');
     Route::delete('/monitoreo/{subgrupo}/presencia', [MonitoreoController::class, 'limpiarPresencia'])->name('monitoreo.presencia.limpiar');
 
-    Route::get('/avisos-programados', [AvisoProgramadoController::class, 'index'])->name('avisos-programados.index');
-    Route::post('/avisos-programados', [AvisoProgramadoController::class, 'store'])->name('avisos-programados.store');
-    Route::patch('/avisos-programados/{avisoProgramado}/cancelar', [AvisoProgramadoController::class, 'cancel'])->name('avisos-programados.cancel');
-
     Route::middleware('admin')->group(function () {
         Route::get('/gps/devices', [App\Http\Controllers\GpsController::class, 'index'])->name('gps.devices');
         Route::get('/gps-rapido', [GpsRapidoController::class, 'index'])->name('gps-rapido.index');
@@ -253,6 +248,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::post('/nfc-modes/grupo/{grupo}/desactivar', [NfcItinerarioController::class, 'desactivar'])->name('nfc-modes.desactivar');
         Route::delete('/nfc-modes/grupo/{grupo}/subgrupo/{subgrupo}', [NfcItinerarioController::class, 'quitar'])->name('nfc-modes.quitar');
         Route::post('/nfc-modes/grupo/{grupo}/enviar', [NfcItinerarioController::class, 'enviar'])->name('nfc-modes.enviar');
+        Route::post('/nfc-modes/grupo/{grupo}/programar', [NfcItinerarioController::class, 'programar'])->name('nfc-modes.programar');
+        Route::patch('/nfc-modes/grupo/{grupo}/programar/{envio}/cancelar', [NfcItinerarioController::class, 'cancelarProgramacion'])->name('nfc-modes.programar.cancelar');
         Route::post('/nfc-event-groups', [NfcEventGroupController::class, 'store'])->name('nfc-event-groups.store');
         Route::put('/nfc-event-groups/{nfcEventGroup}', [NfcEventGroupController::class, 'update'])->name('nfc-event-groups.update');
         Route::patch('/nfc-event-groups/reorder', [NfcEventGroupController::class, 'reorder'])->name('nfc-event-groups.reorder');
