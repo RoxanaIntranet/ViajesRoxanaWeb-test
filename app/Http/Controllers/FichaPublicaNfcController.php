@@ -363,10 +363,17 @@ class FichaPublicaNfcController extends Controller
         }
 
         $limite = WhatsAppService::LIMITE_MENSAJE_SEGUIMIENTO;
+        $usarPlantilla = $request->exists('usar_plantilla')
+            ? $request->boolean('usar_plantilla')
+            : true;
         $validated = $request->validate([
             'mensaje' => ['required', 'string', 'max:'.$limite],
+            'usar_plantilla' => ['sometimes', 'boolean'],
             'url_mapa' => [
-                Rule::requiredIf(fn () => WhatsAppService::requiereEnlaceMapa((string) $request->input('mensaje', ''))),
+                Rule::requiredIf(fn () => WhatsAppService::requiereEnlaceMapa(
+                    (string) $request->input('mensaje', ''),
+                    $usarPlantilla,
+                )),
                 'nullable',
                 'url',
                 'max:500',
@@ -457,6 +464,7 @@ class FichaPublicaNfcController extends Controller
                     $grupoNombre,
                     (string) ($subgrupo?->nombre ?? ''),
                     $urlMapa,
+                    $usarPlantilla,
                 );
 
                 // No espera a json.pe: el TC sigue escaneando y queue:work entrega el aviso.

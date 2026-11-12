@@ -10,6 +10,7 @@ use App\Models\Inscripcion;
 use App\Models\NfcAvisoSubgrupo;
 use App\Models\NfcModeScan;
 use App\Models\Paquete;
+use App\Models\PresenciaViaje;
 use App\Models\PulseraNfc;
 use App\Models\Subgrupo;
 use App\Models\User;
@@ -58,6 +59,34 @@ class NfcItinerarioAvisoTest extends TestCase
         $this->assertSame($salida->etiquetaCorta(), $resultado['mode']['name']);
         Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => str_contains($job->mensajeWhatsApp, 'Salimos del colegio'));
         Bus::assertNotDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => str_contains($job->mensajeWhatsApp, 'Llegamos al museo'));
+    }
+
+    public function test_scanning_a_comunicado_does_not_wrap_it_in_the_template(): void
+    {
+        Bus::fake();
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        [$grupo, $paquete] = $this->grupoEnCurso('Grupo');
+        $bus = $this->subgrupo($grupo, 'Bus A');
+        $padre = User::factory()->create(['name' => 'María López', 'phone' => '987654321']);
+        $hijo = Hijo::factory()->for($padre, 'user')->create(['nombres' => 'Ana', 'nums_emergencia' => []]);
+        $this->inscribir($hijo, $grupo, $paquete, $bus);
+        $comunicado = $this->itinerario($grupo, 'Estimados padres, mañana salimos a las 6 am.');
+        $comunicado->update(['usar_plantilla' => false]);
+        NfcAvisoSubgrupo::create([
+            'subgrupo_id' => $bus->id,
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $comunicado->id,
+            'visibility' => 'internal',
+        ]);
+        $pulsera = PulseraNfc::factory()->asignada()->create(['hijo_id' => $hijo->id]);
+
+        $resultado = app(NfcAutomaticModeService::class)->handle($pulsera, $admin);
+
+        $this->assertSame('queued', $resultado['status']);
+        Bus::assertDispatched(
+            SendTrazabilidadWhatsAppJob::class,
+            fn ($job) => $job->mensajeWhatsApp === 'Estimados padres, mañana salimos a las 6 am.',
+        );
     }
 
     public function test_activating_replaces_only_the_checked_subgroups(): void
@@ -132,6 +161,33 @@ class NfcItinerarioAvisoTest extends TestCase
             'grupo_itinerario_id' => $salida->id,
         ]);
         Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => str_contains($job->mensajeWhatsApp, 'Llegamos al museo'));
+    }
+
+    public function test_mass_send_can_limit_itself_to_students_marked_present(): void
+    {
+        Bus::fake();
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        [$grupo, $paquete] = $this->grupoEnCurso('Promoción');
+        $bus = $this->subgrupo($grupo, 'Bus A');
+        $padrePresente = User::factory()->create(['phone' => '987654321']);
+        $padreAusente = User::factory()->create(['phone' => '987654322']);
+        $presente = Hijo::factory()->for($padrePresente, 'user')->create(['nombres' => 'Ana', 'nums_emergencia' => []]);
+        $ausente = Hijo::factory()->for($padreAusente, 'user')->create(['nombres' => 'Luis', 'nums_emergencia' => []]);
+        $this->inscribir($presente, $grupo, $paquete, $bus);
+        $this->inscribir($ausente, $grupo, $paquete, $bus);
+        PresenciaViaje::registrar($bus->id, $presente->id, null, PresenciaViaje::ASISTIO, $admin->id);
+        PresenciaViaje::registrar($bus->id, $ausente->id, null, PresenciaViaje::FALTO, $admin->id);
+        $museo = $this->itinerario($grupo, 'Llegamos al museo');
+
+        $this->actingAs($admin)->post(route('nfc-modes.enviar', $grupo), [
+            'grupo_itinerario_id' => $museo->id,
+            'visibility' => 'child',
+            'subgrupo_ids' => [$bus->id],
+            'alcance' => 'asistieron',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => $job->hijoId === $presente->id);
+        Bus::assertNotDispatched(SendTrazabilidadWhatsAppJob::class, fn ($job) => $job->hijoId === $ausente->id);
     }
 
     public function test_index_lists_only_groups_traveling_today(): void

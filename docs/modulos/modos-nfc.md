@@ -113,6 +113,27 @@ Desde la tarjeta del modo, **Enviar por grupo o subgrupo** manda el mismo mensaj
 
 **Reenvío manual** permite volver a escribir a quien ya recibió ese evento hoy. Sin esa casilla, el segundo intento del mismo día no duplica el WhatsApp.
 
+En la pantalla del grupo (`NfcModes/Show`) cada mensaje del día queda plegado: se ve la hora, el título y si está activo. Al abrirlo aparecen las funciones de ese mensaje (visibilidad, subgrupos, activar, enviar ahora, programar y envío a un alumno). El que ya está activo en algún subgrupo se abre solo.
+
+**Enviar ahora a los marcados** elige a quién escribe, dentro de los subgrupos marcados:
+
+- **Todos los marcados:** cada alumno vinculado de esos subgrupos.
+- **Solo quienes asistieron:** solo quienes tienen `asistio` hoy en `presencias_viaje` (la lista de Monitoreo). Sin confirmar, No asistió y Faltó no entran.
+
+Esa lista es del día y del subgrupo. En Monitoreo, **Limpiar asistencia** borra Asistió, No asistió y Faltó de hoy en ese bus para empezar la siguiente actividad. No quita la ausencia de todo el viaje.
+
+### Alarma sin señal
+
+En la misma tarjeta, **Programar envío** deja ese mensaje del itinerario para una hora de Perú. No enciende ni apaga el aviso vivo del escaneo: se pueden armar varias filas, y el escaneo sigue usando el aviso que esté activo en el bus.
+
+A esa hora el servidor corre `avisos:enviar-programados` y llama a `enviarSubgrupos` con los subgrupos marcados y el alcance elegido. «Solo quienes asistieron» se mira en ese momento, no cuando se programó. El celular puede estar sin internet: quien envía es el servidor. Hace falta que el cron del servidor ejecute `php artisan schedule:run` cada minuto, y que `queue:work` siga activo. En la computadora de desarrollo, `php artisan serve` no dispara esa hora: hay que correr `php artisan schedule:work`.
+
+La tarjeta conserva la alarma después de la hora. Pasa de **Programado** a **Enviado** (con cuántos WhatsApp entraron a la cola) o a **Con error**. **Cancelar** solo aparece mientras sigue programada. La pantalla se actualiza sola cada 15 segundos.
+
+La alarma no vuelve a escribir a quien ya recibió ese mensaje hoy. Si más tarde hay señal y se escanea, no sale un segundo WhatsApp. Solo un administrador programa o cancela, y solo mientras la alarma sigue pendiente.
+
+El módulo suelto de avisos programados ya no existe. El texto, la gente y el recorrido son los del modo NFC.
+
 ---
 
 ## Qué ocurre en cada escaneo

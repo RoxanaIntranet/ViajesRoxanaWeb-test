@@ -51,4 +51,21 @@ class MensajeSeguimientoWhatsAppTest extends TestCase
         $this->assertFalse(WhatsAppService::requiereEnlaceMapa('Su hijo {hijo} llegó.'));
         $this->assertTrue(WhatsAppService::requiereEnlaceMapa('Mapa: {mapa}'));
     }
+
+    public function test_sin_plantilla_envia_el_texto_aunque_no_tenga_huecos(): void
+    {
+        $mensaje = WhatsAppService::armarMensajeSeguimiento(
+            'Estimados padres, mañana salimos a las 6 am.',
+            'María López',
+            'Ana López',
+            'Promoción 2026',
+            'Bus 1',
+            'https://gps.example/bus',
+            false,
+        );
+
+        $this->assertSame('Estimados padres, mañana salimos a las 6 am.', $mensaje);
+        $this->assertFalse(WhatsAppService::requiereEnlaceMapa('Estimados padres, mañana salimos a las 6 am.', false));
+        $this->assertTrue(WhatsAppService::requiereEnlaceMapa('Mapa: {mapa}', false));
+    }
 }

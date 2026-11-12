@@ -7,13 +7,16 @@ use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\NfcAvisoSubgrupo;
+use App\Models\NfcEnvioProgramado;
 use App\Models\NfcModeScan;
 use App\Models\Subgrupo;
 use App\Services\NfcItinerarioAvisoService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Throwable;
 
 class NfcItinerarioController extends Controller
 {
@@ -100,6 +103,7 @@ class NfcItinerarioController extends Controller
             'alumnos' => $alumnos,
             'avance' => $this->avance($grupo, $avisos),
             'escaneos' => $this->escaneos($grupo),
+            'programaciones' => $this->programaciones($grupo),
         ]);
     }
 
@@ -161,12 +165,53 @@ class NfcItinerarioController extends Controller
                 return back()->with($resultado['status'] === 'duplicate' ? 'error' : 'success', $mensaje);
             }
 
-            $conteo = $this->avisos->enviarSubgrupos($grupo, $item, $ids, $visibility, $request->user(), $force);
+            $alcance = $request->input('alcance', 'subgrupo');
+            $conteo = $this->avisos->enviarSubgrupos($grupo, $item, $ids, $visibility, $request->user(), $force, $alcance);
         } catch (ValidationException $exception) {
             return back()->withErrors($exception->errors());
         }
 
-        return back()->with('success', "En cola: {$conteo['enviados']}. Ya lo tenían hoy: {$conteo['duplicados']}. Sin envío: {$conteo['ausentes']}.");
+        $mensaje = "En cola: {$conteo['enviados']}. Ya lo tenían hoy: {$conteo['duplicados']}. Sin envío: {$conteo['ausentes']}.";
+        if ($request->input('alcance') === 'asistieron') {
+            $mensaje .= " Sin Asistió hoy: {$conteo['omitidos']}.";
+        }
+
+        return back()->with('success', $mensaje);
+    }
+
+    public function programar(Request $request, Grupo $grupo)
+    {
+        [$item, $ids, $visibility] = $this->datos($request);
+        $alcance = $request->input('alcance', 'subgrupo');
+
+        try {
+            $envio = $this->avisos->programar(
+                $grupo,
+                $item,
+                $ids,
+                $visibility,
+                $alcance,
+                $this->horaPeru($request),
+                $request->user(),
+            );
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors());
+        }
+
+        $hora = $envio->programado_para->timezone('America/Lima')->format('d/m/Y H:i');
+
+        return back()->with('success', "Alarma lista: el servidor enviará «{$item->tituloVisible()}» el {$hora} (hora de Perú).");
+    }
+
+    public function cancelarProgramacion(Grupo $grupo, NfcEnvioProgramado $envio)
+    {
+        try {
+            $this->avisos->cancelar($grupo, $envio);
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors());
+        }
+
+        return back()->with('success', 'Alarma cancelada. El servidor ya no enviará ese mensaje.');
     }
 
     /**
@@ -181,6 +226,7 @@ class NfcItinerarioController extends Controller
             'visibility' => ['required', Rule::in(NfcAvisoSubgrupo::VISIBILIDADES)],
             'hijo_id' => ['nullable', 'integer', 'exists:hijos,id'],
             'force_resend' => ['nullable', 'boolean'],
+            'alcance' => ['nullable', Rule::in(['subgrupo', 'asistieron'])],
         ]);
 
         $item = GrupoItinerario::query()->findOrFail($validated['grupo_itinerario_id']);
@@ -254,6 +300,77 @@ class NfcItinerarioController extends Controller
                 'created_at' => $scan->created_at?->toIso8601String(),
             ])
             ->all();
+    }
+
+    /**
+     * Alarmas de este grupo. Las pendientes quedan arriba; las ya disparadas
+     * siguen en la tarjeta con su estado, para ver que el servidor las envió.
+     *
+     * @return list<array{id:int,itinerario_id:int,programado_para:?string,alcance:string,estado:string,enviados:int,subgrupos:list<string>}>
+     */
+    private function programaciones(Grupo $grupo): array
+    {
+        $estadosPendientes = [NfcEnvioProgramado::ESTADO_PROGRAMADO, NfcEnvioProgramado::ESTADO_PROCESANDO];
+
+        $filas = NfcEnvioProgramado::query()
+            ->where('grupo_id', $grupo->id)
+            ->whereIn('estado', [
+                NfcEnvioProgramado::ESTADO_PROGRAMADO,
+                NfcEnvioProgramado::ESTADO_PROCESANDO,
+                NfcEnvioProgramado::ESTADO_ENVIADO,
+                NfcEnvioProgramado::ESTADO_FALLO,
+            ])
+            ->orderByDesc('programado_para')
+            ->limit(20)
+            ->get();
+
+        $pendientes = $filas
+            ->filter(fn (NfcEnvioProgramado $envio) => in_array($envio->estado, $estadosPendientes, true))
+            ->sortBy('programado_para')
+            ->values();
+        $disparadas = $filas
+            ->reject(fn (NfcEnvioProgramado $envio) => in_array($envio->estado, $estadosPendientes, true))
+            ->sortByDesc(fn (NfcEnvioProgramado $envio) => $envio->programado_para?->timestamp ?? 0)
+            ->values();
+
+        return $pendientes->concat($disparadas)
+            ->map(function (NfcEnvioProgramado $envio) use ($grupo) {
+                $ids = array_map('intval', $envio->subgrupo_ids ?? []);
+
+                return [
+                    'id' => $envio->id,
+                    'itinerario_id' => $envio->grupo_itinerario_id,
+                    'programado_para' => $envio->programado_para?->timezone('America/Lima')->toIso8601String(),
+                    'alcance' => $envio->alcance,
+                    'estado' => $envio->estado,
+                    'enviados' => $envio->enviados,
+                    'subgrupos' => $grupo->subgrupos
+                        ->whereIn('id', $ids)
+                        ->pluck('nombre')
+                        ->values()
+                        ->all(),
+                ];
+            })
+            ->all();
+    }
+
+    private function horaPeru(Request $request): Carbon
+    {
+        $valor = trim((string) $request->input('programado_para'));
+
+        try {
+            $cuando = Carbon::createFromFormat('Y-m-d H:i', $valor, 'America/Lima');
+        } catch (Throwable) {
+            $cuando = null;
+        }
+
+        if (! $cuando instanceof Carbon || $cuando->format('Y-m-d H:i') !== $valor) {
+            throw ValidationException::withMessages([
+                'programado_para' => 'Indica la fecha y la hora de Perú.',
+            ]);
+        }
+
+        return $cuando;
     }
 
     private function fechaDelViaje(Request $request, Grupo $grupo): string

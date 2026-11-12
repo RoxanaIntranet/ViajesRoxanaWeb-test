@@ -208,6 +208,46 @@ class TrazabilidadEnviarMensajeTest extends TestCase
         Bus::assertNothingDispatched();
     }
 
+    public function test_un_comunicado_sin_plantilla_no_exige_mapa_ni_usa_el_molde(): void
+    {
+        Bus::fake();
+
+        $admin = User::factory()->create([
+            'is_admin' => true,
+            'rol' => User::ROL_ADMIN,
+            'estado' => true,
+        ]);
+        $padre = User::factory()->create([
+            'name' => 'María López',
+            'rol' => User::ROL_PADRE,
+            'phone' => '51987654321',
+            'estado' => true,
+        ]);
+        [$paquete, $grupo, $subgrupo] = $this->viajeActivo();
+        $hijo = Hijo::factory()->for($padre, 'user')->create(['nombres' => 'Ana López']);
+        Inscripcion::create([
+            'hijo_id' => $hijo->id,
+            'paquete_id' => $paquete->id,
+            'grupo_id' => $grupo->id,
+            'subgrupo_id' => $subgrupo->id,
+            'usuario_id' => $padre->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('trazabilidad.enviar-mensaje', $subgrupo), [
+                'descripcion' => 'Estimados padres, mañana salimos a las 6 am.',
+                'usar_plantilla' => false,
+                'url_mapa' => '',
+                'latitud' => -12.0464,
+                'longitud' => -77.0428,
+            ])
+            ->assertRedirect(route('trazabilidad.index'));
+
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, function (SendTrazabilidadWhatsAppJob $job) {
+            return $job->mensajeWhatsApp === 'Estimados padres, mañana salimos a las 6 am.';
+        });
+    }
+
     public function test_job_creates_failed_notification_when_whatsapp_token_is_missing(): void
     {
         $padre = User::factory()->create(['rol' => User::ROL_PADRE, 'estado' => true]);

@@ -93,10 +93,10 @@ queue:work → WhatsApp json.pe + Notificacion (enviado / fallo)
 5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
 6. Se crea **un registro de trazabilidad por hijo**, aunque haya varios WhatsApp. El POST HTTP no espera a json.pe: encola un job por destinatario para no saturar nginx (504).
 7. El enlace del mapa (`subgrupos.url_mapa`) lo pega el coordinador. Cada subgrupo puede tener un mapa distinto. Si el aviso lo usa, al enviar se guarda para el próximo. Un cierre sin mapa no borra el enlace anterior.
-8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Cada mensaje tiene un **tipo**:
-   - `seguimiento`: el texto corto se inserta en la plantilla fija (saludo, hijo, mapa, grupo y hora). El mapa es obligatorio.
-   - `en_camino`, `llegada` y `libre`: el texto del itinerario es el WhatsApp. Al enviar se reemplazan `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`. Instagram, TikTok y la asesora se escriben en el texto, no son huecos.
-   El mapa solo es obligatorio si el texto trae `{mapa}`. El máximo es 1500 caracteres. Al elegir un mensaje se copia el texto y el tipo; se puede editar antes de enviar. Si ese día no tiene itinerario, se escribe a mano y sale como seguimiento. La misma regla la usa la ficha NFC (`WhatsAppService::armarMensajeParte`).
+8. El formulario ofrece un select con los mensajes del **itinerario de ese grupo**, filtrados por fecha. En un viaje de varios días se elige el día (por defecto el de hoy) y luego el mensaje. Al elegirlo se copian el texto y si usa plantilla; ambos se pueden cambiar antes de enviar.
+   - Con plantilla y sin huecos (`{padre}`, `{hijo}`, `{grupo}`, `{subgrupo}`, `{hora}`, `{mapa}`), el texto entra en el molde fijo: saludo, hijo, mapa y grupo. El mapa es obligatorio.
+   - Sin plantilla, o si el texto ya trae alguno de esos huecos, el WhatsApp es ese texto y solo se rellenan los huecos. El mapa solo es obligatorio si aparece `{mapa}`.
+   La visibilidad **Interno** no apaga la plantilla: solo oculta el punto en el recorrido del padre. Un comunicado a todos los padres se marca con **Deshabilitar plantilla** en el itinerario. Trazabilidad, la ficha NFC y el escaneo respetan esa marca. Un texto escrito a mano en trazabilidad sigue con plantilla hasta que se marque el check. El máximo es 1500 caracteres.
 9. Requiere `QUEUE_CONNECTION=database` (o redis) y un worker `php artisan queue:work`. En producción, Supervisor lo mantiene activo en el servidor de DigitalOcean: en campo la señal es baja y el POST no puede esperar a json.pe. Con `sync`, el job corre después de responder al navegador (`afterResponse`) para evitar el 504, pero un subgrupo muy grande aún puede chocar con el tiempo máximo de PHP.
 
 ---
@@ -221,4 +221,12 @@ Los mensajes al celular del estudiante usan el cronograma del grupo, no este iti
 **Por qué:** La plantilla fija siempre ponía «Su hijo(a) {nombre}» delante del texto. Un aviso de bus (tiempo de llegada y mapa en la misma línea) y el cierre en el colegio (hijo dentro de la frase, sin mapa, con redes escritas a mano) no cabían en esa frase. Cada fila del itinerario elige el tipo. `seguimiento` conserva el molde anterior. Los demás envían el texto y solo rellenan `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`.
 
 **Alternativa descartada:** Dejar que el coordinador redacte el WhatsApp completo en el bus, familia por familia. Con poca señal se equivoca el nombre y se pierde el aviso único por padre.
+
+### Check para apagar la plantilla
+
+**Fecha:** Noviembre 2026
+
+**Por qué:** Un comunicado sin huecos («Estimados padres, mañana salimos a las 6») caía en el molde fijo y salía como «Su hijo(a) …» más el mapa. La visibilidad Interno no evita eso: solo decide si el punto se muestra en el recorrido del padre o de la maleta. Cada mensaje del itinerario guarda `usar_plantilla`. Trazabilidad copia esa marca al elegir el mensaje y permite cambiarla en el envío.
+
+**Alternativa descartada:** Tratar Interno como «sin plantilla». Un parte interno de «subió al bus» dejaría de llevar el saludo y el mapa.
 

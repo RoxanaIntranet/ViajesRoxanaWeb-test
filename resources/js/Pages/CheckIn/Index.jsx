@@ -61,6 +61,13 @@ export function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulse
   const maletasRegistradas = estaVinculado ? participante.hijo?.equipajes ?? [] : [];
   const maletasSinFicha = maletasRegistradas.filter((equipaje) => !equipaje.pulsera_nfc);
 
+  const [menusAbiertos, setMenusAbiertos] = useState({ alumno: false, maleta: false });
+  const menuAbierto = menusAbiertos.alumno || menusAbiertos.maleta;
+
+  const marcarMenu = (campo) => (abierto) => {
+    setMenusAbiertos((prev) => (prev[campo] === abierto ? prev : { ...prev, [campo]: abierto }));
+  };
+
   const { data, setData, patch, processing, errors } = useForm({
     subgrupo_id: subgrupoActual?.id ? String(subgrupoActual.id) : '',
     pulsera_id: pulseraActual?.id ? String(pulseraActual.id) : '',
@@ -98,7 +105,8 @@ export function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulse
   };
 
   return (
-    <Card padding="none">
+    // z-30 solo mientras el menú está abierto: la tarjeta de abajo lo tapaba.
+    <Card padding="none" className={menuAbierto ? 'relative z-30' : undefined}>
       <form onSubmit={submit} className="space-y-2.5 p-3 sm:px-4 sm:py-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -155,6 +163,7 @@ export function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulse
               error={errors.pulsera_id}
               inputClassName={compactInputClass}
               allowEmpty={!pulseraActual}
+              onOpenChange={marcarMenu('alumno')}
             />
           </div>
         </div>
@@ -189,6 +198,7 @@ export function CheckInRow({ participante, subgrupos, pulserasDisponibles, pulse
                 error={errors.pulsera_maleta_id}
                 placeholder="Agregar etiqueta..."
                 inputClassName="block w-full !rounded-lg !px-3 !py-2 text-sm"
+                onOpenChange={marcarMenu('maleta')}
               />
             </div>
             <PrimaryButton
