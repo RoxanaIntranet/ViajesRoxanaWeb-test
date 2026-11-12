@@ -197,7 +197,7 @@ Si el botón dice «No hay teléfonos registrados», no hay celular del apoderad
 | Aviso amarillo de vinculación pendiente | El apoderado todavía no vinculó al estudiante. |
 | Ficha de pulsera no disponible | La pulsera no está asignada, o está bloqueada, perdida o dañada. |
 | El botón de llamar no marca | El coordinador no tiene un celular válido en el sistema. |
-| WhatsApp al apoderado pide el enlace del mapa | El aviso es de seguimiento, o el texto incluye el hueco del mapa. Hay que pegar el enlace de seguimiento GPS del subgrupo. |
+| WhatsApp al apoderado pide el enlace del mapa | El texto no tiene variables, o incluye `{mapa}`. Hay que pegar el enlace de seguimiento GPS del subgrupo. |
 | «Demasiados mensajes seguidos» | Espera un momento y vuelve a enviar. |
 
 ---
@@ -209,3 +209,7 @@ Si el botón dice «No hay teléfonos registrados», no hay celular del apoderad
 3. Pulsa el ojo para leer la información personal, la ficha de salud y la ficha de nutrición de ese alumno.
 4. En el viaje, con la misma sesión en el celular, escanea la pulsera.
 5. Si hace falta avisar a la familia, usa **Enviar WhatsApp a Apoderado**. Si es urgente, llama al coordinador y registra **Solicitar asistencia**.
+
+## Monitoreo de tus grupos
+
+El doctor también puede consultar [Monitoreo](modulos/monitoreo.md) de los subgrupos cuyo grupo lo tiene asignado como responsable. El listado inicial muestra viajes en curso. Permite revisar presencia de hoy, alertas y comunicaciones, y registrar presencia dentro de ese alcance. El acceso no habilita configuración de GPS, grabación de inventario ni activación de modos NFC.

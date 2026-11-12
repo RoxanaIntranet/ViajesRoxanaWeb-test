@@ -151,7 +151,7 @@ class UserController extends Controller
                 Rules\Password::defaults(),
             ],
             'is_admin' => ['boolean'],
-            'rol' => ['required', 'integer', Rule::in([1, 2, 3, 4])],
+            'rol' => ['required', 'integer', Rule::in(array_keys(User::ROLES))],
             'estado' => ['boolean'],
             'privacy_policy_accepted' => ['boolean'],
             'terms_accepted' => ['boolean'],

@@ -202,7 +202,7 @@ Y cinco accesos:
 
 El perfil muestra un **porcentaje de avance**. El objetivo de comunicación: *“Completa las fichas antes del viaje para que el equipo médico y el coordinador tengan todo listo.”*
 
-Al guardar una ficha, vuelve al **inicio** (lista de formularios) y ve un aviso de que esa ficha quedó guardada correctamente. Ahí distingue las que ya están en Completado y las que siguen pendientes. El **correo y WhatsApp** de confirmación salen solo cuando las fichas obligatorias quedan listas por primera vez. El WhatsApp incluye un PDF con los datos personales, la ficha médica y la ficha nutricional. Si el grupo no pide fichas médicas, basta con completar los datos personales (ese caso no envía este aviso de las 3 fichas).
+Al guardar una ficha, vuelve al **inicio** (lista de formularios) y ve un aviso de que esa ficha quedó guardada correctamente. Ahí distingue las que ya están en Completado y las que siguen pendientes. El **correo y WhatsApp** de confirmación esperan las fichas requeridas completas y el equipaje si el viaje lo exige; Full Day no requiere equipaje. El WhatsApp incluye un PDF con los datos personales, la ficha médica y la ficha nutricional. Si el grupo no pide fichas médicas, basta con completar los datos personales (ese caso no envía este aviso de las 3 fichas).
 
 Si el viaje cambia una actividad, arriba de las fichas aparece **Falta tu autorización**. No entra en el "4 de 5". El detalle está en la sección siguiente.
 
@@ -357,40 +357,28 @@ Al guardar, vuelve al **inicio** con el aviso de que la ficha nutricional quedó
 
 ## Paso 8 — Registrar maletas
 
-Pantalla: **Equipaje**.  
-Puede registrar varias piezas por hijo y descargar el listado en PDF. Al registrar, el padre puede recibir un WhatsApp de confirmación.
+En **Equipaje**, selecciona cabina (8 kg), bodega (23 kg) o ambas. Se permite una de cada tipo por estudiante.
 
-### Datos de cada maleta
+Para cada pieza completa descripción de 20–500 caracteres, estado con/sin daños y una foto. Indica si tienes comprobante de compra; si eliges sí, adjunta su imagen. Acepta la conformidad y guarda. El formulario familiar no exige las tres fotos del formulario operativo del TC.
 
-| Dato | Obligatorio | Opciones |
-| --- | --- | --- |
-| Tipo de maleta | Sí | Equipaje de mano / cabina (hasta 8 kg) **o** Equipaje de bodega / maletero (hasta 23 kg) |
-| Color | Recomendado | Negro, Azul, Rojo, Verde, Gris, Blanco, Amarillo, Naranja, Morado, Rosa, Marrón, Celeste |
-| Marca | No | Ejemplo: Samsonite |
-| Lugar de registro | Recomendado | Aeropuerto, Casa o Colegio |
-| Etiqueta / identificador | No | Ejemplo: MF-01, etiqueta azul |
-| Características distintivas | No | Cinta roja en el asa, sticker, rayón. Máximo 120 caracteres |
-| Foto frontal | Sí (3 fotos) | Foto 1 |
-| Foto lateral | Sí | Foto 2 |
-| Foto del cierre / candado | Sí | Foto 3 |
+Después revisa y confirma el resumen antes de descargar su PDF. Si editas una maleta, tendrás que confirmar nuevamente. El reporte de seguimiento se habilita al terminar el primer día del viaje.
 
-Las fotos ayudan a reconocer la maleta si se pierde o se confunde en el aeropuerto.
+La única etiqueta NFC de maleta del estudiante corresponde a bodega de 23 kg. Si estaba asignada sin ficha, se vincula al registrar la bodega cuando existe una sola candidata. Cabina no participa en esa vinculación. La ficha pública identifica al alumno incluso cuando todavía falta el formulario.
 
-Si la maleta lleva **pulsera NFC**, cualquier persona puede escanearla en `/ficha/maleta/{token}` y ver al alumno y el viaje. Un administrador, un TC o un doctor autenticado también puede enviarte el mismo parte de WhatsApp (itinerario + mapa) que desde la pulsera del alumno. Las fotos aparecen cuando esa etiqueta está vinculada a la maleta. Registrar el formulario no cierra la ficha por sí solo, salvo cuando hay una sola etiqueta sin ficha y una sola maleta sin chip. Si no están unidas, el escaneo dice que la ficha sigue pendiente.
+El aviso final de fichas completas espera también el equipaje cuando el viaje lo requiere. Detalle en [Equipaje](modulos/equipaje.md).
 
 ---
-
 ## Paso 9 — Durante el viaje
 
 El padre **ya no completa formularios**. Recibe información y puede consultar.
 
 ### Ubicación
 
-Desde el inicio, **Ver mapa** muestra la última posición conocida del hijo.
+Desde el inicio, **Ver mapa** muestra el enlace de seguimiento habilitado de su subgrupo y los avisos registrados del recorrido.
 
 ### WhatsApp de trazabilidad
 
-Cuando el equipo envía un parte del viaje (tomado del itinerario del grupo o escrito a mano), el padre recibe un WhatsApp con el mensaje y un enlace a Google Maps.
+Cuando el equipo envía un parte del viaje (tomado del itinerario del grupo o escrito a mano), el padre recibe un WhatsApp con el mensaje y el enlace de seguimiento configurado cuando el texto lo requiere.
 
 Si agregó un familiar extra **con notificaciones activas**, esa persona también lo recibe. El mismo número no se avisa dos veces.
 
@@ -403,7 +391,7 @@ En el viaje, el estudiante lleva una pulsera. Al escanearla:
 - Un visitante ve datos básicos, contactos de emergencia y datos del viaje.
 - El personal autorizado puede ver salud (y nutrición, según su rol).
 - Un administrador, un TC o un doctor autenticado puede enviarte un parte del viaje (itinerario + mapa), igual que en trazabilidad.
-- Si el equipo dejó un modo NFC activo, el administrador o TC no escribe el mensaje en cada pulsera. Al abrir la ficha del alumno o la de la maleta, el padre recibe el aviso de ese momento (salida, llegada u otro) y, si existe, también el primer contacto de emergencia. El mismo aviso no se repite ese día. En el mapa, el punto pasa de pendiente a realizado en el recorrido del hijo o en el de la maleta, según cómo se configuró el modo.
+- Si el equipo activó un mensaje del itinerario en el subgrupo del alumno, el administrador o TC no escribe el mensaje en cada pulsera. Al abrir la ficha del alumno o la de la maleta, el padre recibe el aviso de ese momento (salida, llegada u otro) y, si existe, también el primer contacto de emergencia. El mismo evento no se repite para ese alumno, grupo y día. Se registra en el recorrido según su visibilidad; la vista del hijo muestra los avisos ya registrados.
 
 Mensaje para familias: *“La pulsera no reemplaza al coordinador: es una ficha de apoyo si hay una emergencia.”*
 
@@ -471,10 +459,11 @@ Usar esta checklist en mails, stories o folletos del colegio.
 
 ### Para cada maleta
 
-- Tipo (8 kg o 23 kg)
-- Color, marca y lugar
-- Etiqueta y señas particulares
-- 3 fotos: frente, lado y cierre
+- Tipo: cabina 8 kg o bodega 23 kg, una de cada tipo
+- Descripción de 20–500 caracteres y estado con/sin daños
+- Una foto de la maleta
+- Comprobante en imagen cuando se indica que tiene uno
+- Conformidad al guardar y confirmación del resumen antes del PDF
 
 ---
 
@@ -496,7 +485,7 @@ El perfil queda incompleto. El coordinador y el doctor ven el avance. Completarl
 No queda autorizado por no contestar. La fila sigue en Pendiente y el equipo ve quién dijo sí, quién dijo no y quién no respondió.
 
 **¿Puedo registrar más de una maleta?**  
-Sí. Una ficha por pieza, con sus tres fotos.
+Sí: una cabina de 8 kg y una bodega de 23 kg por estudiante, con una foto y los datos de cada pieza.
 
 **¿Los pagos del viaje se hacen aquí?**  
 Todavía no. Esa sección está como Próximamente.

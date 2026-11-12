@@ -24,11 +24,14 @@ class User extends Authenticatable
 
     public const ROL_DOCTOR = 4;
 
+    public const ROL_ENCARGADO = 5;
+    public function isEncargado(): bool { return (int) $this->rol === self::ROL_ENCARGADO; }
     public const ROLES = [
         self::ROL_PADRE => 'Padre',
         self::ROL_ADMIN => 'Admin',
         self::ROL_TC => 'TC',
         self::ROL_DOCTOR => 'Doctor',
+        self::ROL_ENCARGADO => 'Encargado',
     ];
 
     /**

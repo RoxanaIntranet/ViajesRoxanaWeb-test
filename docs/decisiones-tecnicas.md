@@ -42,19 +42,19 @@
 | Vinculación por pre-inscripción | El padre no crea hijos libres; confirma coincidencia única | [flujo-sistema.md](./flujo-sistema.md) |
 | Padrón operable antes de vincular | `participantes.subgrupo_id` y `pulseras_nfc.participante_id` permiten preparar el viaje sin crear hijos ni padres ficticios | [subgrupos.md](./modulos/subgrupos.md), [pulseraNFC.md](./modulos/pulseraNFC.md) |
 | Transferencia al vincular | La inscripción hereda el subgrupo y la pulsera conserva el token al pasar del padrón al hijo | flujo-sistema |
-| Asignar alumnos por DNI o nombre | Admin resuelve subgrupo, NFC de alumno y etiquetas de maleta en una sola transacción, aunque el padre no haya registrado equipaje | [asignar-alumnos.md](./modulos/asignar-alumnos.md) |
+| Asignar alumnos por DNI o nombre | Admin resuelve subgrupo, NFC de alumno y una etiqueta de bodega en una sola transacción, aunque el padre no haya registrado equipaje | [asignar-alumnos.md](./modulos/asignar-alumnos.md) |
 | Pulsera NFC como select buscador | El inventario es largo; filtrar por nombre o token evita recorrer un `<select>` nativo | [asignar-alumnos.md](./modulos/asignar-alumnos.md) |
 | Subgrupo como asignación operativa nullable | Puede decidirse antes sobre el padrón o después sobre la inscripción; retirarlo no elimina la plaza del viaje | [subgrupos.md](./modulos/subgrupos.md) |
 | Trazabilidad por subgrupo activo | WhatsApp al padre y a contactos de emergencia con opt-in; un registro `trazabilidad` por hijo. El texto sale del itinerario del grupo (por fecha) y el tipo del mensaje decide el molde: seguimiento usa la plantilla fija; en camino, llegada y libre envían el texto con huecos. El POST encola jobs para no esperar a json.pe | [trazabilidad.md](./modulos/trazabilidad.md) |
-| Mensajes directos a alumnos | Canal separado que usa `hijos.celular`. El texto se elige del cronograma del grupo (fecha y hora), compartido por todos sus subgrupos, o se escribe a mano. Reemplaza huecos y deduplica números. No usa el itinerario de padres, ni plantilla fija, ni GPS, porque no debe alterar la ubicación mostrada a la familia. Reutiliza la cola de WhatsApp y registra enviado/fallo en `notificaciones` | [mensajes-alumnos.md](./modulos/mensajes-alumnos.md) |
+| Mensajes directos a alumnos | Canal separado que usa `hijos.celular`. El texto se elige del cronograma del grupo (fecha y hora), compartido por todos sus subgrupos, o se escribe a mano. Reemplaza huecos y deduplica números. No usa el itinerario de padres, ni plantilla fija, ni GPS, porque es un canal independiente del recorrido familiar. Reutiliza la cola de WhatsApp y registra enviado/fallo en `notificaciones` | [mensajes-alumnos.md](./modulos/mensajes-alumnos.md) |
 | Ubicación en Redis + job 03:00 | Última posición temporal; historial en MySQL | arquitectura, flujo-sistema |
 | Ficha pública en `/ficha/{token}` y `/ficha/maleta/{token}` | Token NFC; vistas alumno vs maleta separadas. La maleta se asigna al alumno aunque aún no haya `equipaje`. El WhatsApp de admin, TC y doctor (ficha de alumno y de maleta) usa itinerario, mapa y la misma plantilla que trazabilidad, y se encola para no esperar a json.pe. Throttle `ficha-whatsapp`: 90/min con sesión para recorrer el bus, 5/min anónimo. El inventario puede liberar en lote las pulseras Asignadas | [pulseraNFC.md](./modulos/pulseraNFC.md) |
-| Modo NFC activo al escanear | Un solo modo global. Si un administrador o TC abre la ficha del alumno o la de la maleta, se encola el mensaje de ese modo al padre y al primer contacto, una vez por estudiante y por día. Ambas fichas muestran si quedó en cola, ya estaba registrado o no pudo programarse. Doctor, padre y visitante no disparan el modo | [modos-nfc.md](./modulos/modos-nfc.md) |
+| Modo NFC activo al escanear | Aviso del itinerario activo por subgrupo. Si un administrador o TC abre la ficha del alumno o de la maleta, se encola ese aviso al titular y al primer contacto, una vez por evento, alumno, grupo y día. Ambas fichas muestran si quedó en cola, ya estaba registrado o no pudo programarse. Doctor, padre y visitante no disparan el modo | [modos-nfc.md](./modulos/modos-nfc.md) |
 | Excel de fichas NFC | Lista del filtro, sin paginar: Nro, nombre físico, destinatario, documento, grupo, subgrupo, estado, token y link público. El Nro es el orden del archivo | [pulseraNFC.md](./modulos/pulseraNFC.md), [asignar-alumnos.md](./modulos/asignar-alumnos.md) |
 | Pagos + subtabla `pago_cuotas` | Obligación vs abonos; estado sincronizado por suma | [pago.md](./modulos/pago.md) |
 | Fichas del hijo completas → Welcome `/` | Solo al terminar las 3 (o solo datos si el grupo no pide médicas). El padre no sabe qué hacer si se queda en el último formulario; el inicio muestra el siguiente paso | flujo-sistema, flujo-padre |
 | Autorización de un cambio, aparte de las fichas | El padre responde sí o no sobre un texto congelado por versión, con código propio y comprobante. El PDF del mensaje es opcional: si va, el padre lo abre en el celular y el archivo entra en la huella. El WhatsApp de "falta tu autorización" sale con un botón, no al publicar. El texto admite negrita y títulos, pero el servidor quita color, tamaño libre y scripts para que no se pueda esconder una frase. No entra en el conteo de fichas y el silencio no autoriza. Cambiar el texto o el archivo pide otra respuesta | [autorizaciones.md](./modulos/autorizaciones.md) |
-| 3 fichas al 100% → correo y WhatsApp en jobs | El aviso sale al cruzar a completo por primera vez, no en cada re-guardado. El WhatsApp adjunta el PDF de las 3 fichas en Base64 (`POST /send/media`); no se publica una URL. Si el archivo falla, se envía solo el texto. Fallo de SMTP o json.pe no deshace el guardado | flujo-sistema, flujo-padre |
+| Fichas completas y equipaje requerido → correo y WhatsApp en jobs | El aviso espera las fichas requeridas completas y equipaje cuando el viaje lo exige (Full Day no requiere equipaje); puede dispararse al completar fichas o registrar el primer equipaje. El WhatsApp adjunta el PDF de las 3 fichas en Base64 (`POST /send/media`); no se publica una URL. Si el archivo falla, se envía solo el texto. Fallo de SMTP o json.pe no deshace el guardado | flujo-sistema, flujo-padre |
 | PDF de grupo en storage privado | El admin sube el archivo; `documentos_links` guarda `path` (no URL). La descarga pasa por ruta autenticada de Mis viajes | [flujo-sistema.md](./flujo-sistema.md) |
 | Proveedores como catálogo mínimo | Select en pagos sin CRUD de proveedores aún | pago |
 
@@ -67,7 +67,7 @@ Documentadas también en arquitectura / flujo-sistema:
 - Tokens de API móvil construidos manualmente (no Sanctum personales).
 - `password_hijo` comparado en texto plano.
 - `MustVerifyEmail` no implementado pese a middleware `verified` en dashboards.
-- Pantallas Inertia faltantes en `Inscripciones/Show` y `MisViajes/Show`.
+- Pantalla Inertia faltante en `Inscripciones/Show`; Mis viajes ya redirige al listado.
 
 ---
 
@@ -76,3 +76,15 @@ Documentadas también en arquitectura / flujo-sistema:
 1. Añadir sección «Decisiones técnicas» en el módulo correspondiente (usar [plantilla_modulo.md](./modulos/plantilla_modulo.md)).
 2. Incluir fecha, por qué, y alternativa descartada.
 3. Enlazar o resumir aquí si es transversal o afecta a más de un módulo.
+
+## Operación incorporada en noviembre de 2026
+
+| Función | Implementación actual | Documento |
+| --- | --- | --- |
+| Grabador NFC | URL del backend; escritura individual o secuencial por lote filtrado, sin historial persistente de hardware | [Grabador](modulos/grabador-nfc.md) |
+| GPS rápido y manual | Editar URL/habilitación y puntos de coordenadas mediante enlace propio | [GPS rápido](modulos/gps-rapido.md) |
+| Visor GPS | Separar enlace público estable de fuente editable; uno por destino | [Visores](modulos/visores-gps.md) |
+| Monitoreo | Separar presencia diaria de notificaciones y reunir inscritos y pendientes | [Monitoreo](modulos/monitoreo.md) |
+| Avisos programados | Registro persistido, comando cada minuto y envío por cola | [Avisos](modulos/avisos-programados.md) |
+| Importación masiva | Padrón por documento y grupo; la reimportación escribe estado pendiente | [Importación](modulos/importacion-alumnos.md) |
+| Equipaje familiar | Una cabina y una bodega; confirmación de resumen previa al PDF | [Equipaje](modulos/equipaje.md) |

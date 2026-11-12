@@ -51,7 +51,8 @@ flowchart LR
 | POST | `/subgrupos/{subgrupo}/asignaciones` | Asignación en bloque de vinculados y pendientes. |
 | PATCH | `/inscripciones/{inscripcion}/subgrupo` | Asignar, reasignar o retirar un subgrupo. |
 | PATCH | `/participantes/{participante}/subgrupo` | Asignar o retirar el subgrupo de una plaza pendiente. |
-| GET/PATCH | `/check-in` | Pantalla **Asignar alumnos**: búsqueda por DNI/nombre y confirmación de subgrupo y NFC. |
+| GET | `/check-in` | Redirige a **Asignar alumnos** dentro de Fichas NFC. |
+| PATCH | `/check-in/{participante}` | Guarda subgrupo y NFC. |
 | GET | `/dashboard-tc/subgrupos/{subgrupo}` | Vista de solo lectura para el TC asignado. |
 
 Las rutas administrativas usan `auth`, `admin` y `nocache`. La vista del TC usa `auth`, `verified`, `tc` y `nocache`.

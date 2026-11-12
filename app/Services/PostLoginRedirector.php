@@ -17,6 +17,7 @@ class PostLoginRedirector
             return route('dashboard', absolute: false);
         }
 
+        if ($user->isEncargado()) { return route('dashboard-encargado', absolute: false); }
         if ((int) $user->rol === 3) {
             return route('dashboard-tc', absolute: false);
         }
@@ -34,6 +35,7 @@ class PostLoginRedirector
             return $request->session()->pull('url.intended', $this->homeFor($user));
         }
 
+        if ($user->isEncargado()) { return route('dashboard-encargado', absolute: false); }
         if ((int) $user->rol === 3) {
             return $this->roleDestination($request, '/dashboard-tc', 'dashboard-tc');
         }

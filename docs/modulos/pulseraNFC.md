@@ -8,7 +8,7 @@ Administrar el inventario de pulseras NFC (alta masiva, estados y asignación) y
 
 ## Descripción general
 
-El módulo tiene dos superficies:
+El módulo integra inventario, asignación y grabación física; además publica fichas de consulta:
 
 1. **Admin (`/Fichas-nfc`)** — CRUD de inventario: crear N pulseras a la vez, buscar, filtrar por destino (alumno o maleta), estado, grupo y subgrupo, editar nombre/estado/tipo y asignar a hijo o a equipaje. La tabla muestra el grupo y el subgrupo del alumno asignado.
 2. **Ficha pública (`/ficha/{token}`)** — Página Inertia sin autenticación obligatoria. El token es un UUID hex de 32 caracteres (sin guiones).
@@ -59,6 +59,10 @@ Liberar asignadas: POST /Fichas-nfc/liberar-asignadas → quita destino y deja D
 Exportar: GET /Fichas-nfc/exportar → Excel (.xlsx) con las filas del filtro activo, sin paginar
 ```
 
+### Grabación individual y masiva
+
+El inventario escribe `url_publica` en chips mediante `NDEFReader`. El lote incluye fichas asignadas que cumplen los filtros, sin limitarse a la página visible; permite detener y reintentar. El avance no se guarda como historial persistente. Ver [grabador-nfc.md](grabador-nfc.md).
+
 ### Escaneo público (alumno)
 
 ```
@@ -76,9 +80,9 @@ Admin / rol 2 / doctor: + nutrición
   ↓
 Opcional: POST /ficha/{token}/asistencia → notificación pendiente
   ↓
-Si un administrador o TC abre la ficha y hay un modo NFC activo
-  → el GET encola el mensaje de ese modo al padre y al primer contacto
-  (una vez por alumno y por día). Ver [modos-nfc.md](./modos-nfc.md)
+Si un administrador o TC abre la ficha y hay un aviso del itinerario activo en el subgrupo del alumno
+  → el GET encola el mensaje del itinerario activo para ese subgrupo al padre y al primer contacto
+  (una vez por evento, alumno, grupo y día). Ver [modos-nfc.md](./modos-nfc.md)
   ↓
 Admin / TC / doctor: POST /ficha/{token}/whatsapp → encola plantilla (itinerario + mapa) al padre y emergencia
 queue:work → WhatsApp json.pe + notificacion (enviado / fallo)
@@ -94,12 +98,12 @@ tipo = Maleta → ShowEquipaje
 Dueño (alumno o pendiente) y datos del viaje
 Si hay equipaje: fotos, color, marca
 Si no: ficha pendiente (la etiqueta ya identifica al alumno).
-Registrar el formulario no llena `equipaje_id`, salvo una etiqueta sin ficha y una sola maleta sin chip.
+Registrar bodega de 23 kg enlaza una etiqueta pendiente si hay una sola candidata y una sola bodega sin chip; cabina no participa.
   ↓
 Opcional: GET /ficha/maleta/{token}/pdf
   ↓
-Si un administrador o TC abre la ficha y hay un modo NFC activo
-  → el mismo GET encola el mensaje de ese modo (el chip de maleta no usa otro modo)
+Si un administrador o TC abre la ficha y hay un aviso del itinerario activo en el subgrupo del alumno
+  → el mismo GET encola el mensaje del itinerario activo para ese subgrupo (el chip de maleta no usa otro modo)
   ↓
 Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al padre y emergencia
 ```
@@ -196,7 +200,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 - Sesión autenticada: puede ver salud.
 - Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
 - Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
-- WhatsApp a familia: administrador, TC o doctor autenticado, en la ficha del alumno y en la de la maleta. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 1500). El tipo `seguimiento` usa la plantilla fija y exige el enlace del mapa. `en_camino`, `llegada` y `libre` envían el texto del itinerario y reemplazan `{hijo}`, `{padre}`, `{grupo}`, `{hora}` y `{mapa}`; el mapa solo es obligatorio si el texto lo incluye. El POST encola con `SendTrazabilidadWhatsAppJob` (`contexto` `ficha-publica-nfc`). El token puede ser de alumno o de maleta: el aviso sale al apoderado del dueño. No espera a json.pe: el TC puede seguir con el siguiente escaneo aunque la señal del celular sea baja. En DigitalOcean, Supervisor corre `queue:work`, que envía y guarda una `notificacion` por destinatario. Requiere `QUEUE_CONNECTION=database` (o redis) y ese worker, igual que trazabilidad. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus; un visitante anónimo queda en 5/min. Si el alumno aún no está vinculado, el botón no aparece.
+- WhatsApp a familia: administrador, TC o doctor autenticado, en la ficha del alumno y en la de la maleta. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 1500). `armarMensajeSeguimiento` usa la plantilla fija si no hay variables; con variables conserva el texto y sustituye `{hijo}`, `{padre}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`. Se exige mapa si no hay variables o aparece `{mapa}`. Ya no se elige un tipo de parte para decidir la plantilla. El POST encola con `SendTrazabilidadWhatsAppJob` (`contexto` `ficha-publica-nfc`). El token puede ser de alumno o de maleta: el aviso sale al apoderado del dueño. No espera a json.pe: el TC puede seguir con el siguiente escaneo aunque la señal del celular sea baja. En DigitalOcean, Supervisor corre `queue:work`, que envía y guarda una `notificacion` por destinatario. Requiere `QUEUE_CONNECTION=database` (o redis) y ese worker, igual que trazabilidad. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus; un visitante anónimo queda en 5/min. Si el alumno aún no está vinculado, el botón no aparece.
 
 ---
 
@@ -228,7 +232,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 
 **Fecha:** Septiembre 2026
 
-**Por qué:** En campo el TC escanea alumno por alumno y la señal de internet es baja. Esperar a json.pe en el mismo request deja el botón bloqueado. El POST solo valida, guarda el mapa del subgrupo y encola un job por destinatario. En DigitalOcean, Supervisor corre `queue:work` y ese proceso envía el aviso.
+**Por qué:** En campo el TC escanea alumno por alumno y la señal de internet es baja. Esperar a json.pe en el mismo request deja el botón bloqueado. El POST valida y encola por destinatario; en ficha de alumno conserva el enlace del subgrupo habilitado y en maleta utiliza `url_mapa_equipaje` del grupo. En DigitalOcean, Supervisor corre `queue:work` y ese proceso envía el aviso.
 
 **Alternativa descartada:** Seguir llamando a json.pe dentro del POST. Con dos destinatarios y red lenta el modal se queda en "Enviando..." y el siguiente escaneo espera.
 
@@ -293,7 +297,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 ## Relación con otros módulos
 
 - **Equipaje:** ficha opcional de pulseras tipo maleta; el NFC se asigna primero al alumno. También existe consulta pública por DNI (`/tag/{dni_hijo}`).
-- **Modos NFC:** con un modo activo, el administrador o TC no pulsa el botón. Abrir la ficha del alumno o la de la maleta encola el mensaje guardado en ese modo, una vez por alumno y por día, y muestra el resultado en ambas fichas. El botón manual sigue para el doctor y para enviar un texto distinto. Ver [modos-nfc.md](./modos-nfc.md).
+- **Modos NFC:** con un aviso del itinerario activo en el subgrupo, el administrador o TC no pulsa el botón. Abrir la ficha del alumno o la de la maleta encola el mensaje del itinerario de ese subgrupo, una vez por evento, alumno, grupo y día, y muestra el resultado en ambas fichas. El botón manual sigue para el doctor y para enviar un texto distinto. Ver [modos-nfc.md](./modos-nfc.md).
 - **Trazabilidad:** independiente del escaneo; comparte itinerario del grupo, enlace de mapa y plantilla de WhatsApp con el envío desde la ficha NFC ([trazabilidad.md](./trazabilidad.md)).
 - **Notificaciones:** acumulan solicitudes NFC en estado pendiente.
 - **Perfil hijo:** origen de fichas de salud y nutrición mostradas en la ficha alumno.

@@ -58,6 +58,7 @@ Route::get('/', function () {
     $userData = null;
 
     if ($user) {
+        if ($user->isEncargado()) { return redirect()->route('dashboard-encargado'); }
         if ((int) $user->rol === 3) {
             return redirect()->route('dashboard-tc');
         }
@@ -422,4 +423,9 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
+});
+
+Route::middleware(['auth', 'verified', 'nocache'])->group(function () {
+    Route::get('/dashboard-encargado', [\App\Http\Controllers\EncargadoDashboardController::class, 'index'])->name('dashboard-encargado');
+    Route::post('/dashboard-encargado/subgrupos/{subgrupo}/registros', [\App\Http\Controllers\EncargadoDashboardController::class, 'store'])->name('encargado.registros.store');
 });

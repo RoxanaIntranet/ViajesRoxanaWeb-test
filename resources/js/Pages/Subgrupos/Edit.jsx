@@ -7,10 +7,11 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 
-export default function Edit({ subgrupo, grupos, tourCoordinadores = [] }) {
+export default function Edit({ subgrupo, grupos, tourCoordinadores = [], encargados = [] }) {
   const { data, setData, put, processing, errors } = useForm({
     grupo_id: subgrupo.grupo_id || '',
     tc_id: subgrupo.tc_id || '',
+    encargado_id: subgrupo.encargado_id || '',
     nombre: subgrupo.nombre || '',
     capacidad_maxima: subgrupo.capacidad_maxima || '',
     edad_minima: subgrupo.edad_minima || '',
@@ -232,94 +233,14 @@ export default function Edit({ subgrupo, grupos, tourCoordinadores = [] }) {
                   </div>
                 </div>
 
-                {/* Encargado Principal */}
-                <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-xl border border-green-100">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                      <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                      </svg>
-                    </div>
-                    <h3 className="text-lg font-semibold text-gray-900">Encargado Principal</h3>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <InputLabel htmlFor="tipo_encargado_principal" value="Tipo de Encargado" />
-                      <select
-                        id="tipo_encargado_principal"
-                        value={data.tipo_encargado_principal}
-                        onChange={(e) => setData('tipo_encargado_principal', e.target.value)}
-                        className="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:border-green-500 focus:ring-green-500 bg-white"
-                        required
-                      >
-                        <option value="">Seleccionar tipo...</option>
-                        <option value="padre">Padre</option>
-                        <option value="madre">Madre</option>
-                        <option value="tutor_legal">Tutor Legal</option>
-                        <option value="familiar">Familiar</option>
-                        <option value="otro">Otro</option>
-                      </select>
-                      <InputError message={errors.tipo_encargado_principal} className="mt-2" />
-                    </div>
-
-                    <div>
-                      <InputLabel htmlFor="nombre_encargado_principal" value="Nombre Completo" />
-                      <TextInput
-                        id="nombre_encargado_principal"
-                        type="text"
-                        value={data.nombre_encargado_principal}
-                        onChange={(e) => setData('nombre_encargado_principal', e.target.value)}
-                        className="mt-1 block w-full"
-                        placeholder="Nombre y apellidos"
-                        required
-                      />
-                      <InputError message={errors.nombre_encargado_principal} className="mt-2" />
-                    </div>
-
-                    <div>
-                      <InputLabel htmlFor="celular_encargado_principal" value="Celular" />
-                      <TextInput
-                        id="celular_encargado_principal"
-                        type="tel"
-                        value={data.celular_encargado_principal}
-                        onChange={(e) => setData('celular_encargado_principal', e.target.value)}
-                        className="mt-1 block w-full"
-                        placeholder="Ej: +51 999 999 999"
-                        required
-                      />
-                      <InputError message={errors.celular_encargado_principal} className="mt-2" />
-                    </div>
-
-                    <div>
-                      <InputLabel htmlFor="email_encargado_principal" value="Email" />
-                      <TextInput
-                        id="email_encargado_principal"
-                        type="email"
-                        value={data.email_encargado_principal}
-                        onChange={(e) => setData('email_encargado_principal', e.target.value)}
-                        className="mt-1 block w-full"
-                        placeholder="email@ejemplo.com"
-                      />
-                      <InputError message={errors.email_encargado_principal} className="mt-2" />
-                    </div>
-
-                    <div className="md:col-span-2">
-                      <InputLabel htmlFor="direccion_encargado_principal" value="Dirección" />
-                      <TextInput
-                        id="direccion_encargado_principal"
-                        type="text"
-                        value={data.direccion_encargado_principal}
-                        onChange={(e) => setData('direccion_encargado_principal', e.target.value)}
-                        className="mt-1 block w-full"
-                        placeholder="Dirección completa"
-                      />
-                      <InputError message={errors.direccion_encargado_principal} className="mt-2" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Encargado Secundario */}
+                <div className="rounded-xl border border-green-200 bg-green-50 p-5">
+<InputLabel htmlFor="encargado_id" value="Cuenta del encargado" />
+<select id="encargado_id" className="mt-2 w-full rounded-lg border-gray-300" value={data.encargado_id} onChange={e => setData('encargado_id', e.target.value)} required>
+<option value="">Selecciona un encargado</option>
+{encargados.map(persona => <option key={persona.id} value={persona.id}>{persona.name} ({persona.email})</option>)}
+</select><InputError message={errors.encargado_id} className="mt-2" />
+<p className="mt-2 text-sm text-gray-600">Crea la cuenta con rol Encargado en Usuarios. Tendrá acceso únicamente a los alumnos de sus subgrupos.</p></div>
+{/* Encargado Secundario */}
                 <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-6 rounded-xl border border-amber-100">
                   <div className="flex items-center gap-3 mb-6">
                     <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">

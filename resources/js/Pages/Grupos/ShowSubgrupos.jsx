@@ -53,7 +53,7 @@ const clampCapacidad = (valor, disponible) => {
   return Math.min(Math.max(parsed, 1), tope);
 };
 
-export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
+export default function ShowSubgrupos({ grupo, tourCoordinadores = [], encargados = [] }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const subgrupos = grupo.subgrupos || [];
   const capacidadGrupo = grupo.capacidad || 1;
@@ -69,6 +69,7 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
     grupo_id: grupo.id,
     return_to_grupo: true,
     tc_id: '',
+    encargado_id: '',
     nombre: '',
     descripcion: '',
     tipo_encargado_principal: 'padre',
@@ -359,62 +360,13 @@ export default function ShowSubgrupos({ grupo, tourCoordinadores = [] }) {
               />
             </div>
 
-            <div className="pt-2 border-t border-gray-100">
-              <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
-                Encargado Principal
-              </h4>
-
-              {/* Fila 2: tipo, nombre, celular */}
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <div>
-                  <InputLabel htmlFor="tipo_encargado_principal" value="Tipo" className="mb-1 text-xs" />
-                  <SelectInput
-                    id="tipo_encargado_principal"
-                    value={data.tipo_encargado_principal}
-                    onChange={(e) => setData('tipo_encargado_principal', e.target.value)}
-                    className={fieldClass}
-                    required
-                  >
-                    {tiposEncargado.map((tipo) => (
-                      <option key={tipo.value} value={tipo.value}>{tipo.label}</option>
-                    ))}
-                  </SelectInput>
-                </div>
-                <div>
-                  <InputLabel htmlFor="nombre_encargado_principal" value="Nombre" className="mb-1 text-xs" />
-                  <TextInput
-                    id="nombre_encargado_principal"
-                    value={data.nombre_encargado_principal}
-                    onChange={(e) => setData('nombre_encargado_principal', e.target.value)}
-                    className={fieldClass}
-                    required
-                  />
-                  <InputError message={errors.nombre_encargado_principal} className="mt-1" />
-                </div>
-                <div>
-                  <InputLabel htmlFor="celular_encargado_principal" value="Celular" className="mb-1 text-xs" />
-                  <TextInput
-                    id="celular_encargado_principal"
-                    value={data.celular_encargado_principal}
-                    onChange={(e) => setData('celular_encargado_principal', e.target.value)}
-                    className={fieldClass}
-                    required
-                  />
-                  <InputError message={errors.celular_encargado_principal} className="mt-1" />
-                </div>
-                <div>
-                  <InputLabel htmlFor="email_encargado_principal" value="Email(opcional)" className="mb-1 text-xs" />
-                  <TextInput
-                    id="email_encargado_principal"
-                    value={data.email_encargado_principal}
-                    onChange={(e) => setData('email_encargado_principal', e.target.value)}
-                    className={fieldClass}
-                  />
-                  <InputError message={errors.email_encargado_principal} className="mt-1" />
-                </div>
-              </div>
-            </div>
-
+            <div className="rounded-xl border border-green-200 bg-green-50 p-5">
+<InputLabel htmlFor="encargado_id" value="Cuenta del encargado" />
+<select id="encargado_id" className="mt-2 w-full rounded-lg border-gray-300" value={data.encargado_id} onChange={e => setData('encargado_id', e.target.value)} required>
+<option value="">Selecciona un encargado</option>
+{encargados.map(persona => <option key={persona.id} value={persona.id}>{persona.name} ({persona.email})</option>)}
+</select><InputError message={errors.encargado_id} className="mt-2" />
+<p className="mt-2 text-sm text-gray-600">Crea la cuenta con rol Encargado en Usuarios. Tendrá acceso únicamente a los alumnos de sus subgrupos.</p></div>
             <div>
               <InputLabel htmlFor="url_mapa" value="Enlace del mapa GPS (opcional)" className="mb-1 text-xs" />
               <TextInput

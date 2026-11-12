@@ -152,26 +152,28 @@ class SubgrupoController extends Controller
     public function create(): Response
     {
         $grupos = $this->gruposParaFormulario();
+        $encargados = \App\Models\User::where('rol', 5)->where('estado', true)->orderBy('name')->get(['id', 'name', 'email', 'phone']);
         $tourCoordinadores = \App\Models\User::where('rol', 3)
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
 
-        return Inertia::render('Subgrupos/Create', compact('grupos', 'tourCoordinadores'));
+        return Inertia::render('Subgrupos/Create', compact('grupos', 'tourCoordinadores', 'encargados'));
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'grupo_id' => 'required|exists:grupos,id',
+            'encargado_id' => ['nullable', Rule::exists('users', 'id')->where('rol', 5)->where('estado', true)],
             'tc_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 3),
             ],
             'nombre' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
-            'tipo_encargado_principal' => 'required|in:directiva,padre,Jefe,Colegio,director,otro,madre,tutor_legal,familiar',
-            'nombre_encargado_principal' => 'required|string|max:255',
-            'celular_encargado_principal' => 'required|string|max:20',
+            'tipo_encargado_principal' => 'nullable|required_without:encargado_id|in:directiva,padre,Jefe,Colegio,director,otro,madre,tutor_legal,familiar',
+            'nombre_encargado_principal' => 'nullable|required_without:encargado_id|string|max:255',
+            'celular_encargado_principal' => 'nullable|required_without:encargado_id|string|max:20',
             'email_encargado_principal' => 'nullable|email|max:255',
             'tipo_encargado_secundario' => 'nullable|in:directiva,padre,Jefe,Colegio,director,otro,madre,tutor_legal,familiar',
             'nombre_encargado_secundario' => 'nullable|string|max:255',
@@ -183,6 +185,13 @@ class SubgrupoController extends Controller
             'url_mapa' => ['nullable', 'string', 'max:500', 'url'],
         ]);
 
+        if (! empty($validated['encargado_id'])) {
+            $encargado = \App\Models\User::findOrFail($validated['encargado_id']);
+            $validated['tipo_encargado_principal'] = 'otro';
+            $validated['nombre_encargado_principal'] = $encargado->name;
+            $validated['celular_encargado_principal'] = $encargado->phone ?? '';
+            $validated['email_encargado_principal'] = $encargado->email;
+        }
         $validated['tc_id'] = ! empty($validated['tc_id']) ? $validated['tc_id'] : null;
 
         $subgrupo = Subgrupo::create($validated);
@@ -207,26 +216,28 @@ class SubgrupoController extends Controller
     public function edit(Subgrupo $subgrupo): Response
     {
         $grupos = $this->gruposParaFormulario();
+        $encargados = \App\Models\User::where('rol', 5)->where('estado', true)->orderBy('name')->get(['id', 'name', 'email', 'phone']);
         $tourCoordinadores = \App\Models\User::where('rol', 3)
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
 
-        return Inertia::render('Subgrupos/Edit', compact('subgrupo', 'grupos', 'tourCoordinadores'));
+        return Inertia::render('Subgrupos/Edit', compact('subgrupo', 'grupos', 'tourCoordinadores', 'encargados'));
     }
 
     public function update(Request $request, Subgrupo $subgrupo): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'grupo_id' => 'required|exists:grupos,id',
+            'encargado_id' => ['nullable', Rule::exists('users', 'id')->where('rol', 5)->where('estado', true)],
             'tc_id' => [
                 'nullable',
                 Rule::exists('users', 'id')->where('rol', 3),
             ],
             'nombre' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
-            'tipo_encargado_principal' => 'required|in:directiva,padre,Jefe,Colegio,director,otro,madre,tutor_legal,familiar',
-            'nombre_encargado_principal' => 'required|string|max:255',
-            'celular_encargado_principal' => 'required|string|max:20',
+            'tipo_encargado_principal' => 'nullable|required_without:encargado_id|in:directiva,padre,Jefe,Colegio,director,otro,madre,tutor_legal,familiar',
+            'nombre_encargado_principal' => 'nullable|required_without:encargado_id|string|max:255',
+            'celular_encargado_principal' => 'nullable|required_without:encargado_id|string|max:20',
             'email_encargado_principal' => 'nullable|email|max:255',
             'tipo_encargado_secundario' => 'nullable|in:directiva,padre,Jefe,Colegio,director,otro,madre,tutor_legal,familiar',
             'nombre_encargado_secundario' => 'nullable|string|max:255',
@@ -238,6 +249,13 @@ class SubgrupoController extends Controller
             'url_mapa' => ['nullable', 'string', 'max:500', 'url'],
         ]);
 
+        if (! empty($validated['encargado_id'])) {
+            $encargado = \App\Models\User::findOrFail($validated['encargado_id']);
+            $validated['tipo_encargado_principal'] = 'otro';
+            $validated['nombre_encargado_principal'] = $encargado->name;
+            $validated['celular_encargado_principal'] = $encargado->phone ?? '';
+            $validated['email_encargado_principal'] = $encargado->email;
+        }
         $validated['tc_id'] = ! empty($validated['tc_id']) ? $validated['tc_id'] : null;
 
         $subgrupo->update($validated);

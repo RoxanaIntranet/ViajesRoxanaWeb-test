@@ -104,6 +104,7 @@ class GrupoController extends Controller
         return Inertia::render('Grupos/Create', [
             'paquetes' => $paquetes,
             'tourCoordinadores' => $tourCoordinadores,
+            'encargados' => \App\Models\User::where('rol', 5)->where('estado', true)->orderBy('name')->get(['id', 'name', 'email', 'phone']),
             'doctores'=> $doctores
         ]);
         
@@ -224,6 +225,7 @@ class GrupoController extends Controller
         return Inertia::render('Grupos/ShowSubgrupos', [
             'grupo' => $grupo,
             'tourCoordinadores' => $tourCoordinadores,
+            'encargados' => \App\Models\User::where('rol', 5)->where('estado', true)->orderBy('name')->get(['id', 'name', 'email', 'phone']),
         ]);
     }
 
@@ -246,6 +248,7 @@ class GrupoController extends Controller
             'grupo' => $grupo->load(['paquete', 'subgrupos']),
             'paquetes' => $paquetes,
             'tourCoordinadores' => $tourCoordinadores,
+            'encargados' => \App\Models\User::where('rol', 5)->where('estado', true)->orderBy('name')->get(['id', 'name', 'email', 'phone']),
             'doctores'=> $doctores,
         ]);
     }

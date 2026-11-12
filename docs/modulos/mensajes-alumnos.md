@@ -26,7 +26,7 @@ La hora del cronograma solo ordena el día y arma la etiqueta del select (`18:00
 - Si ningún alumno tiene celular, no se encola nada.
 - El límite es 1500 caracteres.
 - El enlace solo se pide si el texto contiene `{mapa}`. Al guardarlo, se reutiliza `subgrupos.url_mapa`.
-- No se crea una fila en `trazabilidad`: un aviso operativo no debe modificar la ubicación que ve la familia.
+- No se crea una fila en `trazabilidad`: este canal no registra puntos del recorrido familiar.
 - Los envíos se deduplican por teléfono normalizado.
 - El cronograma se carga una vez por grupo. Un aviso nuevo debe ir después del último del día; al editar una hora, el resto del día no se recorre.
 - Esos avisos no entran en `grupo_itinerarios`. Trazabilidad y la ficha NFC siguen leyendo solo el itinerario.

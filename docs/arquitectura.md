@@ -155,11 +155,11 @@ El login web también admite un OTP de 6 dígitos por correo o WhatsApp. `login_
 
 La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.
 
-La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, elige un mensaje del itinerario del grupo (según la fecha) o redacta uno con coordenadas, y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a los contactos de emergencia con avisos activados.
+La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, elige un mensaje del itinerario del grupo (según la fecha) o redacta uno con coordenadas, y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a un contacto adicional habilitado, priorizando el principal.
 
 El cronograma del grupo (`grupo_cronogramas`) guarda los avisos de actividad por fecha y hora. Mensajes a alumnos los ofrece en un select compartido por todos los subgrupos de ese grupo. El envío lo confirma el coordinador y no avisa a los padres.
 
-La pantalla **Asignar alumnos** (`/check-in`) busca en el padrón por DNI o nombre y permite confirmar subgrupo y pulsera en una transacción. La pulsera se elige con un select buscador por nombre o token (`PulseraTypeahead`). Funciona tanto antes como después de la vinculación familiar.
+El acceso **Asignar alumnos** (`/check-in`) redirige al inventario NFC (`?assign=1`), donde se busca en el padrón por DNI o nombre y permite confirmar subgrupo y pulsera en una transacción. La pulsera se elige con un select buscador por nombre o token (`PulseraTypeahead`). Funciona tanto antes como después de la vinculación familiar.
 
 ## Servicios, jobs e integraciones
 
@@ -197,3 +197,13 @@ Esta sección describe el estado actual del código; no representa comportamient
 - `Hijo.password_hijo` se compara como texto plano en el login móvil y requiere una mejora de seguridad.
 - Las rutas de dashboards exigen `verified`, pero el modelo `User` no implementa actualmente `MustVerifyEmail`; ese flujo requiere validación funcional.
 - El correo cuenta con jobs implementados, pero su operación depende de una configuración SMTP que todavía debe validarse en el servidor.
+
+## Operación NFC, GPS y avisos (noviembre de 2026)
+
+- `NfcItinerarioController` y `NfcItinerarioAvisoService` gestionan mensajes activos por subgrupo en `nfc_avisos_subgrupo`; `NfcAutomaticModeService` registra el evento y encola el aviso familiar.
+- `GpsRapidoController` edita enlaces de grupo/subgrupo; `GpsManualController` publica puntos editables; `VisorGpsController` mantiene enlaces públicos estables con fuente intercambiable.
+- `MonitoreoBusService` reúne alumnos, pendientes, presencia diaria y resultados de comunicación. `presencias_viaje` no es el estado de entrega de WhatsApp.
+- `AvisoProgramadoService` procesa avisos persistidos mediante el comando `avisos:enviar-programados`, programado cada minuto, y el worker de WhatsApp.
+- `ImportController` y `AlumnosImport` cargan el padrón por Excel/CSV. La grabación física NFC ocurre en el navegador mediante `NDEFReader` y no genera un historial persistente de escritura.
+
+El [índice de módulos](modulos/README.md) reúne los flujos, rutas y límites de cada función. El mapa familiar usa el enlace del subgrupo; la API web de coordenadas usa el dispositivo del grupo, no la última trazabilidad ni Redis.
