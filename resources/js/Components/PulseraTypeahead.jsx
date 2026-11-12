@@ -29,10 +29,21 @@ export default function PulseraTypeahead({
   emptyOptionLabel = 'Asignar después',
   allowEmpty = true,
   inputClassName = 'mt-1 block w-full',
+  onOpenChange,
 }) {
   const containerRef = useRef(null);
+  const openRef = useRef(false);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+
+  // El padre necesita saber si el menú está abierto para subirlo de capa.
+  // Si no, la tarjeta del siguiente alumno lo tapa.
+  const setMenuOpen = (next) => {
+    setOpen(next);
+    if (openRef.current === next) return;
+    openRef.current = next;
+    onOpenChange?.(next);
+  };
 
   const selectedPulsera = pulseras.find((pulsera) => String(pulsera.id) === String(value));
   const selectedLabel = pulseraDisplayLabel(selectedPulsera);
@@ -51,7 +62,7 @@ export default function PulseraTypeahead({
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setOpen(false);
+        setMenuOpen(false);
         setQuery(selectedPulsera ? selectedLabel : '');
       }
     };
@@ -71,13 +82,13 @@ export default function PulseraTypeahead({
   const handleSelect = (pulsera) => {
     onChange(pulsera);
     setQuery(pulsera ? pulseraDisplayLabel(pulsera) : '');
-    setOpen(false);
+    setMenuOpen(false);
   };
 
   const handleInputChange = (event) => {
     const nextQuery = event.target.value;
     setQuery(nextQuery);
-    setOpen(true);
+    setMenuOpen(true);
 
     if (selectedPulsera && nextQuery !== selectedLabel) {
       onChange(null);
@@ -87,7 +98,7 @@ export default function PulseraTypeahead({
   const handleKeyDown = (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
-      setOpen(false);
+      setMenuOpen(false);
       setQuery(selectedPulsera ? selectedLabel : '');
       return;
     }
@@ -108,7 +119,7 @@ export default function PulseraTypeahead({
         type="text"
         value={query}
         onChange={handleInputChange}
-        onFocus={() => setOpen(true)}
+        onFocus={() => setMenuOpen(true)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         className={inputClassName}

@@ -7,8 +7,11 @@ use App\Models\GrupoItinerario;
 use App\Models\Hijo;
 use App\Models\Inscripcion;
 use App\Models\NfcAvisoSubgrupo;
+use App\Models\NfcEnvioProgramado;
+use App\Models\PresenciaViaje;
 use App\Models\Subgrupo;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -83,10 +86,17 @@ class NfcItinerarioAvisoService
      * Manda el mensaje ahora, sin cambiar lo que el escaneo enviará después.
      *
      * @param  list<int>  $subgrupoIds
-     * @return array{enviados:int,duplicados:int,ausentes:int}
+     * @return array{enviados:int,duplicados:int,ausentes:int,omitidos:int}
      */
-    public function enviarSubgrupos(Grupo $grupo, GrupoItinerario $item, array $subgrupoIds, string $visibility, User $user, bool $forceResend = false): array
-    {
+    public function enviarSubgrupos(
+        Grupo $grupo,
+        GrupoItinerario $item,
+        array $subgrupoIds,
+        string $visibility,
+        User $user,
+        bool $forceResend = false,
+        string $alcance = 'subgrupo',
+    ): array {
         $this->mismoGrupo($grupo, $item);
         $ids = $this->subgruposDelGrupo($grupo, $subgrupoIds);
 
@@ -97,7 +107,24 @@ class NfcItinerarioAvisoService
             ->whereNotNull('hijo_id')
             ->get();
 
-        return $this->enviarInscripciones($item, $visibility, $inscripciones, $user, $forceResend);
+        $omitidos = 0;
+        if ($alcance === 'asistieron') {
+            // Solo la lista de hoy en Monitoreo. Sin fila, o con Faltó / No asistió, no entra.
+            $asistieron = PresenciaViaje::query()
+                ->whereIn('subgrupo_id', $ids)
+                ->whereDate('fecha', today())
+                ->where('estado', PresenciaViaje::ASISTIO)
+                ->whereNotNull('hijo_id')
+                ->pluck('hijo_id');
+
+            $omitidos = $inscripciones->whereNotIn('hijo_id', $asistieron)->count();
+            $inscripciones = $inscripciones->whereIn('hijo_id', $asistieron)->values();
+        }
+
+        $conteo = $this->enviarInscripciones($item, $visibility, $inscripciones, $user, $forceResend);
+        $conteo['omitidos'] = $omitidos;
+
+        return $conteo;
     }
 
     /**
@@ -159,6 +186,60 @@ class NfcItinerarioAvisoService
         }
 
         return compact('enviados', 'duplicados', 'ausentes');
+    }
+
+    /**
+     * Deja el mensaje armado para una hora. No enciende el aviso que sale al escanear.
+     *
+     * @param  list<int>  $subgrupoIds
+     */
+    public function programar(
+        Grupo $grupo,
+        GrupoItinerario $item,
+        array $subgrupoIds,
+        string $visibility,
+        string $alcance,
+        Carbon $cuando,
+        User $user,
+    ): NfcEnvioProgramado {
+        $this->mismoGrupo($grupo, $item);
+        $ids = $this->subgruposDelGrupo($grupo, $subgrupoIds);
+
+        // El admin escribe la hora de Perú. Se compara con ese reloj, no con el del celular.
+        $horaPeru = $cuando->copy()->timezone('America/Lima');
+        if ($horaPeru->lessThanOrEqualTo(now('America/Lima'))) {
+            throw ValidationException::withMessages([
+                'programado_para' => 'Elige una hora de Perú que todavía no haya pasado.',
+            ]);
+        }
+
+        return NfcEnvioProgramado::create([
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $item->id,
+            'visibility' => $visibility,
+            'alcance' => $alcance,
+            'subgrupo_ids' => $ids->all(),
+            'programado_para' => $horaPeru->timezone(config('app.timezone')),
+            'created_by' => $user->id,
+        ]);
+    }
+
+    public function cancelar(Grupo $grupo, NfcEnvioProgramado $envio): void
+    {
+        if ((int) $envio->grupo_id !== (int) $grupo->id) {
+            abort(404);
+        }
+
+        if ($envio->estado !== NfcEnvioProgramado::ESTADO_PROGRAMADO) {
+            throw ValidationException::withMessages([
+                'envio' => 'Esta alarma ya no se puede cancelar.',
+            ]);
+        }
+
+        $envio->update([
+            'estado' => NfcEnvioProgramado::ESTADO_CANCELADO,
+            'cancelado_at' => now(),
+        ]);
     }
 
     private function mismoGrupo(Grupo $grupo, GrupoItinerario $item): void

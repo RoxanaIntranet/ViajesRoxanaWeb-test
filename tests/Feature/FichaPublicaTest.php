@@ -272,6 +272,38 @@ class FichaPublicaTest extends TestCase
         });
     }
 
+    public function test_staff_comunicado_without_template_is_sent_as_written(): void
+    {
+        Bus::fake();
+
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        $padre = User::factory()->create([
+            'rol' => User::ROL_PADRE,
+            'name' => 'Rosa Quispe',
+            'phone' => '51'.random_int(900000000, 999999999),
+            'estado' => true,
+        ]);
+        $hijo = Hijo::factory()->for($padre, 'user')->create([
+            'nombres' => 'Ana López',
+            'nums_emergencia' => [],
+        ]);
+        $pulsera = PulseraNfc::factory()->asignada()->create([
+            'hijo_id' => $hijo->id,
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('ficha-publica.whatsapp', $pulsera->token), [
+                'mensaje' => 'Estimados padres, mañana salimos a las 6 am.',
+                'usar_plantilla' => false,
+            ])
+            ->assertOk();
+
+        Bus::assertDispatched(SendTrazabilidadWhatsAppJob::class, function (SendTrazabilidadWhatsAppJob $job) {
+            return $job->mensajeWhatsApp === 'Estimados padres, mañana salimos a las 6 am.';
+        });
+    }
+
     public function test_staff_whatsapp_with_placeholders_is_sent_as_written(): void
     {
         Bus::fake();

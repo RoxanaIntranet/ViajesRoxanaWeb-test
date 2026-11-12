@@ -3,7 +3,7 @@ import ProgramaMensajes from './ProgramaMensajes';
 const ITINERARIO = {
   titulo: 'Itinerario',
   conTitulo: true,
-  bajada: 'El título es lo que ve el padre en su itinerario. El mensaje es el WhatsApp.',
+  bajada: 'El título es lo que ve el padre en su itinerario. El mensaje es el WhatsApp. Interno oculta el punto en su recorrido; el check de plantilla decide si el aviso lleva saludo, hijo y mapa.',
   placeholder: 'Sr {padre}, su hijo {hijo} ya va en camino.',
   vacio: 'Aún no hay mensajes en este día. Agrégalos abajo, en orden de hora.',
   agregado: 'El mensaje se agregó al itinerario.',

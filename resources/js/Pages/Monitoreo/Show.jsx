@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { showConfirm, showToast } from '@/utils/swal';
 
 const PRESENCIA = {
   sin_confirmar: 'Sin confirmar',
@@ -69,11 +70,19 @@ function lineasSaludExtra(alumno) {
 }
 
 export default function Show({ subgrupo, enCurso = false, alumnos = [] }) {
-  const errores = usePage().props.errors ?? {};
+  const { errors: erroresPagina = {}, flash } = usePage().props;
+  const errores = erroresPagina ?? {};
+  useEffect(() => {
+    if (flash?.success) showToast(flash.success, 'success', 'top-end');
+    if (flash?.error) showToast(flash.error, 'error', 'top-end');
+  }, [flash?.success, flash?.error]);
+
   const [filtro, setFiltro] = useState('todos');
   const [busqueda, setBusqueda] = useState('');
   const [abierto, setAbierto] = useState(null);
   const [guardando, setGuardando] = useState(null);
+  const [limpiando, setLimpiando] = useState(false);
+  const hayMarcas = alumnos.some((alumno) => alumno.presencia_guardada);
 
   const asistieron = alumnos.filter((alumno) => alumno.presencia === 'asistio').length;
   const sinConfirmar = alumnos.filter((alumno) => alumno.presencia === 'sin_confirmar').length;
@@ -88,6 +97,21 @@ export default function Show({ subgrupo, enCurso = false, alumnos = [] }) {
     if (filtro === 'sin_confirmar') return alumno.presencia === 'sin_confirmar';
     return true;
   });
+
+  const limpiar = async () => {
+    const confirmacion = await showConfirm(
+      'Limpiar asistencia de hoy',
+      'Asistió, No asistió y Faltó vuelven a Sin confirmar en este bus. Sirve para la siguiente actividad. Quien está ausente de todo el viaje no cambia.',
+      'Sí, limpiar',
+    );
+    if (!confirmacion.isConfirmed) return;
+
+    setLimpiando(true);
+    router.delete(route('monitoreo.presencia.limpiar', subgrupo.id), {
+      preserveScroll: true,
+      onFinish: () => setLimpiando(false),
+    });
+  };
 
   const marcar = (alumno, estado) => {
     const yaGuardado = alumno.presencia === estado && alumno.presencia_guardada;
@@ -144,6 +168,14 @@ export default function Show({ subgrupo, enCurso = false, alumnos = [] }) {
             <p className="mt-1 text-sm text-slate-500">
               Escanear la pulsera del alumno lo marca como Asistió. No asistió: avisaron que no viene. Faltó: no apareció.
             </p>
+            <button
+              type="button"
+              onClick={limpiar}
+              disabled={limpiando || !hayMarcas}
+              className="mt-2 min-h-11 rounded-xl bg-white px-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 disabled:opacity-50"
+            >
+              {limpiando ? 'Limpiando...' : 'Limpiar asistencia'}
+            </button>
 
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
               <input
