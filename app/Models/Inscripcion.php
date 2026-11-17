@@ -17,6 +17,9 @@ class Inscripcion extends Model
         'paquete_id',
         'grupo_id',
         'subgrupo_id',
+        'habitacion',
+        'pulsera_puesta',
+        'pulsera_puesta_at',
         'usuario_id',
         'confirmado',
         'trip_attendance_status',
@@ -26,6 +29,8 @@ class Inscripcion extends Model
     protected $casts = [
         'confirmado' => 'boolean',
         'trip_absent_at' => 'datetime',
+        'pulsera_puesta' => 'boolean',
+        'pulsera_puesta_at' => 'datetime',
     ];
 
     protected $attributes = [

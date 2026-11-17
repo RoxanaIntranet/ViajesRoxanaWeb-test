@@ -430,4 +430,6 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 Route::middleware(['auth', 'verified', 'nocache'])->group(function () {
     Route::get('/dashboard-encargado', [\App\Http\Controllers\EncargadoDashboardController::class, 'index'])->name('dashboard-encargado');
     Route::post('/dashboard-encargado/subgrupos/{subgrupo}/registros', [\App\Http\Controllers\EncargadoDashboardController::class, 'store'])->name('encargado.registros.store');
+    Route::put('/dashboard-encargado/subgrupos/{subgrupo}/habitacion', [\App\Http\Controllers\EncargadoDashboardController::class, 'updateRoom'])->name('encargado.alumnos.room');
+    Route::put('/dashboard-encargado/subgrupos/{subgrupo}/pulsera-puesta', [\App\Http\Controllers\EncargadoDashboardController::class, 'updateBraceletWorn'])->name('encargado.alumnos.pulsera-puesta');
 });

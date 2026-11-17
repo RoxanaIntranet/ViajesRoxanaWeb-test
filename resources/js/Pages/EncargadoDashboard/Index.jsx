@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Head, router, usePoll } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import EncargadoLogistics from './EncargadoLogisticsV3';
 
 const estados = { viajo: 'Viajó', no_viajo: 'No viajó', asistio: 'Asistió', no_asistio: 'No asistió', retirado: 'Retirado del subgrupo', observacion: 'Observación' };
 
@@ -20,7 +21,7 @@ function draftKey(alumno) {
     return `${alumno.tipo}-${alumno.id}`;
 }
 
-export default function Index({ subgrupos, actualizado }) {
+function LegacyIndex({ subgrupos, actualizado }) {
     const [tab, setTab] = useState('trip');
     const [subgrupoId, setSubgrupoId] = useState(subgrupos?.[0]?.id ?? null);
     const [activityId, setActivityId] = useState('');
@@ -536,4 +537,8 @@ export default function Index({ subgrupos, actualizado }) {
             )}
         </AuthenticatedLayout>
     );
+}
+
+export default function Index(props) {
+    return <EncargadoLogistics {...props} />;
 }

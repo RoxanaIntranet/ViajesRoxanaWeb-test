@@ -91,6 +91,9 @@ class VincularPreinscripcion
                 'paquete_id' => $participante->paquete_id,
                 'grupo_id' => $participante->grupo_id,
                 'subgrupo_id' => $participante->subgrupo_id,
+                'habitacion' => $participante->habitacion,
+                'pulsera_puesta' => $participante->pulsera_puesta,
+                'pulsera_puesta_at' => $participante->pulsera_puesta_at,
                 'usuario_id' => $parent->id,
             ]);
 
