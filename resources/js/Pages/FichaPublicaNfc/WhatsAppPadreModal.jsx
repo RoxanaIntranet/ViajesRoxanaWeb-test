@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Modal from '@/Components/Modal';
 import { Select } from '@/Components/ui';
-import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, mensajeRequiereMapa, useInsercionHueco } from '@/Components/HuecosMensaje';
+import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, mensajeRequiereMapa, OpcionSinPlantilla, useInsercionHueco } from '@/Components/HuecosMensaje';
 import { showToast } from '@/utils/swal';
 import { MessageCircle } from 'lucide-react';
 
@@ -57,6 +57,7 @@ export function WhatsAppPadreModal({
   show,
   mensaje,
   urlMapa,
+  usarPlantilla = true,
   itinerario,
   disponibles,
   error,
@@ -64,6 +65,7 @@ export function WhatsAppPadreModal({
   onClose,
   onChangeMensaje,
   onChangeUrlMapa,
+  onChangeUsarPlantilla,
   onSubmit,
 }) {
   const dias = itinerario?.dias ?? [];
@@ -104,6 +106,7 @@ export function WhatsAppPadreModal({
     if (!item) return;
 
     onChangeMensaje(item.mensaje);
+    onChangeUsarPlantilla?.(item.usar_plantilla !== false);
   };
 
   return (
@@ -218,7 +221,17 @@ export function WhatsAppPadreModal({
             </label>
             <div className="mt-2">
               <BotonesHuecosMensaje onInsert={insertar} disabled={enviando} />
-              <AyudaHuecosMensaje className="mt-1.5" />
+              <AyudaHuecosMensaje className="mt-1.5">
+                {usarPlantilla
+                  ? 'Sin botones, este aviso se envuelve en el saludo, el hijo y el mapa.'
+                  : 'El texto sale tal cual. Los botones ponen el dato de cada familia.'}
+              </AyudaHuecosMensaje>
+              <OpcionSinPlantilla
+                id="sin-plantilla-ficha"
+                checked={!usarPlantilla}
+                disabled={enviando}
+                onChange={(sinPlantilla) => onChangeUsarPlantilla?.(!sinPlantilla)}
+              />
             </div>
             <textarea
               ref={mensajeRef}
@@ -275,6 +288,7 @@ export function useWhatsAppPadreNfc(token, ficha) {
   const [enviando, setEnviando] = useState(false);
   const [mensaje, setMensaje] = useState('');
   const [urlMapa, setUrlMapa] = useState('');
+  const [usarPlantilla, setUsarPlantilla] = useState(true);
   const [error, setError] = useState(null);
 
   const disponibles = {
@@ -300,6 +314,7 @@ export function useWhatsAppPadreNfc(token, ficha) {
 
     setMensaje('');
     setUrlMapa(ficha?.itinerario?.url_mapa || '');
+    setUsarPlantilla(true);
     setError(null);
     setModalAbierto(true);
   };
@@ -327,7 +342,7 @@ export function useWhatsAppPadreNfc(token, ficha) {
       return;
     }
 
-    if (mensajeRequiereMapa(texto) && !mapa) {
+    if (mensajeRequiereMapa(texto, usarPlantilla) && !mapa) {
       setError('Pega el enlace de seguimiento GPS de este subgrupo.');
       return;
     }
@@ -344,7 +359,7 @@ export function useWhatsAppPadreNfc(token, ficha) {
           Accept: 'application/json',
           'X-CSRF-TOKEN': csrfToken,
         },
-        body: JSON.stringify({ mensaje: texto, url_mapa: mapa }),
+        body: JSON.stringify({ mensaje: texto, url_mapa: mapa, usar_plantilla: usarPlantilla }),
       });
 
       const data = await parseJsonResponse(response);
@@ -369,6 +384,7 @@ export function useWhatsAppPadreNfc(token, ficha) {
     enviando,
     mensaje,
     urlMapa,
+    usarPlantilla,
     error,
     disponibles,
     tieneDestinos,
@@ -377,5 +393,6 @@ export function useWhatsAppPadreNfc(token, ficha) {
     enviar,
     setMensaje,
     setUrlMapa,
+    setUsarPlantilla,
   };
 }

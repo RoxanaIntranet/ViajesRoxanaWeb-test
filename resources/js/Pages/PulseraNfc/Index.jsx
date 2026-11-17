@@ -820,8 +820,8 @@ export default function Index({
           </button>
 
           {showAssignmentPanel && (
-            <section className="mb-6 overflow-hidden rounded-2xl border border-red-100 bg-white shadow-[0_12px_32px_rgba(85,25,28,0.09)]" aria-labelledby="assignment-panel-title">
-              <div className="flex flex-col gap-3 border-b border-red-100 bg-gradient-to-r from-red-50 to-orange-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <section className="mb-6 rounded-2xl border border-red-100 bg-white shadow-[0_12px_32px_rgba(85,25,28,0.09)]" aria-labelledby="assignment-panel-title">
+              <div className="flex flex-col gap-3 overflow-hidden rounded-t-2xl border-b border-red-100 bg-gradient-to-r from-red-50 to-orange-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#b9272d]">Asignación rápida</p>
                   <h3 id="assignment-panel-title" className="mt-1 text-lg font-bold text-slate-900">Alumno, subgrupo y fichas NFC</h3>

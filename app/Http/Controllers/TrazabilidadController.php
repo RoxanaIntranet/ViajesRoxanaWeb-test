@@ -70,10 +70,15 @@ class TrazabilidadController extends Controller
     public function enviarMensaje(Request $request, Subgrupo $subgrupo)
     {
         $limite = WhatsAppService::LIMITE_MENSAJE_SEGUIMIENTO;
+        $usarPlantilla = $this->usarPlantilla($request);
         $validated = $request->validate([
             'descripcion' => ['required', 'string', 'max:'.$limite],
+            'usar_plantilla' => ['sometimes', 'boolean'],
             'url_mapa' => [
-                Rule::requiredIf(fn () => $subgrupo->gps_activo && WhatsAppService::requiereEnlaceMapa((string) $request->input('descripcion', ''))),
+                Rule::requiredIf(fn () => $subgrupo->gps_activo && WhatsAppService::requiereEnlaceMapa(
+                    (string) $request->input('descripcion', ''),
+                    $usarPlantilla,
+                )),
                 'nullable',
                 'url',
                 'max:500',
@@ -180,7 +185,8 @@ class TrazabilidadController extends Controller
                         $envio['nombresHijos'],
                         $validated['descripcion'],
                         $subgrupo,
-                        $subgrupo->gps_activo ? (string) (($validated['url_mapa'] ?? '') ?: $subgrupo->url_mapa) : ''
+                        $subgrupo->gps_activo ? (string) (($validated['url_mapa'] ?? '') ?: $subgrupo->url_mapa) : '',
+                        $usarPlantilla,
                     ),
                     'trazabilidad',
                     $envio['tipo'],
@@ -298,7 +304,8 @@ class TrazabilidadController extends Controller
         string $nombresHijos,
         string $descripcion,
         Subgrupo $subgrupo,
-        string $urlMapa
+        string $urlMapa,
+        bool $usarPlantilla = true,
     ): string {
         return WhatsAppService::armarMensajeSeguimiento(
             $descripcion,
@@ -307,6 +314,20 @@ class TrazabilidadController extends Controller
             $subgrupo->grupo->nombre,
             $subgrupo->nombre,
             $urlMapa,
+            $usarPlantilla,
         );
+    }
+
+    /**
+     * Un comunicado del itinerario llega con usar_plantilla = false.
+     * Si el campo no viene, se mantiene el molde de siempre.
+     */
+    private function usarPlantilla(Request $request): bool
+    {
+        if (! $request->exists('usar_plantilla')) {
+            return true;
+        }
+
+        return $request->boolean('usar_plantilla');
     }
 }

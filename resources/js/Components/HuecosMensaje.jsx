@@ -18,13 +18,43 @@ export function mensajeTieneHuecos(texto) {
   return RE_HUECO.test(texto || '');
 }
 
-/** Sin huecos, la plantilla fija siempre pide el mapa. Con huecos, solo si está {mapa}. */
-export function mensajeRequiereMapa(texto) {
-  if (!mensajeTieneHuecos(texto)) {
+/**
+ * Con plantilla y sin huecos, el molde fijo siempre pide el mapa.
+ * Si la plantilla está apagada, el enlace solo hace falta cuando está {mapa}.
+ */
+export function mensajeRequiereMapa(texto, usarPlantilla = true) {
+  if (usarPlantilla && !mensajeTieneHuecos(texto)) {
     return true;
   }
 
   return (texto || '').includes('{mapa}');
+}
+
+/**
+ * El check apaga el molde fijo. No es lo mismo que la visibilidad Interno:
+ * Interno solo oculta el punto en el recorrido del padre.
+ */
+export function OpcionSinPlantilla({ id, checked, onChange, disabled = false }) {
+  return (
+    <label htmlFor={id} className="mt-2 flex items-start gap-2 text-sm text-gray-700">
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand focus:ring-red-500"
+      />
+      <span>
+        <span className="font-semibold">Deshabilitar plantilla</span>
+        <span className="mt-0.5 block text-xs leading-snug text-gray-500">
+          {checked
+            ? 'El WhatsApp sale con este texto. El mapa solo se pide si usas el botón Mapa.'
+            : 'Sin botones, el aviso se envuelve en el saludo, el nombre del hijo y el mapa.'}
+        </span>
+      </span>
+    </label>
+  );
 }
 
 /**

@@ -7,7 +7,7 @@ import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import TextInput from '@/Components/TextInput';
 import { Select } from '@/Components/ui';
-import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, mensajeRequiereMapa, useInsercionHueco } from '@/Components/HuecosMensaje';
+import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, mensajeRequiereMapa, OpcionSinPlantilla, useInsercionHueco } from '@/Components/HuecosMensaje';
 import Swal from 'sweetalert2';
 
 /** Texto corto en el <option>; el textarea recibe el mensaje completo. */
@@ -28,6 +28,7 @@ export default function Mensaje({
 }) {
   const [data, setData] = useState({
     descripcion: '',
+    usar_plantilla: true,
     url_mapa: subgrupo?.url_mapa || '',
     latitud: null,
     longitud: null,
@@ -47,7 +48,7 @@ export default function Mensaje({
     data.descripcion,
     (texto) => setData((prev) => ({ ...prev, descripcion: texto })),
   );
-  const requiereMapa = mensajeRequiereMapa(data.descripcion);
+  const requiereMapa = mensajeRequiereMapa(data.descripcion, data.usar_plantilla);
 
   const diaSeleccionado = useMemo(
     () => diasItinerario.find((dia) => dia.fecha === fechaItinerario) || null,
@@ -123,7 +124,7 @@ export default function Mensaje({
       return;
     }
 
-    if (mensajeRequiereMapa(data.descripcion) && !data.url_mapa.trim()) {
+    if (mensajeRequiereMapa(data.descripcion, data.usar_plantilla) && !data.url_mapa.trim()) {
       Swal.fire({
         icon: 'warning',
         title: 'Enlace del mapa requerido',
@@ -156,7 +157,9 @@ export default function Mensaje({
     Swal.fire({
       icon: 'question',
       title: '¿Enviar mensaje?',
-      html: `Se registrará el aviso y WhatsApp se enviará a los padres y familiares extra con notificaciones activas.`,
+      html: data.usar_plantilla
+        ? 'Se registrará el aviso. Si el texto no usa botones, sale con el saludo, el hijo y el mapa.'
+        : 'Se registrará el aviso. El WhatsApp sale con el texto escrito, sin la plantilla.',
       showCancelButton: true,
       confirmButtonText: 'Sí, enviar',
       cancelButtonText: 'Cancelar',
@@ -168,6 +171,7 @@ export default function Mensaje({
 
       router.post(route('trazabilidad.enviar-mensaje', subgrupo.id), {
         descripcion: data.descripcion,
+        usar_plantilla: data.usar_plantilla,
         url_mapa: data.url_mapa,
         latitud: data.latitud,
         longitud: data.longitud,
@@ -203,7 +207,11 @@ export default function Mensaje({
     const item = mensajesDelDia.find((mensaje) => String(mensaje.id) === String(id));
     if (!item) return;
 
-    setData((prev) => ({ ...prev, descripcion: item.mensaje }));
+    setData((prev) => ({
+      ...prev,
+      descripcion: item.mensaje,
+      usar_plantilla: item.usar_plantilla !== false,
+    }));
   };
 
   return (
@@ -333,7 +341,11 @@ export default function Mensaje({
             )}
             <InputLabel htmlFor="descripcion" value="Mensaje para los padres" className="text-lg font-semibold mb-3" />
             <BotonesHuecosMensaje onInsert={insertar} disabled={processing} />
-            <AyudaHuecosMensaje className="mt-2 mb-3" />
+            <AyudaHuecosMensaje className="mt-2 mb-3">
+              {data.usar_plantilla
+                ? 'Sin botones, este aviso se envuelve en el saludo, el hijo y el mapa.'
+                : 'El texto sale tal cual. Los botones ponen el dato de cada familia.'}
+            </AyudaHuecosMensaje>
             <textarea
               ref={mensajeRef}
               id="descripcion"
@@ -349,6 +361,12 @@ export default function Mensaje({
               <span>La ubicación GPS del envío se guarda con el aviso</span>
               <span>{data.descripcion?.length || 0}/{LIMITE_MENSAJE_SEGUIMIENTO}</span>
             </div>
+            <OpcionSinPlantilla
+              id="sin-plantilla-trazabilidad"
+              checked={!data.usar_plantilla}
+              disabled={processing}
+              onChange={(sinPlantilla) => setData((prev) => ({ ...prev, usar_plantilla: !sinPlantilla }))}
+            />
             
           </div>
 

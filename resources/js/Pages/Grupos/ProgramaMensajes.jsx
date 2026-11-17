@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Card from '@/Components/Card';
-import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, useInsercionHueco } from '@/Components/HuecosMensaje';
+import { AyudaHuecosMensaje, BotonesHuecosMensaje, LIMITE_MENSAJE_SEGUIMIENTO, OpcionSinPlantilla, useInsercionHueco } from '@/Components/HuecosMensaje';
 import { Button, FormError } from '@/Components/ui';
 import { formatDateRange, formatDateSafe } from '@/utils/dateUtils';
 import { showDelete, showError, showSuccess } from '@/utils/swal';
@@ -28,6 +28,29 @@ function minutosAHora(total) {
 }
 
 /** min/max inclusivos del input time, un minuto dentro del vecino. */
+/** La hora del viaje es la de Lima, igual que el hueco {hora} del WhatsApp. */
+function horaActualLima() {
+  const partes = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Lima',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  let hora = partes.find((parte) => parte.type === 'hour')?.value ?? '00';
+  const minuto = partes.find((parte) => parte.type === 'minute')?.value ?? '00';
+  if (hora === '24') hora = '00';
+
+  return `${hora.padStart(2, '0')}:${minuto.padStart(2, '0')}`;
+}
+
+function horaDentroDelRango(hora, min, max) {
+  let elegida = hora;
+  if (min && elegida < min) elegida = min;
+  if (max && elegida > max) elegida = max;
+
+  return elegida;
+}
+
 function rangoHoraDelFormulario(items, item) {
   if (item) {
     const index = items.findIndex((i) => i.id === item.id);
@@ -71,13 +94,16 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
   const editing = Boolean(item);
   const { min, max, ayuda } = rangoHoraDelFormulario(items, item);
   const formId = item?.id ?? fecha ?? 'nuevo';
+  const horaInicial = item?.hora || (programa.conTitulo ? horaDentroDelRango(horaActualLima(), min, max) : '');
   const { data, setData, post, put, processing, errors, reset } = useForm({
     fecha: fecha || item?.fecha || '',
-    hora: item?.hora || '',
+    hora: horaInicial,
     mensaje: item?.mensaje || '',
     ...(programa.conTitulo ? {
       titulo: item?.titulo || '',
-      visibility: item?.visibility || 'child',
+      // Interno no quita la plantilla: solo oculta el punto en el recorrido del padre.
+      visibility: item?.visibility || 'internal',
+      usar_plantilla: item ? item.usar_plantilla !== false : true,
     } : {}),
   });
   const { ref: mensajeRef, insertar } = useInsercionHueco(data.mensaje, (texto) => setData('mensaje', texto));
@@ -97,7 +123,19 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
           onCancel?.();
           return;
         }
-        reset('hora', 'mensaje', ...(programa.conTitulo ? ['titulo'] : []));
+        if (programa.conTitulo) {
+          const minimo = minutosAHora((horaAMinutos(data.hora) ?? -1) + 1);
+          setData({
+            fecha: fecha || '',
+            hora: horaDentroDelRango(horaActualLima(), minimo, undefined),
+            mensaje: '',
+            titulo: '',
+            visibility: 'internal',
+            usar_plantilla: true,
+          });
+          return;
+        }
+        reset('hora', 'mensaje');
       },
     };
 
@@ -153,7 +191,11 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
           </label>
           <BotonesHuecosMensaje onInsert={insertar} disabled={processing} />
           <AyudaHuecosMensaje className="mt-1 mb-1.5">
-            {programa.ayuda}
+            {programa.conTitulo
+              ? (data.usar_plantilla
+                ? 'Sin botones, este aviso se envuelve en el saludo, el hijo y el mapa.'
+                : 'Cada familia recibe su dato si usas un botón. Este aviso no lleva la plantilla.')
+              : programa.ayuda}
           </AyudaHuecosMensaje>
           <textarea
             ref={mensajeRef}
@@ -183,6 +225,14 @@ function FormularioMensaje({ grupoId, fecha, items = [], submitLabel = 'Agregar'
                 </button>
               ))}
             </div>
+          )}
+          {programa.conTitulo && (
+            <OpcionSinPlantilla
+              id={`sin-plantilla-${formId}`}
+              checked={!data.usar_plantilla}
+              disabled={processing}
+              onChange={(sinPlantilla) => setData('usar_plantilla', !sinPlantilla)}
+            />
           )}
         </div>
 
@@ -257,6 +307,11 @@ function ListaMensajes({ grupoId, items, editingId, onEdit, onCancelEdit, progra
                       >
                         {item.visibility === 'luggage' ? 'Maleta' : item.visibility === 'internal' ? 'Interno' : 'Recorrido del alumno'}
                       </span>
+                      {item.usar_plantilla === false && (
+                        <span className="ml-1 inline-flex rounded-full bg-orange-100 px-2 py-0.5 align-middle text-[11px] font-semibold text-orange-800">
+                          Sin plantilla
+                        </span>
+                      )}
                     </p>
                   )}
                   <p className="text-sm text-gray-800 whitespace-pre-wrap break-words">{item.mensaje}</p>

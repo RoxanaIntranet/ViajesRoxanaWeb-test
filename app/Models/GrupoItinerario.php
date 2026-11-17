@@ -18,10 +18,12 @@ class GrupoItinerario extends Model
         'titulo',
         'mensaje',
         'visibility',
+        'usar_plantilla',
     ];
 
     protected $casts = [
         'fecha' => 'date:Y-m-d',
+        'usar_plantilla' => 'boolean',
     ];
 
     public function grupo(): BelongsTo
@@ -77,6 +79,14 @@ class GrupoItinerario extends Model
         return ((int) $partes[1]) * 60 + (int) $partes[2];
     }
 
+    /**
+     * Un comunicado marca false. Si la columna no vino en la consulta, se conserva la plantilla.
+     */
+    public function usaPlantilla(): bool
+    {
+        return $this->usar_plantilla !== false;
+    }
+
     public function toListado(): array
     {
         return [
@@ -86,6 +96,7 @@ class GrupoItinerario extends Model
             'titulo' => $this->tituloVisible(),
             'mensaje' => $this->mensaje,
             'visibility' => $this->visibility ?: 'child',
+            'usar_plantilla' => $this->usaPlantilla(),
         ];
     }
 }

@@ -55,6 +55,7 @@ class GrupoItinerarioController extends Controller
             'titulo' => $this->titulo($validated),
             'mensaje' => $validated['mensaje'],
             'visibility' => $validated['visibility'] ?? 'child',
+            'usar_plantilla' => $this->usarPlantilla($request),
         ]);
 
         return back()->with('success', 'Mensaje agregado al itinerario.');
@@ -76,6 +77,7 @@ class GrupoItinerarioController extends Controller
             'titulo' => $this->titulo($validated),
             'mensaje' => $validated['mensaje'],
             'visibility' => $validated['visibility'] ?? $grupoItinerario->visibility ?? 'child',
+            'usar_plantilla' => $this->usarPlantilla($request, $grupoItinerario->usaPlantilla()),
         ]);
 
         return back()->with('success', 'Mensaje actualizado.');
@@ -108,6 +110,7 @@ class GrupoItinerarioController extends Controller
             'titulo' => ['nullable', 'string', 'max:80'],
             'mensaje' => ['required', 'string', 'max:'.$limite],
             'visibility' => ['nullable', Rule::in(GrupoItinerario::VISIBILIDADES)],
+            'usar_plantilla' => ['sometimes', 'boolean'],
             'fecha' => array_filter([
                 $grupo->esViajeDeUnSoloDia() ? 'nullable' : 'required',
                 'date',
@@ -208,6 +211,19 @@ class GrupoItinerarioController extends Controller
         if (is_string($hora) && preg_match('/^\d{2}:\d{2}:\d{2}$/', $hora)) {
             $request->merge(['hora' => substr($hora, 0, 5)]);
         }
+    }
+
+    /**
+     * Si el formulario no manda el check, el aviso sigue con plantilla.
+     * Al editar, se conserva la marca que ya tenía el mensaje.
+     */
+    private function usarPlantilla(Request $request, bool $siNoViene = true): bool
+    {
+        if (! $request->exists('usar_plantilla')) {
+            return $siNoViene;
+        }
+
+        return $request->boolean('usar_plantilla');
     }
 
     private function ensurePerteneceAlGrupo(Grupo $grupo, GrupoItinerario $item): void

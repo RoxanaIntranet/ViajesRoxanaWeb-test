@@ -115,6 +115,19 @@ class PresenciaViaje extends Model
     }
 
     /**
+     * Borra Asistió, No asistió y Faltó de hoy en este subgrupo.
+     * La siguiente actividad del itinerario arma su propia lista.
+     * No toca la ausencia de todo el viaje ni los días anteriores.
+     */
+    public static function limpiarDia(int $subgrupoId, ?string $fecha = null): int
+    {
+        return self::query()
+            ->where('subgrupo_id', $subgrupoId)
+            ->whereDate('fecha', $fecha ?? Carbon::today()->toDateString())
+            ->delete();
+    }
+
+    /**
      * El escaneo de la pulsera del alumno confirma que asistió hoy.
      * No dice si va en el bus: el modo NFC solo encola el aviso del evento.
      * Sin subgrupo en curso, el WhatsApp sale igual y esta lista no cambia.

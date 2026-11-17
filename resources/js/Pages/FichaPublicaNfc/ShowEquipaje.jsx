@@ -494,6 +494,7 @@ export default function Show({
                 show={whatsapp.modalAbierto}
                 mensaje={whatsapp.mensaje}
                 urlMapa={whatsapp.urlMapa}
+                usarPlantilla={whatsapp.usarPlantilla}
                 itinerario={ficha?.itinerario}
                 disponibles={whatsapp.disponibles}
                 error={whatsapp.error}
@@ -501,6 +502,7 @@ export default function Show({
                 onClose={whatsapp.cerrar}
                 onChangeMensaje={whatsapp.setMensaje}
                 onChangeUrlMapa={whatsapp.setUrlMapa}
+                onChangeUsarPlantilla={whatsapp.setUsarPlantilla}
                 onSubmit={whatsapp.enviar}
               />
             )}
