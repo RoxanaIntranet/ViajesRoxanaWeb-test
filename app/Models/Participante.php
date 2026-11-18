@@ -25,6 +25,9 @@ class Participante extends Model
         'grupo_id',
         'paquete_id',
         'subgrupo_id',
+        'habitacion',
+        'pulsera_puesta',
+        'pulsera_puesta_at',
         'doc_tipo',
         'doc_numero',
         'nombres',
@@ -43,6 +46,8 @@ class Participante extends Model
     protected $casts = [
         'fecha_nacimiento' => 'date:Y-m-d',
         'vinculado_at' => 'datetime',
+        'pulsera_puesta' => 'boolean',
+        'pulsera_puesta_at' => 'datetime',
     ];
 
     public function grupo(): BelongsTo
