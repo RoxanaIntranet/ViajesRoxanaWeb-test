@@ -9,6 +9,7 @@ import InputError from '@/Components/InputError';
 import DocumentosLinksEditor, { emptyDocumento } from '@/Components/DocumentosLinksEditor';
 import { isPdfFile } from '@/utils/documentoIcons';
 import { TIPO_VIAJE_OPTIONS } from '@/utils/tipoViaje';
+import EquipajeKilosFields from '@/Components/EquipajeKilosFields';
 
 function formatPaqueteLabel(paquete) {
   return `${paquete.nombre} - ${paquete.destino}`;
@@ -35,6 +36,8 @@ export default function Create({ paquetes, doctores = [] }) {
     ver_fichas: true,
     documentos_links: [],
     tipo_viaje: '',
+    kg_cabina: '8',
+    kg_bodega: '23',
   });
 
   const handleSubmit = (e) => {
@@ -357,6 +360,8 @@ export default function Create({ paquetes, doctores = [] }) {
                       </select>
                       <InputError message={errors.tipo_viaje} className="mt-2" />
                     </div>
+
+                    <EquipajeKilosFields data={data} setData={setData} errors={errors} />
 
                     {/* Estado y fichas */}
                     <div>

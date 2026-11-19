@@ -8,6 +8,7 @@ import Card from '@/Components/Card';
 import ModalAssignInscripciones from '@/Components/ModalAssignInscripciones';
 import { formatDateRange } from '@/utils/dateUtils';
 import { showDelete, showSuccess, showError } from '@/utils/swal';
+import { TIPO_BODEGA, TIPO_CABINA, etiquetaTipoMaleta } from '@/utils/tipoMaleta';
 
 const statusLabels = {
     en_curso: 'En Curso',
@@ -57,7 +58,7 @@ const PercentagePill = ({ label, value, colorClass }) => (
     </span>
 );
 
-const LuggageIcons = ({ smallCount = 0, largeCount = 0 }) => {
+const LuggageIcons = ({ smallCount = 0, largeCount = 0, cabinaKg = null, bodegaKg = null }) => {
     if (smallCount === 0 && largeCount === 0) {
         return <span className="text-xs text-gray-400">—</span>;
     }
@@ -65,14 +66,14 @@ const LuggageIcons = ({ smallCount = 0, largeCount = 0 }) => {
     return (
         <div className="flex items-center gap-1">
             {Array.from({ length: smallCount }).map((_, index) => (
-                <span key={`small-${index}`} title="Maleta de 8 kg">
+                <span key={`small-${index}`} title={etiquetaTipoMaleta(TIPO_CABINA, cabinaKg)}>
                     <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2zm3-2h4v2h-4V5zM9 11v4m6-4v4" />
                     </svg>
                 </span>
             ))}
             {Array.from({ length: largeCount }).map((_, index) => (
-                <span key={`large-${index}`} title="Maleta de 23 kg">
+                <span key={`large-${index}`} title={etiquetaTipoMaleta(TIPO_BODEGA, bodegaKg)}>
                     <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 7h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V9a2 2 0 012-2zm4-3h4v3h-4V4zM9 12v5m6-5v5" />
                     </svg>
@@ -479,6 +480,8 @@ export default function Show({
                                                     <PercentagePill label="Nutrición" value={inscripcion.hijo?.nutricion_ficha?.porcentaje_nutricion} colorClass="bg-amber-100 text-amber-800" />
                                                     <LuggageIcons
                                                         smallCount={inscripcion.hijo?.maletas_pequenas_count || 0}
+                                                        cabinaKg={subgrupo.grupo?.kg_cabina}
+                                                        bodegaKg={subgrupo.grupo?.kg_bodega}
                                                         largeCount={inscripcion.hijo?.maletas_grandes_count || 0}
                                                     />
                                                 </div>
@@ -544,6 +547,8 @@ export default function Show({
                                                     <td className="px-3 py-2">
                                                         <LuggageIcons
                                                             smallCount={inscripcion.hijo?.maletas_pequenas_count || 0}
+                                                        cabinaKg={subgrupo.grupo?.kg_cabina}
+                                                        bodegaKg={subgrupo.grupo?.kg_bodega}
                                                             largeCount={inscripcion.hijo?.maletas_grandes_count || 0}
                                                         />
                                                     </td>

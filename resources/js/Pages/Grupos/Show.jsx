@@ -8,6 +8,7 @@ import Card from '@/Components/Card';
 import SubgrupoDisplay from '@/Components/SubgrupoDisplay';
 import { formatDateRange } from '@/utils/dateUtils';
 import { showDelete, showSuccess, showError } from '../../utils/swal';
+import { TIPO_CABINA, TIPO_BODEGA, etiquetaTipoMaleta } from '@/utils/tipoMaleta';
 
 export default function Show({
   grupo,
@@ -115,14 +116,14 @@ export default function Show({
     return (
       <div className="flex flex-wrap items-center gap-2">
         {Array.from({ length: smallCount }).map((_, index) => (
-          <span key={`small-${index}`} className="inline-flex items-center" title="Maleta de 8 kg">
+          <span key={`small-${index}`} className="inline-flex items-center" title={etiquetaTipoMaleta(TIPO_CABINA, grupo.kg_cabina)}>
             <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2zm3-2h4v2h-4V5zM9 11v4m6-4v4" />
             </svg>
           </span>
         ))}
         {Array.from({ length: largeCount }).map((_, index) => (
-          <span key={`large-${index}`} className="inline-flex items-center" title="Maleta de 23 kg">
+          <span key={`large-${index}`} className="inline-flex items-center" title={etiquetaTipoMaleta(TIPO_BODEGA, grupo.kg_bodega)}>
             <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 7h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V9a2 2 0 012-2zm4-3h4v3h-4V4zM9 12v5m6-5v5" />
             </svg>

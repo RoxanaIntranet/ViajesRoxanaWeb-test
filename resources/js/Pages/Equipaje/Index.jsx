@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
@@ -18,7 +18,7 @@ import {
     EQUIPAGE_IMAGE_MAX_BYTES,
     EQUIPAGE_IMAGE_MAX_DIMENSION,
 } from '@/utils/compressImageToMaxSize';
-import { TIPO_CABINA, TIPO_BODEGA, TIPOS_MALETA, tipoMaleta } from '@/utils/tipoMaleta';
+import { TIPO_CABINA, choicesFromOpciones, etiquetaTipoMaleta, opcionesEquipaje, tipoMaleta } from '@/utils/tipoMaleta';
 import {
     ArrowLeft,
     Briefcase,
@@ -218,6 +218,7 @@ function MaletaFields({
     hijos = [],
     isTc = false,
     photoError,
+    tipos = [],
 }) {
     const colorOptions = useMemo(() => {
         if (data.color && !COLORES_MALETA.some((color) => color.value === data.color)) {
@@ -269,7 +270,7 @@ function MaletaFields({
             <fieldset>
                 <legend className="mb-2 text-lg font-semibold text-gray-800">Tipo de maleta</legend>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {TIPOS_MALETA.map((tipo) => {
+                    {tipos.map((tipo) => {
                         const selected = Number(data.tip_maleta) === tipo.value;
 
                         return (
@@ -445,13 +446,13 @@ function MaletaFields({
 
 function SimpleEquipajeFields({
     idPrefix, data, setData, errors, previews, existingUrl, compressing, onImage,
-    showStudentSelect = false, hijos = [], photoError, registeredBags = [], editingId = null, receiptUrl = null, fixedType = false, showConfirmation = true,
+    showStudentSelect = false, hijos = [], photoError, registeredBags = [], editingId = null, receiptUrl = null, fixedType = false, showConfirmation = true, tipos = [],
 }) {
     const cameraRef = useRef(null);
     const galleryRef = useRef(null);
     const receiptCameraRef = useRef(null);
     const receiptGalleryRef = useRef(null);
-    const availableTypes = TIPOS_MALETA.filter((tipo) => !registeredBags.some((bag) => bag.id !== editingId && Number(bag.tip_maleta) === tipo.value));
+    const availableTypes = opcionesEquipaje(tipos).filter((tipo) => !registeredBags.some((bag) => bag.id !== editingId && Number(bag.tip_maleta) === tipo.value));
     const photoUrl = previews.images || existingUrl;
     const selectPhoto = (event) => {
         onImage('images', event.target.files?.[0] || null);
@@ -632,11 +633,8 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
     const [changingChoice, setChangingChoice] = useState(false);
     const student = hijos.find((child) => String(child.id) === String(form.data.hijo_id));
     const registered = student?.equipajes || [];
-    const choices = [
-        { title: '1 maleta de cabina (8 kg)', types: [TIPO_CABINA] },
-        { title: '1 maleta de bodega (23 kg)', types: [TIPO_BODEGA] },
-        { title: '2 maletas: cabina + bodega', types: [TIPO_CABINA, TIPO_BODEGA] },
-    ].filter(({ types }) => types.every((type) => !registered.some((bag) => Number(bag.tip_maleta) === type)));
+    const opciones = student ? opcionesEquipaje(student.equipaje_opciones) : [];
+    const choices = choicesFromOpciones(opciones).filter(({ types }) => types.every((type) => !registered.some((bag) => Number(bag.tip_maleta) === type)));
     const updateBag = (index, field, value) => form.setData((previous) => ({ ...previous, conformidad: false, maletas: previous.maletas.map((bag, i) => i === index ? { ...bag, [field]: value } : bag) }));
     const upload = async (index, field, file) => {
         const key = `${index}-${field}`;
@@ -743,7 +741,7 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
             <fieldset id="family-luggage-choice" className="mt-2" aria-describedby="luggage-choice-help" disabled={!student || uploading || form.processing}>
                 <legend className="mb-2 font-semibold text-gray-900">¿Qué equipaje llevará al viaje? *</legend>
                 <p id="luggage-choice-help" className="mb-4 text-sm leading-relaxed text-gray-600">{form.data.maletas.length && !changingChoice ? 'Complete los datos de su equipaje a continuación.' : 'Elija una opción. Debajo aparecerán los datos que debe completar para cada maleta.'}</p>
-                <div className={`grid gap-3 ${!form.data.maletas.length || changingChoice ? 'sm:grid-cols-3' : ''}`}>{choices.filter(({ types }) => changingChoice || !form.data.maletas.length || form.data.maletas.map((bag) => bag.tip_maleta).join() === types.join()).map(({ title, types }) => {
+                <div className={`grid gap-3 ${!form.data.maletas.length || changingChoice ? (choices.length >= 3 ? 'sm:grid-cols-3' : choices.length === 2 ? 'sm:grid-cols-2' : '') : ''}`}>{choices.filter(({ types }) => changingChoice || !form.data.maletas.length || form.data.maletas.map((bag) => bag.tip_maleta).join() === types.join()).map(({ title, types }) => {
                     const selected = form.data.maletas.map((bag) => bag.tip_maleta).join() === types.join();
                     return <label key={title} className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border px-4 py-4 text-sm font-semibold transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${selected ? 'border-brand bg-red-50 text-brand-dark ring-1 ring-brand' : 'border-gray-300 text-gray-900 hover:border-brand hover:bg-red-50'}`}>
                         <input type="radio" name="luggage-choice" value={types.join(',')} checked={selected} readOnly required className="h-5 w-5 shrink-0 border-gray-400 text-brand focus:ring-brand disabled:cursor-not-allowed" onClick={() => {
@@ -766,13 +764,13 @@ function FamilyLuggageRegistration({ hijos, selectedHijo, queryParams }) {
                     }} /><span>{title}</span></label>;
                 })}</div>
                 {form.data.maletas.length > 0 && !changingChoice && <button type="button" onClick={() => setChangingChoice(true)} className="mt-2 min-h-11 rounded-lg px-2 text-sm font-semibold text-brand underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">Cambiar opción</button>}
-                {!choices.length && <p className="rounded-xl bg-red-50 p-3 text-sm text-brand-dark">Ya registró su maleta de cabina y su maleta de bodega. Puede revisar o editar sus maletas abajo.</p>}
+                {!choices.length && <p className="rounded-xl bg-red-50 p-3 text-sm text-brand-dark">{student ? 'Este viaje no tiene maletas configuradas.' : 'Seleccione al estudiante para ver las maletas de su grupo.'}</p>}
             </fieldset>
             <p role="status" className="mt-3 text-sm text-gray-600">{form.data.maletas.length > 0 ? `Complete ${form.data.maletas.length === 1 ? 'los datos de su maleta' : 'los datos de sus dos maletas'} a continuación.` : ''}</p>
             <FormError message={form.errors.hijo_id || form.errors.maletas} />
         </section>
         {form.data.maletas.map((bag, index) => <div key={bag.tip_maleta} className="space-y-3">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-brand-dark"><Briefcase size={22} />{index + 1}. {Number(bag.tip_maleta) === TIPO_CABINA ? 'Maleta de cabina (8 kg)' : 'Maleta de bodega (23 kg)'}</h3>
+            <h3 className="flex items-center gap-2 text-lg font-bold text-brand-dark"><Briefcase size={22} />{index + 1}. {opciones.find((opcion) => Number(opcion.value) === Number(bag.tip_maleta))?.label || etiquetaTipoMaleta(bag.tip_maleta)}</h3>
             <FormError message={form.errors[`maletas.${index}.tip_maleta`]} />
             <SimpleEquipajeFields idPrefix={`maleta-${index}`} fixedType showConfirmation={false} data={bag}
                 setData={(field, value) => updateBag(index, field, value)}
@@ -801,7 +799,7 @@ function BagPhoto({ url, title }) {
 }
 
 function BagCard({ equipaje, onEdit, onDelete, deleting, sharedExport = false }) {
-    const tipo = tipoMaleta(equipaje.tip_maleta);
+    const tipo = tipoMaleta(equipaje.tip_maleta, equipaje.peso_kg);
     const [confirming, setConfirming] = useState(false);
     const confirmed = Boolean(equipaje.resumen_confirmado_at);
 
@@ -814,7 +812,7 @@ function BagCard({ equipaje, onEdit, onDelete, deleting, sharedExport = false })
                     </div>
                     <div className="min-w-0">
                         <h2 className="text-base font-bold text-gray-950">
-                            {tipo?.title || equipaje.tip_maleta || 'Maleta'}
+                            {tipo?.label || equipaje.tip_maleta || 'Maleta'}
                             {equipaje.hijo?.nombres && ` de ${firstName(equipaje.hijo.nombres) || equipaje.hijo.nombres}`}
                         </h2>
                     </div>
@@ -1002,6 +1000,17 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
     const locationHijo = selectedHijo
         || hijos.find((hijo) => String(hijo.id) === String(data.hijo_id))
         || (hijos.length === 1 ? hijos[0] : null);
+    const opcionesActivas = opcionesEquipaje(locationHijo?.equipaje_opciones);
+
+    // Si el grupo no ofrece el tipo que quedó seleccionado, se usa el primero disponible.
+    useEffect(() => {
+        if (!isTc || opcionesActivas.length === 0) {
+            return;
+        }
+        if (!opcionesActivas.some((opcion) => Number(opcion.value) === Number(data.tip_maleta))) {
+            setData('tip_maleta', opcionesActivas[0].value);
+        }
+    }, [isTc, locationHijo?.id, opcionesActivas.map((opcion) => opcion.value).join()]);
 
     const equipajes = useMemo(
         () => hijos.flatMap((hijo) =>
@@ -1329,6 +1338,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                     hijos={hijos}
                                     isTc={isTc}
                                     photoError={createPhotoError}
+                                    tipos={opcionesEquipaje(locationHijo?.equipaje_opciones)}
                                 /> : <SimpleEquipajeFields
                                     idPrefix="create"
                                     registeredBags={locationHijo?.equipajes || []}
@@ -1350,7 +1360,7 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                     onDownload={openPdf}
                                     canDownload={isTc && hasBags}
                                     simple={!isTc}
-                                    disabled={!isTc && (!data.estado_maleta || !data.conformidad || !TIPOS_MALETA.some((tipo) => !(locationHijo?.equipajes || []).some((bag) => Number(bag.tip_maleta) === tipo.value)))}
+                                    disabled={!isTc && (!data.estado_maleta || !data.conformidad || !opcionesEquipaje(locationHijo?.equipaje_opciones).some((tipo) => !(locationHijo?.equipajes || []).some((bag) => Number(bag.tip_maleta) === tipo.value)))}
                                 />
                             </form>}
                         </div>
@@ -1396,8 +1406,10 @@ export default function Index({ hijos, selectedHijo, hijoParam, isTc = false, su
                                 setEditCompressing,
                             )}
                             photoError={editPhotoError}
+                            tipos={opcionesEquipaje(hijos.find((hijo) => String(hijo.id) === String(selectedEquipaje?.hijo_id || selectedEquipaje?.hijo?.id))?.equipaje_opciones)}
                         /> : <SimpleEquipajeFields
                             idPrefix="edit"
+                            tipos={opcionesEquipaje(hijos.find((hijo) => String(hijo.id) === String(selectedEquipaje?.hijo_id || selectedEquipaje?.hijo?.id))?.equipaje_opciones)}
                             registeredBags={selectedEquipaje?.hijo?.equipajes || []}
                             editingId={selectedEquipaje?.id}
                             receiptUrl={selectedEquipaje?.comprobante_url}

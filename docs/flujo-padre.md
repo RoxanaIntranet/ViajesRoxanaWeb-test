@@ -357,13 +357,13 @@ Al guardar, vuelve al **inicio** con el aviso de que la ficha nutricional quedó
 
 ## Paso 8 — Registrar maletas
 
-En **Equipaje**, selecciona cabina (8 kg), bodega (23 kg) o ambas. Se permite una de cada tipo por estudiante.
+En **Equipaje**, selecciona las maletas que el grupo tenga configuradas: cabina, bodega o ambas. Los kilos (por ejemplo 6 y 23, u 8 y 23) los define el grupo. Se permite una de cada tipo por estudiante.
 
 Para cada pieza completa descripción de 20–500 caracteres, estado con/sin daños y una foto. Indica si tienes comprobante de compra; si eliges sí, adjunta su imagen. Acepta la conformidad y guarda. El formulario familiar no exige las tres fotos del formulario operativo del TC.
 
 Después revisa y confirma el resumen antes de descargar su PDF. Si editas una maleta, tendrás que confirmar nuevamente. El reporte de seguimiento se habilita al terminar el primer día del viaje.
 
-La única etiqueta NFC de maleta del estudiante corresponde a bodega de 23 kg. Si estaba asignada sin ficha, se vincula al registrar la bodega cuando existe una sola candidata. Cabina no participa en esa vinculación. La ficha pública identifica al alumno incluso cuando todavía falta el formulario.
+La única etiqueta NFC de maleta del estudiante corresponde a la bodega. Si estaba asignada sin ficha, se vincula al registrar la bodega cuando existe una sola candidata. Cabina no participa en esa vinculación. Si el grupo no tiene bodega, no hay etiqueta de maleta. La ficha pública identifica al alumno incluso cuando todavía falta el formulario.
 
 El aviso final de fichas completas espera también el equipaje cuando el viaje lo requiere. Detalle en [Equipaje](modulos/equipaje.md).
 
@@ -459,7 +459,7 @@ Usar esta checklist en mails, stories o folletos del colegio.
 
 ### Para cada maleta
 
-- Tipo: cabina 8 kg o bodega 23 kg, una de cada tipo
+- Tipo: cabina y/o bodega, con los kilos del grupo, una de cada tipo
 - Descripción de 20–500 caracteres y estado con/sin daños
 - Una foto de la maleta
 - Comprobante en imagen cuando se indica que tiene uno
@@ -485,7 +485,7 @@ El perfil queda incompleto. El coordinador y el doctor ven el avance. Completarl
 No queda autorizado por no contestar. La fila sigue en Pendiente y el equipo ve quién dijo sí, quién dijo no y quién no respondió.
 
 **¿Puedo registrar más de una maleta?**  
-Sí: una cabina de 8 kg y una bodega de 23 kg por estudiante, con una foto y los datos de cada pieza.
+Sí: como máximo una cabina y una bodega por estudiante, con los kilos que configuró el grupo, una foto y los datos de cada pieza.
 
 **¿Los pagos del viaje se hacen aquí?**  
 Todavía no. Esa sección está como Próximamente.

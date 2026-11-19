@@ -28,6 +28,8 @@ class Grupo extends Model
         'ver_fichas',
         'documentos_links',
         'tipo_viaje',
+        'kg_cabina',
+        'kg_bodega',
     ];
 
     protected $casts = [
@@ -39,11 +41,15 @@ class Grupo extends Model
         'fecha_fin' => 'date:Y-m-d',
         'documentos_links' => 'array',
         'tipo_viaje' => 'integer',
+        'kg_cabina' => 'integer',
+        'kg_bodega' => 'integer',
     ];
 
     protected $attributes = [
         'ver_fichas' => true,
         'tipo_viaje' => self::TIPO_VIAJE_PROMOCION,
+        'kg_cabina' => self::KG_CABINA_DEFECTO,
+        'kg_bodega' => self::KG_BODEGA_DEFECTO,
     ];
 
     public const TIPO_VIAJE_PROMOCION = 1;
@@ -53,6 +59,14 @@ class Grupo extends Model
     public const TIPO_VIAJE_FULL_DAY = 3;
 
     public const TIPO_VIAJE_CITY = 4;
+
+    public const KG_EQUIPAJE_MIN = 1;
+
+    public const KG_EQUIPAJE_MAX = 40;
+
+    public const KG_CABINA_DEFECTO = 8;
+
+    public const KG_BODEGA_DEFECTO = 23;
 
     /**
      * Nombres Lucide permitidos en documentos_links[].icono.
@@ -234,6 +248,78 @@ class Grupo extends Model
     public function permiteVinculacionSinFechaNacimiento(): bool
     {
         return (int) $this->tipo_viaje === self::TIPO_VIAJE_FULL_DAY;
+    }
+
+    /**
+     * Opciones que ve el padre. Un kilo vacío no se ofrece.
+     * Sin grupo, o sin kilos en un viaje que sí pide maleta, se usa 8 y 23.
+     *
+     * @return array<int, array{value: int, title: string, hint: string, label: string, kg: int}>
+     */
+    public static function opcionesPara(?self $grupo): array
+    {
+        if (! $grupo || ($grupo->kg_cabina === null && $grupo->kg_bodega === null)) {
+            if ($grupo && (int) $grupo->tipo_viaje === self::TIPO_VIAJE_FULL_DAY) {
+                return [];
+            }
+
+            return self::opcionesDesdeKilos(self::KG_CABINA_DEFECTO, self::KG_BODEGA_DEFECTO);
+        }
+
+        return self::opcionesDesdeKilos($grupo->kg_cabina, $grupo->kg_bodega);
+    }
+
+    /**
+     * @return array<int, array{value: int, title: string, hint: string, label: string, kg: int}>
+     */
+    public static function opcionesDesdeKilos(mixed $kgCabina, mixed $kgBodega): array
+    {
+        $opciones = [];
+
+        if (is_numeric($kgCabina)) {
+            $opciones[] = self::opcionEquipaje(Equipaje::TIPO_CABINA, (int) $kgCabina);
+        }
+
+        if (is_numeric($kgBodega)) {
+            $opciones[] = self::opcionEquipaje(Equipaje::TIPO_BODEGA, (int) $kgBodega);
+        }
+
+        return $opciones;
+    }
+
+    /**
+     * @return array{value: int, title: string, hint: string, label: string, kg: int}
+     */
+    private static function opcionEquipaje(int $rol, int $kg): array
+    {
+        $titulo = Equipaje::tipos()[$rol];
+
+        return [
+            'value' => $rol,
+            'title' => $titulo,
+            'hint' => $kg.' kg',
+            'label' => Equipaje::etiqueta($rol, $kg),
+            'kg' => $kg,
+        ];
+    }
+
+    public function pesoDeRol(int $rol): ?int
+    {
+        foreach (self::opcionesPara($this) as $opcion) {
+            if ((int) $opcion['value'] === $rol) {
+                return (int) $opcion['kg'];
+            }
+        }
+
+        return null;
+    }
+
+    public function tieneMaletasDeRol(int $rol): bool
+    {
+        return Equipaje::query()
+            ->where('tip_maleta', $rol)
+            ->whereHas('hijo.inscripciones', fn ($query) => $query->where('grupo_id', $this->id))
+            ->exists();
     }
 
     /**

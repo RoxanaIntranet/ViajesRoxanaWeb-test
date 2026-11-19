@@ -9,6 +9,7 @@ import InputError from '@/Components/InputError';
 import DocumentosLinksEditor, { emptyDocumento } from '@/Components/DocumentosLinksEditor';
 import { isPdfFile, normalizeDocumentos } from '@/utils/documentoIcons';
 import { TIPO_VIAJE_OPTIONS } from '@/utils/tipoViaje';
+import EquipajeKilosFields from '@/Components/EquipajeKilosFields';
 
 export default function Edit({ grupo, paquetes, doctores = [] }) {
   const [documentos, setDocumentos] = useState(() => normalizeDocumentos(grupo.documentos_links || []));
@@ -29,6 +30,8 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
     documentos_links: normalizeDocumentos(grupo.documentos_links || []),
     _method: 'put',
     tipo_viaje: grupo.tipo_viaje ? String(grupo.tipo_viaje) : '',
+    kg_cabina: grupo.kg_cabina ?? '',
+    kg_bodega: grupo.kg_bodega ?? '',
   });
 
   const handleSubmit = (e) => {
@@ -285,6 +288,8 @@ export default function Edit({ grupo, paquetes, doctores = [] }) {
                       </select>
                       <InputError message={errors.tipo_viaje} className="mt-2" />
                     </div>
+
+                    <EquipajeKilosFields data={data} setData={setData} errors={errors} />
 
                     {/* Estado y fichas */}
                     <div>

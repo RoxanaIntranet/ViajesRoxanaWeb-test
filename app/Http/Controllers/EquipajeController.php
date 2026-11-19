@@ -34,6 +34,7 @@ class EquipajeController extends Controller
         $user = auth()->user();
         // LocationModal valida fechas del viaje; el mapa de la ficha reutiliza trazabilidad.
         [$hijos, $selectedHijo] = $this->loadHijosEquipaje($user, $request, ['inscripciones.grupo']);
+        $this->adjuntarOpcionesEquipaje($hijos);
         $hijoParam = $request->hijo ?: $request->route('hijo');
 
         return Inertia::render('Equipaje/Index', [
@@ -85,6 +86,8 @@ class EquipajeController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['tip_maleta' => 'Ya tiene una maleta de este tipo registrada.']);
         }
 
+        $pesoKg = $this->pesoPermitido($hijo, (int) $request->tip_maleta);
+
         $imagePaths = [];
 
         foreach (self::IMAGE_FIELDS as $field) {
@@ -100,6 +103,7 @@ class EquipajeController extends Controller
             'conformidad_at' => $request->boolean('conformidad') ? now() : null,
             'hijo_id' => $hijo->id,
             'tip_maleta' => $request->tip_maleta,
+            'peso_kg' => $pesoKg,
             'num_etiqueta' => $request->num_etiqueta,
             'color' => $request->color,
             'caracteristicas' => $request->caracteristicas,
@@ -134,6 +138,7 @@ class EquipajeController extends Controller
                 'id' => $equipaje->id,
                 'hijo_nombre' => $equipajeConHijo->hijo->nombres,
                 'tip_maleta' => $equipaje->tip_maleta,
+                'peso_kg' => $equipaje->peso_kg,
                 'color' => $equipaje->color,
                 'marca' => $equipaje->marca,
                 'lugar_regis' => $equipaje->lugar_regis,
@@ -212,6 +217,13 @@ class EquipajeController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['tip_maleta' => 'Ya tiene una maleta de este tipo registrada.']);
         }
 
+        $hijoEquipaje = $request->filled('hijo_id') ? $hijoDestino : $equipaje->hijo;
+        $rol = (int) $request->tip_maleta;
+        // El mismo rol conserva los kilos con los que se registró, aunque el grupo ya no ofrezca ese tipo.
+        $pesoGuardado = $rol === (int) $equipaje->tip_maleta && $equipaje->peso_kg !== null
+            ? (int) $equipaje->peso_kg
+            : $this->pesoPermitido($hijoEquipaje, $rol);
+
         // Procesar las imágenes
         $imagePaths = [];
         $previousImagePaths = [];
@@ -232,6 +244,7 @@ class EquipajeController extends Controller
             'estado_maleta' => $request->input('estado_maleta', $equipaje->estado_maleta),
             'conformidad_at' => $request->boolean('conformidad') ? now() : $equipaje->conformidad_at,
             'tip_maleta' => $request->tip_maleta,
+            'peso_kg' => $pesoGuardado,
             'num_etiqueta' => $request->num_etiqueta,
             'color' => $request->color,
             'caracteristicas' => $request->caracteristicas,
@@ -489,6 +502,7 @@ class EquipajeController extends Controller
                             "maletas.$index.tip_maleta" => 'Ya registró una maleta de este tipo. Actualice la página para revisar su equipaje.',
                         ]);
                     }
+                    $pesoKg = $this->pesoPermitido($hijo, (int) $bag['tip_maleta'], $index);
                     $photo = $this->imageStorage->store($request->file("maletas.$index.images"), self::IMAGE_DIR);
                     $paths[] = $photo;
                     $receipt = null;
@@ -499,6 +513,7 @@ class EquipajeController extends Controller
                     $equipaje = Equipaje::create([
                         'hijo_id' => $hijo->id,
                         'tip_maleta' => $bag['tip_maleta'],
+                        'peso_kg' => $pesoKg,
                         'caracteristicas' => $bag['caracteristicas'],
                         'estado_maleta' => $bag['estado_maleta'],
                         'images' => $photo,
@@ -592,7 +607,7 @@ class EquipajeController extends Controller
             'tip_maleta.required' => 'Elige si la maleta es de mano o grande.',
             'estado_maleta.required' => 'Seleccione el estado actual de la maleta.',
             'conformidad.accepted' => 'Confirme la declaración sobre su maleta.',
-            'tip_maleta.in' => 'Elige si la maleta es de mano (8 kg) o grande (23 kg).',
+            'tip_maleta.in' => 'Elige una maleta que este grupo tenga configurada.',
             'images.required' => 'Falta la foto de frente de la maleta.',
             'images1.required' => 'Falta la foto del lado de la maleta.',
             'images2.required' => 'Falta la foto del cierre o candado.',
@@ -623,5 +638,53 @@ class EquipajeController extends Controller
         }
 
         return $params;
+    }
+
+    /**
+     * El formulario familiar lee estos kilos. Cada hijo usa el grupo de su inscripción más reciente.
+     */
+    private function adjuntarOpcionesEquipaje($hijos): void
+    {
+        $hijos->each(function (Hijo $hijo) {
+            $grupo = $hijo->relationLoaded('inscripciones')
+                ? $hijo->inscripciones->sortByDesc('id')->first()?->grupo
+                : null;
+
+            $hijo->setAttribute('equipaje_opciones', Grupo::opcionesPara($grupo));
+        });
+    }
+
+    /**
+     * Copia el kilo configurado en el grupo. Si el rol no está ofrecido, la maleta no se guarda.
+     */
+    private function pesoPermitido(Hijo $hijo, int $rol, ?int $indiceMaleta = null): int
+    {
+        $grupo = $this->grupoDeEquipaje($hijo);
+        $peso = $grupo?->pesoDeRol($rol);
+        if ($peso === null && $grupo === null) {
+            $peso = match ($rol) {
+                Equipaje::TIPO_CABINA => Grupo::KG_CABINA_DEFECTO,
+                Equipaje::TIPO_BODEGA => Grupo::KG_BODEGA_DEFECTO,
+                default => null,
+            };
+        }
+
+        if ($peso === null) {
+            $campo = $indiceMaleta === null ? 'tip_maleta' : "maletas.$indiceMaleta.tip_maleta";
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                $campo => 'Este grupo no incluye esa maleta.',
+            ]);
+        }
+
+        return $peso;
+    }
+
+    private function grupoDeEquipaje(Hijo $hijo): ?Grupo
+    {
+        if ($hijo->relationLoaded('inscripciones')) {
+            return $hijo->inscripciones->sortByDesc('id')->first()?->grupo;
+        }
+
+        return $hijo->inscripciones()->with('grupo')->latest('id')->first()?->grupo;
     }
 }

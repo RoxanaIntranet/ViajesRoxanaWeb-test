@@ -40,6 +40,7 @@ class FichaPublicaEquipajeNfcTest extends TestCase
                 $table->id();
                 $table->unsignedBigInteger('hijo_id');
                 $table->string('tip_maleta')->nullable();
+                $table->unsignedTinyInteger('peso_kg')->nullable();
                 $table->string('num_etiqueta', 100)->nullable();
                 $table->string('color', 50)->nullable();
                 $table->text('caracteristicas')->nullable();
@@ -50,6 +51,12 @@ class FichaPublicaEquipajeNfcTest extends TestCase
                 $table->text('images2')->nullable();
                 $table->string('lugar_regis', 255)->nullable();
                 $table->timestamps();
+            });
+        }
+
+        if (Schema::hasTable('equipajes') && ! Schema::hasColumn('equipajes', 'peso_kg')) {
+            Schema::table('equipajes', function (Blueprint $table) {
+                $table->unsignedTinyInteger('peso_kg')->nullable();
             });
         }
 
@@ -178,7 +185,7 @@ class FichaPublicaEquipajeNfcTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('FichaPublicaNfc/ShowEquipaje')
                 ->where('disponible', true)
-                ->where('ficha.equipaje.tipo_maleta', 'Maleta de 23 kg')
+                ->where('ficha.equipaje.tipo_maleta', 'Maleta de bodega (23 kg)')
                 ->where('ficha.equipaje.num_etiqueta', 'VR-101')
                 ->where('ficha.participante.nombre_completo', 'Mateo Ruiz')
                 ->where('ficha.ficha_pendiente', false)

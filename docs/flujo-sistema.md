@@ -342,4 +342,4 @@ Estas observaciones reflejan el código actual y ayudan a evitar que la document
 6. Consultar [Monitoreo](modulos/monitoreo.md) para presencia diaria, salud, equipaje y estado de comunicaciones del subgrupo.
 7. Crear o cancelar [Avisos programados](modulos/avisos-programados.md); requieren scheduler y worker.
 
-El formulario familiar de [equipaje](modulos/equipaje.md) admite una cabina y una bodega en el mismo envío, con foto, descripción, estado, comprobante cuando corresponda y conformidad. La exportación exige confirmar el resumen.
+El formulario familiar de [equipaje](modulos/equipaje.md) admite la cabina y la bodega que el grupo tenga configuradas, en el mismo envío, con foto, descripción, estado, comprobante cuando corresponda y conformidad. La exportación exige confirmar el resumen.

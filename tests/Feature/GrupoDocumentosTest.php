@@ -190,6 +190,8 @@ class GrupoDocumentosTest extends TestCase
             'activo' => true,
             'ver_fichas' => true,
             'tipo_viaje' => Grupo::TIPO_VIAJE_PROMOCION,
+            'kg_cabina' => 8,
+            'kg_bodega' => 23,
         ];
 
         return array_merge($payload, $overrides);

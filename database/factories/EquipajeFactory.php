@@ -25,4 +25,15 @@ class EquipajeFactory extends Factory
             'lugar_regis' => $this->faker->optional()->city(),
         ];
     }
+
+    public function configure(): static
+    {
+        return $this->afterMaking(function (Equipaje $equipaje) {
+            if ($equipaje->peso_kg !== null) {
+                return;
+            }
+
+            $equipaje->peso_kg = (int) $equipaje->tip_maleta === Equipaje::TIPO_CABINA ? 8 : 23;
+        });
+    }
 }

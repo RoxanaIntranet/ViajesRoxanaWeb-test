@@ -278,7 +278,7 @@ function destinoAsignadoLabel(pulsera) {
     }
 
     if (pulsera.equipaje?.tip_maleta) {
-      const tipo = etiquetaTipoMaleta(pulsera.equipaje.tip_maleta);
+      const tipo = etiquetaTipoMaleta(pulsera.equipaje.tip_maleta, pulsera.equipaje.peso_kg);
       return alumno ? `${alumno} · ${tipo}` : tipo;
     }
 

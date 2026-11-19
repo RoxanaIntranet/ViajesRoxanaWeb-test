@@ -3,7 +3,7 @@ import TextInput from '@/Components/TextInput';
 import { etiquetaTipoMaleta, tipoMaleta } from '@/utils/tipoMaleta';
 
 function buildEquipajeLabel(equipaje) {
-  const partes = [etiquetaTipoMaleta(equipaje.tip_maleta)];
+  const partes = [etiquetaTipoMaleta(equipaje.tip_maleta, equipaje.peso_kg)];
 
   if (equipaje.num_etiqueta) {
     partes.push(`Etiqueta ${equipaje.num_etiqueta}`);
@@ -57,7 +57,7 @@ export default function EquipajeTypeahead({
       const term = query.trim().toLowerCase();
       if (!term) return true;
 
-      const tipo = tipoMaleta(equipaje.tip_maleta);
+      const tipo = tipoMaleta(equipaje.tip_maleta, equipaje.peso_kg);
 
       return [
         tipo?.label,

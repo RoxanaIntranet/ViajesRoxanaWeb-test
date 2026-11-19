@@ -327,7 +327,7 @@ class PulseraNfcController extends Controller
                 'participante:id,nombres,doc_numero,grupo_id,subgrupo_id,estado',
                 'participante.grupo:id,nombre',
                 'participante.subgrupo:id,nombre',
-                'equipaje:id,hijo_id,tip_maleta,num_etiqueta,color,marca',
+                'equipaje:id,hijo_id,tip_maleta,peso_kg,num_etiqueta,color,marca',
                 'equipaje.hijo:id,nombres,doc_numero,user_id',
                 'equipaje.hijo.user:id,name',
                 'equipaje.hijo.inscripciones' => fn ($query) => $this->inscripcionesDeViaje($query),
@@ -381,6 +381,7 @@ class PulseraNfcController extends Controller
                 'id',
                 'hijo_id',
                 'tip_maleta',
+                'peso_kg',
                 'num_etiqueta',
                 'color',
                 'marca',
@@ -424,10 +425,10 @@ class PulseraNfcController extends Controller
                     'hijo:id,nombres',
                     'hijo.pulseraNfc:id,hijo_id,nombre,token,estado,tipo',
                     'hijo.pulserasMaleta:id,hijo_id,nombre,token,estado,tipo,equipaje_id',
-                    'hijo.pulserasMaleta.equipaje:id,tip_maleta,num_etiqueta,color,marca',
+                    'hijo.pulserasMaleta.equipaje:id,tip_maleta,peso_kg,num_etiqueta,color,marca',
                     'hijo.equipajes' => fn ($query) => $query
                         ->where('tip_maleta', Equipaje::TIPO_BODEGA)
-                        ->select(['id', 'hijo_id', 'tip_maleta', 'num_etiqueta', 'color', 'marca'])
+                        ->select(['id', 'hijo_id', 'tip_maleta', 'peso_kg', 'num_etiqueta', 'color', 'marca'])
                         ->orderByDesc('id'),
                     'hijo.equipajes.pulseraNfc:id,equipaje_id',
                     'pulseraNfc:id,participante_id,nombre,token,estado,tipo',

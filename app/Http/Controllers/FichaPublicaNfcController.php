@@ -824,6 +824,7 @@ class FichaPublicaNfcController extends Controller
                 'id',
                 'hijo_id',
                 'tip_maleta',
+                'peso_kg',
                 'num_etiqueta',
                 'color',
                 'marca',

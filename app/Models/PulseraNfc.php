@@ -170,6 +170,10 @@ class PulseraNfc extends Model
                         $query->orWhereIn('tip_maleta', $tiposMaleta->all());
                     }
 
+                    if (preg_match('/^\d+$/', $needle)) {
+                        $query->orWhere('peso_kg', (int) $needle);
+                    }
+
                     $query->orWhereHas('hijo', function (Builder $hijoQuery) use ($like) {
                         $hijoQuery->where('nombres', 'like', $like)
                             ->orWhere('doc_numero', 'like', $like);

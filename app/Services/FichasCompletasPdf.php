@@ -434,7 +434,7 @@ class FichasCompletasPdf
                 })->filter()->values()->all();
 
                 return [
-                    'titulo' => self::tipoMaleta($maleta->tip_maleta),
+                    'titulo' => Equipaje::etiqueta($maleta->tip_maleta, $maleta->peso_kg) ?? 'Maleta registrada',
                     'filas' => [
                         self::fila('Descripción de la maleta', $maleta->caracteristicas),
                         self::fila('Estado actual de la maleta', self::estadoMaleta($maleta->estado_maleta)),
@@ -517,15 +517,6 @@ class FichasCompletasPdf
         return match ($dieta) {
             'Omnívora' => 'Variada (incluye carnes y vegetales)',
             default => $dieta,
-        };
-    }
-
-    private static function tipoMaleta(mixed $tipo): string
-    {
-        return match ((int) $tipo) {
-            Equipaje::TIPO_CABINA => 'Maleta de cabina (8 kg)',
-            Equipaje::TIPO_BODEGA => 'Maleta de bodega (23 kg)',
-            default => 'Maleta registrada',
         };
     }
 

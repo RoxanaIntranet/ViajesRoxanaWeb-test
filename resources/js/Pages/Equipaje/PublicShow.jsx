@@ -6,7 +6,7 @@ export default function PublicShow({ hijo, equipajes }) {
     const [selectedImage, setSelectedImage] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const getTipoMaletaLabel = (tipo) => etiquetaTipoMaleta(tipo) || tipo;
+    const getTipoMaletaLabel = (tipo, kg) => etiquetaTipoMaleta(tipo, kg) || tipo;
 
     const getLugarLabel = (lugar) => {
         const lugares = { aeropuerto: 'Aeropuerto', casa: 'Casa', colegio: 'Colegio' };
@@ -112,7 +112,7 @@ export default function PublicShow({ hijo, equipajes }) {
                                                 ? 'bg-red-100 text-red-800 border border-red-200'
                                                 : 'bg-pink-100 text-pink-800 border border-pink-200'
                                         }`}>
-                                            {getTipoMaletaLabel(equipaje.tip_maleta)}
+                                            {getTipoMaletaLabel(equipaje.tip_maleta, equipaje.peso_kg)}
                                         </span>
                                     </div>
 

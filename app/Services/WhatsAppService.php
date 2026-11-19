@@ -360,7 +360,8 @@ class WhatsAppService
         $mensaje .= "✅ ¡Tu equipaje ha sido registrado exitosamente!\n\n";
         $mensaje .= "📋 Detalles del equipaje:\n";
         $mensaje .= "👤 Hijo: {$equipajeData['hijo_nombre']}\n";
-        $tipo = Equipaje::etiqueta($equipajeData['tip_maleta'] ?? null) ?: (string) ($equipajeData['tip_maleta'] ?? '');
+        $tipo = Equipaje::etiqueta($equipajeData['tip_maleta'] ?? null, $equipajeData['peso_kg'] ?? null)
+            ?: (string) ($equipajeData['tip_maleta'] ?? '');
         $mensaje .= "🎒 Tipo: {$tipo}\n";
 
         if (! empty($equipajeData['color'])) {

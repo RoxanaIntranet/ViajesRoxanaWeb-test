@@ -11,15 +11,17 @@ class Equipaje extends Model
 {
     use HasFactory;
 
-    public const TIPO_CABINA = 8;
+    // Rol de la pieza. Los kilos viven en peso_kg y salen de la configuración del grupo.
+    public const TIPO_CABINA = 1;
 
-    public const TIPO_BODEGA = 23;
+    public const TIPO_BODEGA = 2;
 
     protected $table = 'equipajes';
 
     protected $fillable = [
         'hijo_id',
         'tip_maleta',
+        'peso_kg',
         'num_etiqueta',
         'color',
         'caracteristicas',
@@ -37,6 +39,7 @@ class Equipaje extends Model
 
     protected $casts = [
         'tip_maleta' => 'integer',
+        'peso_kg' => 'integer',
         'resumen_confirmado_at' => 'datetime',
         'tiene_comprobante' => 'boolean',
         'conformidad_at' => 'datetime',
@@ -66,28 +69,35 @@ class Equipaje extends Model
     }
 
     /**
-     * Código guardado => texto visible. 8 es cabina y 23 es bodega.
+     * Rol guardado => nombre visible. Los kilos se agregan aparte, porque cambian por grupo.
      */
     public static function tipos(): array
     {
         return [
-            self::TIPO_CABINA => 'Maleta de 8 kg',
-            self::TIPO_BODEGA => 'Maleta de 23 kg',
+            self::TIPO_CABINA => 'Maleta de cabina',
+            self::TIPO_BODEGA => 'Maleta de bodega',
         ];
     }
 
-    public static function etiqueta(mixed $tipo): ?string
+    public static function etiqueta(mixed $tipo, mixed $kg = null): ?string
     {
         if ($tipo === null || $tipo === '') {
             return null;
         }
 
-        return self::tipos()[(int) $tipo] ?? null;
+        $nombre = self::tipos()[(int) $tipo] ?? null;
+        if ($nombre === null) {
+            return null;
+        }
+
+        $kilos = is_numeric($kg) ? (int) $kg : null;
+
+        return $kilos ? "{$nombre} ({$kilos} kg)" : $nombre;
     }
 
     public function etiquetaTipo(): string
     {
-        return self::etiqueta($this->tip_maleta) ?? 'Maleta registrada';
+        return self::etiqueta($this->tip_maleta, $this->peso_kg) ?? 'Maleta registrada';
     }
 
     /**

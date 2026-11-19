@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Equipaje;
 use App\Models\Grupo;
 use App\Models\Participante;
 use App\Models\Subgrupo;
@@ -131,6 +132,7 @@ class GrupoController extends Controller
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'capacidad' => 'required|integer|min:1|max:1000',
             'tipo_viaje' => 'required|integer|in:1,2,3,4',
+            ...$this->reglasKilosEquipaje(),
             'activo' => 'boolean',
             'ver_fichas' => 'boolean',
             'subgrupos' => [
@@ -171,6 +173,7 @@ class GrupoController extends Controller
         $this->validateGpsDevice($validated['gps_device_id'] ?? null);
         $validated['activo'] = $request->boolean('activo', true);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', true);
+        $validated = $this->kilosEquipajeParaGuardar($validated);
         $validated['documentos_links'] = $this->persistirDocumentos($request);
         if ($request->hasFile('imagen')) {
             $validated['imagen'] = $request->file('imagen')->store('grupos', 'public');
@@ -274,14 +277,17 @@ class GrupoController extends Controller
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'capacidad' => 'required|integer|min:1|max:1000',
             'tipo_viaje' => 'required|integer|in:1,2,3,4',
+            ...$this->reglasKilosEquipaje(),
             'activo' => 'boolean',
             'ver_fichas' => 'boolean',
             ...$this->documentosLinksRules(),
         ]);
 
+        $this->impedirQuitarRolConMaletas($grupo, $validated);
         $this->validateGpsDevice($validated['gps_device_id'] ?? null, $grupo->gps_device_id);
         $validated['activo'] = $request->boolean('activo', $grupo->activo);
         $validated['ver_fichas'] = $request->boolean('ver_fichas', $grupo->ver_fichas);
+        $validated = $this->kilosEquipajeParaGuardar($validated, conservarEnFullDay: true);
         $validated['documentos_links'] = $this->persistirDocumentos($request, $grupo);
         if ($request->hasFile('imagen')) {
             if ($grupo->imagen) \Illuminate\Support\Facades\Storage::disk('public')->delete($grupo->imagen);
@@ -426,6 +432,102 @@ class GrupoController extends Controller
     {
         if ($path && Storage::disk('local')->exists($path)) {
             Storage::disk('local')->delete($path);
+        }
+    }
+
+    /**
+     * Cabina y bodega son independientes. Full Day no las exige.
+     * Si las dos tienen número, no pueden ser el mismo kilo.
+     */
+    private function reglasKilosEquipaje(): array
+    {
+        $kilo = ['nullable', 'integer', 'min:'.Grupo::KG_EQUIPAJE_MIN, 'max:'.Grupo::KG_EQUIPAJE_MAX];
+
+        return [
+            'kg_cabina' => [
+                ...$kilo,
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if ((int) request()->input('tipo_viaje') === Grupo::TIPO_VIAJE_FULL_DAY) {
+                        return;
+                    }
+
+                    $bodega = request()->input('kg_bodega');
+                    $cabinaVacia = $value === null || $value === '';
+                    $bodegaVacia = $bodega === null || $bodega === '';
+
+                    if ($cabinaVacia && $bodegaVacia) {
+                        $fail('Indica los kilos de cabina, de bodega, o de ambas.');
+                    }
+                },
+            ],
+            'kg_bodega' => [
+                ...$kilo,
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $cabina = request()->input('kg_cabina');
+                    if ($value === null || $value === '' || $cabina === null || $cabina === '') {
+                        return;
+                    }
+
+                    if ((int) $value === (int) $cabina) {
+                        $fail('La cabina y la bodega deben tener kilos distintos.');
+                    }
+                },
+            ],
+        ];
+    }
+
+    /**
+     * Full Day no usa estas maletas. Al crear se dejan vacías.
+     * Al editar se conservan, para no perderlas si el viaje vuelve a pedir equipaje.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function kilosEquipajeParaGuardar(array $validated, bool $conservarEnFullDay = false): array
+    {
+        if ((int) ($validated['tipo_viaje'] ?? 0) !== Grupo::TIPO_VIAJE_FULL_DAY) {
+            $validated['kg_cabina'] = $validated['kg_cabina'] ?? null;
+            $validated['kg_bodega'] = $validated['kg_bodega'] ?? null;
+
+            return $validated;
+        }
+
+        if ($conservarEnFullDay) {
+            unset($validated['kg_cabina'], $validated['kg_bodega']);
+
+            return $validated;
+        }
+
+        $validated['kg_cabina'] = null;
+        $validated['kg_bodega'] = null;
+
+        return $validated;
+    }
+
+    /**
+     * Se puede cambiar el número. No se puede borrar un rol que ya tiene maletas,
+     * porque cada hijo solo puede tener una cabina y una bodega.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function impedirQuitarRolConMaletas(Grupo $grupo, array $validated): void
+    {
+        if ((int) ($validated['tipo_viaje'] ?? 0) === Grupo::TIPO_VIAJE_FULL_DAY) {
+            return;
+        }
+
+        $mensajes = [];
+
+        if (($validated['kg_cabina'] ?? null) === null && $grupo->tieneMaletasDeRol(Equipaje::TIPO_CABINA)) {
+            $mensajes['kg_cabina'] = 'No puedes quitar la maleta de cabina: ya hay maletas de ese tipo en el grupo.';
+        }
+
+        if (($validated['kg_bodega'] ?? null) === null && $grupo->tieneMaletasDeRol(Equipaje::TIPO_BODEGA)) {
+            $mensajes['kg_bodega'] = 'No puedes quitar la maleta de bodega: ya hay maletas de ese tipo en el grupo.';
+        }
+
+        if ($mensajes !== []) {
+            throw ValidationException::withMessages($mensajes);
         }
     }
 }

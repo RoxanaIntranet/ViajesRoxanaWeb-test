@@ -18,7 +18,7 @@ const compactSelectClass =
 function etiquetaEquipaje(equipaje) {
   const detalle = [equipaje.num_etiqueta, equipaje.color].filter(Boolean).join(', ');
 
-  const tipo = etiquetaTipoMaleta(equipaje.tip_maleta);
+  const tipo = etiquetaTipoMaleta(equipaje.tip_maleta, equipaje.peso_kg);
 
   return detalle ? `${tipo} (${detalle})` : tipo;
 }

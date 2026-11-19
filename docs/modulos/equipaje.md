@@ -6,7 +6,7 @@ Registrar e identificar el equipaje del estudiante, confirmar su información y 
 
 ## Descripción general
 
-La pantalla `Equipaje/Index.jsx` distingue el formulario familiar y la operación del TC. El padre puede registrar cabina (8 kg), bodega (23 kg) o ambas en un envío. Se admite una maleta de cada tipo por hijo; no una cantidad ilimitada de piezas.
+La pantalla `Equipaje/Index.jsx` distingue el formulario familiar y la operación del TC. El grupo define los kilos de cabina y de bodega. El padre registra las opciones que ese grupo tenga: solo cabina, solo bodega o ambas. Se admite una maleta de cada tipo por hijo; no una cantidad ilimitada de piezas.
 
 ## Flujo familiar
 
@@ -39,8 +39,9 @@ Las rutas de gestión requieren sesión y autorización sobre el hijo mediante `
 
 ## Reglas de negocio
 
-- Una cabina y una bodega por hijo; alta/edición rechazan repetir tipo.
-- La etiqueta NFC de maleta es única por alumno y corresponde a bodega de 23 kg. Puede existir antes del formulario.
+- Una cabina y una bodega por hijo; alta/edición rechazan repetir tipo. Los kilos salen del grupo (`kg_cabina`, `kg_bodega`). Bodega vacía significa que ese grupo no lleva maleta de bodega.
+- Al guardar se copia el kilo en `equipajes.peso_kg`. Cambiar después el grupo no reescribe las maletas ya registradas. No se puede quitar un rol que ya tiene maletas en el grupo.
+- La etiqueta NFC de maleta es única por alumno y corresponde a la bodega, sea cual sea su kilo. Puede existir antes del formulario. Cabina no participa.
 - `linkUniquePendingTag` une la bodega cuando hay una etiqueta pendiente y una bodega sin chip. Cabina no participa.
 - Registrar el lote familiar es transaccional; un error elimina las imágenes nuevas guardadas.
 - Editar invalida `resumen_confirmado_at`. Confirmar resumen es distinto de aceptar conformidad al crear.

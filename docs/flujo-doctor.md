@@ -64,7 +64,7 @@ Cada fila tiene:
 | **Hijo** | Nombre del estudiante. |
 | **Usuario** | Nombre del apoderado. |
 | **Perfil del hijo** | Tres etiquetas de avance: **Perfil** (datos personales), **Salud** y **Nutrición**. 100% quiere decir que el apoderado completó esa ficha. |
-| **Maletas** | «Sin maletas», o un ícono por cada pieza registrada (maleta de 8 kg y maleta de 23 kg). |
+| **Maletas** | «Sin maletas», o un ícono por cada pieza registrada (cabina y bodega, con los kilos del grupo). |
 | **Acciones** | Un ojo. Ábrelo para ver la información completa de ese alumno. |
 
 En el celular la misma información aparece en tarjetas, con el botón **Ver detalles**.
