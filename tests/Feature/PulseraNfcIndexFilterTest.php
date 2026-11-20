@@ -140,6 +140,55 @@ class PulseraNfcIndexFilterTest extends TestCase
             });
     }
 
+    public function test_index_search_matches_luggage_weight_without_undefined_needle(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $padre = User::factory()->create();
+        $hijo = Hijo::factory()->for($padre, 'user')->create([
+            'nombres' => 'Ana Norte',
+            'doc_numero' => '70111222',
+        ]);
+
+        $equipaje = Equipaje::factory()->create([
+            'hijo_id' => $hijo->id,
+            'tip_maleta' => Equipaje::TIPO_BODEGA,
+            'peso_kg' => 23,
+            'num_etiqueta' => 'BOD023',
+        ]);
+
+        $pulsera = PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_MALETA,
+            'hijo_id' => $hijo->id,
+            'equipaje_id' => $equipaje->id,
+            'nombre' => 'Correa',
+            'estado' => PulseraNfc::ESTADO_ASIGNADA,
+        ]);
+
+        PulseraNfc::factory()->create([
+            'tipo' => PulseraNfc::TIPO_ALUMNO,
+            'nombre' => 'Otra ficha',
+            'estado' => PulseraNfc::ESTADO_DISPONIBLE,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('Fichas-nfc.index', ['search' => '23']))
+            ->assertOk()
+            ->assertInertia(function ($page) use ($pulsera) {
+                $ids = collect($page->toArray()['props']['pulseras']['data'])->pluck('id');
+                $this->assertTrue($ids->contains($pulsera->id));
+
+                return $page->component('PulseraNfc/Index');
+            });
+
+        $this->actingAs($admin)
+            ->get(route('Fichas-nfc.index', ['search' => 'Ana Norte']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('PulseraNfc/Index')
+                ->has('pulseras.data', 1)
+                ->where('pulseras.data.0.id', $pulsera->id));
+    }
+
     public function test_export_downloads_every_filtered_row_as_xlsx(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);

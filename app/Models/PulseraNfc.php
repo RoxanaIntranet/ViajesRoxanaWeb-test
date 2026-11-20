@@ -161,7 +161,8 @@ class PulseraNfc extends Model
                     ->filter(fn (string $etiqueta) => str_contains(mb_strtolower($etiqueta), $needle))
                     ->keys();
 
-                $equipajeQuery->where(function (Builder $query) use ($like, $tiposMaleta) {
+                // $needle vive en scopeBuscar; el closure interno no lo hereda solo.
+                $equipajeQuery->where(function (Builder $query) use ($like, $tiposMaleta, $needle) {
                     $query->where('num_etiqueta', 'like', $like)
                         ->orWhere('color', 'like', $like)
                         ->orWhere('marca', 'like', $like);

@@ -52,6 +52,7 @@ Para la estructura técnica, responsabilidades de carpetas y decisiones de segur
 | Administrador | `users.is_admin = true` | Operación completa, pulseras, seguimiento y mensajería. |
 | Tour Coordinador (TC) | `users.rol = 3` | Sus subgrupos asignados y sus participantes. |
 | Doctor | `users.rol = 4` | Sus grupos asignados y fichas de participantes. |
+| Encargado | `users.rol = 5` | Solo sus subgrupos: asistencia del día, habitación, pulsera puesta y asistencia a actividades. |
 | Visitante público | Sin sesión | Consulta limitada mediante Fichas NFC o DNI de equipaje. |
 | Aplicación móvil | API `/api/v1` | Autenticación, ubicación, consultas de participantes, trazabilidad y notificaciones. |
 
@@ -218,6 +219,14 @@ La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md
 3. El TC abre el detalle de un subgrupo para consultar los participantes asignados, avance de fichas y conteo de equipaje.
 
 El TC no dispone del panel administrativo general ni de acceso a subgrupos ajenos.
+
+## Flujo del encargado
+
+El encargado es una cuenta propia (`users.rol = 5`), distinta de la del padre. Suele ser un padre que apoya en el bus. Solo ve los subgrupos donde `subgrupos.encargado_id` es su usuario y el subgrupo está activo.
+
+La pantalla en uso es `EncargadoLogisticsV3`, montada desde `EncargadoDashboard/Index.jsx`. Marca si el alumno vino hoy, anota la habitación, confirma si trae la pulsera puesta y registra asistencia a cada actividad del itinerario. No asigna pulseras, no configura GPS, no envía WhatsApp y no abre fichas médicas.
+
+Detalle técnico: [flujo-encargado.md](flujo-encargado.md). Guía para entregarle al encargado: [tutorial-encargado.md](tutorial-encargado.md).
 
 ## Flujo del doctor
 
