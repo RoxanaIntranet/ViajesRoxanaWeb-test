@@ -17,9 +17,11 @@ Schedule::job(new MigrateGeolocalizacionToDatabase())
     ->withoutOverlapping()
     ->onOneServer();
 
+// Respaldo del job demorado. Si el worker no estaba al programar, esta
+// pasada recoge la alarma. Sin cron de schedule:run, no corre.
 Schedule::command('avisos:enviar-programados')
     ->everyMinute()
     ->timezone('America/Lima')
     ->name('send-scheduled-notices')
-    ->withoutOverlapping()
+    ->withoutOverlapping(10)
     ->onOneServer();

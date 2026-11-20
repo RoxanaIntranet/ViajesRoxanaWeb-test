@@ -78,5 +78,16 @@ jobs:
             echo "🔐 Estableciendo permisos..."
             mkdir -p storage/framework/{cache,sessions,views} bootstrap/cache
             chmod -R 775 storage bootstrap/cache
+
+            # queue:work no mira el reloj. Sin esta línea, una alarma NFC
+            # guardada antes de que existiera el job demorado se queda en programado.
+            if crontab -l 2>/dev/null | grep -q "viajesroxana-scheduler"; then
+              echo "⏱ Scheduler ya está en cron"
+            else
+              PHP_BIN="$(command -v php)"
+              CRON_LINE="* * * * * cd /var/www/ViajesRoxanaWeb && ${PHP_BIN} artisan schedule:run >> /var/www/ViajesRoxanaWeb/storage/logs/scheduler.log 2>&1 # viajesroxana-scheduler"
+              (crontab -l 2>/dev/null || true; echo "$CRON_LINE") | crontab -
+              echo "⏱ Scheduler instalado"
+            fi
             
             echo "✅ Deploy completado exitosamente!"

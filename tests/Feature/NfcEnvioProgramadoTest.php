@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendNfcEnvioProgramadoJob;
 use App\Jobs\SendTrazabilidadWhatsAppJob;
 use App\Models\Grupo;
 use App\Models\GrupoItinerario;
@@ -15,6 +16,8 @@ use App\Models\PulseraNfc;
 use App\Models\Subgrupo;
 use App\Models\User;
 use App\Services\NfcAutomaticModeService;
+use App\Services\NfcItinerarioAvisoService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -26,6 +29,7 @@ class NfcEnvioProgramadoTest extends TestCase
 
     public function test_admin_can_schedule_without_turning_on_the_live_notice(): void
     {
+        Bus::fake();
         $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
         [$grupo, $paquete] = $this->grupoEnCurso('Promoción');
         $bus = $this->subgrupo($grupo, 'Bus A');
@@ -59,6 +63,11 @@ class NfcEnvioProgramadoTest extends TestCase
                 ->where('programaciones.0.itinerario_id', $museo->id)
                 ->where('programaciones.0.estado', NfcEnvioProgramado::ESTADO_PROGRAMADO)
                 ->where('programaciones.0.subgrupos.0', 'Bus A'));
+
+        Bus::assertDispatched(SendNfcEnvioProgramadoJob::class, function (SendNfcEnvioProgramadoJob $job) use ($cuando) {
+            return $job->delay instanceof \DateTimeInterface
+                && Carbon::instance($job->delay)->timezone('America/Lima')->format('Y-m-d H:i') === $cuando;
+        });
     }
 
     public function test_a_tour_coordinator_cannot_schedule(): void
@@ -134,6 +143,71 @@ class NfcEnvioProgramadoTest extends TestCase
 
         $this->assertSame('duplicate', $resultado['status']);
         Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
+    }
+
+    public function test_the_queued_job_sends_at_the_peru_hour_and_a_second_pass_does_not_repeat_it(): void
+    {
+        Bus::fake([SendTrazabilidadWhatsAppJob::class]);
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        [$grupo, $paquete] = $this->grupoEnCurso('Promoción');
+        $bus = $this->subgrupo($grupo, 'Bus A');
+        $padre = User::factory()->create(['phone' => '987654321']);
+        $hijo = Hijo::factory()->for($padre, 'user')->create(['nombres' => 'Ana', 'nums_emergencia' => []]);
+        $this->inscribir($hijo, $grupo, $paquete, $bus);
+        $museo = $this->itinerario($grupo, 'Llegamos al museo');
+        $envio = NfcEnvioProgramado::create([
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $museo->id,
+            'visibility' => 'child',
+            'alcance' => 'subgrupo',
+            'subgrupo_ids' => [$bus->id],
+            'programado_para' => now()->subMinute(),
+            'created_by' => $admin->id,
+        ]);
+
+        (new SendNfcEnvioProgramadoJob($envio->id))->handle(app(NfcItinerarioAvisoService::class));
+        $this->artisan('avisos:enviar-programados')->assertSuccessful();
+
+        Bus::assertDispatchedTimes(SendTrazabilidadWhatsAppJob::class, 1);
+        $this->assertDatabaseHas('nfc_envios_programados', ['estado' => NfcEnvioProgramado::ESTADO_ENVIADO]);
+    }
+
+    public function test_a_future_or_cancelled_alarm_is_not_sent_by_the_job(): void
+    {
+        Bus::fake([SendTrazabilidadWhatsAppJob::class]);
+        $admin = User::factory()->create(['is_admin' => true, 'estado' => true]);
+        [$grupo] = $this->grupoEnCurso('Promoción');
+        $bus = $this->subgrupo($grupo, 'Bus A');
+        $item = $this->itinerario($grupo, 'Llegamos al museo');
+        $futuro = NfcEnvioProgramado::create([
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $item->id,
+            'visibility' => 'child',
+            'alcance' => 'subgrupo',
+            'subgrupo_ids' => [$bus->id],
+            'programado_para' => now()->addHour(),
+            'created_by' => $admin->id,
+        ]);
+        $cancelado = NfcEnvioProgramado::create([
+            'grupo_id' => $grupo->id,
+            'grupo_itinerario_id' => $item->id,
+            'visibility' => 'child',
+            'alcance' => 'subgrupo',
+            'subgrupo_ids' => [$bus->id],
+            'programado_para' => now()->subMinute(),
+            'estado' => NfcEnvioProgramado::ESTADO_CANCELADO,
+            'created_by' => $admin->id,
+        ]);
+
+        $avisos = app(NfcItinerarioAvisoService::class);
+        (new SendNfcEnvioProgramadoJob($futuro->id))->handle($avisos);
+        (new SendNfcEnvioProgramadoJob($cancelado->id))->handle($avisos);
+
+        Bus::assertNothingDispatched();
+        $this->assertDatabaseHas('nfc_envios_programados', [
+            'id' => $futuro->id,
+            'estado' => NfcEnvioProgramado::ESTADO_PROGRAMADO,
+        ]);
     }
 
     public function test_attendance_is_checked_when_the_alarm_fires(): void

@@ -39,6 +39,6 @@ Configurar el dominio accesible antes de escribir chips. Cambiar el entorno no r
 3. Actualizar configuración y compilar recursos.
 4. Guardar enlaces/habilitación de grupos y subgrupos.
 5. Preparar itinerario y activar avisos en los subgrupos.
-6. Mantener worker para mensajes en cola y scheduler para [avisos programados](modulos/avisos-programados.md).
+6. Mantener `queue:work` bajo Supervisor. «Programar envío» espera en esa misma cola hasta la hora de Perú. El cron de `schedule:run` es el respaldo si el worker no estaba al guardar la alarma. Ver [modos NFC](modulos/modos-nfc.md).
 
 Esta revisión documental contrasta código; no certifica escritura de chips, señal de trackers ni entrega real de WhatsApp. No se necesitan alumnos o IDs de prueba concretos para configurar estos módulos.

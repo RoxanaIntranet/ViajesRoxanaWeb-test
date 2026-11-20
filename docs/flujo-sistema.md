@@ -26,6 +26,8 @@ En el viaje la señal de internet es baja. Esa es la debilidad operativa: asigna
 
 Los envíos salen de la petición HTTP y quedan en cola. En el servidor de DigitalOcean, Supervisor mantiene `php artisan queue:work` en ejecución. El navegador guarda y sigue; el worker envía cuando el servidor tiene red. Sin ese proceso, los jobs se quedan en la tabla `jobs`.
 
+Programar un aviso NFC usa esa misma cola: el job no se libera hasta la hora de Perú. `queue:work` lo toma solo, aunque el celular ya no tenga señal. El scheduler (`php artisan schedule:run` cada minuto) es solo el respaldo.
+
 Aplica a trazabilidad, WhatsApp desde la ficha NFC, el modo NFC automático, bienvenida, vinculación, fichas completas y recuperación de contraseña. Ver [modulos/trazabilidad.md](modulos/trazabilidad.md), [modulos/pulseraNFC.md](modulos/pulseraNFC.md), [modulos/modos-nfc.md](modulos/modos-nfc.md) y [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
 
 ## Tecnologías utilizadas

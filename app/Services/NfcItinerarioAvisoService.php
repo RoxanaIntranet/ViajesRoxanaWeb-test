@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendNfcEnvioProgramadoJob;
 use App\Models\Grupo;
 use App\Models\GrupoItinerario;
 use App\Models\Hijo;
@@ -13,7 +14,9 @@ use App\Models\Subgrupo;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class NfcItinerarioAvisoService
 {
@@ -213,15 +216,93 @@ class NfcItinerarioAvisoService
             ]);
         }
 
-        return NfcEnvioProgramado::create([
+        $envio = NfcEnvioProgramado::create([
             'grupo_id' => $grupo->id,
             'grupo_itinerario_id' => $item->id,
             'visibility' => $visibility,
             'alcance' => $alcance,
             'subgrupo_ids' => $ids->all(),
-            'programado_para' => $horaPeru->timezone(config('app.timezone')),
+            'programado_para' => $horaPeru->copy()->timezone(config('app.timezone')),
             'created_by' => $user->id,
         ]);
+
+        // En DigitalOcean solo está vivo queue:work. Este job espera en la cola
+        // hasta la hora de Perú y entonces encola los WhatsApp. El scheduler
+        // sigue como respaldo si el worker no estaba al guardar la alarma.
+        SendNfcEnvioProgramadoJob::dispatch($envio->id)
+            ->delay($horaPeru)
+            ->afterCommit();
+
+        return $envio;
+    }
+
+    /**
+     * Reclama la alarma y encola el mismo WhatsApp que «Enviar ahora».
+     * El job demorado y el comando cada minuto pueden coincidir: solo uno envía.
+     */
+    public function procesarProgramado(NfcEnvioProgramado $fila): void
+    {
+        $reclamada = DB::transaction(function () use ($fila) {
+            $locked = NfcEnvioProgramado::query()
+                ->whereKey($fila->id)
+                ->where('estado', NfcEnvioProgramado::ESTADO_PROGRAMADO)
+                ->where('programado_para', '<=', now())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $locked) {
+                return null;
+            }
+
+            $locked->update(['estado' => NfcEnvioProgramado::ESTADO_PROCESANDO]);
+
+            return $locked;
+        });
+
+        if (! $reclamada) {
+            return;
+        }
+
+        try {
+            $reclamada->loadMissing(['grupo', 'itinerario', 'creator']);
+            $user = $reclamada->creator;
+
+            if (! $user || ! $reclamada->grupo || ! $reclamada->itinerario) {
+                $reclamada->update([
+                    'estado' => NfcEnvioProgramado::ESTADO_FALLO,
+                    'error' => 'La alarma ya no tiene grupo, mensaje o administrador.',
+                    'procesado_at' => now(),
+                ]);
+
+                return;
+            }
+
+            $conteo = $this->enviarSubgrupos(
+                $reclamada->grupo,
+                $reclamada->itinerario,
+                array_map('intval', $reclamada->subgrupo_ids ?? []),
+                $reclamada->visibility,
+                $user,
+                false,
+                $reclamada->alcance ?: 'subgrupo',
+            );
+
+            $reclamada->update([
+                'estado' => NfcEnvioProgramado::ESTADO_ENVIADO,
+                'enviados' => $conteo['enviados'],
+                'duplicados' => $conteo['duplicados'],
+                'ausentes' => $conteo['ausentes'],
+                'omitidos' => $conteo['omitidos'],
+                'procesado_at' => now(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+            $reclamada->update([
+                'estado' => NfcEnvioProgramado::ESTADO_FALLO,
+                'error' => $exception->getMessage(),
+                'procesado_at' => now(),
+            ]);
+        }
     }
 
     public function cancelar(Grupo $grupo, NfcEnvioProgramado $envio): void

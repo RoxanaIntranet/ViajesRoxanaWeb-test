@@ -23,6 +23,8 @@ Admin o TC abre /ficha/{token} o /ficha/maleta/{token}
 
 La pantalla muestra avance por mensaje, total y faltantes, y los últimos 12 registros del grupo. Es avance de procesamiento, no confirmación de lectura de WhatsApp.
 
+**Enviar a una hora** no enciende el aviso del escaneo. Guarda `nfc_envios_programados` y deja `SendNfcEnvioProgramadoJob` en la misma cola de WhatsApp, con la hora de Perú como espera. En DigitalOcean, Supervisor ya corre `queue:work`: a esa hora el job encola los mensajes y el worker los manda. No hace falta que el celular siga con internet. El comando `avisos:enviar-programados` (cada minuto, si hay cron de `schedule:run`) solo recoge una alarma que el worker no alcanzó a tomar. Cancelar antes de la hora deja la fila en `cancelado` y el job no envía. No repite el mensaje a quien ya lo recibió hoy.
+
 ## Pantallas y rutas
 
 La configuración requiere `auth` y `admin`.
@@ -35,6 +37,8 @@ La configuración requiere `auth` y `admin`.
 | POST | `/nfc-modes/grupo/{grupo}/desactivar` | Desactiva ese mensaje donde está activo |
 | DELETE | `/nfc-modes/grupo/{grupo}/subgrupo/{subgrupo}` | Retira el aviso del subgrupo |
 | POST | `/nfc-modes/grupo/{grupo}/enviar` | Envía a subgrupos o a `hijo_id`; admite `force_resend` |
+| POST | `/nfc-modes/grupo/{grupo}/programar` | Deja el mensaje para una hora de Perú, sin encender el escaneo |
+| PATCH | `/nfc-modes/grupo/{grupo}/programar/{envio}/cancelar` | Cancela la alarma si sigue programada |
 
 ## Reglas de negocio
 
