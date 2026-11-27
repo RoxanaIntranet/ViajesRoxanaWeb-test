@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Equipaje;
+use App\Models\Participante;
 use Illuminate\Support\Facades\Log;
 
 class WhatsAppService
@@ -260,6 +261,11 @@ class WhatsAppService
      * Con plantilla y sin huecos, el texto entra en el molde fijo (saludo, hijo y mapa).
      * Sin plantilla, o si el texto ya trae {padre}, {hijo}, {grupo}, {subgrupo}, {hora} o {mapa},
      * se envía ese texto y solo se rellenan los huecos. Así un comunicado no hereda el molde.
+     *
+     * $generos son los valores de hijos.genero, en el mismo orden que los nombres.
+     * La plantilla dice hija, hijo o hijo(a) según ese dato.
+     *
+     * @param  list<string|null>  $generos
      */
     public static function armarMensajeSeguimiento(
         string $texto,
@@ -269,6 +275,7 @@ class WhatsAppService
         string $subgrupoNombre,
         string $urlMapa,
         bool $usarPlantilla = true,
+        array $generos = [],
     ): string {
         if ($usarPlantilla && ! self::tieneHuecos($texto)) {
             return self::plantillaSeguimientoViaje(
@@ -277,6 +284,7 @@ class WhatsAppService
                 $texto,
                 $grupoNombre,
                 $urlMapa,
+                $generos,
             );
         }
 
@@ -334,16 +342,21 @@ class WhatsAppService
 
     /**
      * Plantilla fija de partes del viaje. La usan los textos sin huecos.
+     *
+     * @param  list<string|null>  $generos
      */
     public static function plantillaSeguimientoViaje(
         string $nombreDestinatario,
         string $nombresHijos,
         string $descripcion,
         string $grupoNombre,
-        string $urlMapa
+        string $urlMapa,
+        array $generos = [],
     ): string {
+        $posesivo = count($generos) > 1 ? 'Sus' : 'Su';
+        $etiqueta = self::etiquetaHijo($generos);
         $mensaje = "Hola, *{$nombreDestinatario}* 👋\n\n";
-        $mensaje .= "Su hijo(a) *{$nombresHijos}* {$descripcion}\n\n";
+        $mensaje .= "{$posesivo} {$etiqueta} *{$nombresHijos}* {$descripcion}\n\n";
         $mensaje .= "📍 Puedes seguir el recorrido del grupo en tiempo real desde aquí:\n\n";
         $mensaje .= "👉 *SEGUIR EL RECORRIDO*\n";
         $mensaje .= "{$urlMapa}\n\n";
@@ -352,6 +365,42 @@ class WhatsAppService
         $mensaje .= 'Viajes Roxana';
 
         return $mensaje;
+    }
+
+    /**
+     * Palabra con la que la plantilla nombra al estudiante.
+     * Femenino → hija. Masculino → hijo. Sin género, u otro, → hijo(a).
+     * Varios del mismo género van en plural. Si no coinciden, hijos(as).
+     *
+     * @param  list<string|null>  $generos
+     */
+    public static function etiquetaHijo(array $generos): string
+    {
+        $valores = array_map(
+            fn ($genero) => strtolower(trim((string) $genero)),
+            $generos
+        );
+        $plural = count($valores) > 1;
+        $conocidos = array_values(array_unique(array_filter(
+            $valores,
+            fn (string $genero) => in_array($genero, [
+                Participante::GENERO_FEMENINO,
+                Participante::GENERO_MASCULINO,
+            ], true)
+        )));
+        $coinciden = $valores !== []
+            && count($conocidos) === 1
+            && count(array_filter($valores, fn (string $genero) => $genero === $conocidos[0])) === count($valores);
+
+        if (! $coinciden) {
+            return $plural ? 'hijos(as)' : 'hijo(a)';
+        }
+
+        if ($conocidos[0] === Participante::GENERO_FEMENINO) {
+            return $plural ? 'hijas' : 'hija';
+        }
+
+        return $plural ? 'hijos' : 'hijo';
     }
 
     public static function enviarNotificacionEquipaje($phone, $equipajeData)

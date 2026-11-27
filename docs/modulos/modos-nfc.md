@@ -56,7 +56,7 @@ La configuración requiere `auth` y `admin`.
 
 Visibilidad: `child`, `luggage` o `internal`. Activar también actualiza la visibilidad del mensaje del itinerario. Los registros guardan su propia visibilidad y nombre del evento.
 
-WhatsApp usa el enlace del subgrupo habilitado para la pulsera de alumno; para maleta usa `grupos.url_mapa_equipaje`. Sin enlace recurre a `GpsService::mapUrl` (dispositivo del grupo o enlace general del proveedor). Admite `{padre}`, `{hijo}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`.
+WhatsApp usa el enlace del subgrupo habilitado para la pulsera de alumno; para maleta usa `grupos.url_mapa_equipaje`. Sin enlace recurre a `GpsService::mapUrl` (dispositivo del grupo o enlace general del proveedor). Admite `{padre}`, `{hijo}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`. La plantilla fija dice hija, hijo o hijo(a) según `hijos.genero`; sin género guardado queda hijo(a).
 
 `TripTrackingService` construye el recorrido con itinerario y registros del alumno. La vista del hijo muestra solo avisos registrados, aunque el servicio devuelve también pendientes. Grupos sin itinerario conservan compatibilidad con pendientes de modos antiguos.
 

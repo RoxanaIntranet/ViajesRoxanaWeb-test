@@ -252,6 +252,7 @@ class NfcAutomaticModeService
                     $evento['message'], $name, $hijo->nombres,
                     $inscripcion?->grupo?->nombre ?? '', $inscripcion?->subgrupo?->nombre ?? '', $mapUrl,
                     (bool) ($evento['usar_plantilla'] ?? true),
+                    [$hijo->genero],
                 );
                 // Sin el subgrupo, Monitoreo no ve el aviso: filtra notificaciones por ese id.
                 // El teléfono va como clave de la colección: si es solo dígitos, PHP lo guarda como int.

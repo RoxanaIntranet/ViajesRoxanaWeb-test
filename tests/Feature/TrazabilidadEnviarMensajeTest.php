@@ -40,7 +40,10 @@ class TrazabilidadEnviarMensajeTest extends TestCase
             'estado' => true,
         ]);
         [$paquete, $grupo, $subgrupo] = $this->viajeActivo();
-        $hijo = Hijo::factory()->for($padre, 'user')->create(['nombres' => 'Ana López']);
+        $hijo = Hijo::factory()->for($padre, 'user')->create([
+            'nombres' => 'Ana López',
+            'genero' => 'femenino',
+        ]);
         Inscripcion::create([
             'hijo_id' => $hijo->id,
             'paquete_id' => $paquete->id,
@@ -79,7 +82,7 @@ class TrazabilidadEnviarMensajeTest extends TestCase
                 && $job->telefono === '51987654321'
                 && $job->mensajeCorto === 'Ya estamos a bordo'
                 && $job->notificacionId !== null
-                && str_contains($job->mensajeWhatsApp, 'Ana López')
+                && str_contains($job->mensajeWhatsApp, 'Su hija *Ana López*')
                 && str_contains($job->mensajeWhatsApp, 'SEGUIR EL RECORRIDO');
         });
     }

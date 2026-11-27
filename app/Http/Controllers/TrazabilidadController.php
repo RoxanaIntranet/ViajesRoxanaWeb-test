@@ -146,6 +146,10 @@ class TrazabilidadController extends Controller
                 $nombresHijos = $inscripcionesPadre
                     ->map(fn ($inscripcion) => trim("{$inscripcion->hijo->nombres}"))
                     ->implode(', ');
+                $generosHijos = $inscripcionesPadre
+                    ->map(fn ($inscripcion) => $inscripcion->hijo->genero)
+                    ->values()
+                    ->all();
 
                 foreach ($destinatarios as $destinatario) {
                     $envios[] = [
@@ -156,6 +160,7 @@ class TrazabilidadController extends Controller
                         'telefono' => $destinatario['telefono'],
                         'tipo' => $destinatario['tipo'] ?? 'padre',
                         'nombresHijos' => $nombresHijos,
+                        'generosHijos' => $generosHijos,
                     ];
                 }
 
@@ -187,6 +192,7 @@ class TrazabilidadController extends Controller
                         $subgrupo,
                         $subgrupo->gps_activo ? (string) (($validated['url_mapa'] ?? '') ?: $subgrupo->url_mapa) : '',
                         $usarPlantilla,
+                        $envio['generosHijos'],
                     ),
                     'trazabilidad',
                     $envio['tipo'],
@@ -299,6 +305,9 @@ class TrazabilidadController extends Controller
         return WhatsAppService::formatPhoneE164($telefono);
     }
 
+    /**
+     * @param  list<string|null>  $generos
+     */
     private function construirMensajeWhatsApp(
         string $nombrePadre,
         string $nombresHijos,
@@ -306,6 +315,7 @@ class TrazabilidadController extends Controller
         Subgrupo $subgrupo,
         string $urlMapa,
         bool $usarPlantilla = true,
+        array $generos = [],
     ): string {
         return WhatsAppService::armarMensajeSeguimiento(
             $descripcion,
@@ -315,6 +325,7 @@ class TrazabilidadController extends Controller
             $subgrupo->nombre,
             $urlMapa,
             $usarPlantilla,
+            $generos,
         );
     }
 

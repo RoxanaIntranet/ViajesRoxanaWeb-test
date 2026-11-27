@@ -23,7 +23,7 @@ PATCH /avisos-programados/{avisoProgramado}/cancelar → cancelar si sigue progr
 - Espera entre 1 y 43200 minutos (30 días) desde creación.
 - Mensaje obligatorio, límite de `WhatsAppService::LIMITE_MENSAJE_SEGUIMIENTO`; URL de mapa opcional hasta 500 caracteres.
 - Solo se cancela en estado programado. Sin ruta de edición: cancelar y crear otro.
-- Se agrupan inscripciones por padre y combinan nombres de sus hijos.
+- Se agrupan inscripciones por padre y combinan nombres de sus hijos. La plantilla fija dice hija, hijo o hijo(a) según el género guardado; sin género, hijo(a).
 - Reciben titular y un contacto adicional habilitado para notificaciones, priorizando `es_principal`; sin repetir teléfono dentro de la familia.
 - Contexto `aviso-programado`: no crea punto NFC ni cambia el aviso activo.
 - Requiere scheduler y worker con cola asíncrona. Encolado no acredita entrega.

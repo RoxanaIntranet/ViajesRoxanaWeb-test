@@ -465,6 +465,7 @@ class FichaPublicaNfcController extends Controller
                     (string) ($subgrupo?->nombre ?? ''),
                     $urlMapa,
                     $usarPlantilla,
+                    [$hijo->genero],
                 );
 
                 // No espera a json.pe: el TC sigue escaneando y queue:work entrega el aviso.
@@ -916,7 +917,8 @@ class FichaPublicaNfcController extends Controller
                 ->limit(1)
                 ->with(['grupo:id,nombre,url_mapa_equipaje', 'subgrupo:id,grupo_id,nombre,url_mapa,gps_activo']),
         ];
-        $columnas = ['id', 'user_id', 'nombres', 'nums_emergencia'];
+        // genero decide si el aviso dice hija, hijo o hijo(a).
+        $columnas = ['id', 'user_id', 'nombres', 'genero', 'nums_emergencia'];
 
         if ($this->esPulseraMaleta($pulsera)) {
             if ($pulsera->hijo_id) {

@@ -31,6 +31,44 @@ class MensajeSeguimientoWhatsAppTest extends TestCase
         $this->assertTrue(WhatsAppService::requiereEnlaceMapa('Ya estamos a bordo'));
     }
 
+    public function test_la_plantilla_usa_hija_hijo_o_hijo_a_segun_el_genero(): void
+    {
+        $base = ['Ya estamos a bordo', 'María López', 'Ana López', 'Promoción 2026', 'Bus 1', 'https://gps.example/bus', true];
+
+        $hija = WhatsAppService::armarMensajeSeguimiento(...[...$base, ['femenino']]);
+        $hijo = WhatsAppService::armarMensajeSeguimiento(...[...$base, ['masculino']]);
+        $sinGenero = WhatsAppService::armarMensajeSeguimiento(...[...$base, [null]]);
+        $otro = WhatsAppService::armarMensajeSeguimiento(...[...$base, ['otro']]);
+
+        $this->assertStringContainsString('Su hija *Ana López*', $hija);
+        $this->assertStringContainsString('Su hijo *Ana López*', $hijo);
+        $this->assertStringContainsString('Su hijo(a) *Ana López*', $sinGenero);
+        $this->assertStringContainsString('Su hijo(a) *Ana López*', $otro);
+    }
+
+    public function test_varios_hijos_usan_el_plural_segun_si_comparten_genero(): void
+    {
+        $hijas = WhatsAppService::plantillaSeguimientoViaje(
+            'María López',
+            'Ana López, Lucía López',
+            'Ya estamos a bordo',
+            'Promoción 2026',
+            'https://gps.example/bus',
+            ['femenino', 'femenino'],
+        );
+        $mezcla = WhatsAppService::plantillaSeguimientoViaje(
+            'María López',
+            'Ana López, Luis López',
+            'Ya estamos a bordo',
+            'Promoción 2026',
+            'https://gps.example/bus',
+            ['femenino', 'masculino'],
+        );
+
+        $this->assertStringContainsString('Sus hijas *Ana López, Lucía López*', $hijas);
+        $this->assertStringContainsString('Sus hijos(as) *Ana López, Luis López*', $mezcla);
+    }
+
     public function test_con_huecos_reemplaza_solo_los_datos_y_no_envuelve(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-10-02 23:58:00', 'America/Lima'));

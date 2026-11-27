@@ -378,7 +378,7 @@ Desde el inicio, **Ver mapa** muestra el enlace de seguimiento habilitado de su 
 
 ### WhatsApp de trazabilidad
 
-Cuando el equipo envía un parte del viaje (tomado del itinerario del grupo o escrito a mano), el padre recibe un WhatsApp con el mensaje y el enlace de seguimiento configurado cuando el texto lo requiere.
+Cuando el equipo envía un parte del viaje (tomado del itinerario del grupo o escrito a mano), el padre recibe un WhatsApp con el mensaje y el enlace de seguimiento configurado cuando el texto lo requiere. Si el parte usa la plantilla fija, dice **hija**, **hijo** o **hijo(a)** según el género guardado del estudiante. Sin género, dice hijo(a).
 
 Si agregó un familiar extra **con notificaciones activas**, esa persona también lo recibe. El mismo número no se avisa dos veces.
 

@@ -245,6 +245,7 @@ class FichaPublicaTest extends TestCase
         ]);
         $hijo = Hijo::factory()->for($padre, 'user')->create([
             'nombres' => 'Ana López',
+            'genero' => 'femenino',
             'nums_emergencia' => [],
         ]);
         $pulsera = PulseraNfc::factory()->asignada()->create([
@@ -266,7 +267,7 @@ class FichaPublicaTest extends TestCase
                 && $job->telefono === $telefonoPadre
                 && $job->mensajeCorto === 'Ya estamos a bordo'
                 && $job->contexto === 'ficha-publica-nfc'
-                && str_contains($job->mensajeWhatsApp, 'Ana López')
+                && str_contains($job->mensajeWhatsApp, 'Su hija *Ana López*')
                 && str_contains($job->mensajeWhatsApp, 'https://maps.app.goo.gl/test')
                 && str_contains($job->mensajeWhatsApp, 'SEGUIR EL RECORRIDO');
         });
