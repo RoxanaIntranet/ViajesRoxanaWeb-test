@@ -1,14 +1,14 @@
 # WhatsApp y correo de bienvenida (registro)
 
-## Objetivo
+## Resumen
 
-Tras crear la cuenta de un apoderado, notificar por **correo** y **WhatsApp** sin bloquear el registro ni el login automático si el proveedor externo falla.
+Tras crear la cuenta de un apoderado, el sistema intenta enviar un **correo** y un **WhatsApp** de bienvenida. El éxito del alta no depende de la entrega.
 
 ---
 
-## Descripción general
+## Acceso
 
-Al finalizar `POST /register`, `RegisteredUserController` crea el usuario, dispara `Registered`, inicia sesión y encola (en `try/catch`):
+No hay pantalla ni ruta de reenvío de bienvenida. Al finalizar [el registro](./register.md), `RegisteredUserController` crea el usuario, emite `Registered`, despacha cada job por separado y luego inicia sesión:
 
 | Job | Canal | Contenido |
 | --- | --- | --- |
@@ -24,10 +24,12 @@ Si el `dispatch` falla, se registra en `storage/logs` y el alta **continúa** co
 ```
 RegisteredUserController@store
   ↓
-User::create + Auth::login
+User::create + evento Registered
   ↓
 try { SendWelcomeEmailJob::dispatch($user) }
 try { SendWelcomeWhatsAppJob::dispatch($user) }
+  ↓
+Auth::login
   ↓
 Redirect /?registrar_hijo=1 + flash registration_toast
 ```
@@ -41,7 +43,10 @@ SendWelcomeWhatsAppJob → WhatsAppService::enviarWhatsApp(phone, name)
 
 ---
 
-## Archivos importantes
+## Referencias y pruebas
+
+- [Controlador de registro](../../app/Http/Controllers/Auth/RegisteredUserController.php), [job de correo](../../app/Jobs/SendWelcomeEmailJob.php), [job de WhatsApp](../../app/Jobs/SendWelcomeWhatsAppJob.php), [servicio](../../app/Services/WhatsAppService.php) y [plantilla del correo](../../resources/views/emails/welcome.blade.php).
+- [RegistrationTest](../../tests/Feature/Auth/RegistrationTest.php) verifica el alta y la redirección; no afirma despacho ni entrega de bienvenida. [WhatsAppFloatButtonTest](../../tests/Feature/WhatsAppFloatButtonTest.php) verifica el botón de soporte, no estos jobs. Para verificar la integración, usar una cuenta de prueba, el buzón y un teléfono controlados, y comprobar el procesamiento de ambos jobs y la recepción por separado.
 
 | Archivo | Rol |
 | --- | --- |
@@ -55,13 +60,16 @@ SendWelcomeWhatsAppJob → WhatsAppService::enviarWhatsApp(phone, name)
 
 ## Reglas de negocio
 
-- El teléfono guardado en `users.phone` es el destino WhatsApp (código de país + número concatenados en el registro).
+- El destino sale de `users.phone` (prefijo de país y número concatenados). El servicio vuelve a normalizarlo: deja solo dígitos y ante nueve dígitos agrega `51`.
+- Los dos despachos son independientes y no dependen de la casilla de marketing.
 - Fallo de cola, SMTP o json.pe **no** revierte el usuario ni cierra la sesión.
-- Requiere `QUEUE_CONNECTION` operativo para jobs asíncronos, más `WHATSAPP_API_URL` / `WHATSAPP_TOKEN` para WhatsApp y SMTP para el correo.
+- Con una conexión asíncrona (`database` en el ejemplo), el worker debe consumir la misma conexión y cola. Con `sync`, el trabajo se ejecuta en la solicitud: los errores se capturan, pero la latencia sí puede demorar el alta.
 
 ---
 
-## Configuración (`.env`)
+## Dependencias por entorno
+
+Usa [`.env.example`](../../.env.example), [configuración de cola](../../config/queue.php), [correo](../../config/mail.php) y [servicios](../../config/services.php) como referencia. En desarrollo usa un transporte de correo de prueba y no uses el token ni los contactos de producción. En staging/producción confirma el transporte, las credenciales de json.pe, PHP con cURL, la salida HTTPS y el worker si la cola es asíncrona. `MAIL_MAILER=log` o `array` no entrega correo a un buzón real.
 
 ```env
 MAIL_MAILER=smtp
@@ -73,9 +81,9 @@ MAIL_FROM_ADDRESS=…
 MAIL_FROM_NAME="Viajes Roxana"
 
 WHATSAPP_API_URL=https://api.whatsapp.json.pe/send/text
-WHATSAPP_TOKEN=tu_token_aqui
+WHATSAPP_TOKEN=
 
-QUEUE_CONNECTION=database   # o redis, según entorno
+QUEUE_CONNECTION=database
 ```
 
 ---
@@ -87,7 +95,12 @@ QUEUE_CONNECTION=database   # o redis, según entorno
 | SMTP mal configurado | Usuario creado; correo no llega; error en log del job |
 | `WHATSAPP_TOKEN` inválido | Usuario creado; WhatsApp no llega; error en log |
 | Cola sin worker | Jobs quedan pendientes hasta procesar la cola |
-| Usuario sin teléfono | El job WhatsApp puede ejecutarse igual; el servicio fallará o no enviará según validación interna |
+| Usuario sin teléfono | El alta normal exige teléfono. Si llega un usuario con valor nulo al job, no hay una salida temprana; la excepción queda capturada y se registra |
+
+## Límites
+
+- `WhatsAppService` devuelve `false` ante un fallo sin excepción; el job de bienvenida no inspecciona el retorno. Los jobs también capturan errores sin relanzarlos: un job procesado no acredita entrega ni garantiza reintento automático.
+- El servicio interpreta HTTP 2xx como envío aceptado; no verifica recepción final. Sus logs incluyen teléfono y respuestas del proveedor, y el correo puede registrar la dirección en errores. Restringir acceso y retención, y evitar compartir esos registros sin anonimizar.
 
 ---
 

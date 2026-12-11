@@ -1,356 +1,89 @@
 # Flujo del sistema: Intranet Viajes Roxana
 
-## Propósito
-
-La Intranet Viajes Roxana gestiona la operación de viajes escolares y la información de sus participantes. Permite configurar paquetes y grupos, inscribir hijos, mantener fichas de salud y nutrición, registrar equipaje, realizar seguimiento y comunicar novedades a los padres.
-
-La aplicación web funciona con Laravel, Inertia.js y React. Los formularios y páginas no se renderizan como Blade tradicional: Laravel entrega datos y navegación mediante Inertia, y React representa la interfaz.
-
-## Contexto de uso
-
-Dos condiciones marcan cómo se diseña y se opera la intranet.
-
-### Padres de familia
-
-Quien usa las pantallas familiares es un padre o apoderado. En general tiene poco manejo de tecnología, lee con dificultad la letra pequeña (vista corta) y desconfía si un texto es ambiguo o está mal escrito. Por eso registro, fichas, toasts, correos y WhatsApp deben:
-
-- pedir un solo paso a la vez, con pocas palabras;
-- usar texto grande y contrastado;
-- decir con claridad qué ocurrió, con ortografía correcta, para no dejar duda.
-
-El detalle visual está en [design-system.md](design-system.md). Cómo hablarle al padre está en [flujo-padre.md](flujo-padre.md).
-
-### Campo, señal débil y cola
-
-En el viaje la señal de internet es baja. Esa es la debilidad operativa: asignar alumnos, escanear pulseras y avisar a las familias tiene que ser rápido y automático, sin esperar a que responda WhatsApp o el correo.
-
-Los envíos salen de la petición HTTP y quedan en cola. En el servidor de DigitalOcean, Supervisor mantiene `php artisan queue:work` en ejecución. El navegador guarda y sigue; el worker envía cuando el servidor tiene red. Sin ese proceso, los jobs se quedan en la tabla `jobs`.
-
-Programar un aviso NFC usa esa misma cola: el job no se libera hasta la hora de Perú. `queue:work` lo toma solo, aunque el celular ya no tenga señal. El scheduler (`php artisan schedule:run` cada minuto) es solo el respaldo.
-
-Aplica a trazabilidad, WhatsApp desde la ficha NFC, el modo NFC automático, bienvenida, vinculación, fichas completas y recuperación de contraseña. Ver [modulos/trazabilidad.md](modulos/trazabilidad.md), [modulos/pulseraNFC.md](modulos/pulseraNFC.md), [modulos/modos-nfc.md](modulos/modos-nfc.md) y [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
-
-## Tecnologías utilizadas
+[README del proyecto](../README.md) · [Índice de módulos](modulos/README.md) · [Arquitectura](arquitectura.md) · [Rutas y acceso](rutas-y-acceso.md)
 
-| Área | Tecnología |
-| --- | --- |
-| Backend | PHP 8.2 y Laravel 12 |
-| Frontend | React 18, Inertia.js 2, Vite y Tailwind CSS |
-| Base de datos | MySQL |
-| Ubicación temporal | Redis mediante Predis |
-| Mapas | Mapbox GL |
-| Mensajería | WhatsApp json.pe y Twilio para notificaciones pendientes |
-| Documentos | DomPDF para exportación de equipaje |
-| Autenticación API | Laravel Sanctum en las rutas protegidas |
-| Cola | `queue:work` bajo Supervisor en el servidor de DigitalOcean |
+La intranet conecta el padrón del colegio con la cuenta del apoderado y organiza el viaje por grupos y subgrupos. Esta guía recorre las pantallas y acciones que ofrece el código; las guías enlazadas explican las excepciones, permisos y rutas.
 
-Para la estructura técnica, responsabilidades de carpetas y decisiones de seguridad vigentes, consultar [arquitectura.md](arquitectura.md) y [decisiones-tecnicas.md](decisiones-tecnicas.md).
-
-## Actores y permisos
-
-| Actor | Identificación | Acceso principal |
-| --- | --- | --- |
-| Padre o apoderado | `users.rol = 1` | Sus hijos, perfiles, viajes, equipaje e inscripción. |
-| Administrador | `users.is_admin = true` | Operación completa, pulseras, seguimiento y mensajería. |
-| Tour Coordinador (TC) | `users.rol = 3` | Sus subgrupos asignados y sus participantes. |
-| Doctor | `users.rol = 4` | Sus grupos asignados y fichas de participantes. |
-| Encargado | `users.rol = 5` | Solo sus subgrupos: asistencia del día, habitación, pulsera puesta y asistencia a actividades. |
-| Visitante público | Sin sesión | Consulta limitada mediante Fichas NFC o DNI de equipaje. |
-| Aplicación móvil | API `/api/v1` | Autenticación, ubicación, consultas de participantes, trazabilidad y notificaciones. |
-
-## Flujo general del negocio
-
-```mermaid
-flowchart TB
-    Admin[Administrador configura viaje]
-    Paquete[Paquete]
-    Grupo[Grupo]
-    Subgrupo[Subgrupo]
-    Padron[Padrón de preinscritos]
-    Preasignacion[Preasignación de subgrupo y NFC]
-    Registro[Padre vincula al hijo]
-    Inscripcion[Inscripción]
-    Asignacion[Asignación operativa]
-    Operacion[Viaje en operación]
-    Seguimiento[Trazabilidad y ubicación]
-    Comunicacion[WhatsApp y notificaciones]
+## Del padrón al viaje
 
-    Admin --> Paquete
-    Paquete --> Grupo
-    Grupo --> Subgrupo
-    Grupo --> Padron
-    Padron --> Preasignacion
-    Preasignacion --> Registro
-    Registro --> Inscripcion
-    Preasignacion --> Asignacion
-    Inscripcion --> Asignacion
-    Subgrupo --> Asignacion
-    Asignacion --> Operacion
-    Operacion --> Seguimiento
-    Seguimiento --> Comunicacion
-```
-
-1. El administrador crea paquetes turísticos, grupos y subgrupos, y asigna el doctor y el TC responsable.
-2. El administrador carga la lista de participantes pre-inscritos por grupo, con tipo y número de documento, fecha de nacimiento y datos escolares.
-3. El padre ingresa esos tres datos para buscar la pre-inscripción. Si el padrón no tiene fecha de nacimiento, igual coincide con el documento y se usa la fecha que indica el padre. Si existe una única coincidencia pendiente, revisa los datos enmascarados y confirma la vinculación.
-4. Antes de la vinculación, el administrador puede preasignar subgrupo y pulsera NFC a la plaza pendiente. Esa plaza ya consume capacidad operativa.
-5. Al confirmar, el sistema crea el hijo y la inscripción, hereda el subgrupo y transfiere la misma pulsera del participante al hijo. Si no hubo preasignación, ambos pueden asignarse después.
-6. En **Asignar alumnos**, el administrador busca en el padrón por DNI o nombre y confirma subgrupo y pulsera en una sola operación. La pulsera se elige con un select buscador (nombre o token). Detalle en [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
-7. Durante el viaje se administran equipaje, ubicación y trazabilidad.
-8. Los eventos relevantes generan mensajes WhatsApp o notificaciones según el módulo.
-
-## Flujo del padre o apoderado
-
-### Registro y acceso
+1. **Preparar la salida.** Administración crea el paquete y el grupo del viaje: fechas, cupos, código de registro, documentos, equipaje permitido y habilitación de fichas familiares. Asigna doctor al grupo y TC y encargado a cada [subgrupo](modulos/subgrupos.md). Prepara el [itinerario y cronograma](modulos/itinerario-cronograma.md) por separado: el primero aporta hitos y mensajes para familias; el segundo, textos para alumnos.
+2. **Cargar y asignar el padrón.** [Importar alumnos](modulos/importacion-alumnos.md) carga las plazas del colegio desde Excel o CSV. En [Asignar alumnos](modulos/asignar-alumnos.md), administración puede indicar subgrupo y asignar pulsera de alumno y etiqueta de bodega, antes o después del vínculo familiar. Las plazas pendientes ya cuentan para el cupo. [Grabar NFC](modulos/grabador-nfc.md) escribe la URL en el chip, individualmente o por lote; guardar la asignación no escribe el chip.
+3. **Completar la preparación familiar.** El [apoderado](#familia) crea su cuenta, vincula al estudiante y completa lo que pide el viaje.
+4. **Operar y seguir el viaje.** El equipo usa los [paneles de su rol](#paneles-durante-el-viaje). La familia puede abrir el mapa y revisar los puntos registrados del recorrido. Una marca de presencia, un punto del recorrido y el resultado de un WhatsApp responden a preguntas distintas.
 
-1. El visitante accede a `GET /register` e ingresa un código existente de grupo; `POST /register/verify-group` guarda temporalmente el ID del grupo en sesión.
-2. Con esa sesión habilitada, el usuario completa el paso 1 de `GET /register`. Al pulsar **Continuar**, `POST /register/check-step-1` valida formato y unicidad de correo, documento y teléfono sin crear la cuenta. Si alguno ya existe, el padre se queda en el paso 1 con el mensaje de campo ya registrado.
-3. En el paso 2, `POST /register` vuelve a validar esos datos, crea el registro en `users`, cifra la contraseña y lo inicia en sesión; el ID temporal del grupo se elimina y no se persiste en el usuario.
-4. El sistema dispara el correo de bienvenida mediante un job y procura enviar un WhatsApp de bienvenida por json.pe, saludando por el primer nombre y pidiendo continuar en la misma pantalla para vincular al hijo. Si WhatsApp falla, el usuario se conserva.
-5. Redirige a `/` con `registrar_hijo=1` y un flash `registration_toast`; en Welcome aparece un toast SweetAlert2 tras la transición (incluye mención de promociones si aceptó marketing).
-6. En accesos posteriores, el padre inicia sesión en `/login` y llega a la pantalla principal (`/`) solo si su cuenta conserva `estado = true`; una cuenta desactivada no puede autenticarse.
-7. `GET /login`, registro y recuperación usan middleware `guest`: si la sesión ya existe, Laravel redirige al destino del rol (admin → `/dashboard`, TC → `/dashboard-tc`, doctor → `/dashboard-doctor`, padre → `/`). El `POST /login` no usa `guest`, para que un formulario restaurado con **Atrás** pueda autenticar a otro usuario.
-8. Las páginas privadas usan `auth`. Tras cerrar sesión (`POST /logout`) se invalida la sesión y se fuerza una recarga completa hacia `/login`.
-9. Las respuestas web envían `Cache-Control: no-store` para que el botón **Atrás** no muestre login ni pantallas privadas desde la caché del navegador.
+## Familia
 
-Como alternativa a la contraseña, desde `/login` el usuario puede solicitar un código de 6 dígitos:
+1. **Crear la cuenta y entrar.** El colegio o la agencia entrega el código de institución. Habilita el [registro](modulos/register.md), no la inscripción del alumno. Los datos de alta son los del apoderado, no los del menor. Al terminar entra automáticamente; si falla un [aviso de bienvenida](modulos/whatsapp-registro.md), la cuenta sigue creada. Para volver a entrar, se usa [contraseña o código por correo o WhatsApp](modulos/login.md); el enlace de [recuperación](modulos/recuperacion-contrasena.md) es otro flujo.
+2. **Vincular al estudiante.** En **Vincular Estudiante**, el apoderado busca por tipo y número de documento y fecha de nacimiento. Si el padrón no tiene fecha, se guarda la indicada por el apoderado. El servidor admite Full Day sin fecha, pero el formulario actual la exige. Al confirmar una coincidencia pendiente, se crean el hijo y la inscripción: se hereda el viaje, el grupo y, si ya estaba asignado, el subgrupo. Las fichas NFC pasan al hijo sin cambiar los enlaces. El apoderado recibe confirmación por correo y WhatsApp. Puede vincular a más de un hijo; si no hay coincidencia tras verificar los datos, hay varias o el alumno ya pertenece a otra cuenta, debe acudir a soporte.
+3. **Completar los datos del viaje.** En el inicio ve grupo, destino, TC y fechas. **Llenar formularios** muestra el avance y las fichas habilitadas; **Ver servicios** lleva a seguimiento, estado del equipaje y [Mis viajes](modulos/mis-viajes.md) para el itinerario y los documentos disponibles.
 
-1. Ingresa su correo y el sistema muestra los destinos disponibles enmascarados.
-2. Elige correo o WhatsApp; el código anterior se reemplaza y el nuevo vence en 5 minutos.
-3. Puede verificarlo hasta 5 veces. Un acierto consume el código, regenera la sesión y aplica la redirección habitual por rol.
-4. Debe esperar 60 segundos para reenviar. Los resultados se presentan con el toast unificado.
+### Fichas y equipaje
 
-El OTP es exclusivo de la sesión web y no modifica el login de la API móvil.
+- **Datos personales:** nombre, documento y fecha de nacimiento son de solo lectura; si no coinciden, se corrigen por soporte. El apoderado puede actualizar género y país de origen, debe registrar el celular del alumno (también se usa en [Mensajes a alumnos](modulos/mensajes-alumnos.md)) y puede dejar una indicación de emergencia de hasta 1000 caracteres. El apoderado es el contacto principal; hace falta al menos un contacto adicional para completar el perfil. Se admiten hasta cinco con nombre, parentesco y teléfono, sin repetir números ni usar el de la cuenta. El primero puede recibir los partes sin crear cuenta; los demás sirven de respaldo.
+- **Ficha médica, si está habilitada:** pide grupo sanguíneo y Rh, si hay una condición, medicamentos, alergias u otro seguro. Si la respuesta es afirmativa, pide identificar el dato correspondiente; frecuencia, actuación ante una alergia, póliza, teléfono, vacunas y notas (hasta 2000 caracteres) son opcionales. Una reacción alimentaria grave va en salud.
+- **Ficha nutricional, si está habilitada:** pide indicar alergias/intolerancias alimentarias y tipo de alimentación, especificando cuando corresponda. Se pueden añadir indicaciones médicas, alimentos que debe evitar y otras necesidades durante las comidas.
+- **Equipaje:** no se ofrece en Full Day. El grupo define tipos y pesos habilitados. El registro familiar y su PDF se detallan en [Equipaje](modulos/equipaje.md); solo la bodega puede vincularse a una etiqueta NFC.
 
-La documentación detallada de ese envío está en [modulos/whatsapp-registro.md](modulos/whatsapp-registro.md).
+Al guardar una ficha, el apoderado vuelve al inicio. El aviso de fichas completas se encola por correo y WhatsApp cuando están las tres fichas habilitadas y completas, incluido el celular del alumno, y existe equipaje si corresponde; no espera la confirmación del resumen de cada maleta. WhatsApp adjunta el PDF. Si el grupo no habilita salud y nutrición, no se envía ese aviso; la exportación del panel sigue requiriendo equipaje fuera de Full Day.
 
-### Soporte por WhatsApp (botón flotante)
+### Autorizaciones y seguimiento
 
-Un botón flotante permanece visible en todas las pantallas Inertia (login, registro, fichas públicas NFC y sesión autenticada). Abre el chat de soporte en `https://wa.me/{número}` con un mensaje inicial. El número se configura con `WHATSAPP_CONTACT_PHONE` (solo dígitos, con código de país). Si la variable está vacía, el botón no se muestra.
+- **Falta tu autorización** se muestra en el inicio sin afectar el contador de formularios. Cada hijo requiere su propia respuesta y un código distinto al de acceso. El silencio no autoriza. El comprobante se descarga en el inicio y también llega por WhatsApp; una nueva versión exige otra respuesta. La eliminación de cuenta tiene un flujo distinto y borra la cuenta y los hijos vinculados al confirmar. Ver [Autorizaciones](modulos/autorizaciones.md).
+- Durante el viaje, **Ver servicios → Ubicación y seguimiento → Ver estado** muestra el mapa si está habilitado y los hitos registrados. Los partes familiares son distintos de los mensajes al alumno y del aviso de fichas completas. La pulsera es una ficha de apoyo, no reemplaza al coordinador.
 
-### Recuperación de contraseña
+Para comunicación con familias, conviene indicar un paso por mensaje, distinguir lo obligatorio de lo opcional y decir qué se guardó o a quién acudir.
 
-1. Desde `/login`, el usuario elige **Olvidé mi contraseña** y abre `/forgot-password`.
-2. Ingresa el correo de su cuenta; el sistema valida el formato y, si el usuario existe, genera un token en `password_reset_tokens`.
-3. Se envía un correo con plantilla propia (`emails.reset-password`) y, si el usuario tiene teléfono, se encola un WhatsApp con el mismo enlace de restablecimiento.
-4. El enlace abre `/reset-password/{token}` con el correo precargado; el usuario define una nueva contraseña (mínimo 8 caracteres, mayúscula y número).
-5. Tras guardar, redirige a `/login` con mensaje de confirmación; **no** inicia sesión automáticamente.
+**Referencias:** [inicio familiar](../resources/js/Pages/Welcome.jsx), [formulario](../resources/js/Components/ModalCreateHijo.jsx) y [acción de vinculación](../app/Actions/VincularPreinscripcion.php), [perfil](../app/Http/Controllers/PerfilHijoController.php), [pantalla de contactos](../resources/js/Pages/PerfilHijo/ContactosEmergencia.jsx) y pruebas de [vinculación](../tests/Feature/HijoControllerTest.php), [contactos y avisos](../tests/Feature/PerfilHijoContactosEmergenciaTest.php) y [habilitación de fichas](../tests/Feature/GrupoVerFichasTest.php).
 
-El detalle de rutas, validaciones, jobs y limitaciones está en [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md).
+## Paneles durante el viaje
 
-### Gestión del hijo y sus fichas
+- **Administración:** gestiona padrón, inscripciones, inventario NFC, GPS y comunicaciones. En [Monitoreo](modulos/monitoreo.md) revisa por bus alumnos vinculados y pendientes, presencia y resultados de avisos. TC y doctor también pueden consultar Monitoreo dentro de sus asignaciones y actualizar o limpiar presencia durante el viaje en curso.
+- **Tour Coordinador (TC):** consulta los subgrupos que tiene asignados, su lista de alumnos, avance de fichas y equipaje. Su panel no es el panel general de administración. Abrir una ficha NFC con su sesión puede activar un aviso; esa ficha aplica controles distintos a los del panel.
+- **[Doctor](#doctor):** consulta los datos personales, de salud y de nutrición de sus inscritos.
+- **[Encargado](#encargado):** lleva la logística del subgrupo.
 
-1. Desde la pantalla principal, el padre abre “Vincular hijo” e ingresa tipo de documento, número y fecha de nacimiento.
-2. El sistema consulta pre-inscripciones pendientes del mismo documento. La fecha debe coincidir, salvo que el padrón la tenga vacía: en ese caso se acepta la que ingresa el padre. El padre no puede crear hijos manualmente.
-3. El resultado se comunica con el toast unificado: coincidencia única (éxito), sin coincidencia (error), varias coincidencias (error a soporte) o ya vinculado (advertencia).
-4. Si la coincidencia es única, confirma los datos del alumno y el sistema crea el hijo y su inscripción.
-5. Se encolan `SendHijoRegistradoEmailJob` (correo) y `SendHijoVinculacionWhatsAppJob` (WhatsApp al `users.phone`, con el primer nombre del padre y el nombre del hijo); el enlace de ambos usa `APP_URL`. Ni el correo ni WhatsApp bloquean la vinculación si fallan.
-6. Abre `/perfil/hijo/{hijo}` para completar o actualizar los datos personales. El celular del estudiante es opcional; si se escribe, se guarda con código de país (igual que el familiar de aviso) para poder enviarle WhatsApp más adelante. Si el grupo de inscripción tiene `ver_fichas` activo, también completa la ficha de salud y la ficha nutricional. Si el grupo tiene las fichas desactivadas, esas dos fichas no se muestran ni se pueden guardar.
-7. Al guardar una ficha (datos personales, contactos con familiar de aviso, salud o nutrición), redirige a `/?tab=datos&hijo={id}` (Welcome, pestaña de formularios) con un flash `ficha_toast`. Welcome muestra el aviso de que esa ficha quedó guardada correctamente. Si las fichas requeridas y el equipaje exigido por el viaje quedan completos por primera vez (Full Day no requiere equipaje), se encolan `SendFichasCompletasEmailJob` y `SendFichasCompletasWhatsAppJob` al padre (`users.email` / `users.phone`). El WhatsApp adjunta un PDF con las tres fichas (datos personales, médica y nutricional), generado en memoria y enviado en Base64; si el PDF o el envío de archivo fallan, igual se manda el texto. Un re-guardado posterior no vuelve a avisar. Ni el correo ni WhatsApp bloquean el guardado si fallan. Si el perfil se guarda sin familiar de aviso, permanece en el formulario.
-8. En datos personales puede registrar hasta **2 contactos de emergencia extra** (abuela, tía, etc.), distintos del padre logueado. El padre y el extra con opt-in reciben los partes de trazabilidad **cuando el viaje esté en curso**, no al guardar la ficha. El extra no necesita cuenta. Su teléfono se guarda con código de país, igual que en el registro, para que WhatsApp de trazabilidad llegue al número correcto.
-9. El sistema calcula y muestra porcentajes de completitud de perfil, salud y nutrición, usados también por los paneles TC y doctor.
-10. Si hay una autorización publicada de su grupo, el inicio muestra una tarjeta arriba de las fichas. No altera el conteo de fichas. El padre lee el texto de esa versión (con negrita y títulos, si los tiene), elige sí o no y lo confirma con un código distinto al de login. Si la autorización es para eliminar la cuenta, al confirmar con el código se borra la cuenta y los hijos vinculados, se cierra la sesión y, en esa misma petición, se avisa por WhatsApp y por correo. El login muestra un SweetAlert2 centrado, no un toast. El detalle está en [modulos/autorizaciones.md](modulos/autorizaciones.md).
+## Doctor
 
-Un padre solo puede consultar y modificar hijos asociados a su usuario, salvo los administradores.
+- **Dashboard Doctor:** después de [iniciar sesión](modulos/login.md), muestra los grupos activos asignados con destino, fechas e inscritos frente al cupo. Los filtros **En curso**, **Próximos** y **Finalizados** se refieren a las fechas del viaje. Si no aparece un grupo, revisar **Todos** y confirmar la asignación.
+- **Inscripciones y detalle:** en el grupo se busca por estudiante o apoderado (10 resultados por página). La lista muestra avance de Perfil, Salud y Nutrición, y si hay maletas. El icono del ojo o **Ver detalles** abre información personal y contactos, salud y nutrición si existen, incluidos datos históricos que la ficha familiar actual ya no pide. No permite editar fichas ni inscripciones.
+- **Monitoreo:** puede consultar los subgrupos de sus grupos asignados y actualizar o limpiar la presencia en viajes en curso. Esto no le da acceso a configurar GPS, grabar chips ni activar modos NFC.
+- **En campo:** escanear con la sesión iniciada en el mismo celular. La [ficha NFC](modulos/pulseraNFC.md) es independiente del dashboard y muestra resúmenes para consulta. Con **Vinculación familiar pendiente** no hay fichas ni contactos; si la ficha no está disponible, avisar al TC. **Llamar al coordinador 24/7** requiere un celular válido; **Enviar mi ubicación** abre WhatsApp al TC, no a la familia. En una urgencia, llamar al TC: **Solicitar asistencia** solo registra un aviso pendiente.
+- **Parte manual a la familia:** desde NFC, **Enviar WhatsApp a Apoderado** permite elegir día y mensaje del itinerario o escribir uno. Revisar la vista previa y el enlace si se usa la plantilla fija o `{mapa}`. Se encola para el apoderado y el primer contacto de emergencia disponible, sin repetir número. Escanear con sesión de doctor no dispara el modo automático.
 
-### Inscripción a un viaje
+**Referencias:** [rutas](../routes/web.php), [controlador del doctor](../app/Http/Controllers/DoctorDashboardController.php) y [Dashboard Doctor](../resources/js/Pages/DoctorDashboard.jsx). El detalle comprueba `doctor_id` y, para el alumno, la inscripción. Las pruebas de [login con código](../tests/Feature/Auth/LoginOtpTest.php), [ficha NFC](../tests/Feature/FichaPublicaTest.php) y [Monitoreo](../tests/Feature/MonitoreoViajeTest.php) cubren flujos relacionados; no se encontró una prueba dedicada al recorrido completo del dashboard.
 
-1. El colegio o administrador carga al participante con su paquete y grupo.
-2. El padre autenticado encuentra la pre-inscripción por documento y fecha de nacimiento (si el padrón no tiene fecha, se usa la que él ingresa).
-3. Al confirmar la coincidencia, el sistema crea al hijo y su `inscripcion` en el grupo preasignado.
-4. El padre no selecciona subgrupo. Si el administrador ya lo preasignó, la inscripción lo hereda; en caso contrario puede asignarse después.
+## Encargado
 
-La vinculación usa `/hijos/buscar-preinscripcion` y `/hijos/vincular-preinscripcion`. El administrador también puede gestionar inscripciones desde el CRUD de `inscripciones`.
+La agencia crea una cuenta de encargado (`User::ROL_ENCARGADO`, rol 5), distinta de la cuenta familiar, y la asigna por `subgrupos.encargado_id`. Al guardar la asignación se copian nombre, teléfono y correo al encargado principal del subgrupo; la ficha NFC toma de allí el nombre y teléfono. El panel no permite editarlos.
 
-### Viajes, equipaje y ubicación
+El panel en uso, **Logística de mi subgrupo**, monta [EncargadoLogisticsV3](../resources/js/Pages/EncargadoDashboard/EncargadoLogisticsV3.jsx) desde su [Index](../resources/js/Pages/EncargadoDashboard/Index.jsx); las otras vistas y el flujo de borrador en lote son versiones no utilizadas. Muestra alumnos inscritos y plazas aún **Por vincular**. Actualiza la lista cada 10 segundos; no guarda cambios sin conexión para enviarlos luego.
 
-- **Mis viajes:** `/mis-viajes` lista los grupos donde están inscritos los hijos del padre. Los documentos del grupo se descargan como PDF desde el servidor (`/mis-viajes/{grupo}/documentos/{documento}/descargar`), no como enlaces externos.
-- **Equipaje:** `/equipaje` permite registrar piezas por hijo, adjuntar información y exportar el listado a PDF. El registro puede notificar por WhatsApp.
-- **Ubicación:** la pantalla principal consulta la última posición disponible del hijo mediante `/hijo-location/{hijo}/last`.
+### Qué guarda el panel
 
-## Flujo del administrador
+- **Presencia del día:** comparte `presencias_viaje` con Monitoreo. Sin fila, queda pendiente; `asistio` se muestra como **Asistió** y otro estado guardado como **No asistió**. Volver a marcar actualiza la fila del alumno, subgrupo y fecha. Marcar **No asistió** en este panel borra habitación y pulsera puesta, y bloquea la ficha. Marcar **Asistió** de nuevo permite abrirla, pero no restaura los datos.
+- **Habitación y pulsera puesta:** la habitación acepta texto de hasta 40 caracteres; vaciarla borra el valor. La pulsera puesta guarda la hora de la marca y la limpia al desmarcar. No modifica el inventario: el panel solo ofrece el interruptor si hay una pulsera asignada (`estado = 2`), aunque el servidor no repite esta comprobación ni la de presencia al guardar la pulsera. Habitación y marca de pulsera pasan a la inscripción cuando se vincula la plaza.
+- **Asistencia por actividad:** es independiente de la presencia del día. Solo admite actividades del itinerario del grupo. Cada marca agrega una fila en `encargado_registros`; el panel toma la más reciente por actividad del historial devuelto (hasta 100 registros). El servidor rechaza guardar habitación o actividad si consta `no_asistio` hoy; no exige una marca afirmativa. La pantalla activa no envía observación ni usa los estados heredados `retirado` (quita al alumno del subgrupo) y `observacion` (solo registra).
 
-### Configuración del viaje
+### Alcance y soporte
 
-1. Gestiona paquetes turísticos en `paquetes`.
-2. Crea grupos con fechas, capacidad, código, documentos PDF (archivo subido, no un enlace), doctor responsable y el acceso a fichas médicas y nutricionales (`ver_fichas`). Esa palanca aplica a todos los hijos inscritos en el grupo. Los PDF se guardan en storage privado y el padre los descarga desde Mis viajes.
-3. Crea subgrupos dentro de cada grupo, indica capacidad (la suma de los subgrupos no puede superar la del grupo), encargados y TC responsable. Desde el detalle del grupo, “ver inscripciones” abre el subgrupo y el botón de volver regresa a esa misma pantalla.
-4. Asigna a los subgrupos tanto plazas pendientes del padrón como inscripciones vinculadas, respetando la capacidad operativa conjunta.
-5. Define y ordena recorridos de paquete cuando corresponde.
-6. Gestiona usuarios, hijos e inscripciones.
+El panel exige una cuenta activa y lista solo los subgrupos propios, incluidos los inactivos. Para guardar, el subgrupo debe estar activo y el alumno debe pertenecer a él; no hay restricción por fechas del viaje. El panel no vincula alumnos, no cambia asignaciones ni itinerarios, no muestra fichas médicas o nutricionales, no configura GPS ni envía avisos. Los permisos de la ficha NFC son independientes.
 
-### Operación y seguimiento
+**Referencias:** [rutas y acceso](rutas-y-acceso.md#operación-de-staff-y-administración), [controlador](../app/Http/Controllers/EncargadoDashboardController.php), [modelo de presencia](../app/Models/PresenciaViaje.php), [asignación](../app/Actions/AssignSubgrupo.php), [vinculación](../app/Actions/VincularPreinscripcion.php) y [pruebas](../tests/Feature/EncargadoDashboardTest.php). Las pruebas cubren asignación, cuenta inactiva, rechazos, historial y retiro heredado; no verifican la interacción de V3 en navegador ni directamente el guardado de habitación y pulsera puesta.
 
-- Administra el inventario de pulseras NFC y puede asignarlas a preinscritos pendientes o hijos vinculados. Desde el mismo inventario exporta a Excel las fichas del filtro activo: número de orden, nombre físico, destinatario, documento, grupo, subgrupo, estado, token y link público.
-- Usa **Asignar alumnos** para confirmar subgrupo, pulsera de alumno y una etiqueta de bodega desde el padrón. Elige las pulseras filtrando por nombre o token; las solicitudes se revalidan al guardar para evitar asignaciones concurrentes. Ver [modulos/asignar-alumnos.md](modulos/asignar-alumnos.md).
-- Consulta historial de geolocalización por grupo.
-- Selecciona subgrupos con viaje activo para enviar mensajes de trazabilidad (el texto se elige del itinerario del grupo por fecha).
-- Puede enviar un aviso al celular de los alumnos del subgrupo. El texto se elige del cronograma del grupo (fecha y hora) o se escribe a mano. No usa el itinerario de los padres, no lleva plantilla fija ni captura GPS.
-- Puede enviar mensajes masivos a padres filtrados por grupo.
-- Crea autorizaciones por grupo. Publicar abre una respuesta pendiente por alumno. El WhatsApp de aviso sale con el botón **Avisar por WhatsApp**, no al publicar. El tablero muestra quién autorizó, quién no y quién no respondió. También puede pedir eliminar la cuenta: en ese caso el padre solo deja un mensaje de aceptación y el tablero cuenta quién aceptó y quién sigue pendiente. Cambiar el texto publicado abre una versión nueva. Ver [modulos/autorizaciones.md](modulos/autorizaciones.md).
-- Consulta las notificaciones compartidas en la interfaz administrativa.
+## Consulta pública y NFC
 
-### Trazabilidad
+- [Ficha de alumno o maleta](modulos/pulseraNFC.md): el chip abre un enlace con token. Debe estar asignado a un destino válido. Sin sesión se muestran datos del alumno o de la maleta según el vínculo; un alumno aún en el padrón tiene una ficha reducida. En una ficha de alumno vinculado, la sesión amplía la información y nutrición requiere un permiso adicional. El alcance real está en [Rutas y acceso](rutas-y-acceso.md#público-e-integraciones); el token no acredita identidad.
+- La ficha de alumno vinculado permite registrar una **solicitud de asistencia**, que queda como notificación pendiente. No equivale a marcar que el alumno asistió al viaje. El envío manual de WhatsApp a la familia se habilita para admin, TC o doctor; el automático tiene otras condiciones.
+- [Consulta por DNI](modulos/equipaje.md): `/tag/{dni_hijo}` muestra información de equipaje sin usar NFC. Los [visores GPS](modulos/visores-gps.md) y puntos del [GPS manual](modulos/gps-rapido.md) tienen sus propios enlaces públicos.
 
-```mermaid
-flowchart LR
-    Admin[Administrador]
-    Subgrupo[Subgrupo activo]
-    Formulario[Itinerario, mensaje y coordenadas]
-    Padres[Padres de participantes asignados]
-    WhatsApp[WhatsApp json.pe]
-    Registros[Trazabilidad y notificaciones]
+## Comunicaciones y GPS
 
-    Admin --> Subgrupo
-    Subgrupo --> Formulario
-    Formulario --> Padres
-    Padres --> WhatsApp
-    Formulario --> Registros
-```
+- **Familias:** [Trazabilidad](modulos/trazabilidad.md) permite a administración emitir un aviso a un subgrupo en viaje, con un texto del itinerario o libre y las coordenadas del operador. Registra el evento por hijo y encola WhatsApp para el apoderado y contactos habilitados según las reglas del módulo.
+- **Avisos NFC:** con [Modos NFC](modulos/modos-nfc.md), administración activa un aviso del itinerario por subgrupo. Al abrir una ficha con sesión admin o TC, el sistema puede registrar el escaneo y encolar el aviso familiar con deduplicación. Un escaneo registrado de alumno puede marcar presencia en un viaje en curso; escanear maleta no la marca. **Enviar ahora** y [programar un aviso](modulos/avisos-programados.md) no activan el disparo por escaneo. La programación ya guardada puede ejecutarse aunque el teléfono se desconecte; configurar o registrar desde la web requiere conexión.
+- **Alumnos y otros destinatarios:** [Mensajes a alumnos](modulos/mensajes-alumnos.md) usa el cronograma o un texto libre y encola WhatsApp al celular del alumno, sin capturar GPS ni generar trazabilidad. La hora del cronograma no programa el envío. [Mensajería masiva](modulos/mensajeria-masiva.md) es otra herramienta: toma una lista de teléfonos y devuelve resultados en la misma petición. Ni el encolado ni el resultado del proveedor acreditan lectura.
+- **Mapa y recorrido:** [GPS rápido](modulos/gps-rapido.md) configura enlaces o puntos manuales; un [visor](modulos/visores-gps.md) mantiene una URL pública estable aunque cambie la fuente. En [Ubicación del alumno](modulos/ubicacion_alumno.md), el mapa familiar del alumno usa el enlace del subgrupo y el de equipaje usa el del grupo. La última coordenada web consulta el dispositivo del grupo, no la última trazabilidad ni Redis. Los puntos del recorrido reflejan hitos registrados, no posiciones individuales; la ingesta móvil y su historial son independientes de ese mapa.
 
-El administrador elige un subgrupo activo, selecciona un mensaje del itinerario del grupo (según la fecha) o redacta uno con ubicación, y lo confirma. El POST registra un evento de trazabilidad por hijo y **encola** un WhatsApp por destinatario (padre y contactos de emergencia con opt-in, sin repetir teléfono). json.pe no se llama dentro de la petición HTTP: en campo la señal es baja y, con un subgrupo grande, nginx cortaría con 504. Supervisor en DigitalOcean procesa la cola con `queue:work`. Cada job crea una `notificacion` en estado enviado o fallo.
+## Dónde seguir
 
-El canal **Mensajes a alumnos** usa el mismo patrón de cola, pero escribe a `hijos.celular`. El texto sale del cronograma del grupo o se redacta en el momento, y solo reemplaza `{padre}`, `{hijo}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`. No crea trazabilidad ni exige GPS. Ver [modulos/mensajes-alumnos.md](modulos/mensajes-alumnos.md).
-
-La descripción completa, reglas y rutas se mantiene en [modulos/trazabilidad.md](modulos/trazabilidad.md).
-
-## Flujo del Tour Coordinador
-
-1. Inicia sesión y accede a `/dashboard-tc`.
-2. El sistema lista únicamente los subgrupos donde `tc_id` coincide con el usuario autenticado.
-3. El TC abre el detalle de un subgrupo para consultar los participantes asignados, avance de fichas y conteo de equipaje.
-
-El TC no dispone del panel administrativo general ni de acceso a subgrupos ajenos.
-
-## Flujo del encargado
-
-El encargado es una cuenta propia (`users.rol = 5`), distinta de la del padre. Suele ser un padre que apoya en el bus. Solo ve los subgrupos donde `subgrupos.encargado_id` es su usuario y el subgrupo está activo.
-
-La pantalla en uso es `EncargadoLogisticsV3`, montada desde `EncargadoDashboard/Index.jsx`. Marca si el alumno vino hoy, anota la habitación, confirma si trae la pulsera puesta y registra asistencia a cada actividad del itinerario. No asigna pulseras, no configura GPS, no envía WhatsApp y no abre fichas médicas.
-
-Detalle técnico: [flujo-encargado.md](flujo-encargado.md). Guía para entregarle al encargado: [tutorial-encargado.md](tutorial-encargado.md).
-
-## Flujo del doctor
-
-1. Inicia sesión y accede a `/dashboard-doctor`.
-2. Ve los grupos donde fue asignado como doctor.
-3. Puede abrir un grupo y luego la ficha de un participante.
-4. La información de salud y nutrición está disponible dentro del alcance de sus grupos asignados.
-5. Desde el grupo abre cada alumno (datos, salud y nutrición) y, en el viaje, escanea la pulsera con la sesión abierta. Guía para enviarle: [flujo-doctor.md](flujo-doctor.md).
-
-## Flujos públicos
-
-### Fichas NFC
-
-1. Una persona escanea una pulsera y abre `GET /ficha/{token}` (token hex de 32 caracteres).
-2. El sistema valida que la pulsera esté asignada (`estado = Asignada`) a un hijo, un preinscrito o un equipaje según el tipo.
-3. **Alumno** (`/ficha/{token}`): un visitante sin sesión ve datos básicos, contactos de emergencia y datos del viaje. Una sesión autenticada puede ver salud; administrador, rol 2 o doctor pueden ver también nutrición.
-4. **Maleta** (`/ficha/maleta/{token}`): muestra al dueño, el viaje y, si el padre ya registró la pieza, los datos del equipaje. Funciona aunque aún no haya fotos.
-5. En ficha de alumno, el visitante puede enviar `POST /ficha/{token}/asistencia`. El sistema crea una `notificacion` con estado `pendiente`.
-6. En la ficha del alumno y en la de la maleta, un administrador, un TC o un doctor autenticado puede enviar `POST /ficha/{token}/whatsapp` al padre y al contacto de emergencia. Elige un mensaje del itinerario del grupo (por fecha). El tipo `seguimiento` exige el enlace del mapa y usa la plantilla fija (hija, hijo o hijo(a) según el género guardado). Los otros tipos envían el texto del itinerario y reemplazan los huecos; el mapa solo hace falta si el texto lo incluye. El POST encola `SendTrazabilidadWhatsAppJob`. json.pe no corre en esa petición: `queue:work` envía y registra cada aviso en `notificaciones`. El limiter `ficha-whatsapp` permite 90 envíos/min por usuario autenticado (recorrer un bus) y 5/min por IP anónima.
-7. Si hay un aviso del itinerario activo en el subgrupo del alumno, administrador o TC no necesitan ese botón. Abrir la ficha del alumno o la maleta encola ese aviso al titular y al primer contacto, una vez por evento, alumno, grupo y día. Ambas fichas muestran el resultado inmediato. Un doctor, padre o visitante no dispara ese envío automático. Detalle en [modulos/modos-nfc.md](modulos/modos-nfc.md).
-
-La asistencia se registra en la base de datos. Su entrega posterior depende del procesamiento de notificaciones pendientes configurado con Twilio. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
-
-### Consulta pública de equipaje
-
-La ruta `GET /tag/{dni_hijo}` muestra el equipaje asociado a un hijo por su DNI. Es un flujo público diferente del acceso por token de pulsera.
-
-## Flujo de geolocalización
-
-```mermaid
-flowchart LR
-    Mobile[Aplicación móvil]
-    Api[POST API geolocalización]
-    Redis["Redis: última ubicación"]
-    Job["Job diario 03:00"]
-    MySQL["MySQL: historial"]
-    Web[Panel y consultas web]
-
-    Mobile --> Api
-    Api --> Redis
-    Redis --> Job
-    Job --> MySQL
-    GPS[Enlace GPS del subgrupo] --> Web
-    MySQL --> Web
-```
-
-1. La aplicación móvil envía una posición a la API de geolocalización.
-2. `GeolocalizacionRedisService` guarda la última posición de cada hijo en Redis durante 10 minutos.
-3. El job `MigrateGeolocalizacionToDatabase` se ejecuta diariamente a las 03:00, zona `America/Lima`, y persiste el historial en MySQL.
-4. El mapa familiar muestra el enlace GPS del subgrupo. El endpoint web de última coordenada usa el dispositivo del grupo mediante GpsService; historial y estadísticas consultan geolocalizacion.
-
-La ubicación temporal en Redis y los eventos de `trazabilidad` son fuentes distintas: trazabilidad registra comunicaciones con padres, mientras geolocalización conserva posiciones.
-
-## API móvil
-
-Las rutas se agrupan bajo `/api/v1/endpoint`:
-
-| Recurso | Operaciones |
-| --- | --- |
-| Autenticación | Login de padre y login de hijo por documento y contraseña de hijo. |
-| Hijos | Listar, ver detalle y buscar por DNI. |
-| Geolocalización | Publicar ubicación y consultar historial. |
-| Ubicación de hijo | Última posición, historial y estadísticas. |
-| Trazabilidad | Listado y detalle de eventos. |
-| Notificaciones | Consulta por DNI de usuario. |
-
-Las rutas posteriores al login están declaradas con `auth:sanctum`.
-
-## Entidades principales
-
-| Entidad | Responsabilidad |
-| --- | --- |
-| `users` | Padres, administradores, TC y doctores. |
-| `hijos` | Participantes registrados por un padre. |
-| `contactos_emergencia` | Familiares del hijo que pueden recibir avisos del viaje sin tener cuenta. |
-| `paquetes`, `grupos`, `subgrupos` | Estructura operativa del viaje. |
-| `inscripciones` | Vínculo entre participante, apoderado, paquete y grupo; `subgrupo_id` es una asignación operativa opcional. |
-| `salud_fichas`, `nutricion_fichas` | Información de salud y alimentación del hijo. |
-| `equipajes` | Piezas de equipaje por participante. |
-| `pulseras_nfc` | Inventario, token, estado y asignación al hijo. |
-| `trazabilidad` | Eventos de comunicación y GPS por participante. |
-| `geolocalizacion` | Historial de ubicaciones persistidas. |
-| `notificaciones` | Solicitudes o resultados de comunicación. |
-| `recorrido_paquetes` | Itinerario ordenado de un paquete. |
-
-## Integraciones externas
-
-| Integración | Uso actual |
-| --- | --- |
-| WhatsApp json.pe | Registro, inscripción, fichas del hijo completas (texto y PDF por `POST /send/media`), equipaje, trazabilidad, ficha pública NFC (misma plantilla de seguimiento) y mensajes masivos. Requiere `WHATSAPP_API_URL`, `WHATSAPP_MEDIA_API_URL` y `WHATSAPP_TOKEN`. |
-| WhatsApp de soporte (wa.me) | Botón flotante en toda la intranet. Requiere `WHATSAPP_CONTACT_PHONE`. |
-| Twilio WhatsApp | Comando de procesamiento de notificaciones pendientes, incluidas solicitudes NFC. |
-| Mapbox | Mapas, geocodificación, rutas y distancias. Requiere `MAPBOX_ACCESS_TOKEN`. |
-| Laravel Mail | Correos de bienvenida, vinculación, fichas completas y recuperación de contraseña; depende de SMTP operativo. Ver [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md). |
-| DomPDF | Exportación de equipaje y PDF de las 3 fichas que se adjunta al WhatsApp. |
-
-## Limitaciones conocidas
-
-Estas observaciones reflejan el código actual y ayudan a evitar que la documentación describa funciones como completamente operativas cuando requieren corrección:
-
-- El método `show` del CRUD admin de inscripciones referencia `Inscripciones/Show`, pantalla que no está presente actualmente.
-- `MisViajesController@index` usa `MisViajes.jsx`; `show` verifica acceso y redirige al listado. Ver [Mis viajes](modulos/mis-viajes.md).
-- El login de la API genera tokens de prueba manualmente y no tokens personales de Sanctum; por tanto, no se debe asumir que autentican correctamente las rutas `auth:sanctum`.
-- El login de hijo compara `password_hijo` como texto plano y requiere fortalecimiento de seguridad.
-- El correo y la verificación de email requieren validación operativa de SMTP y del contrato `verified`.
-- Las tablas con prefijo `g_` pertenecen a un módulo de gimnasio sin uso activo en las rutas y controladores de este sistema.
-
-## Pendientes de documentación operativa
-
-- Definir la política de respaldos, restauración y responsables.
-- Completar el diccionario de datos y un DER detallado a partir de las migraciones.
-- Documentar los campos clínicos y nutricionales en un módulo específico.
-- Mantener el [índice de módulos](modulos/README.md) al cambiar rutas, permisos o reglas de negocio.
-
-## Herramientas operativas actuales
-
-1. [Importar alumnos](modulos/importacion-alumnos.md) mediante Excel/CSV y preparar el padrón. La autoasignación masiva de pulseras requiere stock completo.
-2. [Asignar alumnos](modulos/asignar-alumnos.md) dentro del inventario NFC: subgrupo, pulsera y una etiqueta de bodega.
-3. [Grabar NFC](modulos/grabador-nfc.md) individualmente o por lote filtrado; acercar cada chip para escribir su URL.
-4. Preparar [itinerario y cronograma](modulos/itinerario-cronograma.md). [Modos NFC](modulos/modos-nfc.md) activa avisos del itinerario por subgrupo.
-5. Configurar [GPS rápido](modulos/gps-rapido.md) o [visores GPS](modulos/visores-gps.md): alumno usa subgrupo y equipaje usa grupo.
-6. Consultar [Monitoreo](modulos/monitoreo.md) para presencia diaria, salud, equipaje y estado de comunicaciones del subgrupo.
-7. Crear o cancelar [Avisos programados](modulos/avisos-programados.md); requieren scheduler y worker.
-
-El formulario familiar de [equipaje](modulos/equipaje.md) admite la cabina y la bodega que el grupo tenga configuradas, en el mismo envío, con foto, descripción, estado, comprobante cuando corresponda y conformidad. La exportación exige confirmar el resumen.
+- [Arquitectura](arquitectura.md): componentes del sistema y límites de ejecución.
+- [Operación](operacion.md): preparación, seguimiento y diagnóstico.

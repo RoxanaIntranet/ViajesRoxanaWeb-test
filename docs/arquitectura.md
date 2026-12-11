@@ -1,209 +1,85 @@
 # Arquitectura del sistema
 
-## Propósito y alcance
+[Índice de documentación](../README.md) · [Flujo del sistema](flujo-sistema.md) · [Datos y relaciones](#datos-y-relaciones) · [Rutas y acceso](rutas-y-acceso.md)
 
-Viajes Roxana es una intranet para la gestión de viajes escolares. Centraliza la operación de paquetes, grupos, subgrupos e inscripciones, y permite a padres, coordinadores y médicos acceder a información acorde con su rol. También ofrece consultas públicas controladas mediante pulseras NFC y una API para la aplicación móvil.
+Viajes Roxana es un monolito Laravel para viajes escolares: la misma aplicación sirve la intranet, las consultas públicas y la API de integración. Este mapa describe el código y la configuración versionada; no certifica qué procesos, servicios o clientes están activos en un despliegue.
 
-El sistema es un **monolito Laravel**: el backend y la interfaz web se despliegan como una sola aplicación en un servidor de DigitalOcean. La interfaz no es Blade tradicional; Laravel entrega páginas de **Inertia.js** que React renderiza en el navegador.
+## Stack y superficies
 
-En ese servidor, Supervisor mantiene `php artisan queue:work`. La operación en campo tiene señal de internet baja; correo y WhatsApp se encolan para que el navegador no espere a la red externa. El contexto de uso (padres y campo) está en [flujo-sistema.md](flujo-sistema.md).
+- **Backend:** Laravel 12 sobre PHP `^8.2`, según [Composer](../composer.json). Eloquent modela el dominio; MySQL es la base prevista en [.env.example](../.env.example) y [Compose](../compose.yaml), no la única conexión que admite Laravel.
+- **Interfaz:** React 18 e Inertia 2, con Vite, Tailwind CSS y Ziggy. Laravel devuelve una página Inertia con sus datos o una redirección; `resources/js/app.jsx` resuelve la pantalla de `Pages/`. Blade provee la plantilla raíz y también tiene usos propios, como vistas públicas de GPS y plantillas de correo. Dependencias en [package.json](../package.json).
+- **Web de sesión y público:** [web.php](../routes/web.php) concentra páginas, formularios, JSON interno y enlaces públicos. Los endpoints JSON bajo `/api/mapbox` y `/api/hijo-location` declarados allí siguen siendo web de sesión, no API móvil. El arranque y los alias de middleware se registran en [bootstrap/app.php](../bootstrap/app.php).
+- **API de integración:** [api.php](../routes/api.php) expone `/api/v1/endpoint`. Su [contrato y permisos](rutas-y-acceso.md#api-de-integración) son distintos de los de la web.
 
-## Diagrama de capas
+## Capas y carpetas
 
-```mermaid
-flowchart TB
-    Browser[Navegador]
-    React[React 18 + Inertia.js]
-    WebRoutes[Rutas web]
-    ApiRoutes[API v1]
-    Controllers[Controladores Laravel]
-    Services[Servicios y jobs]
-    Models[Modelos Eloquent]
-    MySQL[(MySQL)]
-    Redis[(Redis)]
-    WhatsApp[json.pe y Twilio]
-    Mapbox[Mapbox]
-    Mail[Laravel Mail]
-    Pdf[DomPDF]
+- `resources/js/Pages`, `Components`, `Layouts`, `hooks` y `utils`: pantallas servidas por Inertia y piezas de interfaz. Para identificar la versión vigente de una pantalla, seguir la ruta y el componente que realmente monta; la existencia de un archivo no implica uso.
+- `app/Http/Controllers` y `app/Http/Middleware`: entrada HTTP, validación, autorización y composición de respuestas. `Controllers/Api` contiene los controladores de integración. Los filtros de sesión y rol no sustituyen los controles de propiedad o asignación del recurso.
+- `app/Actions`: operaciones reutilizadas por distintos puntos de entrada. `AssignSubgrupo`, las acciones de asignación NFC y `VincularPreinscripcion` usan transacciones y bloqueos para conservar cupos, destinos y vínculos coherentes.
+- `app/Models` y `database/migrations`: relaciones, reglas cercanas al dato y evolución del esquema.
+- `app/Services`, `app/Jobs` y `app/Console/Commands`: reglas compartidas, adaptadores externos, trabajos de cola y comandos. `app/Imports` y `app/Exports` agrupan piezas de importación/exportación. [routes/console.php](../routes/console.php) registra las tareas periódicas; `config/` define las conexiones y proveedores.
 
-    Browser --> React
-    React --> WebRoutes
-    Browser --> ApiRoutes
-    WebRoutes --> Controllers
-    ApiRoutes --> Controllers
-    Controllers --> Services
-    Controllers --> Models
-    Services --> Models
-    Models --> MySQL
-    Services --> Redis
-    Services --> WhatsApp
-    Controllers --> Mapbox
-    Services --> Mail
-    Controllers --> Pdf
-```
+## Dependencias y límites de ejecución
 
-## Tecnologías activas
+- **Persistencia y archivos:** los registros de negocio viven en la base relacional. Los documentos de viaje y los archivos de autorización se sirven desde disco privado con controles de acceso.
+- **Comunicaciones:** Laravel Mail usa el transporte configurado; `WhatsAppService` integra json.pe para texto y archivos. Un comando distinto usa Twilio para notificaciones pendientes. El botón de soporte `wa.me` abre un chat y no representa un envío de la aplicación.
+- **Cola y calendario:** con una conexión asíncrona (`database` o `redis`, por ejemplo), un worker procesa jobs de trazabilidad, avisos NFC, mensajes a alumnos y avisos de fichas completas. Los avisos programados usan un job demorado y un comando de respaldo cada minuto. El calendario no reemplaza al worker; la mensajería masiva directa llama al proveedor dentro de la petición. Ver [Operación](operacion.md#procesos-periódicos).
+- **Mapas y ubicación:** Mapbox GL y `MapboxController` atienden mapas y consultas cartográficas; `GpsService` consulta otro proveedor para los dispositivos del grupo. El cliente Redis se configura en el entorno: Composer incluye Predis y `.env.example` selecciona PhpRedis. Las fuentes y sus límites se distinguen en [Datos y relaciones](#datos-y-relaciones).
+- **Archivos y dispositivos:** DomPDF genera documentos y Laravel Excel procesa importaciones y exportaciones. La escritura física de chips usa Web NFC (`NDEFReader`) en un navegador compatible y un contexto seguro; la asignación del inventario y la grabación son operaciones distintas.
 
-| Capa | Tecnología |
-| --- | --- |
-| Backend | PHP 8.2 y Laravel 12 |
-| Interfaz web | Inertia.js 2, React 18, Vite y Tailwind CSS |
-| Persistencia | MySQL mediante Eloquent |
-| Ubicación temporal | Redis mediante Predis |
-| Autenticación web | Laravel Breeze con sesión |
-| API móvil | Rutas Laravel bajo `/api/v1` y middleware `auth:sanctum` |
-| Mapas | Mapbox GL y proxy interno `MapboxController` |
-| Mensajería | WhatsApp json.pe; Twilio para el comando de notificaciones pendientes |
-| Cola | `queue:work` supervisado en DigitalOcean (`QUEUE_CONNECTION=database` o redis) |
-| Documentos | DomPDF para exportar equipaje |
+## Datos y relaciones
 
-## Organización del código
+Este mapa describe el esquema esperado tras aplicar las [migraciones](../database/migrations) y las reglas de los [modelos](../app/Models); no refleja los datos ni la configuración de una base desplegada. Una clave foránea comprueba que la fila referenciada existe, pero no garantiza por sí sola la pertenencia al mismo viaje, los cupos ni los permisos.
 
-| Ubicación | Responsabilidad |
-| --- | --- |
-| `app/Http/Controllers` | Orquesta las solicitudes web, Inertia y endpoints JSON. |
-| `app/Http/Controllers/Api` | Expone los recursos consumidos por la app móvil. |
-| `app/Actions` | Centraliza operaciones de negocio transaccionales, como subgrupos, pulseras y vinculación. |
-| `app/Models` | Modelos Eloquent y relaciones del dominio. |
-| `app/Services` | Integraciones y lógica reutilizable, como WhatsApp y Redis. |
-| `app/Jobs` | Procesos asíncronos de correo y migración de ubicaciones. |
-| `resources/js/Pages` | Pantallas React resueltas por Inertia. |
-| `routes/web.php` | Interfaz web, rutas públicas y endpoints JSON internos. |
-| `routes/api.php` | API móvil versionada. |
-| `database/migrations` | Evolución del esquema de datos. |
+### Identidad, familia y fichas
 
-## Comunicación entre interfaz y backend
+- `User` tiene muchos `Hijo` por `hijos.user_id`: esa relación acredita la titularidad familiar. `inscripciones.usuario_id` vincula otra cuenta, pero no reemplaza esa comprobación. `users.email`, `phone` y `dni` tienen unicidad SQL (`dni` admite nulos); `hijos.doc_numero` está indexado, no es único.
+- `Hijo` se relaciona con `SaludFicha`, `NutricionFicha` y varios `ContactoEmergencia`. Las fichas tienen `UNIQUE(hijo_id, package_id)`; en MySQL esa clave admite varias filas con `package_id` nulo y el perfil suele leer la primera ficha del hijo. Salud conserva parte de la ficha en JSON; `nums_emergencia` sigue como respaldo de los contactos estructurados.
+- `Grupo.ver_fichas` habilita las fichas a través de las inscripciones; `hijos.ver_fichas` es legado. El aviso de fichas completas espera equipaje si el viaje lo exige (Full Day no lo requiere); por WhatsApp adjunta el PDF sin publicar una URL y puede enviar solo texto si no se prepara el archivo. Ver [flujo familiar](flujo-sistema.md#del-padrón-al-viaje).
+- `LoginOtp` guarda un hash, con una fila por `User` y borrado en cascada. `personal_access_tokens` es la tabla polimórfica de Sanctum; OTP, sesión web y tokens de recuperación son mecanismos distintos. Ocultar `password_hijo` en la serialización no cambia cómo se almacena; ver [hallazgos de acceso](rutas-y-acceso.md#hallazgos-defensivos).
 
-### Inertia para la aplicación web
+### Viaje, cupos y asistencia
 
-La mayoría de pantallas usan `useForm` o `router` de Inertia. El navegador envía una solicitud a una ruta web, el controlador valida y persiste la información, y devuelve `Inertia::render()` o una redirección. React recibe las propiedades resultantes y actualiza la pantalla sin construir una API REST separada para cada CRUD.
+- `Paquete` agrupa `Grupo`, `RecorridoPaquete` e `Inscripcion`. El grupo es la salida (fechas, capacidad, código único que admite nulos y doctor); el subgrupo es la unidad operativa (bus, `tc_id`, `encargado_id`). `GrupoItinerario` y `GrupoCronograma` pertenecen al grupo, se ordenan por fecha y hora y se borran en cascada.
+- `Participante` es la plaza del padrón, única por `(grupo_id, doc_numero)`. Admite subgrupo, habitación y etiquetas antes de tener cuenta familiar. `Inscripcion` une `Hijo`, `Paquete` y `usuario_id`, con grupo y subgrupo opcionales. `VincularPreinscripcion` crea hijo e inscripción en una transacción, copia asignación, habitación y marca de pulsera puesta, transfiere la ficha NFC de alumno sin cambiar el token y enlaza las referencias del participante. La plaza vinculada no cuenta otra vez como pendiente.
+- La aplicación valida cupos, roles y coherencia de grupo/subgrupo. `AssignSubgrupo` cuenta inscritos y plazas pendientes y bloquea filas durante la asignación. Quitar el subgrupo no elimina la plaza; reimportar el padrón escribe el estado `pendiente`. Ver [Subgrupos](modulos/subgrupos.md), [asignación](modulos/asignar-alumnos.md) e [importación](modulos/importacion-alumnos.md).
+- `PresenciaViaje` registra la marca diaria por subgrupo y por hijo o participante, con `user_id` como actor. Usa `updateOrCreate`, no una restricción de unicidad para esa clave; `sin_confirmar` elimina la marca. `Inscripcion.trip_attendance_status` representa ausencia del viaje completo. `encargado_registros` conserva actividad, observación y retiro por inscripción o participante sin modelo Eloquent propio. Una marca no implica notificación; ver [Monitoreo](modulos/monitoreo.md).
+- Al borrar un grupo, sus subgrupos, participantes e hitos dependientes se borran por FK; en la inscripción, `grupo_id` y `subgrupo_id` se ponen a `NULL` al borrar el destino correspondiente. Otras referencias pueden impedir el borrado del grupo. Un `DELETE` SQL directo no ejecuta los eventos de `User` y `Hijo`.
 
-Trazabilidad y Mensajes a alumnos comparten el selector visual de subgrupos y los componentes de huecos. Sus reglas permanecen separadas: Trazabilidad elige textos del itinerario del grupo, registra GPS y escribe a la familia. Mensajes a alumnos elige textos del cronograma del mismo grupo, escribe a `hijos.celular` y solo registra el resultado del envío en `notificaciones`.
+### Equipaje, NFC y seguimiento
 
-### JSON para operaciones puntuales
+- `Equipaje` pertenece al hijo y se borra con él. `tip_maleta` distingue cabina y bodega; `peso_kg` guarda el límite aplicable al registrar y `peso` el peso informado. El grupo configura kilos por rol; la migración `2026_11_19_120000` transforma los valores históricos `8`/`23`. La aplicación impide repetir tipo por hijo; `resumen_confirmado_at` habilita el PDF familiar y el seguimiento tiene su propia regla temporal. Ver [Equipaje](modulos/equipaje.md).
+- `PulseraNfc` tiene token único y referencias opcionales a `Hijo`, `Participante` y `Equipaje` (se ponen a `NULL` al borrar el destino). Las acciones de asignación validan disponibilidad, pertenencia y no duplicación; la unicidad SQL de `participante_id` se retiró al admitir fichas de alumno y de maleta. La ficha de maleta puede reservarse antes del equipaje y solo se usa para bodega. La grabación física no conserva historial; ver [Pulseras](modulos/pulseraNFC.md) y [grabador](modulos/grabador-nfc.md).
+- `NfcEventGroup` agrupa `NfcMode`; `NfcModeScan` puede referir modo o hito de itinerario, grupo, hijo, ficha y operador. `NfcAvisoSubgrupo` tiene una fila activa por subgrupo (`UNIQUE`); el aviso automático al abrir la ficha como admin o TC se deduplica por evento, alumno, grupo y día. `NfcEnvioProgramado` guarda fecha y estado de los avisos por grupo/hito y reemplazó `avisos_programados` (migración `2026_11_12_150500`). Ver [Modos NFC](modulos/modos-nfc.md) y [avisos programados](modulos/avisos-programados.md).
+- `Trazabilidad` registra hitos o mensajes por paquete, grupo, hijo y subgrupo opcional (incluye `simulado`); `Notificacion` guarda destinatario, mensaje, estado de entrega y subgrupo opcional. La trazabilidad usa el itinerario y puede incluir contactos de emergencia; el mensaje directo usa el cronograma y el celular del alumno, sin crear trazabilidad. Ver [Trazabilidad](modulos/trazabilidad.md) y [mensajes a alumnos](modulos/mensajes-alumnos.md).
+- `Geolocalizacion` persiste coordenadas por hijo y paquete sin FK directa al grupo. La ingesta API deja la posición móvil en Redis durante 10 minutos; el job que se encola a las 03:00 de Lima solo recoge claves aún vigentes. No es un historial continuo ni alimenta el mapa familiar, que usa el GPS del grupo. `GpsManual` conserva su propio punto; `VisorGps` tiene un token único y un destino editable de grupo o subgrupo, cuya exclusión no imponen las FK por sí solas. Ver [GPS rápido](modulos/gps-rapido.md) y [visores](modulos/visores-gps.md).
 
-Se usan respuestas JSON cuando la pantalla necesita datos sin navegar:
+### Autorizaciones
 
-- `api/mapbox/*`: token, geocodificación, rutas y distancias de Mapbox.
-- `hijo-location/*`: última posición, historial, métricas y simulación de ubicación.
-- `geolocalizacion/{grupo}/history`: historial usado por el panel administrativo.
-- `send-message/bulk/users-by-groups`: selección de destinatarios para mensajería masiva.
-- `ficha/{token}/asistencia`: registro público de una solicitud de asistencia NFC.
+- `Autorizacion` pertenece al grupo y puede segmentarse por subgrupo mediante una tabla pivote con clave primaria compuesta. `AutorizacionVersion` fija texto, hash y anexo (`UNIQUE(autorizacion_id, numero)`). Una edición requiere respuesta nueva; las fichas no sustituyen el consentimiento y el silencio no autoriza.
+- `AutorizacionRespuesta` apunta a versión, hijo, inscripción y usuario; tiene código único y `UNIQUE(autorizacion_version_id, hijo_id)`. El hijo puede quedar en `NULL` al borrarse y el registro se conserva. Para responder se verifica la titularidad actual del hijo; `AutorizacionOtp` guarda un desafío por usuario ligado a la respuesta. Anexo y comprobante se sirven desde disco `local`; los documentos del grupo también se descargan con sesión desde [Mis viajes](modulos/mis-viajes.md). Ver [Autorizaciones](modulos/autorizaciones.md).
 
-## Dominio y relaciones principales
+### Códigos, estados y validaciones
 
-```mermaid
-erDiagram
-    USER ||--o{ HIJO : registra
-    USER ||--o{ INSCRIPCION : apodera
-    USER ||--o{ SUBGRUPO : coordina
-    USER ||--o{ GRUPO : atiende_como_doctor
-    PAQUETE ||--o{ GRUPO : contiene
-    PAQUETE ||--o{ RECORRIDO_PAQUETE : define
-    GRUPO ||--o{ SUBGRUPO : divide
-    GRUPO ||--o{ INSCRIPCION : inscribe
-    HIJO ||--o{ INSCRIPCION : participa
-    SUBGRUPO o|--o{ INSCRIPCION : asigna_operativamente
-    HIJO ||--o{ EQUIPAJE : registra
-    HIJO ||--|| SALUD_FICHA : tiene
-    HIJO ||--|| NUTRICION_FICHA : tiene
-    HIJO ||--o{ PULSERA_NFC : usa
-    HIJO ||--o{ TRAZABILIDAD : recibe_eventos
-    HIJO ||--o{ GEOLOCALIZACION : genera_historial
-    HIJO ||--o{ NOTIFICACION : origina
-    HIJO ||--o{ CONTACTO_EMERGENCIA : registra
-    GRUPO ||--o{ GRUPO_ITINERARIO : avisa_a_padres
-    GRUPO ||--o{ GRUPO_CRONOGRAMA : avisa_a_alumnos
-    GRUPO ||--o{ TRAZABILIDAD : contextualiza
-    SUBGRUPO ||--o{ TRAZABILIDAD : contextualiza
-```
+Los valores de negocio se expresan con constantes, validaciones y tipos SQL, no con declaraciones `enum` de PHP o TypeScript.
 
-Las entidades activas principales son `User`, `LoginOtp`, `Hijo`, `ContactoEmergencia`, `Paquete`, `Grupo`, `GrupoItinerario`, `GrupoCronograma`, `Subgrupo`, `Inscripcion`, `RecorridoPaquete`, `Equipaje`, `SaludFicha`, `NutricionFicha`, `PulseraNfc`, `Trazabilidad`, `Geolocalizacion`, `Notificacion`, `Autorizacion`, `AutorizacionVersion` y `AutorizacionRespuesta`. La autorización guarda, por versión, el texto que el padre leyó (con negrita y títulos ya limpiados) y su respuesta. Detalle en [modulos/autorizaciones.md](modulos/autorizaciones.md).
+- **Códigos:** `User::ROLES`: 1 padre, 2 admin, 3 TC, 4 doctor, 5 encargado; `is_admin` coexiste con `rol`. Grupo: 1 promoción, 2 estudio, 3 full day, 4 city. Equipaje: 1 cabina, 2 bodega; condición `sin_danos`/`con_danos`. Pulsera NFC: 1 alumno, 2 maleta; estados 1 disponible, 2 asignada, 3 perdida, 4 bloqueada, 5 dañada.
+- **Operación:** `Participante`: `pendiente`, `vinculado`, `cancelado`. `Inscripcion`: `attending`, `absent_trip`. `PresenciaViaje`: `asistio`, `no_asistio`, `falto`, `sin_confirmar`. `NfcMode`: `arrival`, `departure`, `custom`; visibilidad `child`, `luggage`, `internal`. `NfcModeScan`: `queued`, `recorded`, `skipped_activity`, `absent_trip`. `NfcEnvioProgramado`: `programado`, `procesando`, `enviado`, `cancelado`, `fallo`.
+- **Autorización:** `borrador`, `publicada`, `cerrada`; finalidad `participacion`, `conformidad`, `eliminar_cuenta`; respuesta `pendiente`, `autorizado`, `no_autorizado`.
+- **Enums SQL vigentes:** notificaciones `pendiente`/`enviado`/`fallo`; salud `O`/`A`/`B`/`AB`, Rh `+`/`-`; visor GPS `grupo`/`subgrupo`. Los enums históricos de equipaje y parentescos no describen el esquema final: se eliminó categoría, el tipo de maleta pasó a entero y los parentescos de encargados pasaron a cadena.
 
-Los padres no tienen una tabla propia: son registros de `users` con `rol = 1`. `participantes` representa la plaza cargada por el colegio y puede recibir `subgrupo_id` y pulsera antes de tener apoderado. Cada inscripción vincula al hijo, su apoderado, paquete y grupo. Al confirmar una pre-inscripción, `Participante::datosParaHijo()` copia los datos escolares al hijo, la inscripción hereda `subgrupo_id` y la pulsera cambia de `participante_id` a `hijo_id` sin modificar el token. La capacidad operativa cuenta inscripciones vinculadas más participantes pendientes, evitando contar dos veces una plaza recién vinculada.
+### Evidencia y límites
 
-Las acciones `AssignSubgrupo`, `AssignPulseraAlumno`, `AssignPulseraMaleta` y `VincularPreinscripcion` concentran validaciones, transacciones y bloqueos de filas. Los controladores solo validan la solicitud, autorizan y delegan; así todas las pantallas aplican las mismas reglas y se reducen condiciones de carrera.
+- [Pruebas funcionales](../tests/Feature): `OperationalPreassignmentTest`, `InscripcionSubgrupoFlowTest`, `SubgrupoGrupoRulesTest` (traspaso y cupos); `GrupoItinerarioTest`, `GrupoCronogramaTest`, `GrupoDocumentosTest` (hitos y adjuntos); `PerfilHijoContactosEmergenciaTest`, `GrupoVerFichasTest`, `FichasCompletasPdfTest` (fichas); `GrupoEquipajeConfigTest`, `FamilyLuggageRegistrationTest` (equipaje); `ParticipanteAutoAsignacionPulserasTest`, `NfcModeTest`, `NfcItinerarioAvisoTest`, `NfcEnvioProgramadoTest` (asignación y avisos); `AutorizacionTest`, `AutorizacionTextoTest` (consentimiento). Ver también [pruebas de acceso](rutas-y-acceso.md#pruebas-y-verificación).
+- Confirmar migraciones aplicadas, duplicados reales, clientes y workers activos y retención GPS efectiva. Las tablas `g_miembros`, `g_asistencias`, `g_membresias`, `g_metas` y `g_configuracion` tienen migraciones históricas, pero no se encontraron referencias en la aplicación revisada. `cache`, `jobs`, `sessions` y las tablas de recuperación y tokens son infraestructura de Laravel.
 
-El acceso a las fichas de salud y nutrición lo define `grupos.ver_fichas`. Si el grupo lo tiene desactivado, el perfil del hijo inscrito no muestra esas fichas. Un hijo las ve si al menos uno de sus grupos de inscripción las tiene activas.
+## Decisiones transversales
 
-## Identidad y autorización
+- **Acceso por rol y recurso.** Administración usa `is_admin` en el middleware; `User::isAdmin()` también acepta `rol=2` y no es equivalente. Los permisos de titularidad o asignación se comprueban aparte. Algunos paneles declaran `verified`, pero `User` no implementa `MustVerifyEmail`; eso no acredita verificación obligatoria. Ver [Rutas y acceso](rutas-y-acceso.md).
+- **Alta y acceso a la cuenta.** El código de grupo abre el registro en sesión; se comprueba unicidad durante el asistente y se crea la cuenta al finalizar, sin borrador ni inscripción automática. `PostLoginRedirector` centraliza los destinos por rol para contraseña, OTP e invitados ya autenticados. El GET de login es para invitados y el POST permite cambiar de cuenta. La recuperación no inicia sesión y responde de manera uniforme exista o no la cuenta. Ver [Registro](modulos/register.md), [Login](modulos/login.md) y [Recuperación](modulos/recuperacion-contrasena.md).
+- **Interfaz incremental.** Se reutilizan primitivas y avisos sin migrar toda la interfaz de una vez; el acceso flotante de WhatsApp se monta una sola vez en la entrada React. Ver [Sistema de diseño](design-system.md).
 
-La web usa sesión de Laravel. `GET /login`, registro y recuperación están en `guest`; el `POST /login` no, para poder cambiar de cuenta si el formulario reaparece con sesión activa. El resto de la intranet usa `auth`. Un usuario ya autenticado que abre `/login` (GET) no ve el formulario: `guest` lo envía a su destino por rol mediante `PostLoginRedirector::homeFor()`. Tras el login, el cliente sustituye `/login` en el historial; tras el logout, `Inertia::location` recarga el navegador. `PreventBrowserCache` añade `Cache-Control: no-store` a las respuestas web.
+## Dónde seguir
 
-`HandleInertiaRequests` comparte `auth`, `flash`, `notificaciones` y `whatsapp_contact_phone` (número sanitizado para el botón flotante de soporte). El botón se monta una sola vez en `resources/js/app.jsx`, fuera de cada layout, para que aparezca con o sin sesión.
-
-Las rutas administrativas y los paneles especializados combinan `auth` con middlewares propios:
-
-| Rol | Identificación | Middleware | Alcance principal |
-| --- | --- | --- | --- |
-| Padre | `rol = 1` | `auth` | Hijos propios, perfiles, viajes, equipaje e inscripciones. |
-| Administrador | `is_admin = true` | `admin` | Gestión operativa completa y mensajería. |
-| Tour Coordinador | `rol = 3` | `tc` | Subgrupos asignados por `subgrupos.tc_id`. |
-| Doctor | `rol = 4` | `doctor` | Grupos asignados por `grupos.doctor_id`. |
-
-Los controladores aplican validaciones de pertenencia para recursos sensibles. Por ejemplo, un padre solo puede consultar su hijo y el dashboard de TC o doctor comprueba que el recurso esté asignado al usuario autenticado.
-
-La ficha pública NFC (`/ficha/{token}`) limita los datos por nivel de acceso: un visitante ve identificación y contactos de emergencia; una sesión autenticada puede ver salud; la información nutricional solo se expone a administrador, rol 2 o doctor. Un TC, un doctor o un admin puede encolar WhatsApp a la familia desde la ficha del alumno o de la maleta, con el itinerario del grupo y el mismo armado de mensaje que trazabilidad. El POST no espera a json.pe. Detalle en [modulos/pulseraNFC.md](modulos/pulseraNFC.md).
-
-El alta de un apoderado requiere antes un código existente de `grupos.codigo`. Tras validarlo, Laravel guarda `registration_group_id` exclusivamente en la sesión del visitante. `RegisteredUserController` comprueba esa sesión antes de mostrar el wizard y antes de crear el usuario; al finalizar elimina la clave, sin persistir el grupo en `users`.
-
-La recuperación de contraseña web usa el broker estándar de Laravel (`password_reset_tokens`), notificación personalizada por correo y, si el usuario tiene teléfono, un job de WhatsApp con el mismo enlace. Detalle funcional en [modulos/recuperacion-contrasena.md](modulos/recuperacion-contrasena.md).
-
-El login web también admite un OTP de 6 dígitos por correo o WhatsApp. `login_otps` conserva un solo hash por usuario activo, con expiración de 5 minutos y máximo 5 intentos; un reenvío reemplaza el código anterior. La selección del usuario se mantiene temporalmente en sesión y la verificación correcta usa el mismo guard `web`, regeneración de sesión y redirección por rol que el acceso con contraseña. Este flujo no modifica la autenticación de la API móvil.
-
-## Ubicación y trazabilidad
-
-La aplicación móvil publica ubicación en la API. `GeolocalizacionRedisService` guarda la última posición por hijo en Redis durante 10 minutos. El job `MigrateGeolocalizacionToDatabase`, programado a las 03:00 en `America/Lima`, persiste el historial en MySQL y limita los registros conservados.
-
-La trazabilidad es un flujo independiente: el administrador selecciona un subgrupo activo, elige un mensaje del itinerario del grupo (según la fecha) o redacta uno con coordenadas, y el sistema registra eventos de `trazabilidad` por hijo, notificaciones y mensajes WhatsApp al padre y a un contacto adicional habilitado, priorizando el principal.
-
-El cronograma del grupo (`grupo_cronogramas`) guarda los avisos de actividad por fecha y hora. Mensajes a alumnos los ofrece en un select compartido por todos los subgrupos de ese grupo. El envío lo confirma el coordinador y no avisa a los padres.
-
-El acceso **Asignar alumnos** (`/check-in`) redirige al inventario NFC (`?assign=1`), donde se busca en el padrón por DNI o nombre y permite confirmar subgrupo y pulsera en una transacción. La pulsera se elige con un select buscador por nombre o token (`PulseraTypeahead`). Funciona tanto antes como después de la vinculación familiar.
-
-## Servicios, jobs e integraciones
-
-| Componente | Función |
-| --- | --- |
-| `WhatsAppService` | Centraliza mensajes de bienvenida, vinculación de hijo, fichas completas (texto y PDF), restablecer contraseña, OTP de login, inscripción, equipaje, trazabilidad, ficha NFC (misma plantilla de seguimiento) y envíos masivos a través de json.pe. |
-| `LoginOtpService` | Genera, cifra, entrega y verifica códigos temporales de acceso por correo o WhatsApp. |
-| `PostLoginRedirector` | Mantiene una sola regla de redirección por rol para login con contraseña y OTP. |
-| `GeolocalizacionRedisService` | Mantiene la última ubicación temporal y su vigencia. |
-| `SendWelcomeEmailJob` | Envía correo de bienvenida tras registrar un usuario. |
-| `SendHijoRegistradoEmailJob` | Envía el correo de vinculación de hijo (`emails.hijo-vinculacion`). |
-| `SendHijoVinculacionWhatsAppJob` | Envía WhatsApp de vinculación al teléfono del padre. |
-| `SendFichasCompletasEmailJob` | Envía el correo al completar las 3 fichas del hijo (`emails.fichas-completas`). |
-| `SendTrazabilidadWhatsAppJob` | Envía el WhatsApp de seguimiento por destinatario fuera del POST HTTP. Lo usan trazabilidad y la ficha NFC (`contexto` `ficha-publica-nfc`). En DigitalOcean lo procesa `queue:work` bajo Supervisor. |
-| `FichasCompletasPdf` | Arma en memoria el PDF de datos personales, ficha médica y ficha nutricional. | 
-| `AutorizacionService` | Publica autorizaciones, congela cada versión del texto y registra el sí o el no del padre. |
-| `AutorizacionPdf` | Guarda el comprobante en el disco privado y lo adjunta al WhatsApp. |
-| `SendFichasCompletasWhatsAppJob` | Envía al padre el WhatsApp de fichas completas con ese PDF. Si el archivo no sale, envía solo el texto. |
-| `MigrateGeolocalizacionToDatabase` | Migra periódicamente ubicaciones desde Redis hacia MySQL. |
-| `app:send-whatsapp-notifications` | Procesa notificaciones pendientes mediante la configuración Twilio. |
-| `MapboxController` | Evita exponer la lógica de Mapbox directamente en cada pantalla. |
-
-Las credenciales y URLs se obtienen desde variables de entorno, incluidas `WHATSAPP_TOKEN`, `WHATSAPP_API_URL`, `WHATSAPP_MEDIA_API_URL` (PDF de fichas), `WHATSAPP_CONTACT_PHONE` (botón flotante de soporte), `TWILIO_*` y `MAPBOX_ACCESS_TOKEN`. No deben almacenarse en el repositorio.
-
-## API móvil
-
-La API se agrupa bajo `/api/v1/endpoint`. Incluye autenticación de padre e hijo, consulta de hijos, publicación y lectura de geolocalización, trazabilidad y notificaciones. Las rutas de lectura y ubicación están declaradas con `auth:sanctum`.
-
-## Componentes heredados y limitaciones conocidas
-
-Esta sección describe el estado actual del código; no representa comportamiento deseado.
-
-- Las tablas `g_*` y el documento `API_INTEGRATION.md` pertenecen a un dominio de gimnasio sin modelos, rutas ni controladores activos en esta aplicación.
-- La API devuelve tokens de prueba construidos manualmente en lugar de emitir tokens personales de Sanctum; por ello no son compatibles de forma verificable con las rutas protegidas por `auth:sanctum`.
-- `Hijo.password_hijo` se compara como texto plano en el login móvil y requiere una mejora de seguridad.
-- Las rutas de dashboards exigen `verified`, pero el modelo `User` no implementa actualmente `MustVerifyEmail`; ese flujo requiere validación funcional.
-- El correo cuenta con jobs implementados, pero su operación depende de una configuración SMTP que todavía debe validarse en el servidor.
-
-## Operación NFC, GPS y avisos (noviembre de 2026)
-
-- `NfcItinerarioController` y `NfcItinerarioAvisoService` gestionan mensajes activos por subgrupo en `nfc_avisos_subgrupo`; `NfcAutomaticModeService` registra el evento y encola el aviso familiar.
-- `GpsRapidoController` edita enlaces de grupo/subgrupo; `GpsManualController` publica puntos editables; `VisorGpsController` mantiene enlaces públicos estables con fuente intercambiable.
-- `MonitoreoBusService` reúne alumnos, pendientes, presencia diaria y resultados de comunicación. `presencias_viaje` no es el estado de entrega de WhatsApp.
-- `AvisoProgramadoService` procesa avisos persistidos mediante el comando `avisos:enviar-programados`, programado cada minuto, y el worker de WhatsApp.
-- `ImportController` y `AlumnosImport` cargan el padrón por Excel/CSV. La grabación física NFC ocurre en el navegador mediante `NDEFReader` y no genera un historial persistente de escritura.
-
-El [índice de módulos](modulos/README.md) reúne los flujos, rutas y límites de cada función. El mapa familiar usa el enlace del subgrupo; la API web de coordenadas usa el dispositivo del grupo, no la última trazabilidad ni Redis.
+- [Operación](operacion.md): instalación, configuración, despliegue y diagnóstico.
+- [Índice de módulos](modulos/README.md): implementación por función. Registra decisiones propias de un flujo allí, con contexto, motivo y alternativa descartada; usa la [plantilla](modulos/plantilla_modulo.md).

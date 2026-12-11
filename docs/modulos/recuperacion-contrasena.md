@@ -1,21 +1,21 @@
 # Módulo de recuperación de contraseña
 
-## Objetivo
+## Resumen
 
 Permitir que un usuario registrado **recupere el acceso** a su cuenta cuando olvidó la contraseña, mediante un enlace temporal enviado por correo (y opcionalmente por WhatsApp) que lo lleva a definir una nueva contraseña segura.
 
 ---
 
-## Descripción general
+## Acceso
 
-El flujo consta de **dos pantallas** Inertia, ambas con `AuthLayout` (split 60/40 en desktop, imagen promocional a la izquierda):
+El flujo activo empieza en [Login](./login.md). Escribe tu correo y pulsa **¿Olvidó su contraseña?**. Cuando aparezcan los canales OTP, selecciona **¿Desea restablecer su contraseña?** y pulsa **Restablecer contraseña** para enviar el enlace sin volver a escribir el correo. Para entrar con un código sin cambiar la contraseña, elige un canal OTP en su lugar.
 
 | Pantalla | Ruta | Componente |
 | --- | --- | --- |
-| Solicitar enlace | `GET /forgot-password` | `Auth/ForgotPassword.jsx` |
+| Solicitar enlace | `POST /forgot-password` desde `/login` | `Auth/Login.jsx` |
 | Nueva contraseña | `GET /reset-password/{token}` | `Auth/ResetPassword.jsx` |
 
-El acceso desde login usa el enlace **Olvidé mi contraseña** cuando la ruta `password.request` está registrada (prop `canResetPassword` en `Login.jsx`).
+La ruta `password.request` (`GET /forgot-password`) existe, pero redirige a `/login`; no renderiza `Auth/ForgotPassword.jsx`.
 
 Tras restablecer la contraseña con éxito, el sistema **no inicia sesión automáticamente**: redirige a `/login` con un mensaje flash de confirmación.
 
@@ -28,14 +28,9 @@ Tras restablecer la contraseña con éxito, el sistema **no inicia sesión autom
 ```
 Usuario (sin sesión)
   ↓
-GET /forgot-password
+GET /login → «¿Olvidó su contraseña?» → consulta de canales OTP
   ↓
-PasswordResetLinkController@create
-  ↓
-Inertia: Auth/ForgotPassword.jsx
-  (prop: status)
-  ↓
-Usuario ingresa correo → Enviar enlace
+«Restablecer contraseña» → confirmar envío
   ↓
 POST /forgot-password
   ↓
@@ -49,9 +44,9 @@ Si el correo existe:
   └─ SendResetPasswordWhatsAppJob (solo si users.phone no está vacío)
 Si el correo no existe: no se envía nada (el broker no crea token)
   ↓
-Redirect back con flash status + sentEmail (siempre pantalla de éxito si el email es válido)
+Redirect back con flash status + sentEmail; si el broker limita, también error en email
   ↓
-UI «Revisa tu correo» (mensaje ambiguo; expireMinutes + reenvío con throttle)
+Login muestra el toast «Solicitud recibida» ante una respuesta Axios exitosa
 ```
 
 ### 2. Abrir enlace y definir nueva contraseña
@@ -81,42 +76,20 @@ Password::reset(...)
 Redirect → login con status «Su contraseña ha sido restablecida.»
 ```
 
-### Diagrama resumido
+## Referencias y pruebas
 
-```mermaid
-flowchart TB
-    Login[Login: Olvidé mi contraseña]
-    Forgot[GET /forgot-password]
-    PostForgot[POST /forgot-password]
-    Mail[Correo reset-password]
-    WA[WhatsApp json.pe]
-    Reset[GET /reset-password/token]
-    PostReset[POST /reset-password]
-    LoginOk[GET /login con status]
-
-    Login --> Forgot
-    Forgot --> PostForgot
-    PostForgot --> Mail
-    PostForgot --> WA
-    Mail --> Reset
-    WA --> Reset
-    Reset --> PostReset
-    PostReset --> LoginOk
-```
-
----
-
-## Archivos importantes
+- [Rutas web](../../routes/web.php), [solicitud del enlace](../../app/Http/Controllers/Auth/PasswordResetLinkController.php), [cambio de contraseña](../../app/Http/Controllers/Auth/NewPasswordController.php) y [broker configurado](../../config/auth.php).
+- [PasswordResetTest](../../tests/Feature/Auth/PasswordResetTest.php) comprueba con dobles de prueba la notificación, el job según disponibilidad de teléfono, el formulario con token y el cambio de contraseña. El caso `test_reset_password_link_screen_can_be_rendered` espera `200` de `GET /forgot-password`, pero la ruta actual redirige: discrepancia detectada por lectura, no por ejecución. No cubre el flujo React/Axios tal como lo recorre el usuario.
 
 | Archivo | Rol |
 | --- | --- |
-| `app/Http/Controllers/Auth/PasswordResetLinkController.php` | Muestra y procesa la solicitud de enlace |
+| `app/Http/Controllers/Auth/PasswordResetLinkController.php` | `store` procesa la solicitud; `create` no está conectado al GET actual |
 | `app/Http/Controllers/Auth/NewPasswordController.php` | Muestra y procesa el formulario de nueva contraseña |
 | `app/Models/User.php` | Sobrescribe `sendPasswordResetNotification` (correo + job WhatsApp) |
-| `app/Notifications/ResetPasswordNotification.php` | Notificación de correo con URL firmada por token |
+| `app/Notifications/ResetPasswordNotification.php` | Correo con URL que incluye token y correo; no usa middleware `signed` |
 | `app/Jobs/SendResetPasswordWhatsAppJob.php` | Envío asíncrono del mismo enlace por WhatsApp |
 | `app/Services/WhatsAppService.php` | Método `enviarRestablecerContrasena` |
-| `resources/js/Pages/Auth/ForgotPassword.jsx` | UI solicitud de correo y pantalla de éxito |
+| `resources/js/Pages/Auth/Login.jsx` | UI activa para enviar la solicitud |
 | `resources/js/Pages/Auth/ResetPassword.jsx` | UI nueva contraseña con checklist en vivo |
 | `resources/views/emails/reset-password.blade.php` | Plantilla HTML del correo |
 | `lang/es/passwords.php` | Mensajes del broker de contraseñas |
@@ -145,7 +118,7 @@ flowchart TB
 
 ## Datos del formulario
 
-### Solicitud de enlace (`ForgotPassword.jsx`)
+### Solicitud de enlace (`Login.jsx`)
 
 | Campo | Frontend | Backend | Notas |
 | --- | --- | --- | --- |
@@ -155,19 +128,15 @@ flowchart TB
 
 | Campo | Frontend | Backend | Notas |
 | --- | --- | --- | --- |
-| `token` | Hidden (prop de ruta) | `required` | Token de la URL |
+| `token` | Dato de `useForm`, no editable en la UI | `required` | Token de la URL |
 | `email` | Readonly (precargado) | `required`, `email` | Viene del query string del enlace |
 | `password` | Obligatorio | `required`, `confirmed`, `min:8`, regex mayúscula y número | Checklist visual en cliente |
 | `password_confirmation` | Obligatorio | Debe coincidir con `password` | Se limpia tras enviar (`onFinish`) |
 
-### Props de página
+### Props de pantalla
 
 | Prop | Pantalla | Origen | Uso |
 | --- | --- | --- | --- |
-| `status` | ForgotPassword | `session('status')` | Alterna formulario ↔ confirmación de envío |
-| `sentEmail` | ForgotPassword | `session('sentEmail')` | Correo usado en el reenvío y precarga |
-| `expireMinutes` | ForgotPassword | `config/auth.php` (`passwords.*.expire`) | Texto de vigencia del enlace |
-| `resendThrottleSeconds` | ForgotPassword | `config/auth.php` (`passwords.*.throttle`) | Contador de espera para reenviar |
 | `token` | ResetPassword | `$request->route('token')` | Token del enlace |
 | `email` | ResetPassword | `$request->email` | Correo asociado al token |
 
@@ -210,8 +179,8 @@ Alineada con el registro (`NewPasswordController` y `Register.jsx`):
 
 | Momento | Comportamiento |
 | --- | --- |
-| Solicitud aceptada (correo exista o no) | Flash `status` + `sentEmail`; UI genérica «Si existe una cuenta…» (anti-enumeración) |
-| Demasiadas solicitudes (throttle) | Mantiene pantalla de éxito; error en `email` (`passwords.throttled`) y contador de reenvío |
+| Solicitud aceptada (correo exista o no) | El POST devuelve un flash genérico; el toast de Login no confirma entrega |
+| Demasiadas solicitudes (throttle) | El POST añade error de sesión `passwords.throttled`; el envío desde Login no implementa contador ni interpreta ese error en una redirección exitosa |
 | Token inválido o expirado | Error en `email` al enviar el formulario de reset (`passwords.token`) |
 | Reset exitoso | Redirect a login con `passwords.reset` |
 
@@ -224,14 +193,6 @@ Alineada con el registro (`NewPasswordController` y `Register.jsx`):
 ---
 
 ## Interfaz de usuario
-
-### ForgotPassword
-
-**Estado inicial:** título «Restablecer contraseña», campo de correo, botón «Enviar enlace», enlace «Volver al inicio de sesión».
-
-**Estado con `status`:** icono de éxito, título «¡Revisa tu correo!», texto ambiguo si existe cuenta, vigencia con `expireMinutes`, aviso de spam, botón «Aceptar» hacia login y opción «¿No recibiste el correo?» con contador `resendThrottleSeconds` para reenviar.
-
-Componentes reutilizados: `AuthLayout`, `AuthCard`, `AuthSectionDivider`, primitivas `@/Components/ui`.
 
 ### ResetPassword
 
@@ -264,17 +225,13 @@ Componentes reutilizados: `AuthLayout`, `AuthCard`, `AuthSectionDivider`, primit
 
 ### Respuesta ambigua si el correo no existe
 
-**Por qué:** Evita enumerar cuentas. `PasswordResetLinkController` siempre redirige con pantalla de éxito salvo errores de formato; el throttle se maneja sin volver al formulario vacío.
-
-### Props de vigencia y throttle desde backend
-
-**Por qué:** La UI lee `expireMinutes` y `resendThrottleSeconds` de `config/auth.php`, igual que la plantilla de correo, para no hardcodear tiempos.
+**Por qué:** Para correo inexistente, el controlador imita la respuesta de una solicitud aceptada. Ese comportamiento se limita al POST y no vuelve uniforme el flujo completo: el paso anterior de Login distingue cuentas inexistentes y el broker devuelve un error diferenciado para solicitudes limitadas.
 
 ### Reglas de contraseña duplicadas en controlador
 
 **Por qué:** Validación explícita en `NewPasswordController` con mensajes en español.
 
-**Mejora pendiente:** Extraer reglas compartidas con registro a un helper o FormRequest único (mencionado también en [register.md](./register.md)).
+**Mejora pendiente:** Extraer reglas compartidas con [registro](./register.md) a un helper o FormRequest único.
 
 ---
 
@@ -282,12 +239,12 @@ Componentes reutilizados: `AuthLayout`, `AuthCard`, `AuthSectionDivider`, primit
 
 | Situación | Comportamiento |
 | --- | --- |
-| Correo no registrado | Misma pantalla de éxito que un envío real (no revela si la cuenta existe) |
-| Solicitudes muy seguidas | Error en `email` en la pantalla de éxito; contador de reenvío activo |
+| Correo no registrado | El paso de canales lo indica; si el POST de recuperación recibe ese correo, no se genera token y devuelve flash genérico |
+| Solicitudes muy seguidas | El broker aplica su espera; el toast no garantiza que haya emitido otro enlace |
 | Token expirado o ya usado | Error en `email` al POST reset |
 | Contraseña débil | Error en `password` con mensaje de longitud o regex |
 | Confirmación distinta | Error de validación `confirmed` |
-| SMTP no configurado | El POST puede responder OK pero el correo no llega; revisar logs y `.env` |
+| Transporte de correo no disponible | El correo se intenta primero, en la solicitud; si lanza una excepción, el flujo no alcanza el despacho de WhatsApp |
 | WhatsApp falla | Correo sigue siendo el canal principal; error solo en log |
 | Usuario sin teléfono | Solo correo; job WhatsApp no se encola |
 
@@ -295,17 +252,17 @@ Componentes reutilizados: `AuthLayout`, `AuthCard`, `AuthSectionDivider`, primit
 
 ## Relación con otros módulos
 
-- **[login.md](./login.md):** punto de entrada «Olvidé mi contraseña» y destino final con mensaje `status` tras reset.
+- **[login.md](./login.md):** punto de entrada «¿Olvidó su contraseña?» y destino final con mensaje `status` tras reset.
 - **[register.md](./register.md):** mismas reglas de contraseña al crear cuenta.
 - **Perfil (`password.update`):** cambio de contraseña estando logueado; flujo distinto, no usa token por correo.
 - **Confirmación de contraseña (`password.confirm`):** revalidación de contraseña actual para acciones sensibles en sesión activa.
 
 ---
 
-## Limitaciones conocidas
+## Límites
 
-- La operación depende de **SMTP funcional**; en producción aún debe validarse (ver [arquitectura.md](../arquitectura.md)).
-- El broker de Laravel no envía correo si el usuario no existe; la UI igualmente muestra éxito para no filtrar cuentas.
+- Verificar en cada entorno el transporte de correo, la URL base que se usa al generar enlaces desde el worker y la cola de WhatsApp. No se verificó entrega real.
+- Regenerar `remember_token` no equivale a invalidar todas las sesiones web ya abiertas; este controlador no hace ese cierre global.
 
 ---
 

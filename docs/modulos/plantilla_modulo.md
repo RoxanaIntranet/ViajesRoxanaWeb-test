@@ -1,83 +1,24 @@
 # Nombre del módulo
 
-## Objetivo
+## Resumen
 
-¿Qué problema resuelve?
+Qué problema resuelve, quién lo usa y con qué otros módulos se conecta.
 
----
+## Acceso
 
-## Descripción general
+Pantalla, rutas y métodos principales. Indica middleware y la comprobación efectiva de propietario, grupo, rol o token.
 
-Explicación corta del funcionamiento.
+## Flujo y reglas
 
----
+1. Describe cómo empieza el flujo y qué datos necesita.
+2. Explica qué valida y guarda el servidor y qué estados cambian.
+3. Distingue la respuesta inmediata de la ejecución en cola o en un proveedor.
 
-## Flujo del módulo
+## Referencias y pruebas
 
-Usuario
-↓
-Ruta
-↓
-Controller
-↓
-Service
-↓
-Modelo
-↓
-Base de datos
+Enlaza los controladores, modelos, pantallas y pruebas relevantes. Indica qué verifica cada prueba y qué requiere confirmación manual.
 
----
+## Límites
 
-## Archivos importantes
-
-- Archivo 1
-- Archivo 2
-- Archivo 3
-
----
-
-## Tablas relacionadas
-
-- usuarios
-- inscripciones
-- grupos
-
----
-
-## Reglas de negocio
-
-Ejemplo:
-
-- Un usuario no puede registrarse dos veces.
-- Un pago debe tener historial.
-- Una pulsera solo puede pertenecer a una persona.
-
----
-
-## Decisiones técnicas
-
-Fecha:
-
-¿Por qué se decidió hacerlo así?
-
-¿Qué alternativas existían?
-
----
-
-
-
-## Posibles errores
-
-- Error de validación
-- Datos duplicados
-- Problemas de permisos
-
----
-
-
-
-## Futuras mejoras
-
-- Mejoras pendientes
-- Nuevas funcionalidades
+Documenta errores frecuentes, compatibilidad o dependencias. No presentes propuestas como funciones disponibles.
 

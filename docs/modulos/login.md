@@ -1,19 +1,19 @@
 # Módulo de inicio de sesión
 
-## Objetivo
+## Resumen
 
-Permitir que usuarios registrados **accedan a la intranet** con correo y contraseña o con un código OTP temporal enviado por correo/WhatsApp, manteniendo recuperación de contraseña y redirección según el rol (admin, TC, doctor o apoderado).
+El acceso web admite correo y contraseña o un código de un solo uso (OTP) por correo o WhatsApp. Ambos métodos abren una sesión Laravel para una cuenta activa y comparten la redirección por rol: administrador, encargado, TC, doctor o apoderado.
 
 ---
 
-## Descripción general
+## Acceso
 
 La pantalla de login usa un layout **split 60/40** en desktop (banner publicitario / formulario):
 
 1. **Panel izquierdo** — Imagen promocional (`/imgs/login-hero.jpg`), visible solo desde `lg` en adelante.
 2. **Panel derecho** — Fondo beige (`#F9F7F2`), tarjeta blanca con logo, mensaje de bienvenida, formulario (correo, contraseña, recordarme / olvidé contraseña), enlace a registro y aviso de confianza.
 
-En móvil solo se muestra el panel del formulario.
+En móvil solo se muestra el panel del formulario. Para usar un código, escribe primero el correo y pulsa **¿Olvidó su contraseña?**: verás los canales del OTP y una opción separada para restablecer la contraseña.
 
 El flujo de contraseña sigue **Laravel Breeze + Inertia + React** mediante `POST /login`. El método OTP usa endpoints JSON bajo `/login/otp/*` y el mismo guard web; ambos regeneran la sesión al autenticarse.
 
@@ -37,7 +37,7 @@ Inertia: Auth/Login.jsx
 ### Iniciar sesión con contraseña
 
 ```
-Usuario → Ingresar
+Usuario → Iniciar sesión
   ↓
 POST /login (Inertia useForm)
   ↓
@@ -53,10 +53,7 @@ Toast SweetAlert2:
   - error: «No pudimos iniciar sesión» / mensaje de `auth.failed` o `auth.throttle`
   ↓
 Redirección según rol:
-  - is_admin → dashboard
-  - rol 3 → dashboard-tc
-  - rol 4 → dashboard-doctor
-  - resto → /
+  - administrador, encargado, TC, doctor o inicio (ver destinos más abajo)
 ```
 
 ### Iniciar sesión con código OTP
@@ -68,7 +65,7 @@ POST /login/otp/channels
   ↓
 Si el correo no está registrado: toast «Esta cuenta no existe»
   ↓
-Cuenta activa + destinos enmascarados guardados temporalmente en sesión
+Cuenta activa: se guarda el ID del usuario en sesión y se muestran los destinos enmascarados
   ↓
 Usuario elige correo o WhatsApp
   ↓
@@ -107,13 +104,16 @@ Tras iniciar sesión ocurre lo inverso: `Inertia::clearHistory` y `guest` + `noc
 
 ### Recuperación de contraseña (relacionado)
 
-No forma parte del JSX de login, pero el enlace **Olvidé mi contraseña** apunta a `password.request` cuando la ruta existe (`canResetPassword`).
+La recuperación se inicia en `Auth/Login.jsx`. La opción **Restablecer contraseña** reutiliza el correo y solicita un enlace; no usa el código OTP para cambiar la contraseña. `GET /forgot-password` redirige a Login.
 
 Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva contraseña y redirect de vuelta a login): [recuperacion-contrasena.md](./recuperacion-contrasena.md).
 
 ---
 
-## Archivos importantes
+## Referencias y pruebas
+
+- [Rutas web](../../routes/web.php), [controlador de sesión](../../app/Http/Controllers/Auth/AuthenticatedSessionController.php), [Login.jsx](../../resources/js/Pages/Auth/Login.jsx) y [servicio OTP](../../app/Services/LoginOtpService.php).
+- [AuthenticationTest](../../tests/Feature/Auth/AuthenticationTest.php) cubre, entre otros, contraseña inválida, cuenta inactiva, cambio de cuenta, destinos de admin/TC/doctor y logout. [LoginOtpTest](../../tests/Feature/Auth/LoginOtpTest.php) comprueba canales enmascarados, envíos simulados, hash, expiración, reenvío, agotamiento y consumo. Estas pruebas no acreditan entrega real de mensajes ni navegación en un navegador.
 
 | Archivo | Rol |
 | --- | --- |
@@ -128,7 +128,7 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | `resources/js/Components/auth/OtpCodeInput.jsx` | Entrada accesible de seis dígitos |
 | `resources/views/emails/login-otp.blade.php` | Plantilla HTML del correo OTP |
 | `app/Mail/LoginOtpMail.php` | Mailable que envía la plantilla |
-| `routes/web.php` | `GET login` (`guest` + `nocache`); `POST login` y OTP solo `nocache`; `logout` (`auth`) |
+| `routes/web.php` | `GET login` (`guest` + `nocache`); `POST login` y OTP solo `nocache`; `logout` (`auth` + `nocache`) |
 | `lang/es/auth.php` | Mensajes de credenciales incorrectas y bloqueo |
 
 ### Rutas
@@ -140,7 +140,7 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 | POST | `/login/otp/channels` | `login.otp.channels` | `nocache` |
 | POST | `/login/otp/send` | `login.otp.send` | `nocache` |
 | POST | `/login/otp/verify` | `login.otp.verify` | `nocache` |
-| POST | `/logout` | `logout` | `auth` |
+| POST | `/logout` | `logout` | `auth`, `nocache` |
 
 ---
 
@@ -156,7 +156,7 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 
 | Prop | Origen | Uso en UI |
 | --- | --- | --- |
-| `canResetPassword` | `Route::has('password.request')` | Muestra enlace «Olvidé mi contraseña» |
+| `canResetPassword` | `Route::has('password.request')` | Habilita la entrada de asistencia dentro de Login |
 | `status` | `session('status')` | Mensaje flash de éxito (ej. tras reset de contraseña) |
 
 ---
@@ -169,7 +169,7 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 - Si el correo no corresponde a ninguna cuenta: mensaje en `email` (`auth.not_found`), «Esta cuenta no existe.» El mismo aviso aparece en el login con contraseña y al pedir canales OTP.
 - Credenciales inválidas o cuenta inactiva: mensaje en `email` (`auth.failed` en contraseña; texto genérico en OTP), sin revelar si la cuenta está desactivada.
 - Tras login correcto se **regenera la sesión** para mitigar fijación de sesión y se limpia el historial Inertia (`clearHistory`) para que **Atrás** no vuelva al formulario.
-- El OTP se persiste solo como hash; nunca se devuelve al navegador ni se incluye como dato estructurado en logs.
+- El OTP se persiste como hash y no se devuelve al navegador. No se registra explícitamente como campo en el servicio OTP; el servicio WhatsApp sí registra respuestas del proveedor (ver [límites de mensajería](./whatsapp-registro.md#límites)).
 - El OTP no marca el correo como verificado y no se aplica al login de la API móvil.
 
 ### Recordar sesión
@@ -194,7 +194,8 @@ Documentación completa del flujo (solicitud de enlace, correo, WhatsApp, nueva 
 
 | Condición | Destino |
 | --- | --- |
-| `user.is_admin` | `route('dashboard')` |
+| `user.is_admin` | URL solicitada antes del login (`url.intended`), o `dashboard` |
+| `user.isEncargado()` | `dashboard-encargado` |
 | `user.rol === 3` | `dashboard-tc` (o URL intended si empieza por `/dashboard-tc`) |
 | `user.rol === 4` | `dashboard-doctor` (misma lógica con prefijo permitido) |
 | Apoderado / resto | `/` (home) |
@@ -266,9 +267,8 @@ El mismo destino (sin `url.intended`) se usa cuando un usuario ya autenticado ab
 
 ---
 
-## Futuras mejoras
+## Límites
 
-- Extraer panel promocional compartido con `Register.jsx` (componente único).
-- Textos de promoción configurables (fecha límite, porcentaje) desde backend o `.env`.
-- Mostrar banner compacto con imagen hero en móvil.
-- Unificar estilo de `Login.jsx` (indentación del import) con el resto de páginas Auth.
+- Los mensajes distinguen correo inexistente de credenciales incorrectas y la consulta OTP muestra destinos enmascarados de cuentas activas. No es una respuesta uniforme frente a la enumeración de cuentas.
+- OTP y contraseña son alternativas, no dos factores obligatorios. Solo la contraseña usa **Recordarme**.
+- La entrega OTP es síncrona: depende del transporte de correo o de json.pe, no de un worker. Que el proveedor acepte el envío no prueba recepción.

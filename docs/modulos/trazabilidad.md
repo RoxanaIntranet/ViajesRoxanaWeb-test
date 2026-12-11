@@ -1,27 +1,22 @@
 # Módulo de Trazabilidad
 
-## Objetivo
+## Resumen
 
 Notificar por WhatsApp a los padres de participantes inscritos en el grupo y asignados a un **subgrupo** sobre la ubicación y el estado de sus hijos durante un viaje activo.
 
 ---
 
-## Descripción general
+## Acceso
 
-El coordinador o administrador:
-
-1. Entra a **Trazabilidad** y ve los subgrupos con viaje en curso hoy.
-2. Elige un subgrupo, selecciona un mensaje del **itinerario del grupo** (según la fecha del viaje) o redacta uno, pega el **enlace del mapa** de ese subgrupo y confirma su ubicación GPS.
-3. Al confirmar, el sistema envía WhatsApp al **padre de la cuenta** (`users.rol = 1`) y, aparte, a **un contacto adicional habilitado**, priorizando el principal.
-4. Se registra un evento en la tabla `trazabilidad` por cada hijo y una notificación en `notificaciones`.
-
-**Ya no existe** el flujo por DNI/NFC (`/nfc/{dni}`) ni el escáner NFC del panel admin.
+Las rutas web tienen sesión y middleware `admin`. El rol TC por sí solo no permite operar este panel. El antiguo acceso `/nfc/{dni}` y el escáner de trazabilidad no forman parte del flujo actual.
 
 ---
 
 
 
-## Flujo del módulo
+## Flujo
+
+Elegir un subgrupo, seleccionar un texto del itinerario por día o redactarlo, revisar destinatarios y obtener las coordenadas del dispositivo del operador. Añadir el enlace si el formato lo requiere. El mapa compartido y las coordenadas de la publicación son datos distintos.
 
 ```
 Admin / coordinador
@@ -42,27 +37,19 @@ Registra trazabilidad por hijo (MySQL)
         ↓
 Encola SendTrazabilidadWhatsAppJob por destinatario
         ↓
-queue:work → WhatsApp json.pe + Notificacion (enviado / fallo)
+Notificacion (encolado) → worker → WhatsApp json.pe → enviado / fallo
 ```
 
 ---
 
 
 
-## Archivos importantes
+## Referencias y pruebas
 
 
-| Archivo                                           | Rol                                          |
-| ------------------------------------------------- | -------------------------------------------- |
-| `app/Http/Controllers/TrazabilidadController.php` | Orquesta el formulario y registra trazabilidad |
-| `app/Jobs/SendTrazabilidadWhatsAppJob`            | Envía WhatsApp json.pe fuera del request HTTP |
-| `app/Models/GrupoItinerario.php`                  | Mensajes del itinerario por grupo y fecha    |
-| `app/Models/Trazabilidad.php`                     | Modelo con `subgrupo_id`                     |
-| `app/Models/ContactoEmergencia.php`               | Familiares extra con opt-in de WhatsApp      |
-| `app/Services/WhatsAppService.php`                | Envío vía `WHATSAPP_TOKEN` / json.pe         |
-| `resources/js/Pages/Trazabilidad/Index.jsx`       | Lista de subgrupos                           |
-| `resources/js/Pages/Trazabilidad/Mensaje.jsx`     | Formulario de envío                          |
-| `routes/web.php`                                  | Rutas admin bajo middleware `auth` + `admin` |
+- [Controlador web](../../app/Http/Controllers/TrazabilidadController.php), [modelo](../../app/Models/Trazabilidad.php), [job](../../app/Jobs/SendTrazabilidadWhatsAppJob.php) y [formato WhatsApp](../../app/Services/WhatsAppService.php).
+- [Listado](../../resources/js/Pages/Trazabilidad/Index.jsx), [formulario](../../resources/js/Pages/Trazabilidad/Mensaje.jsx) y [rutas](../../routes/web.php).
+- [TrazabilidadEnviarMensajeTest](../../tests/Feature/TrazabilidadEnviarMensajeTest.php): registro y cola, variables, comunicado sin plantilla y fallo sin token. [MensajeSeguimientoWhatsAppTest](../../tests/Unit/MensajeSeguimientoWhatsAppTest.php): formato del texto familiar.
 
 
 ---
@@ -78,7 +65,7 @@ queue:work → WhatsApp json.pe + Notificacion (enviado / fallo)
 - `grupos` — fechas del viaje
 - `inscripciones` — vínculo hijo ↔ grupo ↔ padre (`usuario_id`); `subgrupo_id` es la asignación operativa opcional
 - `users` — padres con `rol = 1` y campo `phone`
-- `notificaciones` — registro del envío WhatsApp. `mensaje` es `TEXT` para caber el texto del aviso (hasta 500 caracteres, con emojis).
+- `notificaciones` — registro del envío WhatsApp. `mensaje` es `TEXT`; el formulario acepta hasta 1500 caracteres de texto de entrada.
 
 ---
 
@@ -86,15 +73,15 @@ queue:work → WhatsApp json.pe + Notificacion (enviado / fallo)
 
 ## Reglas de negocio
 
-1. Solo subgrupos **activos** cuyo grupo tenga `fecha_inicio <= hoy <= fecha_fin`.
+1. El **listado** solo incluye subgrupos activos cuyo grupo tenga `fecha_inicio <= hoy <= fecha_fin`; el formulario y el POST no repiten ese filtro.
 2. El padre de la cuenta (`rol = 1`) recibe WhatsApp si tiene `users.phone`.
 3. Recibe un único contacto adicional habilitado para notificaciones, priorizando `es_principal` y luego el menor ID. Se normalizan teléfonos y no se repite el del padre.
 4. Si un padre tiene varios hijos en el mismo subgrupo, recibe **un solo mensaje** con todos los nombres.
-5. Un mismo teléfono no se notifica dos veces (padre y contacto duplicado).
+5. Se evita repetir el teléfono del titular como contacto adicional **dentro de la familia**. No hay deduplicación global entre familias.
 6. Se crea **un registro de trazabilidad por hijo de las familias con destinatarios**, aunque haya varios WhatsApp. El POST HTTP no espera a json.pe: encola un job por destinatario para no saturar nginx (504).
 7. El enlace del mapa (`subgrupos.url_mapa`) lo pega el coordinador. Cada subgrupo puede tener un mapa distinto. Si el aviso lo usa, al enviar se guarda para el próximo. Un cierre sin mapa no borra el enlace anterior.
-8. El formulario ofrece el itinerario del grupo por día. `armarMensajeSeguimiento` usa plantilla fija cuando no hay variables; si hay variables, conserva el texto y reemplaza `{padre}`, `{hijo}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`. La plantilla fija dice **hija** si `hijos.genero` es femenino, **hijo** si es masculino y **hijo(a)** si no hay género (o es otro). Varios hijos del mismo padre van en plural; si no comparten género, dice hijos(as). El límite es 1500 caracteres. Con GPS habilitado se exige enlace cuando no hay variables o aparece `{mapa}`. No se envía un tipo de parte para elegir plantilla.
-9. Requiere `QUEUE_CONNECTION=database` (o redis) y un worker `php artisan queue:work`. En producción, Supervisor lo mantiene activo en el servidor de DigitalOcean: en campo la señal es baja y el POST no puede esperar a json.pe. Con `sync`, el job corre después de responder al navegador (`afterResponse`) para evitar el 504, pero un subgrupo muy grande aún puede chocar con el tiempo máximo de PHP.
+8. Con plantilla y sin variables se aplica el formato fijo (hija, hijo, hijo(a) o plural según los alumnos); con variables sustituye `{padre}`, `{hijo}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`. Un comunicado sin plantilla conserva su redacción y admite variables. El backend exige enlace cuando el GPS del subgrupo está habilitado y el texto usa `{mapa}` o el formato fijo; el frontend calcula esa exigencia por formato y puede pedirlo aun con GPS deshabilitado. Las coordenadas de publicación siguen siendo obligatorias.
+9. Usar `QUEUE_CONNECTION=database` o `redis` y `php artisan queue:work`. Con `sync` el job usa `afterResponse`: evita esperar al proveedor para responder, pero sigue en el proceso PHP y no ofrece las garantías de una cola asíncrona.
 
 ---
 
@@ -133,7 +120,7 @@ Sin `WHATSAPP_TOKEN`, el envío falla y la notificación queda en estado `fallo`
 - `GET /api/v1/endpoint/trazabilidad` — listado (filtros: `grupo_id`, `subgrupo_id`, `hijo_id`)
 - `GET /api/v1/endpoint/trazabilidad/{id}` — detalle
 
-Requiere autenticación Sanctum.
+Requiere Sanctum, pero el [controlador móvil](../../app/Http/Controllers/Api/TrazabilidadController.php) no aplica autorización por grupo o alumno. Los parámetros son filtros, no permisos. Validar ese aislamiento con pruebas antes de asumir que el acceso móvil replica el web.
 
 ---
 
@@ -161,7 +148,9 @@ Los mensajes al celular del estudiante usan el cronograma del grupo, no este iti
 
 
 
-## Posibles errores
+## Límites
+
+La escritura del enlace, el registro de trazabilidad y el encolado no son atómicos: el enlace puede guardarse antes de detectar que faltan destinatarios y los registros pueden persistir si falla el encolado tras confirmar la transacción. Antes de reintentar un envío reportado como fallido, revisar las notificaciones y el registro para evitar mensajes duplicados. El formulario evalúa las coordenadas como valores booleanos y puede impedir enviar con `0`, que sí acepta la validación del servidor.
 
 
 | Síntoma                   | Causa probable                                    |
@@ -169,7 +158,7 @@ Los mensajes al celular del estudiante usan el cronograma del grupo, no este iti
 | “No hay padres inscritos” | No hay participantes asignados al subgrupo o sus inscripciones no tienen un padre válido |
 | “Nadie … tiene teléfono”  | `users.phone` vacío y contactos sin teléfono      |
 | 504 Gateway Time-out      | El POST esperaba a json.pe por cada padre. Debe encolarse; verificar `QUEUE_CONNECTION` y `queue:work`. |
-| Aviso registrado pero no llega WhatsApp | Cola sin worker, token vacío o json.pe lento; la notificación queda en `fallo` |
+| Aviso registrado pero no llega WhatsApp | Si sigue `encolado`, comprobar worker y cola; si queda `fallo`, comprobar token y respuesta de json.pe |
 | “El campo url mapa debe ser una URL válida” | El enlace no empieza con `http://` o `https://` |
 | “Pega el enlace de seguimiento GPS” | GPS está habilitado y el texto no tiene variables o incluye `{mapa}`, pero falta enlace |
 | “Data too long for column mensaje” | Columna antigua `VARCHAR(255)`; debe ser `TEXT`. Correr migraciones. |
@@ -207,7 +196,7 @@ Los mensajes al celular del estudiante usan el cronograma del grupo, no este iti
 
 **Fecha:** Septiembre 2026
 
-**Por qué:** json.pe se llamaba en el mismo request, con cURL de hasta 60s por destinatario. Con un bus lleno nginx devolvía 504 Gateway Time-out, y en campo la señal es baja: el coordinador no puede quedarse esperando. El POST ahora solo persiste `trazabilidad` y encola `SendTrazabilidadWhatsAppJob`. Supervisor en DigitalOcean corre `queue:work` y envía fuera de esa petición. La notificación se crea en el job (enviado/fallo) para no mezclarla con el comando Twilio de pendientes NFC.
+**Por qué:** esperar al proveedor por cada destinatario bloqueaba al operador y podía producir `504`. El POST registra `trazabilidad` y encola `SendTrazabilidadWhatsAppJob`. Se crea primero la notificación `encolado` y el job la cierra como `enviado` o `fallo`, sin pasar por `pendiente` (reservado al flujo Twilio).
 
 **Alternativa descartada:** Subir `fastcgi_read_timeout` en nginx. Enmascara el problema y sigue bloqueando al coordinador.
 

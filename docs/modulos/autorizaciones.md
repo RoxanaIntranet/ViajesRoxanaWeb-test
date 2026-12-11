@@ -1,40 +1,20 @@
 # Autorizaciones del padre
 
-## Objetivo
+## Resumen
 
 Dejar constancia de que el padre o apoderado leyó un cambio concreto del viaje y respondió sí o no por su hijo. Sirve para una salida distinta, un horario nuevo o cualquier actividad que no debe hacerse solo con el silencio de la familia.
 
 La votación del grupo, si más adelante existe, no reemplaza esta respuesta. Elegir una opción no autoriza al hijo.
 
-## Descripción general
-
 El administrador escribe el texto en lenguaje claro, lo publica para un grupo (o para algunos subgrupos) y el sistema abre una respuesta pendiente por alumno. El padre la ve en el inicio, arriba de las fichas. Marca que leyó, elige sí o no y confirma con un código de 6 números. Queda guardada la copia exacta del texto, la hora, quién respondió y un PDF.
 
 El contador "4 de 5" de las fichas no cambia. Esas fichas describen al estudiante. Esta respuesta es de un cambio y puede aparecer después.
 
-## Flujo del módulo
+## Acceso
 
-```mermaid
-flowchart TD
-    Admin[Administrador escribe el texto]
-    Borrador[Borrador]
-    Publicar[Publicar]
-    Version[Versión congelada]
-    Fila[Una fila pendiente por alumno]
-    Aviso[Botón Avisar por WhatsApp]
-    Padre[Padre lee y elige sí o no]
-    Codigo[Código de 6 números]
-    Registro[Respuesta, hora y PDF]
+El administrador crea, publica y sigue las solicitudes en **Autorizaciones** (`auth`, `admin`, `nocache`). La familia responde desde **Inicio** con sesión (`auth`, `nocache`); el controlador comprueba que la respuesta sea de su hijo. Solo el comprobante permite también acceso administrativo. El administrador no puede responder por una familia.
 
-    Admin --> Borrador
-    Borrador --> Publicar
-    Publicar --> Version
-    Version --> Fila
-    Fila --> Aviso
-    Fila --> Padre
-    Padre --> Codigo
-    Codigo --> Registro
-```
+## Flujo
 
 1. El administrador entra a **Autorizaciones**, elige el grupo y escribe el título y el texto que leerá el padre. El texto admite negrita, cursiva, subrayado, dos tamaños de título y listas. El PDF es opcional: el mensaje puede ir solo, o con el archivo. Si hay PDF, el padre lo abre en el celular antes de responder. La frase de qué pasa si no autoriza es opcional: si queda vacía, no se muestra. La fecha límite también es opcional.
 2. Si no marca subgrupos, aplica a todo el grupo. Si marca alguno, solo a los alumnos de esos subgrupos. La lista se puede filtrar por subgrupo: una autorización de todo el grupo aparece en cada subgrupo de ese grupo.
@@ -42,27 +22,23 @@ flowchart TD
 4. En el inicio del padre aparece la tarjeta, arriba de las fichas. Si falta responder, dice **Falta tu autorización**. Si ya respondió, queda una sola tarjeta: **Autorizaste** o **No autorizaste**. Al tocarla descarga el PDF. No cuenta como ficha.
 5. La pantalla muestra el texto de esa versión, con el mismo formato del borrador. Arriba van la marca, el título, el estado, el nombre del alumno y el nombre del apoderado que está leyendo. Si hay PDF, el padre lo abre en el celular antes de poder marcar la casilla; no lo imprime ni lo devuelve. Sin la casilla los botones no siguen. En una actividad los botones son **Autorizar participación** y **No autorizo la participación**. En una conformidad son **Doy mi conformidad** y **No doy mi conformidad**. Si la opción es eliminar la cuenta, no hay PDF ni botón de no: el padre lee el mensaje, pulsa **Sí, aceptar eliminar cuenta** y después confirma con el código. En el seguimiento, la lista de respuestas también se filtra por subgrupo.
 6. Después del sí o del no, pide un código por WhatsApp o correo. Ese código no sirve para entrar a la cuenta.
-7. Al confirmar se guardan la respuesta, el padre, el parentesco, la hora de Perú, la IP y el navegador. El padre vuelve al inicio y se descarga el PDF. También se encola por WhatsApp.
+7. Al confirmar se guardan la respuesta, el padre, el parentesco, la hora, el canal, la IP y el navegador. Para participación o conformidad, vuelve al inicio, se inicia la descarga si el comprobante se generó y se encola el WhatsApp. La eliminación de cuenta vuelve al inicio de sesión.
 8. Quien no responde sigue en **Pendiente**. Nadie queda autorizado por no contestar.
 9. Si el administrador cambia el texto ya publicado, se crea otra versión. Las respuestas anteriores se conservan y no cubren el texto nuevo. Hay que responder otra vez.
 10. Cambiar solo la fecha límite no pide una respuesta nueva.
 11. Cerrar impide respuestas nuevas. El historial y los PDF siguen.
 
-## Archivos importantes
+## Referencias y pruebas
 
 | Archivo | Rol |
 | --- | --- |
-| `app/Services/AutorizacionService.php` | Publicar, versiones, filas, confirmar y avisos |
-| `app/Services/AutorizacionOtpService.php` | Código de confirmación, aparte del código de login |
-| `app/Services/AutorizacionPdf.php` | Comprobante en PDF |
-| `app/Http/Controllers/AutorizacionController.php` | Pantallas del administrador |
-| `app/Http/Controllers/AutorizacionPadreController.php` | Pantalla del padre, código y comprobante |
-| `app/Jobs/SendAutorizacionAvisoJob.php` | WhatsApp de "falta tu autorización" |
-| `app/Jobs/SendAutorizacionComprobanteJob.php` | WhatsApp con el PDF |
-| `resources/js/Pages/Autorizaciones/Form.jsx` | Alta y edición, con vista previa |
-| `resources/js/Pages/Autorizaciones/Show.jsx` | Conteos, lista y CSV |
-| `resources/js/Pages/Autorizaciones/Responder.jsx` | Lo que lee el padre |
-| `resources/js/Pages/Welcome.jsx` | Tarjeta encima de las fichas |
+| [Servicio](../../app/Services/AutorizacionService.php) y [modelo](../../app/Models/Autorizacion.php) | Publicación, versiones, respuestas y frases por finalidad |
+| [Servicio OTP](../../app/Services/AutorizacionOtpService.php) y [PDF](../../app/Services/AutorizacionPdf.php) | Código distinto del inicio de sesión y comprobante privado |
+| [Controlador administrativo](../../app/Http/Controllers/AutorizacionController.php) y [controlador familiar](../../app/Http/Controllers/AutorizacionPadreController.php) | Administración, firma y descarga |
+| [Aviso pendiente](../../app/Jobs/SendAutorizacionAvisoJob.php) y [comprobante](../../app/Jobs/SendAutorizacionComprobanteJob.php) | Trabajos de WhatsApp |
+| [Formulario de edición](../../resources/js/Pages/Autorizaciones/Form.jsx), [seguimiento](../../resources/js/Pages/Autorizaciones/Show.jsx) y [pantalla familiar](../../resources/js/Pages/Autorizaciones/Responder.jsx) | Vista previa, filtros, CSV y respuesta |
+
+[Pruebas del flujo](../../tests/Feature/AutorizacionTest.php): permisos, publicación, versionado, plazo, alcance, apertura del anexo y eliminación de cuenta. [Pruebas del texto](../../tests/Unit/AutorizacionTextoTest.php): normalización del HTML y huella. [Rutas](../../routes/web.php).
 
 ## Tablas relacionadas
 
@@ -78,10 +54,12 @@ flowchart TD
 | Método | Ruta | Quién |
 | --- | --- | --- |
 | GET | `/autorizaciones` | Administrador. Lista. |
-| GET/POST | `/autorizaciones/crear` | Administrador. Borrador. |
+| GET | `/autorizaciones/crear` | Administrador. Formulario. |
+| POST | `/autorizaciones` | Administrador. Guarda borrador. |
 | POST | `/autorizaciones/vista-previa` | Administrador. Devuelve el HTML ya limpio, el mismo que verá el padre. |
 | GET | `/autorizaciones/{autorizacion}` | Administrador. Seguimiento. |
-| PUT | `/autorizaciones/{autorizacion}` | Administrador. Editar. |
+| GET | `/autorizaciones/{autorizacion}/editar` | Administrador. Formulario de edición. |
+| PUT/DELETE | `/autorizaciones/{autorizacion}` | Administrador. Actualizar/eliminar. |
 | POST | `/autorizaciones/{autorizacion}/publicar` | Administrador. |
 | POST | `/autorizaciones/{autorizacion}/cerrar` | Administrador. |
 | POST | `/autorizaciones/{autorizacion}/reenviar` | Administrador. Avisa a los pendientes. |
@@ -125,14 +103,10 @@ El código de confirmación no reutiliza `login_otps`. Confirmar un sí no debe 
 
 El comprobante se guarda en el disco privado `local` (`storage/app/private`). No hay URL pública. Lo descargan el padre de ese alumno o un administrador.
 
-## Posibles errores
+## Límites
 
 - El código no llega: revisar teléfono o correo de la cuenta, y que `queue:work` esté activo para el aviso. El código en sí se envía en la misma petición.
 - El padre no ve la tarjeta: la autorización sigue en borrador, el alumno no está en el subgrupo marcado, o no tiene inscripción con su usuario.
 - "Esta información cambió": hay una versión nueva. El enlace "Leer la información nueva" abre la que está pendiente.
 - El PDF no salió por WhatsApp: la respuesta igual quedó guardada. Puede descargarla en la misma pantalla.
-
-## Futuras mejoras
-
-- Una votación aparte, solo para elegir la actividad. El resultado puede rellenar el texto, pero no autoriza al hijo.
-- Recordatorio automático el día anterior al límite, sin esperar al botón de reenviar.
+- No hay votación ni recordatorio automático previo al cierre. La apertura del anexo registra una hora, no certifica que se leyó todo su contenido.

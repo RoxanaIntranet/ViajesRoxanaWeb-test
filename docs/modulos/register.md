@@ -2,15 +2,15 @@
 
 > **WhatsApp y correo de bienvenida:** [whatsapp-registro.md](./whatsapp-registro.md).
 
-## Objetivo
+## Resumen
 
 Permitir que un **apoderado** cree su cuenta en la intranet con datos personales, documento, fecha de nacimiento, teléfono internacional y parentesco con el alumno; completar contraseña y consentimientos legales; y quedar **logueado** para continuar con el registro del primer hijo.
 
 ---
 
-## Descripción general
+## Acceso
 
-Antes de mostrar el registro, el visitante debe validar un código existente de `grupos.codigo`. La autorización se conserva temporalmente en la sesión y no se guarda en `users`.
+Desde [Login](./login.md), abre **Crear una cuenta** (`GET /register`, solo sin sesión iniciada). Antes de mostrar el formulario, el visitante debe validar un código existente de `grupos.codigo`. La autorización se conserva en la sesión y no se guarda en `users`.
 
 El registro se presenta en **dos pasos** tras la validación del código (UX en una sola pantalla; el alta es un solo `POST`, y **Continuar** consulta unicidad sin crear usuario):
 
@@ -24,7 +24,7 @@ Layout desktop:
 - **Izquierda:** formulario (fondo `#F9F7F2`, tarjeta blanca, indicador 1—2).
 - **Derecha:** panel promocional con `/imgs/login-hero.jpg` (igual criterio que login, pero imagen a la derecha).
 
-Tras crear el usuario, el sistema encola en segundo plano (no bloquean el registro si fallan):
+Tras crear el usuario, el sistema despacha los siguientes jobs. Se ejecutan en segundo plano si la conexión es asíncrona y el worker está activo:
 
 - `SendWelcomeEmailJob` — correo de bienvenida.
 - `SendWelcomeWhatsAppJob` — WhatsApp al teléfono guardado.
@@ -68,7 +68,7 @@ OK de formato → POST /register/check-step-1
   ↓
 RegisteredUserController@checkStep1 (mismas reglas de unicidad que el alta)
   ↓
-Email, DNI o teléfono ya usados → 422, el padre se queda en el paso 1
+Correo, documento o teléfono ya usados → errores de validación, se queda en el paso 1
   toast «No se pudo completar el registro» + mensaje del campo
   («El campo correo electrónico ya ha sido registrado.»)
   ↓
@@ -91,13 +91,13 @@ POST /register (todos los campos del useForm)
   ↓
 RegisteredUserController@store (validación Laravel)
   ↓
-User::create + Hash::password
+User::create + Hash::make(password)
   ↓
 event(Registered)
   ↓
 Jobs: email + WhatsApp (try/catch, log si falla)
   ↓
-Auth::login($user)
+Auth::login($user) → elimina registration_group_id de sesión y limpia historial Inertia
   ↓
 Redirect:
   - apoderado → /?registrar_hijo=1
@@ -109,7 +109,7 @@ Welcome.jsx muestra toast SweetAlert2 tras la transición (~450ms)
 ### Errores de validación (servidor)
 
 ```
-422 ValidationException
+ValidationException → redirección y errores en sesión en rutas web
   ↓
 Inertia devuelve errors al formulario
   ↓
@@ -120,7 +120,10 @@ useEffect en Register.jsx:
 
 ---
 
-## Archivos importantes
+## Referencias y pruebas
+
+- [Rutas web](../../routes/web.php), [controlador](../../app/Http/Controllers/Auth/RegisteredUserController.php), [Register.jsx](../../resources/js/Pages/Auth/Register.jsx) y [Welcome.jsx](../../resources/js/Pages/Welcome.jsx).
+- [RegistrationTest](../../tests/Feature/Auth/RegistrationTest.php) comprueba código válido/inválido, requisito de sesión, validación de duplicados sin alta, alta con sesión, retiro del código, redirección y flash, pasaporte y fecha de nacimiento obligatoria. No acredita ejecución de jobs ni entrega de bienvenida.
 
 | Archivo | Rol |
 | --- | --- |
@@ -149,10 +152,10 @@ useEffect en Register.jsx:
 | Campo formulario | Columna / destino | Validación backend (resumen) |
 | --- | --- | --- |
 | `name` | `name` | required, max 255 |
-| `email` | `email` | required, email, unique users |
+| `email` | `email` | requerido, en minúsculas, válido, máx. 255 y único en `users` |
 | `phone_country_code` + `phone` | `phone` (concatenado, solo dígitos) | código 1–4 dígitos; número 6–15 dígitos; **unique** en `phone` |
 | `tipo_doc` | `tipo_doc` | integer `1`, `2`, `3` |
-| `dni` | `dni` | DNI (`1`): solo dígitos; carnet (`2`) y pasaporte (`3`): alfanumérico; max 25, unique users |
+| `dni` | `dni` | DNI (`1`): solo dígitos; carnet (`2`) y pasaporte (`3`): alfanumérico; máx. 20, único en `users` |
 | `parentesco` | `parentesco` | integer `1`–`8` |
 | `fecha_nacimiento` | `fecha_nacimiento` | required, date, anterior a hoy, posterior a 1900-01-01 |
 | `password` | `password` (hashed) | min 8, mayúscula, número, confirmed |
@@ -222,7 +225,7 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 ### Unicidad
 
 - Correo, DNI y teléfono completo no pueden repetirse en `users`.
-- El aviso («El campo :attribute ya ha sido registrado.») se muestra al pulsar **Continuar**, no al crear la cuenta. El alta vuelve a validar por si dos personas usan el mismo dato a la vez.
+- El aviso («El campo :attribute ya ha sido registrado.») puede aparecer tanto en **Continuar** como en **Crear cuenta**: ambas solicitudes ejecutan la validación. El resultado de **Continuar** no reserva los datos; la [migración de `users`](../../database/migrations/0001_01_01_000000_create_users_table.php) también define índices únicos para esos tres campos.
 
 ### Código de grupo previo
 
@@ -246,7 +249,7 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 **Fecha:** Septiembre 2026
 
-**Por qué:** Correo, documento y teléfono duplicados solo los conoce el servidor. Si se validan al **Crear cuenta**, el padre ya llenó contraseña y consentimientos. El check no crea usuario: solo reutiliza las reglas del paso 1 y responde 422 o deja pasar al paso 2.
+**Por qué:** Permite detectar duplicados antes de introducir la contraseña. El check devuelve al formulario con errores en sesión o permite avanzar al paso 2.
 
 **Alternativa descartada:** Seguir validando unicidad solo en el `POST` final. El padre veía el aviso tarde y volvía al paso 1.
 
@@ -268,12 +271,12 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 | Situación | Comportamiento |
 | --- | --- |
-| Email, DNI o teléfono duplicado | 422 en **Continuar** (`check-step-1`); mensaje en el campo y toast; el padre no pasa al paso 2. El alta final repite la regla |
-| Contraseña sin mayúscula o &lt; 8 caracteres | 422 en `password`; usuario permanece en paso 2 |
+| Correo, documento o teléfono duplicado | Error en el campo y toast; no se avanza del paso 1. El alta final repite la validación |
+| Contraseña sin mayúscula o &lt; 8 caracteres | Error en `password`; usuario permanece en paso 2 |
 | Confirmación distinta | Bloqueo en frontend; Laravel también valida `confirmed` |
 | Privacidad/términos no marcados | Botón deshabilitado; backend `accepted` |
 | Código de institución vacío o inexistente | No habilita el registro; muestra «Código de institución inválido. Verifícalo e inténtalo nuevamente.» |
-| POST directo a registro sin código validado | Rechazado por el backend; no se crea usuario |
+| Sesión sin código validado o grupo eliminado | El backend impide continuar o crear una cuenta. Vuelve a validar el código desde la pantalla inicial |
 | Usuario ya autenticado visita `/register` | Middleware `guest` redirige al destino del rol |
 | Fallo al encolar email/WhatsApp | Log en `storage/logs`; registro y login OK |
 
@@ -287,12 +290,9 @@ Si el envío de WhatsApp falla, el registro **igual se completa** (ver [whatsapp
 
 ---
 
-## Futuras mejoras
+## Límites
 
-- Componente compartido `AuthPromoPanel` con login.
-- Reglas de contraseña alineadas con reset de contraseña; ver [recuperacion-contrasena.md](./recuperacion-contrasena.md).
-- Guardar progreso del paso 1 en `sessionStorage` por si el usuario recarga la página.
-- Internacionalización de placeholders y mensajes de `step1Errors` vía `lang/es`.
-
-trabajo en una agencia de viaje en la cual me pagan 2000 soles, me gusta el trabajo ya que es remoto pero tambien como se aprovechan haciendome trabajar horas extras, y no me dan ningun beneficio de planilla, siento que deberia ganar mas por mi experiencia, tu que me recomiendas, que debo decirle
+- El código habilita el alta en la sesión actual; no inscribe al hijo ni comprueba pertenencia del apoderado. Se verifica existencia del grupo, no su estado activo, y no hay caducidad específica además de la sesión.
+- No se declara un limitador específico en las rutas de verificación del código y del paso 1. Este último devuelve errores de duplicado por campo: conviene revisar esa exposición si cambia el alcance del registro.
+- El aviso de «datos guardados» al continuar no significa que exista un borrador persistido. La cuenta aparece recién al guardar el paso 2.
 

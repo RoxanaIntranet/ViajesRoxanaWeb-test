@@ -1,12 +1,12 @@
 # Módulo de pulseras NFC
 
-## Objetivo
+## Resumen
 
 Administrar el inventario de pulseras NFC (alta masiva, estados y asignación) y exponer una **ficha pública** al escanear el token: identificación del alumno (`/ficha/{token}`) o de la maleta (`/ficha/maleta/{token}`), contactos de emergencia y, según el rol de sesión, datos de salud o nutrición.
 
 ---
 
-## Descripción general
+## Acceso
 
 El módulo integra inventario, asignación y grabación física; además publica fichas de consulta:
 
@@ -34,7 +34,7 @@ La ficha solo se muestra si hay destino asignado **y** el estado es **Asignada**
 
 ---
 
-## Flujo del módulo
+## Flujo
 
 ### Inventario (admin)
 
@@ -84,7 +84,7 @@ Si un administrador o TC abre la ficha y hay un aviso del itinerario activo en e
   → el GET encola el mensaje del itinerario activo para ese subgrupo al padre y al primer contacto
   (una vez por evento, alumno, grupo y día). Ver [modos-nfc.md](./modos-nfc.md)
   ↓
-Admin / TC / doctor: POST /ficha/{token}/whatsapp → encola plantilla (itinerario + mapa) al padre y emergencia
+Admin / TC / doctor: POST /ficha/{token}/whatsapp → encola aviso al titular y al contacto principal
 queue:work → WhatsApp json.pe + notificacion (enviado / fallo)
 ```
 
@@ -105,28 +105,25 @@ Opcional: GET /ficha/maleta/{token}/pdf
 Si un administrador o TC abre la ficha y hay un aviso del itinerario activo en el subgrupo del alumno
   → el mismo GET encola el mensaje del itinerario activo para ese subgrupo (el chip de maleta no usa otro modo)
   ↓
-Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al padre y emergencia
+Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp al titular y al contacto principal
 ```
 
-`/ficha/{token}` con una pulsera de maleta redirige a `/ficha/maleta/{token}` para no romper chips ya grabados.
+Las vistas redirigen al URL correspondiente al tipo real en ambos sentidos, para no romper chips ya grabados.
 
 ---
 
-## Archivos importantes
+## Referencias y pruebas
 
 | Archivo | Rol |
 | --- | --- |
-| `app/Actions/AssignPulseraAlumno.php` | Asignación, desasignación y transferencia transaccional de pulseras de alumno |
-| `app/Actions/AssignPulseraMaleta.php` | Asignación de etiquetas de maleta al alumno, con o sin `equipaje` |
-| `app/Http/Controllers/PulseraNfcController.php` | Inventario admin |
-| `app/Exports/PulseraNfcExcel.php` | Excel del inventario filtrado |
-| `app/Http/Controllers/FichaPublicaNfcController.php` | Ficha pública y asistencia |
-| `app/Models/PulseraNfc.php` | Modelo, constantes, accessor `url_publica` |
-| `resources/js/Pages/PulseraNfc/Index.jsx` | Lista admin |
-| `resources/js/Pages/PulseraNfc/PulseraFormModal.jsx` | Alta / edición |
-| `resources/js/Pages/FichaPublicaNfc/ShowAlumno.jsx` | Ficha alumno |
-| `resources/js/Pages/FichaPublicaNfc/ShowEquipaje.jsx` | Ficha maleta |
-| `routes/web.php` | Rutas admin y públicas. El resource usa `parameters(['Fichas-nfc' => 'pulsera'])` para el route-model binding. |
+| [AssignPulseraAlumno](../../app/Actions/AssignPulseraAlumno.php) y [AssignPulseraMaleta](../../app/Actions/AssignPulseraMaleta.php) | Asignación de pulseras y etiquetas |
+| [Controlador de inventario](../../app/Http/Controllers/PulseraNfcController.php) y [exportador](../../app/Exports/PulseraNfcExcel.php) | Inventario y Excel filtrado |
+| [Controlador público](../../app/Http/Controllers/FichaPublicaNfcController.php) y [modelo](../../app/Models/PulseraNfc.php) | Fichas, asistencia, WhatsApp y `url_publica` |
+| [Inventario](../../resources/js/Pages/PulseraNfc/Index.jsx) y [formulario](../../resources/js/Pages/PulseraNfc/PulseraFormModal.jsx) | Lista y alta/edición |
+| [Ficha alumno](../../resources/js/Pages/FichaPublicaNfc/ShowAlumno.jsx) y [ficha maleta](../../resources/js/Pages/FichaPublicaNfc/ShowEquipaje.jsx) | Vistas públicas |
+| [Rutas](../../routes/web.php) | El resource usa `parameters(['Fichas-nfc' => 'pulsera'])` para resolver el modelo de edición y baja |
+
+[FichaPublicaTest](../../tests/Feature/FichaPublicaTest.php) y [FichaPublicaEquipajeNfcTest](../../tests/Feature/FichaPublicaEquipajeNfcTest.php) cubren vistas, disponibilidad, roles, maleta, PDF y asignación. [ParticipanteAutoAsignacionPulserasTest](../../tests/Feature/ParticipanteAutoAsignacionPulserasTest.php) cubre el reparto operativo, y [PulseraNfcIndexFilterTest](../../tests/Feature/PulseraNfcIndexFilterTest.php), filtros y Excel.
 
 ### Rutas
 
@@ -140,7 +137,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 | GET | `/ficha/maleta/{token}/pdf` | `ficha-publica.maleta.pdf` | Público (solo pulseras tipo maleta) |
 | GET | `/ficha/{token}/pdf` | `ficha-publica.pdf` | Público (alias de compatibilidad para maletas) |
 | POST | `/ficha/{token}/asistencia` | `ficha-publica.asistencia` | Público |
-| POST | `/ficha/{token}/whatsapp` | `ficha-publica.whatsapp` | Público (admin, TC o doctor autenticado). Throttle `ficha-whatsapp`: 90/min con sesión, 5/min anónimo |
+| POST | `/ficha/{token}/whatsapp` | `ficha-publica.whatsapp` | Ruta fuera del grupo `auth`, pero el controlador exige sesión admin, TC o doctor. Throttle `ficha-whatsapp`: 90/min por usuario con sesión, 5/min por IP anónima |
 
 > Relacionado pero distinto: `GET /tag/{dni_hijo}` consulta equipaje por DNI (no usa token de pulsera).
 
@@ -156,7 +153,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 | `token` | Identificador único (32 hex, mayúsculas) |
 | `tipo` | `1` alumno / `2` maleta |
 | `hijo_id` | FK opcional a `hijos` para un alumno vinculado |
-| `participante_id` | FK opcional y única a `participantes` para preparar un alumno pendiente |
+| `participante_id` | FK opcional a `participantes` para preparar un alumno pendiente. [Una migración posterior](../../database/migrations/2026_09_19_130000_drop_unique_participante_id_from_pulseras_nfc_table.php) elimina la unicidad para admitir alumno y maleta del mismo pendiente. |
 | `equipaje_id` | FK opcional a `equipajes` (solo tipo maleta) |
 | `estado` | Disponible, Asignada, Perdida, Bloqueada, Dañada |
 
@@ -165,7 +162,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 - `hijos`, `equipajes` — destinos de asignación
 - `contactos_emergencia` — teléfonos de emergencia en la ficha pública (con respaldo de `hijos.nums_emergencia`)
 - `salud_fichas`, `nutricion_fichas` — datos sensibles en ficha alumno
-- `notificaciones` — solicitudes NFC pendientes y registro de WhatsApp a familia. `mensaje` es `TEXT` (hasta 500 caracteres de contenido, con emojis y enlaces).
+- `notificaciones` — solicitudes NFC pendientes (descripción opcional de hasta 500 caracteres) y avisos WhatsApp a familia (texto de entrada de hasta 1500). `mensaje` es `TEXT`.
 - `inscripciones` / `grupos` / `subgrupos` / `grupo_itinerarios` — contexto de viaje y mensajes del itinerario en la ficha
 
 ---
@@ -197,10 +194,10 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 - Sin destino o estado distinto de Asignada → pantalla “no disponible” con motivo.
 - Visitante anónimo: sin salud ni nutrición.
 - Para un participante pendiente se muestra únicamente identificación y viaje. No se exponen contactos, salud ni nutrición porque aún no existe vínculo familiar.
-- Sesión autenticada: puede ver salud.
+- Cualquier sesión autenticada con el enlace puede recibir la ficha de salud; no se comprueba titularidad ni asignación al grupo en este controlador.
 - Nutrición: `is_admin`, `rol = 2` o `rol = 4` (doctor).
-- Asistencia: solo pulseras de alumno; crea `notificacion` pendiente (entrega posterior vía Twilio / comando de pendientes).
-- WhatsApp a familia: administrador, TC o doctor autenticado, en la ficha del alumno y en la de la maleta. Elige un mensaje del itinerario del grupo (por fecha) o escribe uno (máx. 1500). `armarMensajeSeguimiento` usa la plantilla fija si no hay variables (hija, hijo o hijo(a) según `hijos.genero`; sin género, hijo(a)); con variables conserva el texto y sustituye `{hijo}`, `{padre}`, `{grupo}`, `{subgrupo}`, `{hora}` y `{mapa}`. Se exige mapa si no hay variables o aparece `{mapa}`. Ya no se elige un tipo de parte para decidir la plantilla. El POST encola con `SendTrazabilidadWhatsAppJob` (`contexto` `ficha-publica-nfc`). El token puede ser de alumno o de maleta: el aviso sale al apoderado del dueño. No espera a json.pe: el TC puede seguir con el siguiente escaneo aunque la señal del celular sea baja. En DigitalOcean, Supervisor corre `queue:work`, que envía y guarda una `notificacion` por destinatario. Requiere `QUEUE_CONNECTION=database` (o redis) y ese worker, igual que trazabilidad. El modal de envío hace scroll si el contenido no cabe en pantalla. El envío admite hasta **90 peticiones por minuto** por usuario autenticado para recorrer un bus; un visitante anónimo queda en 5/min. Si el alumno aún no está vinculado, el botón no aparece.
+- Asistencia: solo alumno vinculado con pulsera disponible para consulta. Registra una notificación `pendiente`; el [comando Twilio](../../app/Console/Commands/SendWhatsappNotifications.php) es un flujo separado, no se dispara por ese POST ni está agendado en [routes/console.php](../../routes/console.php). No marca asistencia en el bus.
+- WhatsApp a familia: administrador, TC o doctor autenticado en ambas fichas si el alumno está vinculado. Seleccionar mensaje del itinerario por fecha o escribir uno (máx. 1500); el mismo formato de [Trazabilidad](trazabilidad.md) permite usar o no plantilla y sustituir variables. El backend exige enlace cuando se usa el formato fijo o `{mapa}`. Para alumno toma el enlace del subgrupo habilitado; para maleta, el guardado en `grupos.url_mapa_equipaje` (no reemplaza ese campo con el enlace del formulario). Encola `SendTrazabilidadWhatsAppJob` con contexto `ficha-publica-nfc`, no espera a json.pe con cola asíncrona. Ver [configuración](../operacion.md#gps-y-nfc).
 
 ---
 
@@ -232,7 +229,7 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 
 **Fecha:** Septiembre 2026
 
-**Por qué:** En campo el TC escanea alumno por alumno y la señal de internet es baja. Esperar a json.pe en el mismo request deja el botón bloqueado. El POST valida y encola por destinatario; en ficha de alumno conserva el enlace del subgrupo habilitado y en maleta utiliza `url_mapa_equipaje` del grupo. En DigitalOcean, Supervisor corre `queue:work` y ese proceso envía el aviso.
+**Por qué:** En campo el TC escanea alumno por alumno y la señal de internet es baja. Esperar a json.pe en el mismo request deja el botón bloqueado. El POST valida y encola por destinatario; el worker obtiene el resultado del proveedor y actualiza la notificación.
 
 **Alternativa descartada:** Seguir llamando a json.pe dentro del POST. Con dos destinatarios y red lenta el modal se queda en "Enviando..." y el siguiente escaneo espera.
 
@@ -278,7 +275,11 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 
 ---
 
-## Posibles errores
+## Límites
+
+- Token no equivale a sesión ni a permiso por alumno. La ficha anónima puede incluir datos personales y de viaje y, en el caso del alumno vinculado, contactos de emergencia; el PDF público de maleta también se obtiene por token. Compartir estos enlaces y el Excel únicamente con quienes los necesiten. Liberar no rota el token: una reasignación hace que el chip y la URL de antes abran el nuevo destino.
+- El [controlador público](../../app/Http/Controllers/FichaPublicaNfcController.php) comprueba sesión para salud y rol para nutrición y WhatsApp manual; no aplica el alcance por grupo/alumno de [Monitoreo](monitoreo.md). El [servicio automático](../../app/Services/NfcAutomaticModeService.php) tampoco compara la asignación del TC con el subgrupo. Revisar la política de acceso a datos de menores y probar el aislamiento entre cuentas.
+- Asistencia es pública por token y no tiene un limitador específico de ruta como `ficha-whatsapp`. Revisar protección contra repetición si se va a operar el canal Twilio.
 
 | Situación | Comportamiento |
 | --- | --- |
@@ -309,4 +310,4 @@ Admin / TC / doctor: mismo POST /ficha/{token}/whatsapp (itinerario + mapa) al p
 
 - CRUD de tipos físicos de pulsera (hoy hardcodeados: Correa / Sin correa / Con hueco / Tarjeta).
 - Historial de reasignaciones de token.
-- Entrega automática de la notificación de asistencia (hoy solo persiste en BD).
+- Procesamiento automático de solicitudes de asistencia si se decide operar el comando Twilio.
